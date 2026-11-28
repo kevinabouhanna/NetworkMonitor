@@ -15,19 +15,6 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
 - **The menu bar stays shown while the popover is open** (#795), Now, a bug Kevin found with
   the menu bar on auto-hide: macOS holds the bar for its own menus, but not for an
   `NSPopover`, so the popover is left under an empty strip.
-- **Safari's downloads over Private Relay count for everyone with the content filter on**
-  (#821), Now: with Relay on, nettop sees none of Safari's traffic (#754, reported by
-  defragekb). The content filter's received-byte counts fill the gap: per app and hour, only
-  what it counted beyond nettop, out of the bytes nobody claimed, so the total never changes.
-  Downloads only; sent bytes stay as they are. The trial is in 1.35.0 beta 5 behind a hidden
-  switch; it's on for everyone once defragekb's signed run and the CPU cost bear it out, with
-  the docs saying what's left out. Found on 28 Nov 2026 with the diagnostics of #837 and #843
-  (1.35.1 betas 1 and 2): under Relay, WebKit's QUIC flows report the unspecified peer `::`
-  with the site's name, so the local-address check refused them. defragekb's #841 counts such
-  a named placeholder (outbound UDP/443, a public name) and still refuses a real LAN peer; it's
-  in 1.35.1 beta 3 for their Relay, direct and LAN runs. Their run on 28 Nov 2026 bore it
-  out (Safari credited, nothing extra on the direct path or the LAN, totals unchanged, 0.05 s
-  more CPU over 64 s), so the switch is gone in 1.35.1 beta 4.
 - **A finished macOS upgrade counts for Software Update** (#809), Now, a bug reported by
   defragekb: 17.8 GB stayed under `nsurlsessiond` because the log names its client
   `softwareupdated`, not a bundle identifier, which the owner lookup of #767 doesn't read.
@@ -65,6 +52,12 @@ defragekb's ask for what they open iStat Menus to see):
   (#816) costs too much, so uploads stay as they are. The build is #817.
 - **The Private Relay download trial** (#817, #818): defragekb's #815, with review fixes, in
   1.35.0 beta 5, off unless switched on by hand. Turning it on for everyone is #821.
+- **Safari's downloads over Private Relay count for everyone with the content filter on**
+  (#821): under Relay, WebKit's QUIC flows report the unspecified peer `::` with the site's
+  name, so the local-address check refused them (found with #837 and #843). defragekb's #841
+  counts such a named placeholder and still refuses a real LAN peer. Their run on 1.35.1 beta 3
+  bore it out: Safari credited, nothing extra on the direct path or the LAN, totals unchanged,
+  0.05 s more CPU over 64 s. #845 removed the switch, in 1.35.1 beta 4.
 - **No "Live" caption under the popover's speeds** (#823), Kevin's ask from beta 4: the speeds
   say what they are, and the caption didn't line up with the graph beside them. In 1.35.0
   beta 6.
