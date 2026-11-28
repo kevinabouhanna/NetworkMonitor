@@ -26,13 +26,16 @@ func runFilterTests() {
             Check.expectEqual(FirewallPolicy.decode(on.encoded()), on)
         }
 
-        Check.test("download accounting is opt-in and independent of diagnostic logging (#799)") {
+        Check.test("downloads are credited with the filter on, with no switch, and apart from the log (#821)") {
+            // Every policy the app sends credits them, the log off.
+            let policy = FirewallPolicy()
+            Check.expectTrue(policy.creditsFilterDownloads)
+            Check.expectFalse(policy.measuresFlowBytes)
+            Check.expectEqual(FirewallPolicy.decode(policy.encoded())?.creditsFilterDownloads, true)
+            // An app from before them sends none, and gets none.
             let legacy = FirewallPolicy.decode(Data(#"{"mode":"anywhere","rules":[],"measuresFlowBytes":true}"#.utf8))
             Check.expectEqual(legacy?.creditsFilterDownloads, false)
             Check.expectEqual(legacy?.measuresFlowBytes, true)
-            let trial = FirewallPolicy(creditsFilterDownloads: true)
-            Check.expectEqual(FirewallPolicy.decode(trial.encoded()), trial)
-            Check.expectFalse(trial.measuresFlowBytes)
         }
 
         Check.test("a named outbound UDP/443 placeholder can carry a download (#821)") {

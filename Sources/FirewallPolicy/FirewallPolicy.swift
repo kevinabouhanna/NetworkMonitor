@@ -243,7 +243,10 @@ public struct FirewallPolicy: Codable, Equatable {
     /// Log what macOS counts for each HTTPS flow (#786), for #754: a probe,
     /// switched on by hand with the app's `flowBytesProbe` default.
     public var measuresFlowBytes: Bool
-    /// Use received byte reports in Usage History's opt-in #799 trial.
+    /// Count what the filter saw each app receive beyond nettop, for
+    /// downloads over Private Relay (#799, #821): on with every policy the
+    /// app sends. Off only in one from an app from before it, which has no
+    /// way to take them.
     public var creditsFilterDownloads: Bool
 
     public init(mode: FirewallMode = .anywhere, rules: [FirewallRule] = [], onHotspot: Bool = false,
@@ -251,7 +254,7 @@ public struct FirewallPolicy: Codable, Equatable {
                 network: String? = nil, adRules: [AdRule] = [], downloadedLists: [String] = [],
                 threatLists: Set<String> = [], lookupResolver: String? = nil,
                 enhancedBlocking: EnhancedBlocking = EnhancedBlocking(), measuresFlowBytes: Bool = false,
-                creditsFilterDownloads: Bool = false) {
+                creditsFilterDownloads: Bool = true) {
         self.mode = mode
         self.rules = rules
         self.onHotspot = onHotspot

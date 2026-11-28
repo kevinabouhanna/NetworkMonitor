@@ -28,6 +28,13 @@ profile. A socket that opens and closes in between still reaches its process's r
 process that starts and ends in between may never be named. Its bytes are still in the
 total, and in History and the CSV they're under *Not attributed to an app*.
 
+**With iCloud Private Relay on, the content filter counts what apps download.** Private
+Relay carries Safari's traffic through Apple's servers, where `nettop` can't tell which app it
+belongs to. With the content filter on, what it saw each app receive goes to that app's row,
+taken only from bytes no app was credited with, so the total stays the same (#821). What apps
+send over Private Relay can't be counted this way, since macOS's own count of it is wrong, so
+it stays under *Not attributed to an app*, as do downloads while the content filter is off.
+
 ## Internet, not your own network
 
 Mirroring your screen to an Apple TV, Time Machine to a NAS, a Plex stream from your own

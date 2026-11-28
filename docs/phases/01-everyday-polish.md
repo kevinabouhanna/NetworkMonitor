@@ -25,7 +25,9 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
   (1.35.1 betas 1 and 2): under Relay, WebKit's QUIC flows report the unspecified peer `::`
   with the site's name, so the local-address check refused them. defragekb's #841 counts such
   a named placeholder (outbound UDP/443, a public name) and still refuses a real LAN peer; it's
-  in 1.35.1 beta 3 for their Relay, direct and LAN runs.
+  in 1.35.1 beta 3 for their Relay, direct and LAN runs. Their run on 28 Nov 2026 bore it
+  out (Safari credited, nothing extra on the direct path or the LAN, totals unchanged, 0.05 s
+  more CPU over 64 s), so the switch is gone in 1.35.1 beta 4.
 - **A finished macOS upgrade counts for Software Update** (#809), Now, a bug reported by
   defragekb: 17.8 GB stayed under `nsurlsessiond` because the log names its client
   `softwareupdated`, not a bundle identifier, which the owner lookup of #767 doesn't read.

@@ -380,8 +380,7 @@ public final class MonitorViewModel: ObservableObject {
                                                     enhanced, adRules: adRules,
                                                     onForTesting: EnhancedBlockingProxy.isOnForTesting),
                                                   // By hand only, for #754 (#786).
-                                                  measuresFlowBytes: UserDefaults.standard.bool(forKey: "flowBytesProbe"),
-                                                  creditsFilterDownloads: UserDefaults.standard.bool(forKey: "relayDownloadAccounting")))
+                                                  measuresFlowBytes: UserDefaults.standard.bool(forKey: "flowBytesProbe")))
                 // Switched on with stale lists: fetch newer ones soon.
                 if !rulesAndLists.1.isEmpty {
                     self?.blocklists.checkSoon()
