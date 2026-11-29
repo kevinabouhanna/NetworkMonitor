@@ -128,8 +128,7 @@ func runKeyboardTests() {
 
         // Settings with Dock and Speeds (#523, #807): Dock icon and its
         // Appearance reached, Appearance one stop, and VoiceOver hears its
-        // choice. (← and → here don't change Settings' switches, Show
-        // NetworkMonitor in's included, as the toolbar's do: #830.)
+        // choice. ← and → below, with every Settings switch (#830).
         Check.test("the main window › settings with the Dock's speeds: every control reached, Appearance one stop") {
             let setting = AppPlacementSetting.shared
             let before = (setting.placement, setting.dockIconInDock, setting.dockAppearance)
@@ -159,6 +158,74 @@ func runKeyboardTests() {
             settle(0.3)
             Check.expectEqual(KeyboardTour.focused(in: window)?.value, DockAppearance.dark.label,
                               "VoiceOver doesn't hear the new choice")
+        }
+
+        // Every switch in Settings (#830): one stop whose choice ← and →
+        // change, as the toolbar's do, and VoiceOver hears the new one. Real
+        // keys in a VM found SwiftUI's segmented Picker moved a ring between
+        // its choices and only Space chose one; `SettingsSwitch` is the
+        // toolbar's control. The keys go through the window, as a real key comes.
+        let placement = AppPlacementSetting.shared
+        let settingsSwitches: [(section: MainSection, name: String, start: () -> Void, choice: () -> String)] = [
+            (.settings, L("Show NetworkMonitor in"), { placement.placement = .menuBar }, { placement.placement.label }),
+            (.settings, L("Dock icon"), { placement.placement = .dock; placement.dockIcon = .speeds },
+             { placement.dockIcon.label }),
+            (.settings, L("Appearance"), {
+                placement.placement = .dock
+                placement.dockIcon = .speeds
+                placement.dockAppearance = .system
+            }, { placement.dockAppearance.label }),
+            (.settings, L("Show speeds in"), { model.speedTest.unit = SpeedUnit.allCases[0] }, { model.speedTest.unit.label }),
+            (.settings, L("Speed on top"), { placement.placement = .menuBar; model.menuBarColors.uploadFirst = false },
+             { model.menuBarColors.uploadFirst ? L("Upload") : L("Download") }),
+            (.connections, L("Opens with"), { connections.layout = .list }, { connections.layout.label }),
+            (.connections, L("Let apps connect"), { model.firewall.mode = .anywhere }, {
+                switch model.firewall.mode {
+                case .anywhere: return L("Anywhere")
+                case .ask: return L("Ask Me")
+                case .onlyAllowed: return L("Only Where I Allow")
+                }
+            }),
+        ]
+        for control in settingsSwitches {
+            let page = control.section == .settings ? "settings" : "\(control.section.rawValue) › settings"
+            Check.test("the main window › \(page) › \(control.name) is one stop whose choice ← and → change (#830)") {
+                let before = (placement.placement, placement.dockIcon, placement.dockAppearance, model.speedTest.unit,
+                              model.menuBarColors.uploadFirst, connections.layout, model.firewall.mode)
+                defer {
+                    placement.placement = before.0
+                    placement.dockIcon = before.1
+                    placement.dockAppearance = before.2
+                    model.speedTest.unit = before.3
+                    model.menuBarColors.uploadFirst = before.4
+                    connections.layout = before.5
+                    model.firewall.mode = before.6
+                }
+                control.start()
+                if control.section == .settings {
+                    main.show(.settings)
+                } else {
+                    main.show(control.section)
+                    main.showSettings()
+                }
+                settle(0.8)
+                let stops = KeyboardTour.walk(window).stops
+                let matching = stops.indices.filter { stops[$0].name == control.name && stops[$0].role == "AXRadioGroup" }
+                guard matching.count == 1, let index = matching.first else {
+                    Check.expectTrue(false, "not one \(control.name) switch among \(stops)")
+                    return
+                }
+                window.makeFirstResponder(nil)
+                for _ in 0...index { KeyboardTour.press(.tab, in: window, settle: 0.05) }
+                let first = control.choice()
+                Check.expectEqual(KeyboardTour.focused(in: window)?.value, first, "VoiceOver doesn't hear the choice")
+                KeyboardTour.press(.right, in: window, throughWindow: true)
+                Check.expectTrue(control.choice() != first, "→ didn't change the choice")
+                Check.expectEqual(KeyboardTour.focused(in: window)?.value, control.choice(),
+                                  "VoiceOver doesn't hear the new choice")
+                KeyboardTour.press(.left, in: window, throughWindow: true)
+                Check.expectEqual(control.choice(), first, "← didn't change it back")
+            }
         }
 
         // Refresh speeds every (#808): one stop, a slider, its value in

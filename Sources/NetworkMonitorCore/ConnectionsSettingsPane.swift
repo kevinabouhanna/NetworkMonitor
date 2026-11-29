@@ -46,12 +46,8 @@ struct ConnectionsSettingsPane: View {
 
             Section {
                 LabeledContent(L("Opens with")) {
-                    Picker(L("Opens with"), selection: Binding(get: { model.layout }, set: { model.layout = $0 })) {
-                        ForEach(ConnectionsViewModel.Layout.allCases) { Text($0.label).tag($0) }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .fixedSize()
+                    SettingsSwitch(L("Opens with"), selection: Binding(get: { model.layout }, set: { model.layout = $0 }),
+                                   options: ConnectionsViewModel.Layout.allCases) { $0.label }
                 }
             }
 
@@ -135,14 +131,14 @@ struct ConnectionsSettingsPane: View {
     private var rulesSection: some View {
         Section {
             LabeledContent(L("Let apps connect")) {
-                Picker(L("Let apps connect"), selection: Binding(get: { firewall.mode }, set: setMode)) {
-                    Text(L("Anywhere")).tag(FirewallMode.anywhere)
-                    Text(L("Ask Me")).tag(FirewallMode.ask)
-                    Text(L("Only Where I Allow")).tag(FirewallMode.onlyAllowed)
+                SettingsSwitch(L("Let apps connect"), selection: Binding(get: { firewall.mode }, set: setMode),
+                               options: [.anywhere, .ask, .onlyAllowed]) { (mode: FirewallMode) in
+                    switch mode {
+                    case .anywhere: return L("Anywhere")
+                    case .ask: return L("Ask Me")
+                    case .onlyAllowed: return L("Only Where I Allow")
+                    }
                 }
-                .pickerStyle(.segmented)
-                .labelsHidden()
-                .fixedSize()
             }
             // To another Mac, or a backup (#201).
             LabeledContent {
