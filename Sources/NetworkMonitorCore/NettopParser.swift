@@ -54,6 +54,10 @@ public struct NettopRow: Equatable {
     /// Its UDP sockets, by port, for `UDPUsageCredit` (#753).
     var udpSockets: [NettopUDPSocket] = []
     var backgroundSockets: [BackgroundSocket] = []
+    /// What its internet socket rows add up to, a wildcard peer's included
+    /// (`servers` leaves those out): what the rows explain of the process
+    /// row, for `TunnelCredit`.
+    var internetSocketBytes = ByteCounts(bytesIn: 0, bytesOut: 0)
 
     public init(pid: Int32, processName: String, bytesIn: Int64, bytesOut: Int64,
                 localBytesIn: Int64 = 0, localBytesOut: Int64 = 0,
@@ -173,6 +177,7 @@ public struct NettopParser {
             }
         }
         guard connection.scope.isLocal else {
+            pending[index].internetSocketBytes += ByteCounts(bytesIn: connection.bytesIn, bytesOut: connection.bytesOut)
             if let socket = connection.background,
                let interface = connection.interface, let ports = connection.ports {
                 let key = BackgroundSocket.Key(pid: pending[index].pid, interface: interface,

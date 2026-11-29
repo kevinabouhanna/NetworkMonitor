@@ -174,8 +174,13 @@ func runTunnelCreditTests() {
                                   tunnels: ["utun3": ByteCounts(bytesIn: 1_000_000, bytesOut: 50_000)])]
             let result = TunnelCredit.apply(to: rows, hidden: [:], isCarrier: byName)
             Check.expectEqual(result.rows.first { $0.pid == 51 }?.bytesIn, 1_000_000)
-            Check.expectEqual(result.rows.first { $0.pid == 50 }?.bytesIn, 100_000)
             Check.expectEqual(result.rows.first { $0.pid == 50 }?.bytesOut, 10_000)
+            // The carrier's own download is held a sample, in case an app
+            // reads it a moment later (#838), and then is the carrier's.
+            Check.expectEqual(result.rows.first { $0.pid == 50 }?.bytesIn, 0)
+            let quiet = [NettopRow(pid: 50, processName: "sing-box", bytesIn: 0, bytesOut: 0)]
+            let next = TunnelCredit.apply(to: quiet, hidden: [:], isCarrier: byName, ledger: result.ledger)
+            Check.expectEqual(next.rows.first { $0.pid == 50 }?.bytesIn, 100_000)
         }
     }
 
@@ -272,7 +277,8 @@ private func runShadowrocketTests() {
         defer { creditor.stop() }
         var counted: [Int32: ByteCounts] = [:]
         let start = Date()
-        for (index, lines) in samples.enumerated() {
+        // A quiet sample at the end, for what's held to go back.
+        for (index, lines) in (samples + [sample(carrier: (0, 0), codex: (0, 0))]).enumerated() {
             for row in creditor.credit(parse(lines), now: start.addingTimeInterval(Double(index) * seconds)) {
                 counted[row.pid, default: ByteCounts(bytesIn: 0, bytesOut: 0)]
                     += ByteCounts(bytesIn: row.internetBytesIn, bytesOut: row.internetBytesOut)
@@ -308,22 +314,25 @@ private func runShadowrocketTests() {
         Check.test("an upload the tunnel sends on later is still taken off it") {
             // Codex hands 5 MB to the tunnel at once; the extension sends it
             // to its server over the next two samples.
-            let counted = replay([sample(carrier: (10_000, 1_000_000), codex: (10_000, 5_000_000)),
+            // Before it, the tunnel's own overhead: not taken for the upload.
+            let counted = replay([sample(carrier: (10_000, 8_000), codex: (10_000, 0)),
+                                  sample(carrier: (10_000, 1_000_000), codex: (10_000, 5_000_000)),
                                   sample(carrier: (10_000, 3_000_000), codex: (0, 0)),
                                   sample(carrier: (10_000, 1_100_000), codex: (0, 0))])
             Check.expectEqual(counted[700]?.bytesOut, 5_000_000)
-            Check.expectEqual(counted[610]?.bytesOut, 100_000)
-            Check.expectEqual(total(counted).bytesOut, 5_100_000, "never more than the tunnel sent")
+            Check.expectEqual(counted[610]?.bytesOut, 108_000)
+            Check.expectEqual(total(counted).bytesOut, 5_108_000, "never more than the tunnel sent")
         }
 
         Check.test("a download the app reads a sample after the tunnel got it is counted once") {
             let counted = replay([sample(carrier: (3_100_000, 50_000), codex: (2_000_000, 50_000)),
                                   sample(carrier: (0, 0), codex: (1_000_000, 0))])
+            Check.expectEqual(counted[700]?.bytesIn, 3_000_000, "all of it Codex's")
+            Check.expectEqual(counted[610]?.bytesIn, 100_000, "the tunnel's own")
             Check.expectEqual(total(counted).bytesIn, 3_100_000, "never more than the tunnel received")
-            Check.expectTrue((counted[700]?.bytesIn ?? 0) >= 2_000_000)
         }
 
-        Check.test("what the tunnel owes waits half a minute, no longer") {
+        Check.test("what the tunnel owes waits ten seconds, no longer") {
             let counted = replay([sample(carrier: (0, 0), codex: (0, 1_000_000)),
                                   sample(carrier: (0, 1_000_000), codex: (0, 0))], every: 45)
             Check.expectEqual(counted[610]?.bytesOut, 1_000_000, "its later traffic is its own")
@@ -348,6 +357,48 @@ private func runShadowrocketTests() {
             Check.expectEqual(counted[610]?.bytesIn, 0, "all of it relayed for Codex")
             Check.expectEqual(counted[700]?.bytesIn, 1_400_000)
             Check.expectEqual(total(counted).bytesIn, 1_400_000)
+        }
+
+        Check.test("a socket with no fixed peer counts once, and what's beside the tunnel isn't the tunnel's") {
+            // Codex: 1 MB on a UDP socket on the tunnel with a wildcard peer,
+            // 1 MB straight over Wi-Fi; the tunnel moved 1.5 MB, 0.5 its own.
+            let lines = [
+                "10:00:01.000000,PacketTunnel.610,,1500000,0,",
+                "10:00:01.000000,tcp4 192.168.1.20:50001<->203.0.113.7:443,en0,1500000,0,",
+                "10:00:01.000000,Codex.700,,2000000,0,",
+                "10:00:01.000000,udp4 198.18.0.1:50002<->*:*,utun4,1000000,0,",
+                "10:00:01.000000,tcp4 192.168.1.20:50003<->17.253.144.10:443,en0,1000000,0,",
+            ]
+            let counted = replay([lines])
+            Check.expectEqual(counted[610]?.bytesIn, 500_000)
+            Check.expectEqual(counted[700]?.bytesIn, 2_000_000)
+        }
+
+        Check.test("a pid used again isn't taken for the app on the tunnel") {
+            // Codex (700) used the tunnel; then another program gets 700 and
+            // its 2 MB, with no socket rows, isn't the tunnel's.
+            let other = [
+                "10:00:01.000000,PacketTunnel.610,,2000000,0,",
+                "10:00:01.000000,tcp4 192.168.1.20:50001<->203.0.113.7:443,en0,2000000,0,",
+                "10:00:01.000000,softwareupdated.700,,2000000,0,",
+            ]
+            let counted = replay([sample(carrier: (1_000_000, 0), codex: (1_000_000, 0)), other])
+            Check.expectEqual(counted[610]?.bytesIn, 2_000_000)
+        }
+
+        Check.test("what's owed comes after the apps behind the proxy's port") {
+            let now = Date()
+            var ledger = TunnelCredit.Ledger()
+            ledger.owed = [TunnelCredit.Owed(bytesOut: 4_000_000, at: now)]
+            let rows = [NettopRow(pid: 50, processName: "sing-box", bytesIn: 0, bytesOut: 3_000_000)]
+            let hidden: [Int32: TunnelCredit.Hidden] = [
+                900: .init(processName: "Safari", bytes: ByteCounts(bytesIn: 0, bytesOut: 2_000_000)),
+            ]
+            let byName: (NettopRow) -> Bool = { TunnelCarrier.isCarrier(processName: $0.processName, path: nil) }
+            let result = TunnelCredit.apply(to: rows, hidden: hidden, isCarrier: byName, ledger: ledger, now: now)
+            Check.expectEqual(result.rows.first { $0.pid == 900 }?.bytesOut, 2_000_000, "Safari's upload is credited first")
+            Check.expectEqual(result.rows.first { $0.pid == 50 }?.bytesOut, 0)
+            Check.expectEqual(result.ledger.owed.map(\.bytesOut), [3_000_000])
         }
     }
 }

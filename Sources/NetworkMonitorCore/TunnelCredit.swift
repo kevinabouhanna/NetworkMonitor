@@ -102,11 +102,12 @@ public enum TunnelCarrier {
 /// Extension's tunnel, such as Shadowrocket's (#838): its utun has the Wi-Fi
 /// interface as its delegate, so `-t external` takes it. The two sides of
 /// such a tunnel don't always land in the same sample, so what isn't matched
-/// is remembered (`Ledger`): an app's bytes the tunnel hasn't sent on yet
-/// come off its next traffic, for up to `owedFor`; the tunnel's bytes an app
-/// reads a sample later come off the app, as they're already the tunnel's.
-/// And an app's bytes no socket row explains (a connection that opened and
-/// closed between two samples) are the tunnel's in the share its sockets were.
+/// is remembered (`Ledger`), each way in its own order: an upload the tunnel
+/// hasn't sent on yet comes off its next traffic, for up to `owedFor`; what
+/// the tunnel received and no app read yet is held off it a sample, and what
+/// an app reads of it then stays the app's. And an app's bytes no socket row
+/// explains (a connection that opened and closed between two samples) are the
+/// tunnel's in the share its sockets were.
 ///
 /// Not used for: Connections and the firewall, which see the apps' own
 /// connections already (the content filter is below the tunnel); and the
@@ -164,58 +165,78 @@ public enum TunnelCredit {
     }
 
     /// What a tunnel the main stream shows left unmatched, for the samples
-    /// after (#838).
+    /// after (#838). Each way has its own order: an upload reaches the
+    /// tunnel before it leaves the Mac, and a download reaches the tunnel
+    /// before the app.
     public struct Ledger: Equatable {
-        /// Apps' bytes on the tunnel that the carriers hadn't moved yet, by
-        /// when: an upload the tunnel takes at once and sends on over the
-        /// next seconds. They come off the carriers' next traffic.
+        /// Uploads: apps' bytes out on the tunnel that the carriers hadn't
+        /// sent yet, by when. They come off the carriers' next traffic.
         public var owed: [Owed] = []
-        /// What the carriers moved in the last sample that nothing claimed,
-        /// already counted as theirs: an app's bytes on the tunnel that match
-        /// it, a download it read a moment after the tunnel got it, come off
-        /// the app.
-        public var ahead = ByteCounts(bytesIn: 0, bytesOut: 0)
-        /// Each app's share of its internet bytes that went on the tunnel,
+        /// Downloads: what each carrier received in the last sample that no
+        /// app had read yet, held off its row for one sample. What an app
+        /// reads of it then stays the app's alone; the rest goes back to the
+        /// carrier.
+        public var held: [Int32: Hidden] = [:]
+        /// Each app's share, each way, of its internet bytes on the tunnel,
         /// from its last sample with sockets to read, for one with none.
-        public var shares: [Int32: Share] = [:]
+        public var shares: [ShareKey: Share] = [:]
 
         public init() {}
     }
 
     public struct Owed: Equatable {
-        public var bytes: ByteCounts
+        public var bytesOut: Int64
         public var at: Date
+
+        public init(bytesOut: Int64, at: Date) {
+            self.bytesOut = bytesOut
+            self.at = at
+        }
+    }
+
+    /// A process by pid and name, so a pid used again isn't taken for it.
+    public struct ShareKey: Hashable {
+        public var pid: Int32
+        public var processName: String
     }
 
     public struct Share: Equatable {
-        public var fraction: Double
+        public var bytesIn: Double
+        public var bytesOut: Double
         public var at: Date
     }
 
-    /// How long an app's bytes on a shown tunnel wait for the carrier to
-    /// send them, and an app's share is remembered. A proxy holds an upload
-    /// for seconds, never this long; what's still owed after it was never
-    /// the carrier's to send (a request the proxy refused itself).
-    public static let owedFor: TimeInterval = 30
+    /// How long an app's upload on a shown tunnel waits for the carrier to
+    /// send it, and an app's share is remembered. A proxy holds an upload for
+    /// a second or two; what's still owed after this was never the carrier's
+    /// to send (a request it refused itself, or another VPN's tunnel).
+    public static let owedFor: TimeInterval = 10
 
     /// An app's bytes on a tunnel the main stream shows, with the tunnel's
     /// share of the bytes its socket rows don't explain: a socket that opened
     /// and closed between two samples leaves no row, while its bytes reach the
-    /// process row. The share is that of its sockets in this sample, or with
-    /// none, `recent`. Also returns this sample's share, when it has one.
-    static func shownTunnelBytes(of row: NettopRow, recent: Double?) -> (bytes: ByteCounts, share: Double?) {
+    /// process row. The share, each way, is that of its sockets in this
+    /// sample, or with none, `recent`. Also returns this sample's share, when
+    /// it has sockets to read.
+    static func shownTunnelBytes(of row: NettopRow, recent: Share?, now: Date) -> (bytes: ByteCounts, share: Share?) {
         let tunnel = row.tunnelBytes
-        var sockets = ByteCounts(bytesIn: 0, bytesOut: 0)
-        for counts in row.servers.values { sockets += counts }
+        let sockets = row.internetSocketBytes
         let socketTotal = sockets.bytesIn + sockets.bytesOut
-        let share: Double? = socketTotal > 0
+        let both: Double? = socketTotal > 0
             ? min(1, Double(tunnel.bytesIn + tunnel.bytesOut) / Double(socketTotal)) : nil
-        guard let fraction = share ?? recent, fraction > 0 else { return (tunnel, share) }
-        func part(_ total: Int64, _ onSockets: Int64, _ onTunnel: Int64) -> Int64 {
-            onTunnel + Int64((Double(max(total - onSockets, 0)) * fraction).rounded(.down))
+        func fraction(_ way: KeyPath<ByteCounts, Int64>, _ remembered: Double?) -> Double {
+            sockets[keyPath: way] > 0
+                ? min(1, Double(tunnel[keyPath: way]) / Double(sockets[keyPath: way])) : both ?? remembered ?? 0
         }
-        return (ByteCounts(bytesIn: part(row.internetBytesIn, sockets.bytesIn, tunnel.bytesIn),
-                           bytesOut: part(row.internetBytesOut, sockets.bytesOut, tunnel.bytesOut)), share)
+        let inShare = fraction(\.bytesIn, recent?.bytesIn), outShare = fraction(\.bytesOut, recent?.bytesOut)
+        func part(_ way: KeyPath<ByteCounts, Int64>, _ internet: Int64, _ share: Double) -> Int64 {
+            let onSockets = max(sockets[keyPath: way], tunnel[keyPath: way])
+            let extra = Int64((Double(max(internet - onSockets, 0)) * share).rounded(.down))
+            return min(tunnel[keyPath: way] + extra, max(internet, tunnel[keyPath: way]))
+        }
+        let bytes = ByteCounts(bytesIn: part(\.bytesIn, row.internetBytesIn, inShare),
+                               bytesOut: part(\.bytesOut, row.internetBytesOut, outShare))
+        return (bytes, both == nil ? nil : Share(bytesIn: inShare, bytesOut: outShare, at: now))
     }
 
     /// The main stream's sample with `hidden` credited to its apps and taken
@@ -231,50 +252,32 @@ public enum TunnelCredit {
         let carrierPIDs = Set(carriers.map(\.pid))
 
         // Each app's bytes on a tunnel the main stream shows: already the app's.
-        var shown: [Int32: ByteCounts] = [:]
+        var shown = ByteCounts(bytesIn: 0, bytesOut: 0)
         for row in sample where !carrierPIDs.contains(row.pid) {
-            let found = shownTunnelBytes(of: row, recent: ledger.shares[row.pid]?.fraction)
-            if let share = found.share { ledger.shares[row.pid] = share > 0 ? Share(fraction: share, at: now) : nil }
-            if found.bytes.bytesIn > 0 || found.bytes.bytesOut > 0 { shown[row.pid] = found.bytes }
-        }
-        guard !carriers.isEmpty else {
-            ledger.ahead = ByteCounts(bytesIn: 0, bytesOut: 0)
-            return Result(rows: sample, carriers: [], left: hidden, ledger: ledger)
+            let key = ShareKey(pid: row.pid, processName: row.processName)
+            let found = shownTunnelBytes(of: row, recent: ledger.shares[key], now: now)
+            if let share = found.share {
+                ledger.shares[key] = share.bytesIn > 0 || share.bytesOut > 0 ? share : nil
+            }
+            shown += found.bytes
         }
 
         // What the carriers moved, each way: the most that can be someone else's.
-        var budget = ByteCounts(bytesIn: carriers.reduce(Int64(0)) { $0 + $1.internetBytesIn },
-                                bytesOut: carriers.reduce(Int64(0)) { $0 + $1.internetBytesOut })
-        let moved = budget
-        var taken = ByteCounts(bytesIn: 0, bytesOut: 0)
-        var owedNow = ByteCounts(bytesIn: 0, bytesOut: 0)
-        // Of the shown bytes, what the carriers' last sample had already
-        // counted, to come off the apps.
-        var counted = ByteCounts(bytesIn: 0, bytesOut: 0)
-        let shownTotal = shown.values.reduce(ByteCounts(bytesIn: 0, bytesOut: 0)) { var sum = $0; sum += $1; return sum }
-        for way in [\ByteCounts.bytesIn, \ByteCounts.bytesOut] {
-            // A tunnel the main stream shows is already the apps': only the
-            // carrier's copy goes, of this sample's first.
-            let same = min(shownTotal[keyPath: way], budget[keyPath: way])
-            budget[keyPath: way] -= same
-            taken[keyPath: way] += same
-            var excess = shownTotal[keyPath: way] - same
-            // Then what it owed from before, oldest first.
-            for index in ledger.owed.indices where budget[keyPath: way] > 0 {
-                let paid = min(ledger.owed[index].bytes[keyPath: way], budget[keyPath: way])
-                ledger.owed[index].bytes[keyPath: way] -= paid
-                budget[keyPath: way] -= paid
-                taken[keyPath: way] += paid
-            }
-            // More shown than the carriers moved: what they moved last sample
-            // unclaimed is these bytes, counted already; the rest they owe.
-            let matched = min(excess, ledger.ahead[keyPath: way])
-            counted[keyPath: way] = matched
-            excess -= matched
-            owedNow[keyPath: way] = excess
-        }
-        ledger.owed.removeAll { $0.bytes.bytesIn <= 0 && $0.bytes.bytesOut <= 0 }
-        if owedNow.bytesIn > 0 || owedNow.bytesOut > 0 { ledger.owed.append(Owed(bytes: owedNow, at: now)) }
+        let moved = ByteCounts(bytesIn: carriers.reduce(Int64(0)) { $0 + $1.internetBytesIn },
+                               bytesOut: carriers.reduce(Int64(0)) { $0 + $1.internetBytesOut })
+        var budget = moved
+        // A tunnel the main stream shows is already the apps': only the
+        // carrier's copy goes, of this sample's first.
+        let same = ByteCounts(bytesIn: min(shown.bytesIn, moved.bytesIn), bytesOut: min(shown.bytesOut, moved.bytesOut))
+        budget.bytesIn -= same.bytesIn
+        budget.bytesOut -= same.bytesOut
+        var taken = same
+        // A download the apps read beyond that is what the carriers received
+        // a sample ago, held: it stays the apps'. Beyond that, it isn't a
+        // carrier's (an upload is what's owed).
+        let heldTotal = ledger.held.values.reduce(Int64(0)) { $0 + $1.bytes.bytesIn }
+        let claimed = min(shown.bytesIn - same.bytesIn, heldTotal)
+        let owedNow = shown.bytesOut - same.bytesOut
 
         // The rest, each way in the same proportion to every app.
         let hiddenIn = hidden.values.reduce(Int64(0)) { $0 + $1.bytes.bytesIn }
@@ -288,23 +291,37 @@ public enum TunnelCredit {
                                    bytesOut: Int64((Double(entry.bytes.bytesOut) * shareOut).rounded(.down)))
             credit[pid] = given
             taken += given
+            budget.bytesIn -= given.bytesIn
+            budget.bytesOut -= given.bytesOut
             let rest = ByteCounts(bytesIn: entry.bytes.bytesIn - given.bytesIn, bytesOut: entry.bytes.bytesOut - given.bytesOut)
             if rest.bytesIn > 0 || rest.bytesOut > 0 { left[pid] = Hidden(processName: entry.processName, bytes: rest) }
         }
-        ledger.ahead = ByteCounts(bytesIn: max(moved.bytesIn - taken.bytesIn, 0),
-                                  bytesOut: max(moved.bytesOut - taken.bytesOut, 0))
-        // What came off the apps, each in proportion to what it showed.
-        for (pid, bytes) in shown {
-            func part(_ way: KeyPath<ByteCounts, Int64>) -> Int64 {
-                shownTotal[keyPath: way] > 0
-                    ? Int64((Double(counted[keyPath: way]) * Double(bytes[keyPath: way])
-                             / Double(shownTotal[keyPath: way])).rounded(.down)) : 0
-            }
-            let off = ByteCounts(bytesIn: part(\.bytesIn), bytesOut: part(\.bytesOut))
-            guard off.bytesIn > 0 || off.bytesOut > 0 else { continue }
-            credit[pid, default: ByteCounts(bytesIn: 0, bytesOut: 0)] += ByteCounts(bytesIn: -off.bytesIn, bytesOut: -off.bytesOut)
+
+        // Then the uploads owed from before, oldest first, from what's left.
+        for index in ledger.owed.indices where budget.bytesOut > 0 {
+            let paid = min(ledger.owed[index].bytesOut, budget.bytesOut)
+            ledger.owed[index].bytesOut -= paid
+            budget.bytesOut -= paid
+            taken.bytesOut += paid
         }
-        let changed = taken.bytesIn > 0 || taken.bytesOut > 0 || counted.bytesIn > 0 || counted.bytesOut > 0
+        ledger.owed.removeAll { $0.bytesOut <= 0 }
+        if owedNow > 0, !carriers.isEmpty || !ledger.held.isEmpty {
+            ledger.owed.append(Owed(bytesOut: owedNow, at: now))
+        }
+
+        // What was held and no app read goes back to its carrier.
+        var released: [Int32: Int64] = [:]
+        for (pid, entry) in ledger.held where heldTotal > 0 {
+            let back = entry.bytes.bytesIn
+                - Int64((Double(claimed) * Double(entry.bytes.bytesIn) / Double(heldTotal)).rounded())
+            if back > 0 { released[pid] = back }
+        }
+        let previousHeld = ledger.held
+        ledger.held = [:]
+        // While an app is on a shown tunnel, what the carriers received and
+        // no app read yet is held a sample.
+        let holding = !ledger.shares.isEmpty || shown.bytesIn > 0
+        let changed = taken.bytesIn > 0 || taken.bytesOut > 0 || !previousHeld.isEmpty || (holding && budget.bytesIn > 0)
         guard changed else { return Result(rows: sample, carriers: [], left: left, ledger: ledger) }
 
         // Off the carriers, each in proportion to what it moved.
@@ -314,23 +331,31 @@ public enum TunnelCredit {
             seen.insert(row.pid)
             if carrierPIDs.contains(row.pid) {
                 let offIn = moved.bytesIn > 0
-                    ? Int64((Double(taken.bytesIn) * Double(row.internetBytesIn) / Double(moved.bytesIn)).rounded()) : 0
+                    ? min(Int64((Double(taken.bytesIn) * Double(row.internetBytesIn) / Double(moved.bytesIn)).rounded()),
+                          row.internetBytesIn) : 0
                 let offOut = moved.bytesOut > 0
-                    ? Int64((Double(taken.bytesOut) * Double(row.internetBytesOut) / Double(moved.bytesOut)).rounded()) : 0
-                rows.append(row.adding(ByteCounts(bytesIn: -min(offIn, row.internetBytesIn),
-                                                  bytesOut: -min(offOut, row.internetBytesOut))))
+                    ? min(Int64((Double(taken.bytesOut) * Double(row.internetBytesOut) / Double(moved.bytesOut)).rounded()),
+                          row.internetBytesOut) : 0
+                let hold = holding ? row.internetBytesIn - offIn : 0
+                if hold > 0 { ledger.held[row.pid] = Hidden(processName: row.processName,
+                                                           bytes: ByteCounts(bytesIn: hold, bytesOut: 0)) }
+                rows.append(row.adding(ByteCounts(bytesIn: released[row.pid, default: 0] - offIn - hold,
+                                                  bytesOut: -offOut)))
             } else if let given = credit[row.pid] {
-                rows.append(row.adding(ByteCounts(bytesIn: max(given.bytesIn, -row.internetBytesIn),
-                                                  bytesOut: max(given.bytesOut, -row.internetBytesOut))))
+                rows.append(row.adding(given))
             } else {
                 rows.append(row)
             }
         }
-        // An app with nothing outside the tunnel has no row in the main stream.
+        // An app with nothing outside the tunnel has no row in the main
+        // stream, nor a carrier that's quiet now.
         for (pid, given) in credit.sorted(by: { $0.key < $1.key })
         where !seen.contains(pid) && (given.bytesIn > 0 || given.bytesOut > 0) {
             rows.append(NettopRow(pid: pid, processName: hidden[pid]?.processName ?? "",
-                                  bytesIn: max(given.bytesIn, 0), bytesOut: max(given.bytesOut, 0)))
+                                  bytesIn: given.bytesIn, bytesOut: given.bytesOut))
+        }
+        for (pid, back) in released.sorted(by: { $0.key < $1.key }) where !seen.contains(pid) {
+            rows.append(NettopRow(pid: pid, processName: previousHeld[pid]?.processName ?? "", bytesIn: back, bytesOut: 0))
         }
         return Result(rows: rows, carriers: Set(carriers.filter { $0.internetBytesIn > 0 || $0.internetBytesOut > 0 }.map(\.pid)),
                       left: left, ledger: ledger)

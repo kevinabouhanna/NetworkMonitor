@@ -26,7 +26,7 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
   as a Network Extension's is. Shadowrocket installed as the iPad app wasn't recognised (its
   Info.plist is in the iOS layout); an upload the tunnel sent on later, or a download the app
   read a sample after, was counted twice; and so was a connection too short to be listed.
-  Fixed: both layouts are read, the two sides are matched for up to 30 s, and a short
+  Fixed: both layouts are read, the two sides are matched for up to 10 s, and a short
   connection is the tunnel's in its sockets' share. The day's total, from the interface, was
   never inflated.
 - **Settings' switches change with ← and →, as the toolbar's do** (#830), Next, found while

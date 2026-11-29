@@ -86,8 +86,9 @@ A VPN app such as Shadowrocket carries the traffic in its own tunnel, and there 
 each app's connections through the tunnel as well as the tunnel's own. So those bytes come off
 the VPN: counted once, as the app's (#838). The two sides don't always arrive at the same
 moment. The VPN may take an upload at once and send it on over the next few seconds, or get a
-download a moment before the app reads it. NetworkMonitor matches them for up to half a minute,
-including a connection too short for macOS to list. Shadowrocket is recognised whether it's
+download a moment before the app reads it. NetworkMonitor matches them for up to ten seconds,
+including a connection too short for macOS to list, so the VPN's own share can show a second
+or two late. Shadowrocket is recognised whether it's
 installed as the Mac app or as the iPad app.
 
 ## Virtual machines and containers

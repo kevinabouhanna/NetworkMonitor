@@ -178,12 +178,16 @@ to `127.0.0.1:7890`.
   socket on it, as well as the extension's on `en0`. Missed as a carrier (Shadowrocket as the
   iPad app, whose Info.plist wasn't read), Codex's 1.7 GB was Shadowrocket's 1.8 GB too. The
   two sides don't always land in one sample, so `TunnelCredit.Ledger` carries what's
-  unmatched: an app's bytes the carrier hasn't sent yet (an upload it took at once) come off
-  its next traffic, for up to 30 s; the carrier's unclaimed bytes of the last sample match an
-  app's read a sample later (a download), which come off the app, as they're counted already.
-  And an app's bytes no socket row explains (a connection that opened and closed between two
-  samples) are the tunnel's in the share its sockets were, this sample's or, with none, its
-  last within 30 s. So the rows never add up to more than the carrier moved.
+  unmatched, each way in the only order it can happen. An upload reaches the tunnel first: what
+  the carrier hasn't sent yet comes off its next traffic (after the apps behind its port are
+  credited), for up to 10 s. A download reaches the carrier first: while an app is on a shown
+  tunnel, what the carrier received and no app read yet is held off its row for one sample,
+  and what an app reads of it then stays the app's; the rest goes back to the carrier. And an
+  app's bytes no socket row explains (a connection that opened and closed between two samples)
+  are the tunnel's in the share its sockets were, each way, this sample's or, with none, its
+  last within 10 s (by pid and name). Its sockets include a wildcard peer's, which `servers`
+  leaves out (`NettopRow.internetSocketBytes`). So the rows never add up to more than the
+  carrier moved.
 - **Network names it** (`MonitorViewModel.tunnelCarrierName`) for a minute after the last
   credit.
 
