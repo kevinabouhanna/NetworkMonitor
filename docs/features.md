@@ -266,5 +266,6 @@ popover, and the window stays behind. ⌘-Tab or the Dock icon shows the window 
 - **Starts at login** by default, once. Turn it off in Settings and it stays off.
 - **Quit stays quit.** Quitting ends it for the session without turning off Start at
   login, and turning that off doesn't quit the running app.
-- Works with the menu bar set to hide automatically: the popover stays open while the bar
-  hides, and the main window stays in front.
+- Works with the menu bar set to hide automatically: while the popover is open the bar stays
+  shown, as it does for macOS's own menus such as Wi-Fi and Sound, and it hides again once the
+  popover closes. The main window stays in front.

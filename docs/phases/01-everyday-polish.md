@@ -21,7 +21,10 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
   goes on the issue first.
 - **The menu bar stays shown while the popover is open** (#795), Now, a bug Kevin found with
   the menu bar on auto-hide: macOS holds the bar for its own menus, but not for an
-  `NSPopover`, so the popover is left under an empty strip.
+  `NSPopover`, so the popover is left under an empty strip. Found in a VM: macOS does hold it
+  for a popover that hangs from its menu bar item, and ours hung from an invisible window over
+  the item. Built: the popover hangs from the item itself again, so the bar stays until it
+  closes and hides by itself after; nothing of the bar's settings is changed or put back.
 - **Traffic through Shadowrocket counted twice** (#838), Now, a bug reported by Starlight0721:
   with Shadowrocket's VPN on, an app's traffic (Codex, 1.7 GB) also shows under Shadowrocket
   (1.8 GB). They suspect Shadowrocket isn't among the known proxies of #356 and #589, and that
@@ -33,10 +36,10 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
   Fixed: both layouts are read, the two sides are matched for up to 10 s, and a short
   connection is the tunnel's in its sockets' share. The day's total, from the interface, was
   never inflated.
-- **Settings' switches change with ← and →, as the toolbar's do** (#830), Next, found while
+- **Settings' switches change with ← and →, as the toolbar's do** (#830), Now, found while
   building #807: the keyboard tour reaches each one, named, but its arrow keys don't change
-  the choice. Checked with real keys in a VM first, then fixed or the tour taught, and held
-  with a test for every Settings switch.
+  the choice. Built for the next beta: Settings' switches are now the toolbar's own control,
+  so ← and → choose, and a test holds every Settings switch to it.
 
 Answered on 29 Nov 2026, research with nothing built:
 

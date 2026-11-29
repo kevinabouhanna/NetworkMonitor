@@ -73,28 +73,14 @@ struct GeneralSettingsPane: View {
                 // never neither. Takes effect at once.
                 ExplainedRow(L("Show NetworkMonitor in"),
                              L("Menu bar: the live speeds in the menu bar, and a Dock icon only while a window is open. Dock: nothing in the menu bar; the Dock icon shows the speeds or the app's icon, and its menu has what the menu bar item's menu has. Both: the menu bar item, and a Dock icon all the time, showing the app's icon or the speeds.")) {
-                    Picker(L("Show NetworkMonitor in"), selection: $placement.placement) {
-                        ForEach(AppPlacement.allCases) { place in
-                            Text(place.label).tag(place)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .fixedSize()
+                    SettingsSwitch(L("Show NetworkMonitor in"), selection: $placement.placement, options: AppPlacement.allCases) { $0.label }
                 }
                 // What the Dock icon shows (#523): only there while there's a
                 // Dock icon all the time, in Dock or Both, each with its own.
                 if placement.placement.showsDock {
                     ExplainedRow(L("Dock icon"),
                                  L("Speeds: the whole Dock icon shows the live speeds in the speed colors. App icon: NetworkMonitor's own icon, with no speeds. Dock and Both each keep their own choice: Speeds to begin with in Dock, App icon in Both.")) {
-                        Picker(L("Dock icon"), selection: $placement.dockIcon) {
-                            ForEach(DockIcon.allCases) { icon in
-                                Text(icon.label).tag(icon)
-                            }
-                        }
-                        .pickerStyle(.segmented)
-                        .labelsHidden()
-                        .fixedSize()
+                        SettingsSwitch(L("Dock icon"), selection: $placement.dockIcon, options: DockIcon.allCases) { $0.label }
                     }
                 }
                 // How that icon looks (#807): only while it shows the speeds,
@@ -102,14 +88,7 @@ struct GeneralSettingsPane: View {
                 if placement.drawsSpeedsOnDock {
                     ExplainedRow(L("Appearance"),
                                  L("System: the Dock icon follows your Mac's appearance, and changes when it does. Light or Dark: it stays that way whatever the Mac is set to. One choice for Dock and Both.")) {
-                        Picker(L("Appearance"), selection: $placement.dockAppearance) {
-                            ForEach(DockAppearance.allCases) { appearance in
-                                Text(appearance.label).tag(appearance)
-                            }
-                        }
-                        .pickerStyle(.segmented)
-                        .labelsHidden()
-                        .fixedSize()
+                        SettingsSwitch(L("Appearance"), selection: $placement.dockAppearance, options: DockAppearance.allCases) { $0.label }
                     }
                 }
             }
@@ -124,14 +103,7 @@ struct GeneralSettingsPane: View {
                 // keeps its label, and stopped short of the edge (#51).
                 ExplainedRow(L("Show speeds in"),
                              L("In the menu bar or on the Dock icon, and in the speed test. Data you've used is always counted in MB and GB, the way data plans are sold.")) {
-                    Picker(L("Show speeds in"), selection: $speedTest.unit) {
-                        ForEach(SpeedUnit.allCases) { unit in
-                            Text(unit.label).tag(unit)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .fixedSize()
+                    SettingsSwitch(L("Show speeds in"), selection: $speedTest.unit, options: SpeedUnit.allCases) { $0.label }
                 }
                 // One interval for the live speeds (#808): Auto at the left,
                 // then 1–5 s. Always shown, as the main window's Live page
@@ -178,13 +150,9 @@ struct GeneralSettingsPane: View {
                 if placement.placement.showsMenuBar || placement.drawsSpeedsOnDock {
                     ExplainedRow(L("Speed on top"),
                                  L("Which speed is on the upper line wherever the speeds show: in the menu bar, and on the Dock icon when it shows them. Live and during a speed test. Each keeps its arrow and color, and VoiceOver reads them in that order.")) {
-                        Picker(L("Speed on top"), selection: $colors.uploadFirst) {
-                            Text(L("Download")).tag(false)
-                            Text(L("Upload")).tag(true)
+                        SettingsSwitch(L("Speed on top"), selection: $colors.uploadFirst, options: [false, true]) {
+                            $0 ? L("Upload") : L("Download")
                         }
-                        .pickerStyle(.segmented)
-                        .labelsHidden()
-                        .fixedSize()
                     }
                 }
                 SpeedColorPresets(colors: colors)
