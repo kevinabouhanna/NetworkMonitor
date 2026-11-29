@@ -30,10 +30,10 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
   (1.8 GB). They suspect Shadowrocket isn't among the known proxies of #356 and #589, and that
   the tunnel's deduction only looks at one sampling interval. Reproduced first, in a VM with a
   stand-in proxy if Shadowrocket can't run there, then fixed, keeping the day's total right.
-- **Settings' switches change with ← and →, as the toolbar's do** (#830), Next, found while
+- **Settings' switches change with ← and →, as the toolbar's do** (#830), Now, found while
   building #807: the keyboard tour reaches each one, named, but its arrow keys don't change
-  the choice. Checked with real keys in a VM first, then fixed or the tour taught, and held
-  with a test for every Settings switch.
+  the choice. Built for the next beta: Settings' switches are now the toolbar's own control,
+  so ← and → choose, and a test holds every Settings switch to it.
 
 Answered on 29 Nov 2026, research with nothing built:
 
