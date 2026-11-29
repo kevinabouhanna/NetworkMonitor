@@ -1211,10 +1211,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         NSApp.dockTile.display()
     }
 
-    /// The fewest seconds between two Dock icon redraws. Each is drawn by the
-    /// Dock, in another process, so it's held to once a second even when the
-    /// menu bar's readout updates twice a second (plugged in).
-    private static let dockRedrawInterval: TimeInterval = 1
+    /// The fewest seconds between two Dock icon redraws: once a second with
+    /// Auto, and none with a number of seconds, so the Dock icon changes with
+    /// the menu bar (`SpeedRefresh.dockRedrawInterval`, #808).
+    private var dockRedrawInterval: TimeInterval { model.speedRefresh.refresh.dockRedrawInterval }
 
     /// The live speeds on the Dock icon, with Dock icon: Speeds: on the menu bar
     /// readout's own signal, so never more often than it, and only when the
@@ -1226,7 +1226,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         // it arrives as the menu bar's redraw, which draws this.
         let readout = model.readout
         guard readout != view.readout else { return }
-        let wait = dockDrawnAt + Self.dockRedrawInterval - ProcessInfo.processInfo.systemUptime
+        let wait = dockDrawnAt + dockRedrawInterval - ProcessInfo.processInfo.systemUptime
         guard wait <= 0 else {
             // The latest figures, a moment later.
             guard !dockDrawPending else { return }

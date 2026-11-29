@@ -100,6 +100,10 @@ says which mode is in force.
 | **On battery** | every 1 s | every 3 s | counters every 10 s |
 | **Low Power Mode**, plugged in or not | every 2 s | every 10 s | counters every 15 s |
 
+With **Settings › Refresh speeds every** set to a number of seconds (#808), the readout
+updates at that interval instead, in every mode, and each figure is the average over it;
+the rest of the table stays as it is.
+
 "Nobody can see the menu bar" means the display is asleep, the screen is locked, or another
 user's session is in front. Then the readout isn't drawn at all, and it catches up the moment
 someone can see it.

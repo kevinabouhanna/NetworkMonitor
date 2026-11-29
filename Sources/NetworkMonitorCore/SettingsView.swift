@@ -31,6 +31,8 @@ struct GeneralSettingsPane: View {
     @ObservedObject var placement: AppPlacementSetting
     /// The popover's views and their order (#802).
     @ObservedObject var popoverLayout: PopoverLayout
+    /// How often the live speeds refresh (#808).
+    @ObservedObject var speedRefresh: SpeedRefreshSetting
     /// Opens a section's settings in the main window (#436).
     let onOpenSection: (MainSection) -> Void
     /// Uninstall…, which the old About pane had.
@@ -46,6 +48,7 @@ struct GeneralSettingsPane: View {
         self.updates = model.updates
         self.placement = AppPlacementSetting.shared
         self.popoverLayout = model.popoverLayout
+        self.speedRefresh = model.speedRefresh
         self.onOpenSection = onOpenSection
         self.onUninstall = onUninstall
     }
@@ -129,6 +132,30 @@ struct GeneralSettingsPane: View {
                     .pickerStyle(.segmented)
                     .labelsHidden()
                     .fixedSize()
+                }
+                // One interval for the live speeds (#808): Auto at the left,
+                // then 1–5 s. Always shown, as the main window's Live page
+                // follows it whatever the app shows in.
+                // Stepped, so ← and → move it a position (unstepped, an arrow
+                // moved it less than half of one, and it stayed put); its
+                // steps show as a fine dotted scale under the track.
+                ExplainedRow(L("Refresh speeds every"),
+                             L("How often the live speeds change: in the menu bar, on the Dock icon, and in Live, in the popover and in the main window. Auto: as often as the Mac's power allows, each figure smoothed a little. 1 to 5 seconds: each figure is the average speed over that time, short bursts included, and the menu bar and the Dock icon change together. Totals are the same either way.")) {
+                    HStack(spacing: 8) {
+                        Slider(value: $speedRefresh.position,
+                               in: 0...Double(SpeedRefresh.lastPosition), step: 1) {
+                            Text(L("Refresh speeds every"))
+                        }
+                        .labelsHidden()
+                        .frame(width: 180)
+                        .accessibilityValue(speedRefresh.refresh.spoken)
+                        // The slider reads it out; this is for the eye.
+                        Text(speedRefresh.refresh.label)
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                            .frame(minWidth: 44, alignment: .trailing)
+                            .accessibilityHidden(true)
+                    }
                 }
             }
 

@@ -107,7 +107,13 @@ public enum KeyboardTour {
     }
 
     /// The key pressed with focus where it is. Tab moves as AppKit moves it.
-    public static func press(_ key: Key, in window: NSWindow, settle: TimeInterval = 0.3) {
+    ///
+    /// `throughWindow` sends ← and → the way Space and Return go: through the
+    /// window, as a real key comes. SwiftUI's own slider takes its arrows
+    /// there and never sees them handed straight to the responder (#808;
+    /// checked with real keys in a VM, where → moves it a position).
+    public static func press(_ key: Key, in window: NSWindow, settle: TimeInterval = 0.3,
+                             throughWindow: Bool = false) {
         if key == .tab {
             tab(in: window)
         } else {
@@ -121,7 +127,7 @@ public enum KeyboardTour {
                 // Space and Return through the window, as a real key comes:
                 // SwiftUI's `onKeyPress`, which the lists take them with
                 // (#593), sees nothing handed straight to the responder.
-                if key == .space || key == .return { window.sendEvent(event); continue }
+                if key == .space || key == .return || throughWindow { window.sendEvent(event); continue }
                 let responder = window.firstResponder ?? window
                 if type == .keyDown { responder.keyDown(with: event) } else { responder.keyUp(with: event) }
             }

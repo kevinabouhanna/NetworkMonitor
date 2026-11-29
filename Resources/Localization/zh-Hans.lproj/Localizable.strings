@@ -666,6 +666,11 @@
 "Speed colors" = "网速颜色";
 "Speed on top" = "上方的速度";
 "Which speed is on the upper line wherever the speeds show: in the menu bar, and on the Dock icon when it shows them. Live and during a speed test. Each keeps its arrow and color, and VoiceOver reads them in that order." = "凡是显示网速的地方，上方一行显示哪个速度：菜单栏中，以及程序坞图标显示网速时。实时速度和网速测试都适用。每个速度保留各自的箭头和颜色，VoiceOver 也按这个顺序朗读。";
+"Refresh speeds every" = "网速刷新间隔";
+"How often the live speeds change: in the menu bar, on the Dock icon, and in Live, in the popover and in the main window. Auto: as often as the Mac's power allows, each figure smoothed a little. 1 to 5 seconds: each figure is the average speed over that time, short bursts included, and the menu bar and the Dock icon change together. Totals are the same either way." = "实时网速多久变化一次：菜单栏中、程序坞图标上，以及弹出窗口和主窗口的“实时”中。自动：按 Mac 的电源情况尽快刷新，每个数值会稍作平滑。1 到 5 秒：每个数值都是这段时间内的平均网速，包括短暂的突发流量，菜单栏和程序坞图标同时变化。两种方式的累计值都一样。";
+"Auto" = "自动";
+"%@ s" = "%@ 秒";
+"%@ seconds" = "%@ 秒";
 "Counting since" = "统计开始于";
 "What this connection has used, per app, all the time. The totals start over when you join a different network, and at midnight. History keeps every hour of it." = "按应用持续统计此连接用了多少流量。加入其他网络时以及每天午夜，累计值会重新开始。“历史记录”会保留每个小时的数据。";
 "Sampling" = "采样";
