@@ -169,11 +169,15 @@ public final class MonitorViewModel: ObservableObject {
     private let udpUsageQueue = DispatchQueue(label: "com.networkmonitor.udp-usage")  // untranslated: queue label
     private var udpCredit = UDPUsageCredit()
     /// What the helper wasn't there for, in this total (#848). On
-    /// `udpUsageQueue`, with the start of the total it's added to.
+    /// `udpUsageQueue`, with the total it's added to.
     private var uncounted = UncountedOwnNetwork()
-    private var udpCountingSince = Date()
+    private var uncountedTotal: UncountedOwnNetwork.Total
     private var noticeShown: HelperOffer?
+    /// On the main thread: the notice shown as previewed, whatever the
+    /// samples say.
     private var noticePreviewed = false
+    /// The total the header shows, as last told to `udpUsageQueue`.
+    private var headerTotal: UncountedOwnNetwork.Total
     private let sampleNetwork = SampleNetwork()
     /// Traffic through a proxy or a VPN, credited to the apps behind it (#356).
     private let tunnelCredit: TunnelCreditor
@@ -255,7 +259,9 @@ public final class MonitorViewModel: ObservableObject {
         self.wifiNames = wifiNames
         self.dayStart = store.dayStart
         self.countingSince = store.countingSince
-        self.udpCountingSince = store.countingSince
+        let total = UncountedOwnNetwork.Total(network: store.currentNetwork.id, countingSince: store.countingSince)
+        self.uncountedTotal = total
+        self.headerTotal = total
         let profile = PowerProfile.current()
         self.profile = profile
         self.sampleInterval = profile.interfaceInterval(unattended: false)
@@ -708,7 +714,10 @@ public final class MonitorViewModel: ObservableObject {
                 to: raw,
                 interfaces: { Set(InterfaceCounters.read().map(\.name)) },
                 snapshot: { HelperService.udpUsage() }), network: network, observedAt: observedAt)
-            self.uncounted.add(self.udpCredit.unanswered, countingSince: self.udpCountingSince)
+            // A late sample of the network just left (#763) isn't this total's.
+            if network == self.uncountedTotal.network {
+                self.uncounted.add(self.udpCredit.unanswered, to: self.uncountedTotal)
+            }
             self.publishHelperNotice()
         }
     }
@@ -716,21 +725,22 @@ public final class MonitorViewModel: ObservableObject {
     /// On `udpUsageQueue`. `HelperService.status` is cached, so asking it each
     /// sample costs nothing.
     private func publishHelperNotice() {
-        guard !noticePreviewed else { return }
         let notice = HelperOffer.notice(uncounted: uncounted, helper: HelperService.status)
         guard notice != noticeShown else { return }
         noticeShown = notice
-        DispatchQueue.main.async { [weak self] in self?.helperNotice = notice }
+        DispatchQueue.main.async { [weak self] in
+            guard let self, !self.noticePreviewed else { return }
+            self.helperNotice = notice
+        }
     }
 
     /// The notice shown as it is, for the accessibility and keyboard tests
-    /// and the design pictures; nil goes back to the real one.
+    /// and the design pictures; nil goes back to the real one, at the next
+    /// sample.
     public func previewHelperNotice(_ notice: HelperOffer?) {
-        udpUsageQueue.sync {
-            noticePreviewed = notice != nil
-            noticeShown = notice
-        }
+        noticePreviewed = notice != nil
         helperNotice = notice
+        if notice == nil { udpUsageQueue.async { [weak self] in self?.noticeShown = nil } }
     }
 
     private func recordNettopSample(_ raw: [NettopRow], network: String, observedAt: Date) {
@@ -941,14 +951,16 @@ public final class MonitorViewModel: ObservableObject {
         totalBytesIn = bucket.internetBytesIn
         totalBytesOut = bucket.internetBytesOut
         dayStart = store.dayStart
-        if countingSince != store.countingSince {
-            countingSince = store.countingSince
-            // The total started again, and what went uncounted with it (#848).
-            let since = countingSince
+        if countingSince != store.countingSince { countingSince = store.countingSince }
+        // Another network's total, or one that started again, and what went
+        // uncounted with it (#848).
+        let total = UncountedOwnNetwork.Total(network: id, countingSince: store.countingSince)
+        if total != headerTotal {
+            headerTotal = total
             udpUsageQueue.async { [weak self] in
                 guard let self else { return }
-                self.udpCountingSince = since
-                self.uncounted.add(0, countingSince: since)
+                self.uncountedTotal = total
+                self.uncounted.add(0, to: total)
                 self.publishHelperNotice()
             }
         }

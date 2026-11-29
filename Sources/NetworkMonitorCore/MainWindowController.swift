@@ -825,7 +825,7 @@ struct NetworkView: View {
                 // With Hotspot mode off, the helper is still worth having for
                 // the total (#848); with it on, its own section offers it.
                 if let offer = metering.helperOffer {
-                    BackgroundHelperPane(metering: metering, state: state, offer: offer)
+                    BackgroundHelperPane(metering: metering, offer: offer)
                 }
             }
             .padding(.vertical, 20)
@@ -905,7 +905,6 @@ extension MeteringController {
 /// the daemon can run (`MeteringController.helperOffer`).
 struct BackgroundHelperPane: View {
     @ObservedObject var metering: MeteringController
-    @ObservedObject var state: SettingsPaneState
     let offer: HelperOffer
 
     var body: some View {
@@ -914,7 +913,8 @@ struct BackgroundHelperPane: View {
                 ExplainedRow(L("Leave your own network out of the total"), Self.explanation) {
                     control
                 }
-                if let message = state.helperMessage {
+                // Its own message, not the Hotspots section's (#848).
+                if offer == .allow, let message = metering.helperFailure {
                     Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
                 }
             } header: {
@@ -946,14 +946,7 @@ struct BackgroundHelperPane: View {
     }
 
     private func allow() {
-        switch metering.allowHelper() {
-        case .waitingForApproval:
-            state.helperMessage = nil
-            HelperService.openSystemSettings()
-        case .failed(let message):
-            state.helperMessage = message
-        case .done, .cancelled, nil:
-            state.helperMessage = nil
-        }
+        // A failure's reason shows below, from `metering.helperFailure`.
+        if metering.allowHelper() == .waitingForApproval { HelperService.openSystemSettings() }
     }
 }

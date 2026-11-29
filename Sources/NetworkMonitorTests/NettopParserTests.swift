@@ -345,24 +345,29 @@ func runNettopParserTests() {
         }
 
         Check.test("the notice shows past 1 MB in this total, while the helper isn't on (#848)") {
-            let today = Date(timeIntervalSince1970: 1_800_000_000)
+            let today = UncountedOwnNetwork.Total(network: "home", countingSince: Date(timeIntervalSince1970: 1_800_000_000))
             var uncounted = UncountedOwnNetwork()
-            uncounted.add(UncountedOwnNetwork.noticeAt - 1, countingSince: today)
+            uncounted.add(UncountedOwnNetwork.noticeAt - 1, to: today)
             Check.expectEqual(HelperOffer.notice(uncounted: uncounted, helper: .notRegistered), nil)
-            uncounted.add(1, countingSince: today)
+            uncounted.add(1, to: today)
             Check.expectEqual(HelperOffer.notice(uncounted: uncounted, helper: .notRegistered), .allow)
             Check.expectEqual(HelperOffer.notice(uncounted: uncounted, helper: .waitingForApproval), .waitingForApproval)
             // Gone once it's on, and never where it can't run.
             Check.expectEqual(HelperOffer.notice(uncounted: uncounted, helper: .enabled), nil)
             Check.expectEqual(HelperOffer.notice(uncounted: uncounted, helper: .unavailable), nil)
-            // A total that starts again (a new day, another network) starts it again.
-            uncounted.add(0, countingSince: today.addingTimeInterval(86_400))
-            Check.expectEqual(uncounted.bytes, 0)
-            Check.expectEqual(HelperOffer.notice(uncounted: uncounted, helper: .notRegistered), nil)
+            // A total that starts again (a new day) starts it again.
+            var tomorrow = uncounted
+            tomorrow.add(0, to: .init(network: "home", countingSince: today.countingSince.addingTimeInterval(86_400)))
+            Check.expectEqual(tomorrow.bytes, 0)
+            Check.expectEqual(HelperOffer.notice(uncounted: tomorrow, helper: .notRegistered), nil)
+            // So does another network, though both count from the start of the day.
+            var elsewhere = uncounted
+            elsewhere.add(0, to: .init(network: "hotspot", countingSince: today.countingSince))
+            Check.expectEqual(HelperOffer.notice(uncounted: elsewhere, helper: .notRegistered), nil)
         }
 
         Check.test("a trickle doesn't raise the notice, however long it goes on (#848)") {
-            let today = Date(timeIntervalSince1970: 1_800_000_000)
+            let today = UncountedOwnNetwork.Total(network: "home", countingSince: Date(timeIntervalSince1970: 1_800_000_000))
             let trickle = sample("""
             14:13:05,ExampleApp.1234,,2000,0,
             14:13:05,udp4 *:63259<->*:*,en0,2000,0,
@@ -371,13 +376,13 @@ func runNettopParserTests() {
             var uncounted = UncountedOwnNetwork()
             for _ in 0..<10_000 {
                 _ = credit.apply(to: trickle, interfaces: { ["en0"] }, snapshot: { nil })
-                uncounted.add(credit.unanswered, countingSince: today)
+                uncounted.add(credit.unanswered, to: today)
             }
             Check.expectEqual(HelperOffer.notice(uncounted: uncounted, helper: .notRegistered), nil)
             // Ten samples of a remote desktop's do.
             for _ in 0..<10 {
                 _ = credit.apply(to: mixed, interfaces: { ["en0"] }, snapshot: { nil })
-                uncounted.add(credit.unanswered, countingSince: today)
+                uncounted.add(credit.unanswered, to: today)
             }
             Check.expectEqual(HelperOffer.notice(uncounted: uncounted, helper: .notRegistered), .allow)
         }

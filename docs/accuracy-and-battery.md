@@ -58,7 +58,8 @@ Without the helper, all of it counts as internet. So once at least 1 MB of such 
 current total went uncounted for want of the helper, the popover says under the total
 **The total may include your own network**, with an **Allow Helper** button (#848). Not all of
 it need be your own network's, since a call can reach the internet the same way, hence *may*.
-The line goes once the helper is on, and starts again with the total. With Hotspot mode off,
+The line goes once the helper is on (what was counted before stays in that total), and starts
+again with the total or on another network. With Hotspot mode off,
 the Network page offers the helper too, in a section of its own
 ([the helper](hotspot-mode.md#the-helper)).
 

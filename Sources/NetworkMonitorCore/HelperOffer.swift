@@ -50,17 +50,29 @@ public struct UncountedOwnNetwork: Equatable {
     /// 1 MB, as the app shows sizes.
     public static let noticeAt: Int64 = 1024 * 1024
 
+    /// The total the bytes are part of: its network, and when it started.
+    /// Both, since two networks first joined on the same day both count
+    /// from the start of the day.
+    public struct Total: Equatable {
+        public let network: String
+        public let countingSince: Date
+
+        public init(network: String, countingSince: Date) {
+            self.network = network
+            self.countingSince = countingSince
+        }
+    }
+
     public private(set) var bytes: Int64 = 0
-    /// The start of the total these bytes are part of.
-    public private(set) var countingSince: Date?
+    public private(set) var total: Total?
 
     public init() {}
 
-    /// Adds one sample's uncounted bytes to the total that started at
-    /// `countingSince`. A total that started again starts this again too.
-    public mutating func add(_ bytes: Int64, countingSince: Date) {
-        if self.countingSince != countingSince {
-            self.countingSince = countingSince
+    /// Adds one sample's uncounted bytes to `total`. Another network's, or a
+    /// total that started again, starts this again too.
+    public mutating func add(_ bytes: Int64, to total: Total) {
+        if self.total != total {
+            self.total = total
             self.bytes = 0
         }
         self.bytes += max(0, bytes)

@@ -73,7 +73,7 @@ public struct MenuBarPopoverView: View {
 
     /// The helper, as the Network page's Allow Helper… asks for it (#848):
     /// System Settings when macOS waits for the switch, the Network page if it
-    /// couldn't be asked for.
+    /// couldn't be asked for, which says why (`MeteringController.helperFailure`).
     private func allowHelper() {
         switch metering.allowHelper() {
         case .waitingForApproval: HelperService.openSystemSettings()

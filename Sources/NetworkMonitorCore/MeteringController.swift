@@ -337,22 +337,24 @@ public final class MeteringController: ObservableObject {
         if previewedHelper == nil { refreshHelperState() }
         guard (previewedHelper ?? helperState) != .current else { return nil }
         let outcome = register()
+        if case .failed(let message) = outcome { helperFailure = message } else { helperFailure = nil }
         // As after Hotspot mode's install: what the helper does starts at once.
         refresh()
         if outcome == .waitingForApproval { watchForApproval() }
         return outcome
     }
 
+    /// Why the last Allow Helper… failed, for the Network page's section,
+    /// wherever it was pressed (#848); nil once it worked.
+    @Published public private(set) var helperFailure: String?
+
     /// The Network page's helper section with Hotspot mode off (#848), or nil.
+    /// Asked each time, as the popover's notice does: a few file checks.
     public var helperOffer: HelperOffer? {
         HelperOffer.section(helper: previewedHelper ?? helperState,
-                            isAvailable: previewedHelper != nil || helperIsAvailable,
+                            isAvailable: previewedHelper != nil || HelperService.isAvailable,
                             hotspotModeOn: isEnabled)
     }
-
-    /// Whether this copy can run the daemon. Read once: where the app lives
-    /// doesn't change while it runs.
-    private let helperIsAvailable = HelperService.isAvailable
 
     /// A helper state shown as it is, as if the daemon could run here, for
     /// the accessibility and keyboard tests and the design pictures; nil
