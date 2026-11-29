@@ -191,6 +191,20 @@ func runUpdateTests() {
             }
         }
 
+        Check.test("a check Sparkle only tried isn't a last check (#853)") {
+            withUpdater { make, bundle in
+                let tried = Date(timeIntervalSinceNow: -3600)
+                UserDefaults(suiteName: bundle.bundleIdentifier!)?.set(tried, forKey: "SULastCheckTime")
+                let updater = make()
+                Check.expectEqual(updater.lastUpdateCheckDate?.timeIntervalSince1970 ?? 0,
+                                  tried.timeIntervalSince1970, accuracy: 0.01, "Sparkle's own date is there")
+                let updates = UpdateController(defaults: Check.defaults("updates-only-tried"))
+                updates.follow(updater)
+                Check.expectNil(updates.lastChecked, "nothing heard from GitHub")
+                Check.expectEqual(updates.status, L("Not checked yet"))
+            }
+        }
+
         Check.test("switched on with a version on the card, the card gives way to installing it") {
             let updates = controller("updates-on-with-card")
             updates.preview(.available("2.0"))

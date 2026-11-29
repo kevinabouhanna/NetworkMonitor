@@ -10,6 +10,9 @@ builds, checks and releases the app stays in order.
 - **Release 1.35.0: a beta first, with #754's switch** (#794), Now: beta 1 carries only the
   switch for measuring Safari with iCloud Private Relay (#786), off unless set by hand, for
   defragekb to run. 1.35.0 goes to everyone when Kevin says, with what lands by then.
+- **"Last checked" only when GitHub answered** (#853), Now: Settings › Updates showed Sparkle's
+  last try when the app had never heard from GitHub (found in an outside review of #737). Rides
+  with 1.35.1.
 - **Keep the tooling and the plan in order** (#606), standing: tooling chores (the vendored
   kits, local CI, the release workflow, the pictures' VM image, the plan and the board kept in
   step) are its steps. First among them: CI fails a change that keeps the app busy while it's
