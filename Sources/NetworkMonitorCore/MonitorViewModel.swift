@@ -181,9 +181,17 @@ public final class MonitorViewModel: ObservableObject {
     private var lastSampleTime = MonotonicClock.now()
     private let sampleQueue = DispatchQueue(label: "com.networkmonitor.sampler")  // untranslated: queue label
 
-    /// Interval for the interface sampler, from the profile and whether anyone can
-    /// see the menu bar.
+    /// Interval for the interface sampler, from the profile, whether anyone can
+    /// see the menu bar, and **Refresh speeds every** (#808).
     private var sampleInterval: TimeInterval = 0.5
+
+    /// **Refresh speeds every** (#808), as last applied, on the main queue.
+    public let speedRefresh: SpeedRefreshSetting
+    private var refresh: SpeedRefresh = .auto
+    private var refreshObserver: AnyCancellable?
+    /// The same, on `sampleQueue`: whether each figure is the average since
+    /// the reading before, rather than smoothed. False with Auto.
+    private var averaging = false
 
     /// The reasons nobody can see the menu bar, each set and cleared by its own
     /// pair of notifications.
@@ -236,7 +244,8 @@ public final class MonitorViewModel: ObservableObject {
                 menuBarColors: MenuBarColors = MenuBarColors(),
                 wifiNames: WiFiNames = WiFiNames(),
                 nettop: NettopStream? = nil,
-                tunnelCredit: TunnelCreditor? = nil) {
+                tunnelCredit: TunnelCreditor? = nil,
+                speedRefresh: SpeedRefreshSetting = .shared) {
         self.store = store
         self.metering = metering ?? MeteringController(store: store)
         self.speedTest = speedTest
@@ -246,7 +255,10 @@ public final class MonitorViewModel: ObservableObject {
         self.countingSince = store.countingSince
         let profile = PowerProfile.current()
         self.profile = profile
-        self.sampleInterval = profile.interfaceInterval(unattended: false)
+        self.speedRefresh = speedRefresh
+        self.refresh = speedRefresh.refresh
+        self.averaging = speedRefresh.refresh.seconds != nil
+        self.sampleInterval = profile.interfaceInterval(unattended: false, refresh: speedRefresh.refresh)
         self.nettop = nettop ?? NettopStream(sampleInterval: profile.nettopSampleInterval)
         self.tunnelCredit = tunnelCredit
             ?? TunnelCreditor(stream: NettopStream(sampleInterval: profile.nettopSampleInterval, interfaces: .all))
@@ -455,8 +467,25 @@ public final class MonitorViewModel: ObservableObject {
             self?.applyProfile()
         }
 
+        // Takes effect at once (#808). `@Published` sends before the value
+        // changes, so the new one is taken from what's sent.
+        refreshObserver = speedRefresh.$refresh.dropFirst().removeDuplicates()
+            .sink { [weak self] refresh in self?.applyRefresh(refresh) }
+
         startSampleTimer()
         observeSystemNotifications()
+    }
+
+    /// A new **Refresh speeds every** (#808): the sampler moves to its interval,
+    /// and the next figure is the average since the reading before, or smoothed
+    /// again with Auto. Nothing is drawn until then, so the readout shows what
+    /// it had for at most one interval.
+    private func applyRefresh(_ next: SpeedRefresh) {
+        guard next != refresh else { return }
+        refresh = next
+        let averages = next.seconds != nil
+        sampleQueue.async { [weak self] in self?.averaging = averages }
+        setSampleInterval(profile.interfaceInterval(unattended: unattended, refresh: next))
     }
 
     /// Re-reads the power source and Low Power Mode and applies the resulting
@@ -473,7 +502,7 @@ public final class MonitorViewModel: ObservableObject {
             udpUsageQueue.async { [weak self] in self?.udpCredit.reset() }
         }
         if profile != next { profile = next }
-        setSampleInterval(next.interfaceInterval(unattended: unattended))
+        setSampleInterval(next.interfaceInterval(unattended: unattended, refresh: refresh))
         nettop.setSampleInterval(next.nettopSampleInterval)
         tunnelCredit.setSampleInterval(next.nettopSampleInterval)
     }
@@ -604,8 +633,16 @@ public final class MonitorViewModel: ObservableObject {
         lastSampleTime = now
 
         let delta = deltaTracker.accept(snapshots)
-        let down = downSmoother.update(bytes: delta.bytesIn, elapsed: elapsed)
-        let up = upSmoother.update(bytes: delta.bytesOut, elapsed: elapsed)
+        // Smoothed with Auto, as always. With a number of seconds (#808), the
+        // average since the reading before: the sampler runs at that interval,
+        // so it's the average over it, a burst between included. The smoothers
+        // keep up either way, so going back to Auto starts from where they are.
+        var down = downSmoother.update(bytes: delta.bytesIn, elapsed: elapsed)
+        var up = upSmoother.update(bytes: delta.bytesOut, elapsed: elapsed)
+        if averaging {
+            down = SpeedRefresh.average(bytes: delta.bytesIn, over: elapsed)
+            up = SpeedRefresh.average(bytes: delta.bytesOut, over: elapsed)
+        }
 
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }

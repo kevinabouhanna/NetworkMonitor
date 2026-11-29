@@ -31,6 +31,8 @@ struct GeneralSettingsPane: View {
     @ObservedObject var placement: AppPlacementSetting
     /// The popover's views and their order (#802).
     @ObservedObject var popoverLayout: PopoverLayout
+    /// How often the live speeds refresh (#808).
+    @ObservedObject var speedRefresh: SpeedRefreshSetting
     /// Opens a section's settings in the main window (#436).
     let onOpenSection: (MainSection) -> Void
     /// Uninstall…, which the old About pane had.
@@ -46,6 +48,7 @@ struct GeneralSettingsPane: View {
         self.updates = model.updates
         self.placement = AppPlacementSetting.shared
         self.popoverLayout = model.popoverLayout
+        self.speedRefresh = model.speedRefresh
         self.onOpenSection = onOpenSection
         self.onUninstall = onUninstall
     }
@@ -129,6 +132,28 @@ struct GeneralSettingsPane: View {
                     .pickerStyle(.segmented)
                     .labelsHidden()
                     .fixedSize()
+                }
+                // One interval for the live speeds (#808), while they show
+                // somewhere, as Speed on top: Auto at the left, then 1–5 s.
+                if placement.placement.showsMenuBar || placement.drawsSpeedsOnDock {
+                    ExplainedRow(L("Refresh speeds every"),
+                                 L("How often the live speeds change, in the menu bar, on the Dock icon and in the popover's Live view. Auto: as often as the Mac's power allows, each figure smoothed a little. 1 to 5 seconds: each figure is the average speed over that time, short bursts included, and the menu bar and the Dock icon change together. Totals are the same either way.")) {
+                        HStack(spacing: 8) {
+                            Slider(value: $speedRefresh.position,
+                                   in: 0...Double(SpeedRefresh.lastPosition)) {
+                                Text(L("Refresh speeds every"))
+                            }
+                            .labelsHidden()
+                            .frame(width: 180)
+                            .accessibilityValue(speedRefresh.refresh.spoken)
+                            // The slider reads it out; this is for the eye.
+                            Text(speedRefresh.refresh.label)
+                                .monospacedDigit()
+                                .foregroundStyle(.secondary)
+                                .frame(minWidth: 44, alignment: .trailing)
+                                .accessibilityHidden(true)
+                        }
+                    }
                 }
             }
 
