@@ -263,7 +263,7 @@ Each connection's remote address is classified (`TrafficScope.swift`):
 | Scope | Addresses | Effect |
 |---|---|---|
 | internet | everything else, including CGNAT `100.64/10`, and anything unparseable | counted |
-| local unicast | `10/8`, `172.16/12`, `192.168/16`, `169.254/16`, loopback, IPv6 link-local and ULA | left out of app rows, **subtracted** from the total |
+| local unicast | `10/8`, `172.16/12`, `192.168/16`, `169.254/16`, loopback, IPv6 link-local and ULA | left out of app rows, **subtracted** from the total when on an interface the total counts |
 | local multicast | `224/4`, broadcast, `ff00::/8`, and wildcard sockets on mDNS, SSDP, DHCP and similar ports | left out of app rows, **not** subtracted |
 
 Multicast isn't subtracted because `nettop` over-reports it: `mDNSResponder`'s socket
@@ -271,6 +271,18 @@ listens on several interfaces at once and `nettop` bills its full count to each.
 claims came out at least 12.6 times what the interface physically carried. Anything
 that can't be classified counts as internet, because **under-reporting is the one error
 this app can't afford**.
+
+A local connection comes off the total only on an interface the total counts, by its name
+in `nettop`'s `interface` column (`InterfaceCounters.mayCount`, #855). Between this Mac and a
+virtual machine on it, the bytes cross the VM's bridge (`bridge100`, `vmenet0`), which the
+total leaves out, so taking them off lowered it: 40 MB for a 150 MB copy from a `mac-vm`
+VM. The same held for AirDrop's `awdl0` and for a private address through a VPN's `utun`.
+
+A process's bytes that no connection row explains (a socket that opened and closed between
+two samples) are placed as its connection rows were over the last 30 s
+(`UnlistedTraffic.swift`): the share that went to a LAN peer (unicast, not a lookup through
+the router on port 53) is left out of its row, the rest stays internet. The same copy, on a `lume` socket to the VM that closed within a
+second, had put 100 MB in `lume`'s row. That estimate is never subtracted from the total.
 
 The headline is then clamped, per direction:
 

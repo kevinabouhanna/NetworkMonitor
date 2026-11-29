@@ -55,6 +55,16 @@ public enum InterfaceCounters {
         return !excludedPrefixes.contains { name.hasPrefix($0) }
     }
 
+    /// Whether an interface nettop names could be one the total counts, by its
+    /// name alone, as nettop gives no more: not loopback, a tunnel or one of
+    /// `excludedPrefixes`. A LAN peer's bytes come off the total only on such an
+    /// interface (#855): on the bridge to a virtual machine (`bridge100`,
+    /// `vmenet0`) or AirDrop's `awdl0`, the total never counted them.
+    public static func mayCount(interfaceNamed name: String) -> Bool {
+        guard !name.hasPrefix("lo"), !NettopParser.isTunnel(name) else { return false }
+        return !excludedPrefixes.contains { name.hasPrefix($0) }
+    }
+
     /// Every countable interface's current counters. Empty on sysctl failure,
     /// which the sampler treats as "no data this tick" rather than as zero.
     public static func read() -> [InterfaceSnapshot] {

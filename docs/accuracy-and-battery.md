@@ -50,6 +50,13 @@ as internet. [Architecture](architecture.md#internet-not-your-own-network) has t
 including why multicast is never subtracted and why the total is clamped between the app
 rows and the kernel's count.
 
+A connection that opens and closes between two of `nettop`'s samples leaves no address to
+check, only bytes in its app's row (#855). Those are placed as the app's other connections
+were over the last half minute: what went to your own network is left out of its row, the
+rest stays internet, and the total keeps them all. And only what crossed an interface the
+total counts comes off it: traffic to a virtual machine on your Mac, or AirDrop's, was never
+in the total.
+
 Some UDP apps talk to several peers through one socket, so `nettop` may omit the remote
 address (#753). When [the helper](hotspot-mode.md#the-helper) is enabled, NetworkMonitor
 leaves out the traffic it confirmed stayed on your own network, even if the same socket also
@@ -102,9 +109,14 @@ Mac's apps (#738). Measured with a 200 MB download inside a VM on macOS's shared
 Some VMs and containers make their connections through a program on your Mac instead, and
 then show under it like any app, in Connections too, and can be blocked as it: Docker Desktop
 (as Docker), UTM with *Emulated VLAN*, and possibly Parallels' *Shared Network*. These weren't
-measured. Copying files between your Mac and a VM is your own Mac's traffic, not internet,
-but is now counted as the VM program's (lume, UTM…) or taken off the total: that's a bug
-(#855).
+measured.
+
+**Copying files between your Mac and a VM is your own Mac's traffic, not internet,** and
+counts as neither (#855). It crosses the VM's side of the network, which the total leaves
+out, so nothing comes off the total for it, and it doesn't go to the VM program's row (lume,
+UTM…), even when the copy is over before macOS lists its connection. Replayed from the
+measurements: 150 MB from a VM to the Mac had put 110 MB in `lume`'s row and taken 40 MB
+off Today's total; now it adds nothing to either.
 
 ## Why it won't match Activity Monitor
 
