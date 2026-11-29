@@ -146,6 +146,134 @@ func runUsageHistoryTests() {
         }
     }
 
+    // #856: what a VM downloads is in the total, under no app. Its row comes
+    // from the VMs' own interfaces, and only from what no app was counted for.
+    Check.suite("The Virtual machines row (#856)") {
+        func delta(_ bytesIn: Int64, _ bytesOut: Int64) -> InterfaceDeltaTracker.Delta {
+            .init(bytesIn: bytesIn, bytesOut: bytesOut)
+        }
+        let MB: Int64 = 1_000_000
+
+        Check.test("only a vmenet is read as a VM's, and only while it's up") {
+            let up = Int32(IFF_UP), ether = Int32(IFT_ETHER)
+            Check.expectTrue(InterfaceCounters.isVirtualMachine(name: "vmenet0", ifiType: ether, flags: up))
+            Check.expectFalse(InterfaceCounters.isVirtualMachine(name: "vmenet0", ifiType: ether, flags: 0))
+            for name in ["bridge100", "en0", "awdl0", "utun3"] {
+                Check.expectFalse(InterfaceCounters.isVirtualMachine(name: name, ifiType: ether, flags: up), name)
+            }
+            Check.expectFalse(InterfaceCounters.isCountable(name: "vmenet0", ifiType: ether, flags: up),
+                              "the total still leaves it out")
+        }
+
+        // Measured on #738: during a 200 MB download inside a VM, its vmenet0
+        // sent it 243 MB while Ethernet carried 302 MB. Replayed a tick at a
+        // time: a second of the download, then a second of a copy from the VM
+        // to the Mac, which crosses vmenet0 and never Ethernet.
+        Check.test("a VM's download is its row, within 5% of its vmenet bytes; a copy between the Mac and the VM isn't") {
+            let url = temporaryURL(); defer { remove(url) }
+            let store = UsageStore(storeURL: url.appendingPathExtension("json"))
+            defer { try? FileManager.default.removeItem(at: url.appendingPathExtension("json")) }
+            store.setCurrentNetwork(network("home", kind: .ethernet))
+            var vmenet: Int64 = 0
+            for _ in 0..<20 {
+                // Ethernet: the VM's 10 MB and the Mac's own 0.4 MB; its app counted 0.38.
+                let counted = delta(10_400_000, 200_000)
+                let vm = VirtualMachines.internet(virtualMachines: delta(150_000, 10_000_000), counted: counted)
+                vmenet += 10_000_000
+                store.recordInterface(bytesIn: counted.bytesIn, bytesOut: counted.bytesOut)
+                store.recordVirtualMachines(vm)
+                store.recordApps([(app("Safari"), 380_000, 20_000)])
+            }
+            for _ in 0..<5 {
+                // The copy: 150 MB in five seconds over vmenet0, under 1 MB on Ethernet.
+                let counted = delta(150_000, 60_000)
+                store.recordInterface(bytesIn: counted.bytesIn, bytesOut: counted.bytesOut)
+                store.recordVirtualMachines(VirtualMachines.internet(
+                    virtualMachines: delta(30 * MB, 50_000), counted: counted))
+            }
+            let row = store.currentBucket.virtualMachines.bytesIn
+            Check.expectTrue(abs(row - vmenet) * 20 <= vmenet, "the row is \(row) for \(vmenet) on vmenet0")
+            Check.expectTrue(row <= vmenet + 5 * 150_000, "the copy added \(row - vmenet)")
+        }
+
+        Check.test("the row is never more than what no app was counted for, and the total doesn't change") {
+            let url = temporaryURL(); defer { try? FileManager.default.removeItem(at: url) }
+            let store = UsageStore(storeURL: url)
+            store.setCurrentNetwork(network("home"))
+            store.recordInterface(bytesIn: 12 * MB, bytesOut: MB)
+            store.recordApps([(app("Safari"), 5 * MB, MB / 2)], localBytesIn: MB)
+            let total = store.currentBucket.internetTotal
+            store.recordVirtualMachines(ByteCounts(bytesIn: 10 * MB, bytesOut: 2 * MB))
+            let bucket = store.currentBucket
+            Check.expectEqual(bucket.internetTotal, total, "the total moved")
+            Check.expectEqual(bucket.virtualMachines, ByteCounts(bytesIn: 6 * MB, bytesOut: MB / 2))
+            let rows = UsageRow.partition(apps: bucket.appsWithVirtualMachines(), lastActivity: [:], now: Date())
+            Check.expectEqual(rows.apps.map(\.id), [VirtualMachines.key, "Safari"])
+            Check.expectEqual(rows.apps.reduce(0) { $0 + $1.total }, bucket.internetTotal,
+                              "the rows add up to the total, no more")
+            // An app's bytes counted later come out of the row, not on top of it.
+            store.recordApps([(app("Safari"), 4 * MB, 0)])
+            Check.expectEqual(store.currentBucket.virtualMachines.bytesIn, 2 * MB)
+            Check.expectEqual(store.currentBucket.internetTotal, total)
+        }
+
+        Check.test("no row with nothing left over, and none on a bucket saved before it") {
+            let url = temporaryURL(); defer { try? FileManager.default.removeItem(at: url) }
+            let store = UsageStore(storeURL: url)
+            store.setCurrentNetwork(network("home"))
+            store.recordInterface(bytesIn: MB, bytesOut: 0)
+            store.recordApps([(app("Safari"), MB, 0)])
+            store.recordVirtualMachines(ByteCounts(bytesIn: MB, bytesOut: 0))
+            Check.expectNil(store.currentBucket.appsWithVirtualMachines()[VirtualMachines.key])
+            let old = try? JSONDecoder().decode(NetworkBucket.self, from: Data(#"{"interfaceBytesIn": 5}"#.utf8))
+            Check.expectEqual(old?.virtualMachineBytesIn, 0)
+        }
+
+        Check.test("History and the CSV keep it per hour as Virtual machines, out of Not attributed to an app") {
+            let url = temporaryURL(); defer { remove(url) }
+            let cal = calendar()
+            let history = UsageHistory(databaseURL: url, calendar: cal)
+            history.join(network("A"), label: "A", switched: false, now: reference)
+            history.recordInterface(bytesIn: 1_000, bytesOut: 100, now: reference)
+            history.recordApps([(app("Safari"), 200, 20)], localBytesIn: 100, now: reference)
+            history.recordVirtualMachines(ByteCounts(bytesIn: 500, bytesOut: 30), now: reference)
+            // The next hour: more VM bytes than the hour has left over.
+            let later = reference + 3600
+            history.recordInterface(bytesIn: 400, bytesOut: 0, now: later)
+            history.recordApps([(app("Safari"), 300, 0)], now: later)
+            history.recordVirtualMachines(ByteCounts(bytesIn: 900, bytesOut: 0), now: later)
+            let period = day(reference, cal)
+            let report = history.report(for: period)
+            let row = report.apps.first { $0.id == VirtualMachines.key }
+            Check.expectEqual(row?.displayName, "Virtual machines")
+            Check.expectEqual(row?.bytesIn, 500 + 100, "capped at the second hour's 100 left over")
+            Check.expectEqual(row?.bytesOut, 30)
+            Check.expectEqual(report.bytesIn, 1_300, "the total is the same")
+            Check.expectTrue(report.apps.reduce(0) { $0 + $1.bytesIn } <= report.bytesIn)
+            let csv = history.exportCSV(for: period)
+            Check.expectTrue(csv.contains("2026-10-21 09:00,A,Wi-Fi,No,Virtual machines,500,30,"), csv)
+            Check.expectTrue(csv.contains("2026-10-21 09:00,A,Wi-Fi,No,Not attributed to an app,200,50,"), csv)
+            Check.expectTrue(csv.contains("2026-10-21 10:00,A,Wi-Fi,No,Virtual machines,100,0,"), csv)
+            Check.expectFalse(csv.contains("2026-10-21 10:00,A,Wi-Fi,No,Not attributed"), csv)
+            // Filtered to it, as to any app.
+            Check.expectEqual(history.report(for: period, filter: HistoryFilter(appKey: VirtualMachines.key)).bytesIn, 600)
+        }
+
+        Check.test("a prune keeps its name while it has hours, and Clear History takes it") {
+            let url = temporaryURL(); defer { remove(url) }
+            let cal = calendar()
+            let history = UsageHistory(databaseURL: url, calendar: cal)
+            history.join(network("A"), label: "A", switched: false, now: reference)
+            history.recordInterface(bytesIn: 1_000, bytesOut: 0, now: reference)
+            history.recordVirtualMachines(ByteCounts(bytesIn: 400, bytesOut: 0), now: reference)
+            let period = day(reference, cal)
+            history.prune(now: reference + 60)
+            Check.expectEqual(history.report(for: period).apps.first?.displayName, "Virtual machines")
+            history.clear(now: reference + 120)
+            Check.expectTrue(history.report(for: period).apps.isEmpty)
+        }
+    }
+
     Check.suite("UsageHistory — recording") {
 
         // The figure the popover shows: the kernel's count, less what nettop

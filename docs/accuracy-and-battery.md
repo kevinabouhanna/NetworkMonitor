@@ -98,9 +98,14 @@ Mac's apps (#738). Measured with a 200 MB download inside a VM on macOS's shared
 - **The total and the menu bar's speed include it, once.** They come from your Mac's own
   network interface. The VM's side of it (`vmenet`, `bridge`) is left out on purpose, as it
   would count every byte again.
-- **It has no row.** Nothing on your Mac made those connections, so the apps add up to less
-  than the total while a VM is busy: in that hour, 31 of 423 MB. The CSV lists the rest as
-  *Not attributed to an app*. A *Virtual machines* row is planned (#856).
+- **It has a row of its own, *Virtual machines*** (#856). Nothing on your Mac made those
+  connections, so no app's row has them: in that hour, the apps had 31 of 423 MB. Each
+  running VM has its own network connection to your Mac (`vmenet`), and the row is what
+  those carried while your Mac's Wi-Fi or Ethernet carried as much, every second. A copy
+  between your Mac and a VM, or between two VMs, crosses the VM's connection but not your
+  Wi-Fi or Ethernet, so it isn't in the row. And it's never more than the bytes no app was
+  counted for, so the total doesn't change and the rows still add up to it or less. All
+  the VMs share the one row: macOS doesn't say which program each connection belongs to.
 - **Connections doesn't list its servers,** and **blocking doesn't reach it:** the content
   filter, the ad and tracker lists, Enhanced ad blocking and your rules only see connections
   your Mac's own apps make. Ads inside the VM play, and aren't counted in Ads blocked. To block

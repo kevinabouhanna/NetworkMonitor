@@ -67,11 +67,23 @@ public enum InterfaceCounters {
 
     /// Every countable interface's current counters. Empty on sysctl failure,
     /// which the sampler treats as "no data this tick" rather than as zero.
-    public static func read() -> [InterfaceSnapshot] {
+    public static func read() -> [InterfaceSnapshot] { readAll().counted }
+
+    /// A virtual machine's side of Apple's virtual networking on this Mac: one
+    /// `vmenet` per running VM (#856). Left out of the total, which counts the
+    /// same bytes on the physical interface; read apart for the *Virtual
+    /// machines* row.
+    public static func isVirtualMachine(name: String, ifiType: Int32, flags: Int32) -> Bool {
+        flags & IFF_UP != 0 && ifiType == Int32(IFT_ETHER) && name.hasPrefix("vmenet")
+    }
+
+    /// The counted interfaces and the VMs' (`isVirtualMachine`), from one read.
+    /// Both empty on sysctl failure.
+    public static func readAll() -> (counted: [InterfaceSnapshot], virtualMachines: [InterfaceSnapshot]) {
         var mib: [Int32] = [CTL_NET, PF_ROUTE, 0, 0, NET_RT_IFLIST2, 0]
 
         var needed = 0
-        guard sysctl(&mib, 6, nil, &needed, nil, 0) == 0, needed > 0 else { return [] }
+        guard sysctl(&mib, 6, nil, &needed, nil, 0) == 0, needed > 0 else { return ([], []) }
 
         // The table can grow between sizing and reading (an interface appearing),
         // so retry a couple of times before giving up for this tick.
@@ -81,14 +93,16 @@ public enum InterfaceCounters {
             if sysctl(&mib, 6, &buffer, &length, nil, 0) == 0 {
                 return parse(buffer, length: length)
             }
-            guard errno == ENOMEM else { return [] }
-            guard sysctl(&mib, 6, nil, &needed, nil, 0) == 0 else { return [] }
+            guard errno == ENOMEM else { return ([], []) }
+            guard sysctl(&mib, 6, nil, &needed, nil, 0) == 0 else { return ([], []) }
         }
-        return []
+        return ([], [])
     }
 
-    private static func parse(_ buffer: [UInt8], length: Int) -> [InterfaceSnapshot] {
+    private static func parse(_ buffer: [UInt8], length: Int)
+        -> (counted: [InterfaceSnapshot], virtualMachines: [InterfaceSnapshot]) {
         var result: [InterfaceSnapshot] = []
+        var virtualMachines: [InterfaceSnapshot] = []
         buffer.withUnsafeBytes { raw in
             guard let base = raw.baseAddress else { return }
             var offset = 0
@@ -108,18 +122,19 @@ public enum InterfaceCounters {
                                   .assumingMemoryBound(to: sockaddr_dl.self)
 
                 let name = interfaceName(link.pointee)
-                guard !name.isEmpty,
-                      isCountable(name: name,
-                                  ifiType: Int32(header2.ifm_data.ifi_type),
-                                  flags: header2.ifm_flags)
-                else { continue }
-
-                result.append(InterfaceSnapshot(name: name,
-                                                bytesIn: header2.ifm_data.ifi_ibytes,
-                                                bytesOut: header2.ifm_data.ifi_obytes))
+                guard !name.isEmpty else { continue }
+                let type = Int32(header2.ifm_data.ifi_type)
+                let snapshot = InterfaceSnapshot(name: name,
+                                                 bytesIn: header2.ifm_data.ifi_ibytes,
+                                                 bytesOut: header2.ifm_data.ifi_obytes)
+                if isCountable(name: name, ifiType: type, flags: header2.ifm_flags) {
+                    result.append(snapshot)
+                } else if isVirtualMachine(name: name, ifiType: type, flags: header2.ifm_flags) {
+                    virtualMachines.append(snapshot)
+                }
             }
         }
-        return result
+        return (result, virtualMachines)
     }
 
     /// `sdl_data` packs the interface name (length `sdl_nlen`) ahead of the

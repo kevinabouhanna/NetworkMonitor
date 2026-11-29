@@ -15,8 +15,9 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
   be listed are placed as the program's other connections were over the last 30 s. Then #856.
 - **A *Virtual machines* row** (#856), Now, from #738: what a VM downloads is in the total once
   but under no row (a 200 MB download: 304.6 MB in the total, 9.6 MB in all the rows). One row
-  from the VMs' own interfaces (`vmenet`), capped by what no app was credited with; its design
-  goes on the issue first.
+  from the VMs' own interfaces (`vmenet`), capped by what no app was credited with. Built: a
+  row of its own among the apps, with a computer icon and an ⓘ, in the popover, History and
+  the CSV ([the design](https://claude.ai/artifact/UEUU5467kasJG5x6meFJCT)).
 - **The menu bar stays shown while the popover is open** (#795), Now, a bug Kevin found with
   the menu bar on auto-hide: macOS holds the bar for its own menus, but not for an
   `NSPopover`, so the popover is left under an empty strip.

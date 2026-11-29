@@ -140,7 +140,8 @@ Hour,Network,Network Type,Metered,App,Downloaded (bytes),Uploaded (bytes),Update
   spreadsheet can total it any way it likes, but couldn't split a daily figure apart.
 - `Hour` is `yyyy-MM-dd HH:mm` in your time zone.
 - Without an app filter, each hour also has a *Not attributed to an app* line for the
-  rest of the internet total, so the file adds up to what the window shows.
+  rest of the internet total, so the file adds up to what the window shows. What virtual
+  machines on your Mac used is a line of its own, *Virtual machines*, and not in it (#856).
 - `Update That Got Through` is filled on the app's line in the hour an update was first
   seen, such as *Slack updated to 4.41, 120 MB* (#96). When the app has no line in that
   hour, the update gets a line of its own with no bytes, so the columns still add up.

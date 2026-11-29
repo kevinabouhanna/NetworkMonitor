@@ -1190,3 +1190,8 @@
 "Background helper" = "后台辅助程序";
 "Remote desktops and many calls don't say where their traffic went, so it counts as internet. The helper tells what stayed on your own network and leaves it out." = "远程桌面和许多通话不说明流量去了哪里，所以会计为互联网流量。辅助程序能分辨哪些留在你自己的网络中，并将其排除。";
 "Some apps, such as NoMachine and many calls, send UDP through a socket with no fixed address at the other end, so macOS's nettop can't say where it went and it counts as internet. The helper, a small background program macOS asks you to allow once in System Settings › General › Login Items & Extensions, counts only the packets between two addresses on your own network, and that much comes off. It's the same helper as Stop apps updating on hotspots." = "有些应用（例如 NoMachine 和许多通话）通过一个对端地址不固定的套接字发送 UDP，所以 macOS 的 nettop 无法说明它去了哪里，它会计为互联网流量。辅助程序是一个小型后台程序，macOS 会请你在“系统设置 › 通用 › 登录项与扩展”中允许一次；它只统计你自己网络中两个地址之间的数据包，并从总量中减去这么多。它和“停止热点下的应用更新”使用的是同一个辅助程序。";
+
+/* VirtualMachines.swift */
+"Virtual machines" = "虚拟机";
+"Virtual machines running on this Mac, in UTM, Parallels, lume and others. What they used of the internet, counted at their connection to your Mac. Copying files between your Mac and a VM isn't counted. It comes only from bytes no app was counted for, so the total doesn't change." = "在这台 Mac 上运行的虚拟机，例如 UTM、Parallels、lume 等中的虚拟机。按它们与你 Mac 之间的连接统计它们使用的互联网流量。在你的 Mac 和虚拟机之间复制文件不计入。它只来自没有计入任何应用的字节，所以总量不变。";
+"On this Mac, counted at their connection to it" = "在这台 Mac 上，按它们与 Mac 的连接统计";

@@ -457,7 +457,9 @@ public final class AppIdentityResolver {
     public func icon(for identity: AppIdentity) -> NSImage {
         if let cached = iconByKey[identity.key] { return cached }
         let image: NSImage
-        if let bundlePath = identity.bundlePath {
+        if identity.key == VirtualMachines.key {
+            image = VirtualMachines.icon()
+        } else if let bundlePath = identity.bundlePath {
             image = NSWorkspace.shared.icon(forFile: bundlePath)
         } else if identity.isSystem {
             image = Self.systemDaemonIcon()

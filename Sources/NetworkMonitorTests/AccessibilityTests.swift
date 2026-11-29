@@ -578,6 +578,27 @@ func runAccessibilityTests() {
                 }
             }
             model.previewHelperNotice(nil)
+            // The Virtual machines row (#856): what a VM downloaded, beside
+            // an app, with its ⓘ.
+            if code == Localization.source {
+                store.recordInterface(bytesIn: 300_000_000, bytesOut: 10_000_000)
+                store.recordApps([(AppIdentity(key: "/System/Applications/Safari.app", displayName: "Safari",
+                                               bundlePath: "/System/Applications/Safari.app", isSystem: false),
+                                   20_000_000, 1_000_000)])
+                store.recordVirtualMachines(ByteCounts(bytesIn: 250_000_000, bytesOut: 5_000_000))
+            }
+            model.setPopoverOpen(true)
+            model.popoverSection = .today
+            check(popover, "The popover with the Virtual machines row\(language)")
+            Check.test("the popover's Virtual machines row is named, with its ⓘ (#856)\(language)") {
+                popover.placeOutOfSight()
+                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                let order = AccessibilityAudit.readingOrderOwnWindow(titled: popover.title)
+                Check.expectTrue(order.contains { $0.contains(L("Virtual machines")) },
+                                 "no Virtual machines row: \(order.prefix(12))")
+                popover.orderOut(nil)
+            }
+            model.setPopoverOpen(false)
             // The Live line has no caption on screen (#823), so its spoken
             // name is all that says it's Live: "Live, download …, upload …".
             // This guards that name only: the button's label hides its

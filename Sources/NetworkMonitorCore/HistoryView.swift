@@ -399,7 +399,8 @@ public struct HistoryView: View {
             leading: { AnyView(Image(nsImage: model.icon(for: row))
                 .resizable().frame(width: 18, height: 18).accessibilityHidden(true)) },
             title: row.displayName,
-            subtitle: nil,
+            // The VMs' row says what it is (#856): there's no app behind it.
+            subtitle: row.id == VirtualMachines.key ? VirtualMachines.historyLine : nil,
             figure: ByteFormat.bytes(row.total),
             fraction: fraction(row.total, of: largest),
             kinds: row.kinds,

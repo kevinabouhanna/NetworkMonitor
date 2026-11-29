@@ -395,6 +395,19 @@ func runKeyboardTests() {
             let stops = KeyboardTour.walk(popover).stops.compactMap(\.name)
             Check.expectTrue(stops.contains(L("Allow Helper")), "Tab never reaches Allow Helper: \(stops)")
         }
+        // The Virtual machines row (#856): its ⓘ is a stop of its own, named,
+        // as Settings' are, and the row's name is no stop.
+        Check.test("the popover with the Virtual machines row: its ⓘ reached and named (#856)") {
+            store.recordInterface(bytesIn: 300_000_000, bytesOut: 10_000_000)
+            store.recordVirtualMachines(ByteCounts(bytesIn: 250_000_000, bytesOut: 5_000_000))
+            model.setPopoverOpen(true)
+            defer { model.setPopoverOpen(false) }
+            model.popoverSection = .today
+            settle(0.6)
+            expectNoProblems(popover, "popover with the Virtual machines row")
+            let stops = KeyboardTour.walk(popover).stops.compactMap(\.name)
+            Check.expectTrue(stops.contains(L("Explanation")), "Tab never reaches the row's ⓘ: \(stops)")
+        }
         model.popoverSection = .today
         popover.orderOut(nil)
     }

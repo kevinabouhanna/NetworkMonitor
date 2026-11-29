@@ -850,10 +850,13 @@ struct PopoverRow: View {
     var isExpanded = false
     /// Non-nil only when the row has a breakdown to show.
     var onToggle: (() -> Void)?
+    /// What an ⓘ beside the name explains, shown while the pointer is over
+    /// the row, as in Settings; VoiceOver reads it as the name's hint (#856).
+    var info: String?
 
     init(title: String, value: String, isActive: Bool = false, icon: PopoverRowIcon, fraction: Double,
          barColor: Color = AppPalette.data, indented: Bool = false, isMuted: Bool = false, isExpanded: Bool = false,
-         onToggle: (() -> Void)? = nil) {
+         onToggle: (() -> Void)? = nil, info: String? = nil) {
         self.title = title
         self.value = value
         self.isActive = isActive
@@ -864,27 +867,33 @@ struct PopoverRow: View {
         self.isMuted = isMuted
         self.isExpanded = isExpanded
         self.onToggle = onToggle
+        self.info = info
     }
 
     /// An app's row in Today.
     /// `isActive` overrides the row's own, for a row read from History, which
     /// can't know what's moving now (#449).
+    /// The VMs' row (#856) brings its ⓘ.
     init(row: UsageRow, icon: NSImage, fraction: Double, isActive: Bool? = nil, indented: Bool = false,
          isMuted: Bool = false, isExpanded: Bool = false, onToggle: (() -> Void)? = nil) {
         self.init(title: row.displayName, value: ByteFormat.bytes(row.total), isActive: isActive ?? row.isActive,
                   icon: .image(icon), fraction: fraction, indented: indented, isMuted: isMuted,
-                  isExpanded: isExpanded, onToggle: onToggle)
+                  isExpanded: isExpanded, onToggle: onToggle,
+                  info: row.id == VirtualMachines.key ? VirtualMachines.explanation : nil)
     }
 
     /// Not `@State`, which needs Xcode from the macOS 27 SDK on — see
     /// `SettingsPaneState`.
     @StateObject private var hover = HoverState()
+    @StateObject private var infoState = RowInfoState()
 
     var body: some View {
         if let onToggle {
             Button(action: onToggle) { content }
                 .buttonStyle(.plain)
                 .onHover { hover.isHovering = $0 }
+        } else if info != nil {
+            content.onHover { infoState.isHovering = $0 }
         } else {
             content
         }
@@ -908,12 +917,17 @@ struct PopoverRow: View {
                         .foregroundStyle(indented || isMuted
                                          ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
                         .lineLimit(1).truncationMode(.tail)
+                        .accessibilityHint(info ?? "")
 
                     // Live indicator: moved bytes within the last 2 seconds.
                     Circle()
                         .fill(AppPalette.data)
                         .frame(width: 5, height: 5)
                         .opacity(isActive ? 1 : 0)
+                    if let info {
+                        RowInfoButton(help: info, state: infoState) { Text(info) }
+                            .font(.system(size: 11))
+                    }
                     Spacer(minLength: 0)
                 }
 
