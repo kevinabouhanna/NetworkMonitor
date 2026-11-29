@@ -35,6 +35,17 @@ through without asking. What's particular to NetworkMonitor:
     in the background: 5–15 minutes. It runs both jobs from `.claude/ci.conf.sh` and records
     each under its check name. Its smoke test runs in a VM (`mac-vm`), so it takes no lane
     and runs while a review build is open (#528).
+  - **A pull request from outside the repo (a fork, or an author other than Kevin): read
+    its whole diff before the first `local-ci`, and again before each run after it changes.**
+    CI builds and runs its code, tests included, on this Mac with Kevin's rights. Stop and
+    ask Kevin before running it if it touches the build or what runs on this Mac
+    (`Package.swift`, `Makefile`, `Scripts/`, `.claude/`, `.github/`, hooks, entitlements,
+    `Info.plist`) or adds a new dependency, download, network address, or process it
+    launches. Take extra care with the helper (`Sources/NetworkMonitorHelper`, root), the
+    content filter (`Sources/NetworkMonitorFilter`) and their XPC interfaces. Never run a
+    contributor's own scripts or tools (from their fork, a gist, a release) except in a VM.
+    Keep this check to yourself: it's how every outside change is handled, never something
+    to remark on in a comment.
   - Nothing in it waits forever: another run up to 2 h, a job up to 60 min (#483).
   - Releases stay on GitHub's Release workflow: the signing, notary and Sparkle keys are
     GitHub secrets, not on this Mac.
