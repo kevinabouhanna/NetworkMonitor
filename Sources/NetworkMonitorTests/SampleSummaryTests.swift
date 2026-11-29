@@ -177,24 +177,32 @@ func runSampleSummaryTests() {
             Check.expectEqual(replay.total, 15 * MB)
         }
 
-        Check.test("discovery, lookups through the router, another process with the same number or no rows at all leave it internet") {
+        Check.test("discovery, a TV or a VPN's private network, another process with the same number or no rows leave it internet") {
             var unlisted = UnlistedTraffic()
             var parser = NettopParser()
             _ = parser.consume(header + "22:00:00,x.1,,1,1,\n")
+            // Chrome casting to a TV on Wi-Fi while it browses on connections
+            // too short to list (the review of #859): its bytes stay internet.
             let first = parser.consume(header + """
             22:00:01,mDNSResponder.100,,\(MB),0,
             22:00:01,udp4 *:5353<->*:*,en7,1000,0,
             22:00:01,lume.900,,1000,0,
             22:00:01,tcp4 192.168.64.1:50030<->192.168.64.2:22,bridge100,1000,0,
             22:00:01,quiet.700,,\(MB),0,
-            22:00:01,Google Chrome H.800,,\(MB),0,
-            22:00:01,udp4 192.168.1.7:50400<->192.168.1.1:53,en7,1000,0,
+            22:00:01,Google Chrome H.800,,\(2 * MB),0,
+            22:00:01,tcp4 192.168.1.7:50400<->192.168.1.30:8009,en7,\(MB),0,
+            22:00:01,Slack.600,,\(MB),0,
+            22:00:01,tcp4 10.8.0.2:50500<->10.20.0.5:443,utun4,1000,0,
             """ + "\n" + header).first ?? []
             let placed = unlisted.apply(to: first, now: start)
-            Check.expectEqual(placed.map(\.internetBytesIn), [MB - 1000, 0, MB, MB - 1000],
-                              "mDNS and a lookup are local, the bytes no row explains aren't")
+            Check.expectEqual(placed.map(\.internetBytesIn), [MB - 1000, 0, MB, MB, MB - 1000],
+                              "only the bridge to the VM is evidence")
             let reused = parser.consume(header + "22:00:02,ssh.900,,\(MB),0,\n" + header).first ?? []
             Check.expectEqual(unlisted.apply(to: reused, now: start + 1).first?.internetBytesIn, MB)
+            // A network change forgets it.
+            let again = parser.consume(header + "22:00:03,lume.900,,\(MB),0,\n" + header).first ?? []
+            unlisted.reset()
+            Check.expectEqual(unlisted.apply(to: again, now: start + 2).first?.internetBytesIn, MB)
         }
     }
 }

@@ -289,8 +289,10 @@ VM. The same held for AirDrop's `awdl0` and for a private address through a VPN'
 
 A process's bytes that no connection row explains (a socket that opened and closed between
 two samples) are placed as its connection rows were over the last 30 s
-(`UnlistedTraffic.swift`): the share that went to a LAN peer (unicast, not a lookup through
-the router on port 53) is left out of its row, the rest stays internet. The same copy, on a `lume` socket to the VM that closed within a
+(`UnlistedTraffic.swift`): the share that went to a LAN peer on an interface the total doesn't
+count (the VM's bridge, AirDrop's) is left out of its row, the rest stays internet. A LAN peer
+on Wi-Fi or Ethernet isn't taken as evidence: an app casting to a TV, or keeping a port open
+on the router, also makes short internet connections, which would look local. The same copy, on a `lume` socket to the VM that closed within a
 second, had put 100 MB in `lume`'s row. That estimate is never subtracted from the total.
 
 The headline is then clamped, per direction:

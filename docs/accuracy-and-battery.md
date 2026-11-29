@@ -52,8 +52,8 @@ rows and the kernel's count.
 
 A connection that opens and closes between two of `nettop`'s samples leaves no address to
 check, only bytes in its app's row (#855). Those are placed as the app's other connections
-were over the last half minute: what went to your own network is left out of its row, the
-rest stays internet, and the total keeps them all. And only what crossed an interface the
+were over the last half minute: what went to a virtual machine on your Mac, or over AirDrop,
+is left out of its row, the rest stays internet, and the total keeps them all. And only what crossed an interface the
 total counts comes off it: traffic to a virtual machine on your Mac, or AirDrop's, was never
 in the total.
 

@@ -960,6 +960,7 @@ public final class MonitorViewModel: ObservableObject {
             }
             pendingFilterDownloads.removeAll()
             udpUsageQueue.async { [weak self] in self?.udpCredit.reset() }
+            unlistedTraffic.reset()
         }
         sampleNetwork.moved(to: fingerprint)
         // Joining a different network restarts its counter; an offline blip and
