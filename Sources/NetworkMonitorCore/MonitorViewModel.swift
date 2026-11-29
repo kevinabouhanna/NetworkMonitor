@@ -486,7 +486,12 @@ public final class MonitorViewModel: ObservableObject {
 
         // Takes effect at once (#808). `@Published` sends before the value
         // changes, so the new one is taken from what's sent.
-        refreshObserver = speedRefresh.$refresh.dropFirst().removeDuplicates()
+        // A moment after the slider stops: dragging it passes a position at
+        // a time, and restarting the timer for each kept pushing the next
+        // reading back.
+        refreshObserver = speedRefresh.$refresh.dropFirst()
+            .debounce(for: .milliseconds(300), scheduler: RunLoop.main)
+            .removeDuplicates()
             .sink { [weak self] refresh in self?.applyRefresh(refresh) }
 
         startSampleTimer()
@@ -500,9 +505,11 @@ public final class MonitorViewModel: ObservableObject {
     private func applyRefresh(_ next: SpeedRefresh) {
         guard next != refresh else { return }
         refresh = next
+        // The old timer goes first: a tick of it after the switch would show
+        // a fraction of a second's rate, unsmoothed.
+        setSampleInterval(profile.interfaceInterval(unattended: unattended, refresh: next))
         let averages = next.seconds != nil
         sampleQueue.async { [weak self] in self?.rates.averaging = averages }
-        setSampleInterval(profile.interfaceInterval(unattended: unattended, refresh: next))
     }
 
     /// Re-reads the power source and Low Power Mode and applies the resulting
@@ -544,6 +551,8 @@ public final class MonitorViewModel: ObservableObject {
         sampleTimer?.cancel()
         sampleTimer = nil
         powerToken = nil
+        // Or moving the slider after an uninstall would start the sampler again.
+        refreshObserver = nil
         nettop.stop()
         tunnelCredit.stop()
         speedTest.stop()

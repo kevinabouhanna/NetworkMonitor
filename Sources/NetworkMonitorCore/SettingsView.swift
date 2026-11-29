@@ -133,29 +133,28 @@ struct GeneralSettingsPane: View {
                     .labelsHidden()
                     .fixedSize()
                 }
-                // One interval for the live speeds (#808), while they show
-                // somewhere, as Speed on top: Auto at the left, then 1–5 s.
+                // One interval for the live speeds (#808): Auto at the left,
+                // then 1–5 s. Always shown, as the main window's Live page
+                // follows it whatever the app shows in.
                 // Stepped, so ← and → move it a position (unstepped, an arrow
                 // moved it less than half of one, and it stayed put); its
                 // steps show as a fine dotted scale under the track.
-                if placement.placement.showsMenuBar || placement.drawsSpeedsOnDock {
-                    ExplainedRow(L("Refresh speeds every"),
-                                 L("How often the live speeds change, in the menu bar, on the Dock icon and in the popover's Live view. Auto: as often as the Mac's power allows, each figure smoothed a little. 1 to 5 seconds: each figure is the average speed over that time, short bursts included, and the menu bar and the Dock icon change together. Totals are the same either way.")) {
-                        HStack(spacing: 8) {
-                            Slider(value: $speedRefresh.position,
-                                   in: 0...Double(SpeedRefresh.lastPosition), step: 1) {
-                                Text(L("Refresh speeds every"))
-                            }
-                            .labelsHidden()
-                            .frame(width: 180)
-                            .accessibilityValue(speedRefresh.refresh.spoken)
-                            // The slider reads it out; this is for the eye.
-                            Text(speedRefresh.refresh.label)
-                                .monospacedDigit()
-                                .foregroundStyle(.secondary)
-                                .frame(minWidth: 44, alignment: .trailing)
-                                .accessibilityHidden(true)
+                ExplainedRow(L("Refresh speeds every"),
+                             L("How often the live speeds change: in the menu bar, on the Dock icon, and in Live, in the popover and in the main window. Auto: as often as the Mac's power allows, each figure smoothed a little. 1 to 5 seconds: each figure is the average speed over that time, short bursts included, and the menu bar and the Dock icon change together. Totals are the same either way.")) {
+                    HStack(spacing: 8) {
+                        Slider(value: $speedRefresh.position,
+                               in: 0...Double(SpeedRefresh.lastPosition), step: 1) {
+                            Text(L("Refresh speeds every"))
                         }
+                        .labelsHidden()
+                        .frame(width: 180)
+                        .accessibilityValue(speedRefresh.refresh.spoken)
+                        // The slider reads it out; this is for the eye.
+                        Text(speedRefresh.refresh.label)
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                            .frame(minWidth: 44, alignment: .trailing)
+                            .accessibilityHidden(true)
                     }
                 }
             }

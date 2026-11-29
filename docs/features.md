@@ -24,8 +24,9 @@ the numbers change. It updates up to twice a second, less often on battery and i
 Mode (see [battery](accuracy-and-battery.md#battery)), each figure smoothed a little. For a
 steadier readout, **Settings › Refresh speeds every** sets an interval of its own instead,
 from 1 to 5 seconds in tenths (#808): each figure is then the average speed over that time,
-short bursts included, and the Dock icon changes with the menu bar, from the same figure. **Auto**,
-at the slider's left end, is the default. While a speed test runs, the readout
+short bursts included, and the Dock icon changes with the menu bar, from the same figure, as
+does **Live** in the popover and the main window. **Auto**, at the slider's left end, is the
+default. While a speed test runs, the readout
 shows it in cyan, or in another pair of colours if yours come close to cyan, so a test never
 looks like the live rates.
 
@@ -237,7 +238,7 @@ What a row means is behind an ⓘ beside it, which appears when you point at the
 - **Start at login**
 - **Show NetworkMonitor in** the Menu bar, the Dock or Both, and with the Dock or Both, **Dock icon**: Speeds or App icon, and with Speeds, its **Appearance**: System, Light or Dark
 - **Updates** ([how it updates](installing.md#update)): your version, when it last checked and Check Now, **Check for updates automatically**, **Install updates automatically** and **Get beta versions**
-- **Show speeds in** MB/s or Mbps, and while the speeds show in the menu bar or on the Dock icon, **Refresh speeds every**: Auto, or 1 to 5 seconds (#808)
+- **Show speeds in** MB/s or Mbps, and **Refresh speeds every**: Auto, or 1 to 5 seconds (#808)
 - **Wi-Fi names**, until they're on
 - **Speed colors** (the readout's and the Dock icon's): six ready-made pairs, Custom… for your own Download and Upload, the speed test's colours, and **Speed on top**
 - **Popover**: a tick to show or hide each of Live, Data, Connections, Ads blocked and
