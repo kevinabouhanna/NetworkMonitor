@@ -45,7 +45,14 @@ struct SettingsSwitch<Value: Hashable>: NSViewRepresentable {
         }
         control.selectedSegment = options.firstIndex(of: selection) ?? -1
         control.isEnabled = context.environment.isEnabled
-        control.controlSize = Self.controlSize(context.environment.controlSize)
+        let size = Self.controlSize(context.environment.controlSize)
+        if control.controlSize != size || control.font == nil {
+            // AppKit's control keeps its font when its size changes;
+            // SwiftUI's Picker took the size's.
+            control.controlSize = size
+            control.font = .systemFont(ofSize: NSFont.systemFontSize(for: size))
+            control.invalidateIntrinsicContentSize()
+        }
         control.setAccessibilityLabel(name)
     }
 

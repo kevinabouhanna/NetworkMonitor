@@ -190,11 +190,14 @@ func runKeyboardTests() {
         for control in settingsSwitches {
             let page = control.section == .settings ? "settings" : "\(control.section.rawValue) › settings"
             Check.test("the main window › \(page) › \(control.name) is one stop whose choice ← and → change (#830)") {
-                let before = (placement.placement, placement.dockIcon, placement.dockAppearance, model.speedTest.unit,
+                // Each mode's own Dock icon, not the one `dockIcon` reads for
+                // the mode at hand, which Menu bar's setter leaves as it is.
+                let before = (placement.placement, (placement.dockIconInDock, placement.dockIconInBoth),
+                              placement.dockAppearance, model.speedTest.unit,
                               model.menuBarColors.uploadFirst, connections.layout, model.firewall.mode)
                 defer {
                     placement.placement = before.0
-                    placement.dockIcon = before.1
+                    (placement.dockIconInDock, placement.dockIconInBoth) = before.1
                     placement.dockAppearance = before.2
                     model.speedTest.unit = before.3
                     model.menuBarColors.uploadFirst = before.4
