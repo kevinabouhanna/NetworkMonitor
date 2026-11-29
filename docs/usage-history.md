@@ -84,8 +84,9 @@ over a day would be inventing data.
 photo library) are done by macOS for it, so at first they count under macOS's download
 service, `nsurlsessiond` (#767). Once such a download ends, Usage History looks up which
 app asked for it, in macOS's own log of that service, and moves its bytes to that app, in
-the hour and network they were used. What can't be matched for certain stays under
-`nsurlsessiond`. The move is Usage History's only: the popover's totals for today, and the
+the hour and network they were used. macOS's own updates move the same way, to Software
+Update, once its program is confirmed to be Apple's own (#809). What can't be matched for
+certain stays under `nsurlsessiond`. The move is Usage History's only: the popover's totals for today, and the
 servers in Connections, stay under the service.
 
 ## Sessions
