@@ -15,30 +15,33 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
 - **The menu bar stays shown while the popover is open** (#795), Now, a bug Kevin found with
   the menu bar on auto-hide: macOS holds the bar for its own menus, but not for an
   `NSPopover`, so the popover is left under an empty strip.
-- **A finished macOS upgrade counts for Software Update** (#809), Now, a bug reported by
-  defragekb: 17.8 GB stayed under `nsurlsessiond` because the log names its client
-  `softwareupdated`, not a bundle identifier, which the owner lookup of #767 doesn't read.
-  Fixed for the next beta: the bare name is read, and trusted only for Apple's own signed
-  program of that name, running or found from macOS's own launchd job; anything else stays
-  under `nsurlsessiond`.
 - **Traffic through Shadowrocket counted twice** (#838), Now, a bug reported by Starlight0721:
   with Shadowrocket's VPN on, an app's traffic (Codex, 1.7 GB) also shows under Shadowrocket
   (1.8 GB). They suspect Shadowrocket isn't among the known proxies of #356 and #589, and that
   the tunnel's deduction only looks at one sampling interval. Reproduced first, in a VM with a
   stand-in proxy if Shadowrocket can't run there, then fixed, keeping the day's total right.
-- **The helper offered for accurate totals, not only for Hotspot mode** (#848), Now, asked for
-  by defragekb, split out of #522: the Network page offers the background helper in a section
-  of its own with Hotspot mode off, and the popover says when the total may include your own
-  network for want of it (at least 1 MB of UDP traffic with no known peer it couldn't place).
-  Built for the next beta: the same registration and approval as Hotspot mode's, only where
-  the daemon can run.
 - **Settings' switches change with ← and →, as the toolbar's do** (#830), Next, found while
   building #807: the keyboard tour reaches each one, named, but its arrow keys don't change
   the choice. Checked with real keys in a VM first, then fixed or the tour taught, and held
   with a test for every Settings switch.
-- **One refresh interval for the live speeds** (#808), Now, asked for by defragekb: Auto, or
-  1–5 seconds, averaged over the interval, so the menu bar and the Dock agree. Built for the
-  next beta: **Refresh speeds every**, a slider in Settings › General under Show speeds in.
+
+Done on 29 Nov 2026, in 1.35.1 beta 5:
+
+- **A finished macOS upgrade counts for Software Update** (#809), a bug reported by
+  defragekb: 17.8 GB stayed under `nsurlsessiond` because the log names its client
+  `softwareupdated`, not a bundle identifier, which the owner lookup of #767 doesn't read.
+  Fixed: the bare name is read, and trusted only for Apple's own signed
+  program of that name, running or found from macOS's own launchd job; anything else stays
+  under `nsurlsessiond`.
+- **The helper offered for accurate totals, not only for Hotspot mode** (#848), asked for
+  by defragekb, split out of #522: the Network page offers the background helper in a section
+  of its own with Hotspot mode off, and the popover says when the total may include your own
+  network for want of it (at least 1 MB of UDP traffic with no known peer it couldn't place).
+  Built: the same registration and approval as Hotspot mode's, only where
+  the daemon can run.
+- **One refresh interval for the live speeds** (#808), asked for by defragekb: Auto, or
+  1–5 seconds, averaged over the interval, so the menu bar and the Dock agree. Built:
+  **Refresh speeds every**, a slider in Settings › General under Show speeds in.
   Auto leaves the sampler, the smoothing and the Dock's one-second hold as they were; a number
   of seconds reads the counters at that interval and shows the average over it, and the Dock
   icon changes with the menu bar.
