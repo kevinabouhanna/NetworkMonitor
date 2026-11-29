@@ -14,7 +14,10 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
   the update settings (#710), before the Chrome extension (#257), which is weeks of work.
 - **The menu bar stays shown while the popover is open** (#795), Now, a bug Kevin found with
   the menu bar on auto-hide: macOS holds the bar for its own menus, but not for an
-  `NSPopover`, so the popover is left under an empty strip.
+  `NSPopover`, so the popover is left under an empty strip. Found in a VM: macOS does hold it
+  for a popover that hangs from its menu bar item, and ours hung from an invisible window over
+  the item. Built: the popover hangs from the item itself again, so the bar stays until it
+  closes and hides by itself after; nothing of the bar's settings is changed or put back.
 - **Traffic through Shadowrocket counted twice** (#838), Now, a bug reported by Starlight0721:
   with Shadowrocket's VPN on, an app's traffic (Codex, 1.7 GB) also shows under Shadowrocket
   (1.8 GB). They suspect Shadowrocket isn't among the known proxies of #356 and #589, and that
