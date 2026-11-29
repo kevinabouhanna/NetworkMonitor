@@ -157,6 +157,18 @@ func runAppPlacementTests() {
             view.systemAppearance = { NSAppearance(named: .darkAqua)! }
             view.dockAppearance = .light
             Check.expectFalse(view.isDark)
+            // And so do the pictures `image(dark:)` draws (DesignShots), on
+            // whichever Mac draws them.
+            for dark in [false, true] {
+                let image = DockSpeedView.image(view.readout, side: 128, dark: dark)
+                guard let rep = image.representations.first as? NSBitmapImageRep else {
+                    return Check.expectTrue(false, "no picture drawn")
+                }
+                let brightness = rep.colorAt(x: rep.pixelsWide / 2, y: rep.pixelsHigh * 15 / 100)?
+                    .usingColorSpace(.sRGB)?.brightnessComponent ?? -1
+                Check.expectTrue(dark ? brightness < 0.3 : brightness > 0.85,
+                                 "image(dark: \(dark)) drawn at brightness \(brightness)")
+            }
         }
 
         Check.test("the menu bar by default, and the choice kept") {
