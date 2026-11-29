@@ -53,11 +53,13 @@ public struct NettopRow: Equatable {
     public internal(set) var loopback: [LoopbackSocket]
 
     /// What its connection rows showed in this sample, for `UnlistedTraffic`
-    /// (#855): all of it, and of that, what went to a LAN peer (unicast) and
-    /// what went to the internet. Short of `bytesIn`/`bytesOut` by what sockets
-    /// that closed between two samples moved.
+    /// (#855): all of it, and of that, what went to the internet and what went
+    /// to a LAN peer on an interface the total doesn't count (a virtual
+    /// machine's bridge, AirDrop's). Short of `bytesIn`/`bytesOut` by what
+    /// sockets that closed between two samples moved. Loopback is in `listed`
+    /// too: the all-interfaces stream's process rows count it.
     var listed = ByteCounts(bytesIn: 0, bytesOut: 0)
-    var listedLAN = ByteCounts(bytesIn: 0, bytesOut: 0)
+    var listedUncounted = ByteCounts(bytesIn: 0, bytesOut: 0)
     var listedInternet = ByteCounts(bytesIn: 0, bytesOut: 0)
 
     /// Its UDP sockets, by port, for `UDPUsageCredit` (#753).
@@ -183,13 +185,18 @@ public struct NettopParser {
                 return
             }
         }
+        let counted = connection.interface.map { InterfaceCounters.mayCount(interfaceNamed: $0) } ?? true
         switch connection.scope {
-        case .internet: pending[index].listedInternet += counts
-        // Not a lookup through the router: it names an internet server. Chrome
-        // asks the router itself, and its lookups made a share of its short
-        // connections look local (replayed from 15 min of this Mac's nettop).
-        case .localUnicast where connection.ports?.remote != 53: pending[index].listedLAN += counts
-        case .localUnicast, .localMulticast: break
+        case .internet:
+            pending[index].listedInternet += counts
+        // Only off the counted interfaces, and not through a tunnel (a VPN's
+        // private addresses are its apps' internet). A LAN peer on Wi-Fi is no
+        // evidence: an app casting to a TV or keeping a router's port open
+        // also makes short internet connections, which would look local.
+        case .localUnicast where !counted && !Self.isTunnel(connection.interface ?? ""):
+            pending[index].listedUncounted += counts
+        case .localUnicast, .localMulticast:
+            break
         }
         guard connection.scope.isLocal else {
             if let socket = connection.background,
@@ -217,8 +224,7 @@ public struct NettopParser {
         // cross the VM's bridge, which the total leaves out (#855): taking them
         // off lowered Today's total by 40 MB for a 150 MB copy. A socket nettop
         // names no interface for is taken as before.
-        if connection.scope.isSubtractable,
-           connection.interface.map({ InterfaceCounters.mayCount(interfaceNamed: $0) }) ?? true {
+        if connection.scope.isSubtractable, counted {
             pending[index].subtractableLocalIn += connection.bytesIn
             pending[index].subtractableLocalOut += connection.bytesOut
         }

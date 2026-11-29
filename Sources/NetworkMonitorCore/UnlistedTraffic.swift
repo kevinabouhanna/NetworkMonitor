@@ -1,7 +1,8 @@
 import Foundation
 
 /// A process's bytes that no connection row explains, kept out of its internet
-/// in the share its connection rows went to your own network (#855).
+/// in the share its connection rows went to a virtual machine on this Mac
+/// (#855).
 ///
 /// nettop's process row counts every socket the process had during the sample,
 /// while a connection row only shows a socket still open when the sample is
@@ -14,12 +15,13 @@ import Foundation
 ///
 /// So those bytes are placed as the process's own connection rows were, over
 /// the last `memory` (this sample's included): the share that went to a LAN
-/// peer is local. Only unicast peers count, as multicast's figures are
-/// inflated (`TrafficScope.localMulticast`), and not lookups through the
-/// router (port 53), which name internet servers. A process whose rows went to
-/// the internet keeps its bytes as internet in the same share. Replayed over
-/// 15 minutes of this Mac's own nettop, 0.14% of the rows' internet moved:
-/// `lume` and `ssh` to the VMs, and an app talking to devices at home.
+/// peer on an interface the total doesn't count (`bridge100`, `vmenet0`,
+/// AirDrop's `awdl0`) is local. A LAN peer on Wi-Fi or Ethernet is no evidence:
+/// an app casting to a TV, or keeping a port open on the router, makes short
+/// internet connections too, and they'd be taken for local. A process whose
+/// rows went to the internet keeps its bytes as internet in the same share.
+/// Replayed over 15 minutes of this Mac's own nettop, only `lume`'s and
+/// `ssh`'s bytes to the VMs moved.
 ///
 /// They only leave the app's row. An estimate never comes off the total, which
 /// stays what the interfaces counted: what can't be told apart is still
@@ -45,6 +47,9 @@ public struct UnlistedTraffic {
 
     public init() {}
 
+    /// The network changed: what the last one's rows showed isn't this one's.
+    public mutating func reset() { seen = [:] }
+
     /// The sample with each process's unexplained bytes placed.
     public mutating func apply(to sample: [NettopRow], now: Date = Date()) -> [NettopRow] {
         for key in Array(seen.keys) {
@@ -55,7 +60,7 @@ public struct UnlistedTraffic {
         for index in placed.indices {
             let row = placed[index]
             let key = Process(pid: row.pid, name: row.processName)
-            let lan = row.listedLAN.bytesIn + row.listedLAN.bytesOut
+            let lan = row.listedUncounted.bytesIn + row.listedUncounted.bytesOut
             let internet = row.listedInternet.bytesIn + row.listedInternet.bytesOut
             if lan > 0 || internet > 0 { seen[key, default: []].append(Seen(at: now, lan: lan, internet: internet)) }
             guard let history = seen[key] else { continue }
