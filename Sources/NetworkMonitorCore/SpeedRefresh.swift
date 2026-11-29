@@ -34,8 +34,11 @@ public enum SpeedRefresh: Equatable, Sendable {
             self = .auto
             return
         }
-        let tenths = (min(max(seconds, Self.shortest), Self.longest) / Self.step).rounded()
-        self = .every(tenths * Self.step)
+        let tenths = (min(max(seconds, Self.shortest), Self.longest) * 10).rounded()
+        // Divided rather than multiplied by the step: 27 / 10 is the Double
+        // nearest 2.7, and 27 × 0.1 isn't, which kept two equal settings
+        // from comparing equal.
+        self = .every(tenths / 10)
     }
 
     /// The slider's position, as the slider gives it: rounded to the nearest
@@ -90,6 +93,40 @@ public enum SpeedRefresh: Equatable, Sendable {
     public static func average(bytes: Int64, over elapsed: TimeInterval) -> Double {
         guard elapsed > 0, bytes > 0 else { return 0 }
         return Double(bytes) / elapsed
+    }
+}
+
+/// The live speeds from each reading of the interface counters (#808): with
+/// Auto, smoothed with the ones before, as always (`RateSmoother`); with a
+/// number of seconds, the bytes since the reading before over the time
+/// between them. The smoothers keep up either way, so going back to Auto
+/// starts from where they are.
+public struct LiveRates {
+    /// Whether each figure is the average since the reading before. False
+    /// with Auto.
+    public var averaging: Bool
+    private var downSmoother = RateSmoother()
+    private var upSmoother = RateSmoother()
+
+    public init(averaging: Bool = false) {
+        self.averaging = averaging
+    }
+
+    /// The download and upload rates, in bytes per second, for what was
+    /// counted over `elapsed` seconds.
+    public mutating func update(bytesIn: Int64, bytesOut: Int64,
+                                elapsed: TimeInterval) -> (down: Double, up: Double) {
+        let down = downSmoother.update(bytes: bytesIn, elapsed: elapsed)
+        let up = upSmoother.update(bytes: bytesOut, elapsed: elapsed)
+        guard averaging else { return (down, up) }
+        return (SpeedRefresh.average(bytes: bytesIn, over: elapsed),
+                SpeedRefresh.average(bytes: bytesOut, over: elapsed))
+    }
+
+    /// After a wake or a new network: nothing to smooth with.
+    public mutating func reset() {
+        downSmoother.reset()
+        upSmoother.reset()
     }
 }
 

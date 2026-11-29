@@ -337,6 +337,14 @@ func runAccessibilityTests() {
                     Check.expectTrue(names.contains(name), "Settings has no \(name) in \(names)")
                 }
             }
+            // One slider, named, its value in words (#808).
+            Check.test("Settings' Refresh speeds every slider is named\(language)") {
+                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                let sliders = outlineNow().filter { $0.hasPrefix("AXSlider ") }
+                Check.expectEqual(sliders.count, 1, "not one slider in Settings: \(sliders)")
+                Check.expectTrue(sliders.first?.contains("name=\(L("Refresh speeds every"))") == true,
+                                 "the slider isn't named: \(sliders)")
+            }
             // Settings across the whole width (#825): a row's control at the
             // window's right, not at 720 points.
             if code == Localization.source {

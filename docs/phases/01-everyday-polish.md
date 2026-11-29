@@ -36,8 +36,12 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
   building #807: the keyboard tour reaches each one, named, but its arrow keys don't change
   the choice. Checked with real keys in a VM first, then fixed or the tour taught, and held
   with a test for every Settings switch.
-- **One refresh interval for the live speeds** (#808), Next, asked for by defragekb: Auto, or
-  1–5 seconds, averaged over the interval, so the menu bar and the Dock agree.
+- **One refresh interval for the live speeds** (#808), Now, asked for by defragekb: Auto, or
+  1–5 seconds, averaged over the interval, so the menu bar and the Dock agree. Built for the
+  next beta: **Refresh speeds every**, a slider in Settings › General under Show speeds in.
+  Auto leaves the sampler, the smoothing and the Dock's one-second hold as they were; a number
+  of seconds reads the counters at that interval and shows the average over it, and the Dock
+  icon changes with the menu bar.
 
 Done on 27 Nov 2026, in 1.35.0 beta 2 (#792, as Kevin chose in its design artifact, from
 defragekb's ask for what they open iStat Menus to see):

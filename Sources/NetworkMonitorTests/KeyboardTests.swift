@@ -161,6 +161,39 @@ func runKeyboardTests() {
                               "VoiceOver doesn't hear the new choice")
         }
 
+        // Refresh speeds every (#808): one stop, a slider, its value in
+        // words, and ← and → move it a position at a time (a stepped slider:
+        // without the step, an arrow moved it less than half a position, and
+        // it stayed where it was).
+        Check.test("the main window › settings › Refresh speeds every: one slider stop, moved a position by ← and →") {
+            let setting = model.speedRefresh
+            let before = setting.refresh
+            defer { setting.refresh = before }
+            setting.refresh = .auto
+            main.show(.settings)
+            settle(0.8)
+            let stops = KeyboardTour.walk(window).stops
+            let matching = stops.indices.filter { stops[$0].name == L("Refresh speeds every") }
+            guard matching.count == 1, let index = matching.first else {
+                Check.expectTrue(false, "not one Refresh speeds every stop among \(stops)")
+                return
+            }
+            window.makeFirstResponder(nil)
+            for _ in 0...index { KeyboardTour.press(.tab, in: window, settle: 0.05) }
+            let focused = KeyboardTour.focused(in: window)
+            Check.expectEqual(focused?.role, "AXSlider", "Refresh speeds every isn't a slider")
+            Check.expectEqual(focused?.value, SpeedRefresh.auto.spoken, "VoiceOver doesn't hear Auto")
+            KeyboardTour.press(.right, in: window, throughWindow: true)
+            Check.expectEqual(setting.refresh, SpeedRefresh(position: 1), "→ from Auto isn't 1.0 s")
+            Check.expectEqual(KeyboardTour.focused(in: window)?.value, SpeedRefresh(position: 1).spoken,
+                              "VoiceOver doesn't hear the new value")
+            KeyboardTour.press(.right, in: window, throughWindow: true)
+            Check.expectEqual(setting.refresh, SpeedRefresh(position: 2), "→ again isn't 1.1 s")
+            KeyboardTour.press(.left, in: window, throughWindow: true)
+            KeyboardTour.press(.left, in: window, throughWindow: true)
+            Check.expectEqual(setting.refresh, .auto, "← didn't go back to Auto")
+        }
+
         // The helper's own section on the Network page, with Hotspot mode
         // off (#848): its button reached and named, in each state.
         Check.test("the main window › network with the helper's section: every control reached (#848)") {

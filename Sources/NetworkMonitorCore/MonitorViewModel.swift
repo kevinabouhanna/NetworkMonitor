@@ -184,8 +184,10 @@ public final class MonitorViewModel: ObservableObject {
     private let pathWatcher = NetworkIdentityWatcher()
 
     private var deltaTracker = InterfaceDeltaTracker()
-    private var downSmoother = RateSmoother()
-    private var upSmoother = RateSmoother()
+    /// The live speeds from each reading, on `sampleQueue`: smoothed with
+    /// Auto, the average since the reading before with a number of seconds
+    /// (#808).
+    private var rates = LiveRates()
 
     private var sampleTimer: DispatchSourceTimer?
     private var lastSampleTime = MonotonicClock.now()
@@ -199,9 +201,6 @@ public final class MonitorViewModel: ObservableObject {
     public let speedRefresh: SpeedRefreshSetting
     private var refresh: SpeedRefresh = .auto
     private var refreshObserver: AnyCancellable?
-    /// The same, on `sampleQueue`: whether each figure is the average since
-    /// the reading before, rather than smoothed. False with Auto.
-    private var averaging = false
 
     /// The reasons nobody can see the menu bar, each set and cleared by its own
     /// pair of notifications.
@@ -275,7 +274,7 @@ public final class MonitorViewModel: ObservableObject {
         self.profile = profile
         self.speedRefresh = speedRefresh
         self.refresh = speedRefresh.refresh
-        self.averaging = speedRefresh.refresh.seconds != nil
+        self.rates = LiveRates(averaging: speedRefresh.refresh.seconds != nil)
         self.sampleInterval = profile.interfaceInterval(unattended: false, refresh: speedRefresh.refresh)
         self.nettop = nettop ?? NettopStream(sampleInterval: profile.nettopSampleInterval)
         self.tunnelCredit = tunnelCredit
@@ -502,7 +501,7 @@ public final class MonitorViewModel: ObservableObject {
         guard next != refresh else { return }
         refresh = next
         let averages = next.seconds != nil
-        sampleQueue.async { [weak self] in self?.averaging = averages }
+        sampleQueue.async { [weak self] in self?.rates.averaging = averages }
         setSampleInterval(profile.interfaceInterval(unattended: unattended, refresh: next))
     }
 
@@ -584,8 +583,7 @@ public final class MonitorViewModel: ObservableObject {
             guard let self else { return }
             self.sampleQueue.async {
                 self.deltaTracker.reset()
-                self.downSmoother.reset()
-                self.upSmoother.reset()
+                self.rates.reset()
                 self.lastSampleTime = MonotonicClock.now()
             }
             self.store.rolloverIfNeeded()
@@ -653,14 +651,8 @@ public final class MonitorViewModel: ObservableObject {
         let delta = deltaTracker.accept(snapshots)
         // Smoothed with Auto, as always. With a number of seconds (#808), the
         // average since the reading before: the sampler runs at that interval,
-        // so it's the average over it, a burst between included. The smoothers
-        // keep up either way, so going back to Auto starts from where they are.
-        var down = downSmoother.update(bytes: delta.bytesIn, elapsed: elapsed)
-        var up = upSmoother.update(bytes: delta.bytesOut, elapsed: elapsed)
-        if averaging {
-            down = SpeedRefresh.average(bytes: delta.bytesIn, over: elapsed)
-            up = SpeedRefresh.average(bytes: delta.bytesOut, over: elapsed)
-        }
+        // so it's the average over it, a burst between included.
+        let (down, up) = rates.update(bytesIn: delta.bytesIn, bytesOut: delta.bytesOut, elapsed: elapsed)
 
         DispatchQueue.main.async { [weak self] in
             guard let self else { return }
@@ -959,8 +951,7 @@ public final class MonitorViewModel: ObservableObject {
         // must re-baseline or the gap would land as one huge delta.
         sampleQueue.async { [weak self] in
             self?.deltaTracker.reset()
-            self?.downSmoother.reset()
-            self?.upSmoother.reset()
+            self?.rates.reset()
             self?.lastSampleTime = MonotonicClock.now()
         }
         // After the store has adopted the new fingerprint, so the verdict is
