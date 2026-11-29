@@ -80,6 +80,14 @@ starts a second or two after the proxy starts carrying traffic, and stops two mi
 it goes quiet; meanwhile a second copy of `nettop` runs, about as much CPU again as the first.
 The servers in Usage History stay the proxy's for its share.
 
+A VPN app such as Shadowrocket carries the traffic in its own tunnel, and there macOS shows
+each app's connections through the tunnel as well as the tunnel's own. So those bytes come off
+the VPN: counted once, as the app's (#838). The two sides don't always arrive at the same
+moment. The VPN may take an upload at once and send it on over the next few seconds, or get a
+download a moment before the app reads it. NetworkMonitor matches them for up to half a minute,
+including a connection too short for macOS to list. Shadowrocket is recognised whether it's
+installed as the Mac app or as the iPad app.
+
 ## Why it won't match Activity Monitor
 
 Activity Monitor's Network tab counts bytes since each process **started**, often days ago.

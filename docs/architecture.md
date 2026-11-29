@@ -162,7 +162,8 @@ to `127.0.0.1:7890`.
 - **The carrier.** `TunnelCarrier`: a proxy by its executable's name (`mihomo`,
   `verge-mihomo`, `clash`, `sing-box`, `FlClashCore`, `xray`, `v2ray`, `hysteria`,
   `tun2socks`), or any Network Extension packet tunnel, an app extension's or a system
-  extension's, from its Info.plist.
+  extension's, from its Info.plist: in `Contents`, or beside the executable in an iPhone or
+  iPad app's iOS layout (`Shadowrocket.app/Wrapper/…/PacketTunnel.appex/Info.plist`, #838).
 - **A second `nettop`, with no `-t`,** only while a carrier moves traffic, stopped two minutes
   after it goes quiet. Of its rows it reads only two kinds: an app's bytes on a tunnel the
   main stream doesn't show, and an app's bytes over loopback to a port the carrier listens on
@@ -171,8 +172,18 @@ to `127.0.0.1:7890`.
   to each app in proportion, and taken off the carriers. So the rows add up to what they did
   before, and what's left on the carrier is its own traffic and overhead. What isn't credited
   waits one more sample, as the two streams sample a moment apart.
-- **A tunnel the main stream shows** (some VPNs') is already the apps': its bytes only come
-  off the carrier, so they're counted once.
+- **A tunnel the main stream shows** is already the apps': its bytes only come off the
+  carrier, so they're counted once. That's a Network Extension's tunnel, such as Shadowrocket's
+  (#838): its utun has the Wi-Fi interface as its delegate, so `-t external` takes the app's
+  socket on it, as well as the extension's on `en0`. Missed as a carrier (Shadowrocket as the
+  iPad app, whose Info.plist wasn't read), Codex's 1.7 GB was Shadowrocket's 1.8 GB too. The
+  two sides don't always land in one sample, so `TunnelCredit.Ledger` carries what's
+  unmatched: an app's bytes the carrier hasn't sent yet (an upload it took at once) come off
+  its next traffic, for up to 30 s; the carrier's unclaimed bytes of the last sample match an
+  app's read a sample later (a download), which come off the app, as they're counted already.
+  And an app's bytes no socket row explains (a connection that opened and closed between two
+  samples) are the tunnel's in the share its sockets were, this sample's or, with none, its
+  last within 30 s. So the rows never add up to more than the carrier moved.
 - **Network names it** (`MonitorViewModel.tunnelCarrierName`) for a minute after the last
   credit.
 
