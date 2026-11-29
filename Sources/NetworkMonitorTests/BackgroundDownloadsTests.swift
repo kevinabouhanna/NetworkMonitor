@@ -270,6 +270,128 @@ func runBackgroundDownloadsTests() {
             Check.expectNil(AppIdentityResolver.runningProgram(signedAs: "com.example.launchd"),
                             "the right name with another signature")
         }
+
+        Check.test("a completed macOS upgrade, named by its bare program name, is matched (#809)") {
+            // The shape of the close in #809: the client spelled
+            // `softwareupdated`, with no `com.apple.`, and a TCP handshake.
+            // Addresses, IDs and hashes are made up; the bytes are the
+            // report's 17.8 GB.
+            let report = BackgroundDownloads.CloseRecord.parse(pid: 512, time: midnight + 3_600.5, message: """
+                [C41 3F2A9C1E-7B44-4D0A-9E61-2C5B8D7A0F13 Hostname#4c1d2e3f:443 tcp, traffic class: 200, bundle id: softwareupdated, url hash: 5e8a1c07, attribution: developer] cancelled
+                	[C41.1.1.1 8B0E6D52-1A3C-4F97-B2D8-6E4F1C9A3B70 192.168.1.20:61234<->IPv4#a7b8c9d0:443]
+                	Connected Path: satisfied (Path is satisfied), viable, interface: en0[802.11], ipv4, dns
+                	Privacy Stance: Not Eligible
+                	Duration: 3600.550s, DNS @0.000s took 0.003s, TCP @0.003s took 0.021s, TLS 1.3 took 0.034s
+                	bytes in/out: 17803264512/18874368, packets in/out: 12188000/2210000, rtt: 0.012s, retransmitted bytes: 0, out-of-order bytes: 0
+                """)
+            Check.expectEqual(report?.owner, "softwareupdated")
+            Check.expectEqual(report?.key.transport, .tcp)
+            Check.expectEqual(report?.key.localPort, 61234)
+            Check.expectEqual(report?.key.interface, "en0")
+
+            var tracker = BackgroundDownloads()
+            let key = BackgroundSocket.Key(pid: 512, interface: "en0", transport: .tcp,
+                                           local: BackgroundSocket.Address("192.168.1.20")!,
+                                           localPort: 61234, remotePort: 443)
+            let upgrade = BackgroundSocket(key: key, peer: BackgroundSocket.Address("17.253.1.1")!,
+                                           counts: ByteCounts(bytesIn: 148_360_537, bytesOut: 157_286))
+            for step in 0...120 {
+                let slot = UsageHistory.AppSlot(hour: step < 60 ? 1 : 2, session: 10, generation: 0)
+                _ = tracker.update([.init(sockets: [upgrade], source: source)], slot: slot, now: midnight + Double(step) * 30)
+            }
+            let ended = tracker.update([], slot: nil, now: midnight + 3_601)
+            Check.expectEqual(ended.count, 1)
+            guard let socket = ended.first, let report else { return }
+            Check.expectEqual(BackgroundDownloads.owner(for: socket, in: [report]), "softwareupdated")
+            Check.expectEqual(socket.charges.count, 2, "its own two hours")
+            Check.expectNil(AppIdentityResolver.backgroundOwner(bundleID: "nsurlsessiond"))
+            Check.expectNil(AppIdentityResolver.backgroundOwner(bundleID: "nosuchservice\(UInt32.random(in: 0...UInt32.max))"),
+                            "a bare name with no program of Apple's")
+
+            // A bare name that isn't a known service of macOS's is an unknown
+            // owner, as before: still a candidate, and asked again later.
+            let other = BackgroundDownloads.CloseRecord.parse(pid: 512, time: midnight + 10, message: """
+                [C42 3F2A9C1E-7B44-4D0A-9E61-2C5B8D7A0F14 Hostname#4c1d2e3f:443 tcp, traffic class: 200, bundle id: someclitool, url hash: 5e8a1c08, attribution: developer] cancelled
+                \t[C42.1.1.1 8B0E6D52-1A3C-4F97-B2D8-6E4F1C9A3B71 192.168.1.20:61235<->IPv4#a7b8c9d0:443]
+                \tConnected Path: satisfied (Path is satisfied), viable, interface: en0[802.11], ipv4, dns
+                \tDuration: 10.000s, DNS @0.000s took 0.003s, TCP @0.003s took 0.021s
+                \tbytes in/out: 1000/100, packets in/out: 10/2, rtt: 0.012s
+                """)
+            Check.expectTrue(other != nil, "the close still parses")
+            Check.expectNil(other?.owner, "with no owner")
+            Check.expectNil(AppIdentityResolver.backgroundOwner(bundleID: "launchd"),
+                            "nor does a bare name of Apple's that isn't a download service")
+        }
+
+        Check.test("the bare name resolves to Apple's own updater, running or not (#809)") {
+            // macOS's launchd job says where its updater is (in Software
+            // Update.app on macOS 26 and 27).
+            let job = NSDictionary(contentsOfFile: "/System/Library/LaunchDaemons/com.apple.softwareupdated.plist")
+            guard let updater = job?["Program"] as? String ?? (job?["ProgramArguments"] as? [String])?.first
+            else { return Check.expectTrue(false, "no softwareupdated job on this Mac") }
+            Check.expectEqual(AppIdentityResolver.systemJobProgram(label: "com.apple.softwareupdated"), updater,
+                              "found from its job, as when it isn't running")
+            Check.expectEqual(AppIdentityResolver.appleService(named: "softwareupdated"), updater)
+            let expected = AppIdentityResolver.identity(forExecutablePath: updater, fallbackName: "softwareupdated")
+            Check.expectEqual(AppIdentityResolver.backgroundOwner(bundleID: "softwareupdated")?.key, expected.key)
+            Check.expectNil(AppIdentityResolver.systemJobProgram(label: "com.apple.nosuchservice"))
+        }
+
+        Check.test("a program that isn't Apple's never owns a bare name, even signed as Apple's ID (#809)") {
+            let work = FileManager.default.temporaryDirectory.appendingPathComponent("bare-owner-\(UUID().uuidString)")
+            try? FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: work) }
+            let source = work.appendingPathComponent("wait.c")
+            try? "#include <unistd.h>\nint main(void) { sleep(60); return 0; }\n"
+                .write(to: source, atomically: true, encoding: .utf8)
+
+            /// A program built here, named `name` and signed (ad hoc) with
+            /// Apple's identifier for it, left running. It quits by itself
+            /// within a minute, and every one started is stopped below.
+            var started: [Process] = []
+            defer {
+                for task in started where task.isRunning { task.terminate() }
+                for task in started { task.waitUntilExit() }
+            }
+            func impostor(_ name: String) -> Process? {
+                let path = work.appendingPathComponent(name).path
+                guard run("/usr/bin/xcrun", ["clang", source.path, "-o", path]) == 0,
+                      run("/usr/bin/codesign", ["-f", "-s", "-", "-i", "com.apple.\(name)", path]) == 0
+                else { return nil }
+                let task = Process()
+                task.executableURL = URL(fileURLWithPath: path)
+                guard (try? task.run()) != nil else { return nil }
+                started.append(task)
+                return task
+            }
+            let unique = "nmimpostor\(UInt32.random(in: 0...UInt32.max))"
+            guard let updater = impostor("softwareupdated"), impostor(unique) != nil
+            else { return Check.expectTrue(false, "could not build and run the stand-in programs") }
+            let fake = work.appendingPathComponent("softwareupdated").path
+
+            Check.expectEqual(AppIdentityResolver.signingIdentifier(pid: updater.processIdentifier),
+                              "com.apple.softwareupdated", "the stand-in claims Apple's identifier")
+            Check.expectFalse(AppIdentityResolver.isSigned(pid: updater.processIdentifier, as: "com.apple.softwareupdated"))
+            Check.expectFalse(AppIdentityResolver.isApple(pid: updater.processIdentifier))
+            Check.expectTrue(AppIdentityResolver.isApple(pid: 1), "launchd is Apple's")
+            Check.expectTrue(AppIdentityResolver.runningProgram(signedAs: "com.apple.softwareupdated") != fake)
+            // While it runs, the download could be its or Apple's updater's:
+            // nobody is the owner.
+            Check.expectNil(AppIdentityResolver.appleService(named: "softwareupdated"))
+            Check.expectNil(AppIdentityResolver.backgroundOwner(bundleID: "softwareupdated"))
+            // With no program of Apple's by that name at all, nothing is.
+            Check.expectNil(AppIdentityResolver.runningProgram(signedAs: "com.apple.\(unique)"))
+            Check.expectNil(AppIdentityResolver.appleService(named: unique))
+            Check.expectNil(AppIdentityResolver.backgroundOwner(bundleID: unique))
+            Check.expectNil(AppIdentityResolver.backgroundOwner(bundleID: "com.apple.\(unique)"))
+
+            // A job that isn't macOS's own, starting it, isn't trusted either.
+            let jobs = work.appendingPathComponent("jobs")
+            try? FileManager.default.createDirectory(at: jobs, withIntermediateDirectories: true)
+            (["Label": "com.apple.\(unique)", "ProgramArguments": [work.appendingPathComponent(unique).path]] as NSDictionary)
+                .write(to: jobs.appendingPathComponent("com.apple.\(unique).plist"), atomically: true)
+            Check.expectNil(AppIdentityResolver.systemJobProgram(label: "com.apple.\(unique)", folders: [jobs.path]))
+        }
     }
 
     Check.suite("Background URLSession — Usage History") {
@@ -327,6 +449,36 @@ func runBackgroundDownloadsTests() {
             Check.expectTrue(report(boundary).apps.isEmpty, "a correction from before Clear History was applied")
         }
 
+        Check.test("an upgrade's bytes move to Software Update in their own hour, the total unchanged (#809)") {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+            let url = URL(fileURLWithPath: NSTemporaryDirectory())
+                .appendingPathComponent("background-upgrade-\(UUID()).sqlite")
+            defer {
+                for suffix in ["", "-wal", "-shm"] { try? FileManager.default.removeItem(atPath: url.path + suffix) }
+            }
+            guard let updater = AppIdentityResolver.backgroundOwner(bundleID: "softwareupdated")
+            else { return Check.expectTrue(false, "softwareupdated didn't resolve") }
+            Check.expectFalse(updater.key == source)
+            let history = UsageHistory(databaseURL: url, calendar: calendar)
+            let daemon = AppIdentity(key: source, displayName: "nsurlsessiond", bundlePath: nil, isSystem: true)
+            let hour = calendar.startOfDay(for: midnight) + 3_600
+            history.join(NetworkFingerprint(id: "home", kind: .wifi, gatewayMAC: "home", defaultLabel: "home",
+                                            isExpensive: false, isConstrained: false),
+                         label: "home", switched: false, now: hour)
+            history.recordInterface(bytesIn: 9_000, bytesOut: 90, now: hour)
+            let slot = history.recordAppSample([(daemon, 9_000, 90)], servers: [:], localBytesIn: 0, localBytesOut: 0,
+                                               backgroundDownloads: nil, now: hour)!
+            history.recordBackgroundOwner(updater, charges: [
+                .init(slot: slot, source: source): ByteCounts(bytesIn: 8_900, bytesOut: 89)])
+            let report = history.report(for: HistoryPeriod(scale: .day, containing: hour, calendar: calendar))
+            let moved = (report.apps + report.systemRows).first { $0.id == updater.key }
+            Check.expectEqual(moved.map { ByteCounts(bytesIn: $0.bytesIn, bytesOut: $0.bytesOut) },
+                              ByteCounts(bytesIn: 8_900, bytesOut: 89))
+            Check.expectEqual(report.total, 9_090)
+            Check.expectEqual(report.networks.map(\.id), ["home"])
+        }
+
         Check.test("a rolled-back sample cannot debit an earlier row in the same hour") {
             let url = URL(fileURLWithPath: NSTemporaryDirectory())
                 .appendingPathComponent("background-rollback-\(UUID()).sqlite")
@@ -370,4 +522,15 @@ private extension HistoryReport {
     func appRowsForTest(_ name: String) -> ByteCounts? {
         apps.first { $0.displayName == name }.map { ByteCounts(bytesIn: $0.bytesIn, bytesOut: $0.bytesOut) }
     }
+}
+
+private func run(_ program: String, _ arguments: [String]) -> Int32 {
+    let task = Process()
+    task.executableURL = URL(fileURLWithPath: program)
+    task.arguments = arguments
+    task.standardOutput = FileHandle.nullDevice
+    task.standardError = FileHandle.nullDevice
+    do { try task.run() } catch { return -1 }
+    task.waitUntilExit()
+    return task.terminationStatus
 }

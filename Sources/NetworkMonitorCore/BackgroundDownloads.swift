@@ -125,7 +125,14 @@ struct BackgroundDownloads {
 
             // Keep a close with an unknown owner in the candidate set. It
             // may be a competing socket when the remote address is hidden.
-            let owner = group(#"bundle id: ([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+), "#, in: String(header))
+            // A service of macOS's own can be named by its bare program name,
+            // `bundle id: softwareupdated,` (#809): read only for the services
+            // known to be spelled that way, any other bare name being an
+            // unknown owner, and trusted only once it resolves to Apple's own
+            // program (`AppIdentityResolver.backgroundOwner`).
+            let owner = group(#"bundle id: ([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*), "#, in: String(header)).flatMap {
+                $0.contains(".") || AppIdentityResolver.bareServiceNames.contains($0) ? $0 : nil
+            }
             let key = BackgroundSocket.Key(pid: pid, interface: interface, transport: transport,
                                            local: local, localPort: localPort, remotePort: remotePort)
             return Self(key: key, peer: peer, owner: owner, start: time - duration, end: time)

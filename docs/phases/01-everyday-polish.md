@@ -18,6 +18,10 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
 - **A finished macOS upgrade counts for Software Update** (#809), Now, a bug reported by
   defragekb: 17.8 GB stayed under `nsurlsessiond` because the log names its client
   `softwareupdated`, not a bundle identifier, which the owner lookup of #767 doesn't read.
+  Fixed for the next beta: the bare name is read, and trusted only for Apple's own signed
+  program of that name, running or found from macOS's own launchd job; anything else stays
+  under `nsurlsessiond`.
+- **Offer the helper for accurate totals** (#848), Now: in progress.
 - **Traffic through Shadowrocket counted twice** (#838), Now, a bug reported by Starlight0721:
   with Shadowrocket's VPN on, an app's traffic (Codex, 1.7 GB) also shows under Shadowrocket
   (1.8 GB). They suspect Shadowrocket isn't among the known proxies of #356 and #589, and that
