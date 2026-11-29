@@ -43,6 +43,11 @@ public struct UDPUsageCredit {
         let name: String
     }
 
+    /// What the last sample had on sockets with no known peer, enough to ask
+    /// the helper about, that it didn't answer for (#848): not allowed, or no
+    /// answer. Those bytes stayed internet. Zero otherwise.
+    public private(set) var unanswered: Int64 = 0
+
     private var lastSnapshot: UDPUsageSnapshot?
     private var waiting: [Key: ByteCounts] = [:]
     private var quiet = 0
@@ -68,8 +73,11 @@ public struct UDPUsageCredit {
             for socket in row.udpSockets where socket.hasTrafficWithoutPeer { unplaced += socket.bytesIn + socket.bytesOut }
         }
         quiet = unplaced >= Self.worthAsking ? 0 : quiet + 1
+        unanswered = 0
         guard unplaced >= Self.worthAsking || (lastSnapshot != nil && quiet < Self.quietSamples),
               let latest = snapshot() else {
+            // Asked, since it was worth asking, and no answer.
+            if unplaced >= Self.worthAsking { unanswered = unplaced }
             reset()
             return sample
         }

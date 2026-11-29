@@ -307,6 +307,15 @@ private addresses, and adds up the sizes per socket; addresses, contents and int
 never leave it or reach it. It stops two minutes after the last question, and before the
 daemon quits. [Architecture](architecture.md#udp-sockets-with-no-peer-address) has how it's used.
 
+**Without Hotspot mode** (#848). That count is worth having on its own, for an accurate
+total, so with Hotspot mode off the Network page has a **Background helper** section: **Allow
+Helper…** while it's off, **Open System Settings** while macOS waits for you to switch it on,
+and **On** once it is. It's the same registration and the same approval as Hotspot mode's
+**Allow…**, and switching Hotspot mode on later asks nothing more. Only the daemon counts this
+traffic, so the section, and the popover's notice that the total may include your own network
+([Accuracy and battery](accuracy-and-battery.md#internet-not-your-own-network)), are only in
+copies that can run it: a release, in Applications.
+
 **A launch daemon inside the app** (#131). The app registers it with `SMAppService`
 (`Contents/Library/LaunchDaemons/com.kevinabouhanna.NetworkMonitor.daemon.plist`), macOS
 lists it under NetworkMonitor in Login Items, and once you switch it on launchd starts it on

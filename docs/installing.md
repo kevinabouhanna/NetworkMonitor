@@ -128,7 +128,8 @@ From a source checkout, `Scripts/uninstall.sh` does the same.
 
 ## What the helper looks like to macOS
 
-If you switch Hotspot mode on, the app registers a small helper, and macOS lists it under
+If you switch Hotspot mode on, or choose **Allow Helper…** on the Network page (#848), the
+app registers a small helper, and macOS lists it under
 NetworkMonitor in **System Settings › General › Login Items & Extensions**, under **Allow
 in the Background**, for you to switch on (#131). Its hourly self-heal job is listed under
 NetworkMonitor too. See [Hotspot mode](hotspot-mode.md#the-helper) for exactly what it can

@@ -168,6 +168,12 @@ public final class MonitorViewModel: ObservableObject {
     /// queue, in order: the helper is asked over XPC.
     private let udpUsageQueue = DispatchQueue(label: "com.networkmonitor.udp-usage")  // untranslated: queue label
     private var udpCredit = UDPUsageCredit()
+    /// What the helper wasn't there for, in this total (#848). On
+    /// `udpUsageQueue`, with the start of the total it's added to.
+    private var uncounted = UncountedOwnNetwork()
+    private var udpCountingSince = Date()
+    private var noticeShown: HelperOffer?
+    private var noticePreviewed = false
     private let sampleNetwork = SampleNetwork()
     /// Traffic through a proxy or a VPN, credited to the apps behind it (#356).
     private let tunnelCredit: TunnelCreditor
@@ -220,6 +226,11 @@ public final class MonitorViewModel: ObservableObject {
     /// The proxy or VPN whose traffic is being credited to the apps behind it,
     /// by name, for Network to say so (#356); nil when there's none.
     @Published public private(set) var tunnelCarrierName: String?
+    /// The popover's notice that the total may include your own network
+    /// (#848): `.allow` or `.waitingForApproval` while enough UDP traffic with
+    /// no known peer went uncounted for want of the helper; nil otherwise.
+    /// Published only when it changes.
+    @Published public private(set) var helperNotice: HelperOffer?
     /// The addresses of the servers moving data in each nettop sample, for the
     /// Connections map's Live view. Sent whether or not anyone listens, which
     /// costs nothing when nobody does.
@@ -244,6 +255,7 @@ public final class MonitorViewModel: ObservableObject {
         self.wifiNames = wifiNames
         self.dayStart = store.dayStart
         self.countingSince = store.countingSince
+        self.udpCountingSince = store.countingSince
         let profile = PowerProfile.current()
         self.profile = profile
         self.sampleInterval = profile.interfaceInterval(unattended: false)
@@ -696,7 +708,29 @@ public final class MonitorViewModel: ObservableObject {
                 to: raw,
                 interfaces: { Set(InterfaceCounters.read().map(\.name)) },
                 snapshot: { HelperService.udpUsage() }), network: network, observedAt: observedAt)
+            self.uncounted.add(self.udpCredit.unanswered, countingSince: self.udpCountingSince)
+            self.publishHelperNotice()
         }
+    }
+
+    /// On `udpUsageQueue`. `HelperService.status` is cached, so asking it each
+    /// sample costs nothing.
+    private func publishHelperNotice() {
+        guard !noticePreviewed else { return }
+        let notice = HelperOffer.notice(uncounted: uncounted, helper: HelperService.status)
+        guard notice != noticeShown else { return }
+        noticeShown = notice
+        DispatchQueue.main.async { [weak self] in self?.helperNotice = notice }
+    }
+
+    /// The notice shown as it is, for the accessibility and keyboard tests
+    /// and the design pictures; nil goes back to the real one.
+    public func previewHelperNotice(_ notice: HelperOffer?) {
+        udpUsageQueue.sync {
+            noticePreviewed = notice != nil
+            noticeShown = notice
+        }
+        helperNotice = notice
     }
 
     private func recordNettopSample(_ raw: [NettopRow], network: String, observedAt: Date) {
@@ -907,7 +941,17 @@ public final class MonitorViewModel: ObservableObject {
         totalBytesIn = bucket.internetBytesIn
         totalBytesOut = bucket.internetBytesOut
         dayStart = store.dayStart
-        countingSince = store.countingSince
+        if countingSince != store.countingSince {
+            countingSince = store.countingSince
+            // The total started again, and what went uncounted with it (#848).
+            let since = countingSince
+            udpUsageQueue.async { [weak self] in
+                guard let self else { return }
+                self.udpCountingSince = since
+                self.uncounted.add(0, countingSince: since)
+                self.publishHelperNotice()
+            }
+        }
     }
 
     // MARK: Actions

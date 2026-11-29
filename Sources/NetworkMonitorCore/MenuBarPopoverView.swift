@@ -63,6 +63,25 @@ public struct MenuBarPopoverView: View {
         return nil
     }
 
+    /// What the helper notice's button does and why, on hover and for
+    /// VoiceOver (#848).
+    static func helperNoticeHelp(_ notice: HelperOffer) -> String {
+        notice == .waitingForApproval
+            ? L("To finish, switch on NetworkMonitor in System Settings, under Allow in the Background.")
+            : L("Some apps' traffic, such as remote desktops and calls, doesn't say where it went, so it counts as internet. NetworkMonitor's background helper can tell what stayed on your own network and leave it out. Allowing it opens System Settings, to switch it on.")
+    }
+
+    /// The helper, as the Network page's Allow Helper… asks for it (#848):
+    /// System Settings when macOS waits for the switch, the Network page if it
+    /// couldn't be asked for.
+    private func allowHelper() {
+        switch metering.allowHelper() {
+        case .waitingForApproval: HelperService.openSystemSettings()
+        case .failed:             onHotspotSettings()
+        case .done, .cancelled, nil: break
+        }
+    }
+
     /// One line under the total, while metered, when an update came through
     /// anyway: the popover is where someone on a hotspot actually looks, and
     /// Settings is not.
@@ -425,6 +444,25 @@ public struct MenuBarPopoverView: View {
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(.red)
                         .help(L("Block Everything is on: every app's new connections stop, apart from looking up names, the clock and your own network"))
+                    }
+                    if let notice = model.helperNotice {
+                        // UDP traffic with no known peer the helper wasn't
+                        // there to place (#848). The same button either way:
+                        // registering again while macOS waits opens the switch.
+                        HStack(spacing: 6) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .accessibilityHidden(true)
+                            Text(L("The total may include your own network"))
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                            Button(L("Allow Helper")) { allowHelper() }
+                                .buttonStyle(.link)
+                                .help(Self.helperNoticeHelp(notice))
+                                .accessibilityHint(Self.helperNoticeHelp(notice))
+                        }
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(.orange)
+                        .help(Self.helperNoticeHelp(notice))
                     }
                     if let paused = adsPausedText {
                         // To Ads blocked, whose bar has Resume (#600).

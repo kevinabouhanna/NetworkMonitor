@@ -161,6 +161,21 @@ func runKeyboardTests() {
                               "VoiceOver doesn't hear the new choice")
         }
 
+        // The helper's own section on the Network page, with Hotspot mode
+        // off (#848): its button reached and named, in each state.
+        Check.test("the main window › network with the helper's section: every control reached (#848)") {
+            defer { metering.previewHelper(nil) }
+            for (state, button) in [(HelperInstaller.State.missing, L("Allow Helper…")),
+                                    (.waitingForApproval, L("Open System Settings"))] {
+                metering.previewHelper(state)
+                main.show(.network)
+                settle(0.8)
+                expectNoProblems(window, "network, helper \(state)")
+                let stops = KeyboardTour.walk(window).stops.compactMap(\.name)
+                Check.expectTrue(stops.contains(button), "Tab never reaches \(button): \(stops)")
+            }
+        }
+
         // Rules (#592), with rules in them: each rule's menu, Show and −
         // are stops of their own, named after the rule, and the bar above
         // and the line below are reached.
@@ -336,6 +351,16 @@ func runKeyboardTests() {
                 settle(0.6)
                 expectNoProblems(popover, "popover \(section.rawValue)")
             }
+        }
+        // The notice that the total may include your own network (#848).
+        Check.test("the popover with the helper notice: Allow Helper reached and named (#848)") {
+            model.popoverSection = .today
+            model.previewHelperNotice(.allow)
+            defer { model.previewHelperNotice(nil) }
+            settle(0.6)
+            expectNoProblems(popover, "popover with the helper notice")
+            let stops = KeyboardTour.walk(popover).stops.compactMap(\.name)
+            Check.expectTrue(stops.contains(L("Allow Helper")), "Tab never reaches Allow Helper: \(stops)")
         }
         model.popoverSection = .today
         popover.orderOut(nil)

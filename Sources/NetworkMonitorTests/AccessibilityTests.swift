@@ -310,6 +310,21 @@ func runAccessibilityTests() {
             }
             main.show(.network)
             checkMain("Network")
+            // The helper's own section, with Hotspot mode off (#848), in each
+            // of its states: Allow Helper…, Open System Settings, On.
+            let helperButtons: [(HelperInstaller.State, String?)] = [
+                (.missing, L("Allow Helper…")), (.waitingForApproval, L("Open System Settings")), (.current, nil),
+            ]
+            for (state, button) in helperButtons {
+                metering.previewHelper(state)
+                checkMain("Network, with the helper \(state)")
+                if let button {
+                    Check.test("Network's helper section names \(button)\(language) (#848)") {
+                        Check.expectTrue(namesNow().contains(button), "no \(button) in \(namesNow())")
+                    }
+                }
+            }
+            metering.previewHelper(nil)
             main.show(.settings)
             // With its Updates section (#710), as in a copy that updates itself.
             model.updates.previewsSettings = true
@@ -540,6 +555,21 @@ func runAccessibilityTests() {
                 model.popoverSection = section
                 check(popover, "The popover › \(section.rawValue)\(language)")
             }
+            // The notice that the total may include your own network (#848):
+            // its button named, and what it does read as its hint.
+            for notice: HelperOffer in [.allow, .waitingForApproval] {
+                model.popoverSection = .today
+                model.previewHelperNotice(notice)
+                check(popover, "The popover with the helper notice, \(notice)\(language)")
+                Check.test("the popover's helper notice names Allow Helper, \(notice)\(language) (#848)") {
+                    popover.placeOutOfSight()
+                    RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                    let names = AccessibilityAudit.namesOwnWindow(titled: popover.title)
+                    Check.expectTrue(names.contains(L("Allow Helper")), "no Allow Helper in \(names)")
+                    popover.orderOut(nil)
+                }
+            }
+            model.previewHelperNotice(nil)
             // The Live line has no caption on screen (#823), so its spoken
             // name is all that says it's Live: "Live, download …, upload …".
             // This guards that name only: the button's label hides its
