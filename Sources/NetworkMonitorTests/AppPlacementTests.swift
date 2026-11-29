@@ -105,7 +105,11 @@ func runAppPlacementTests() {
                 return color?.brightnessComponent ?? -1
             }
             for macIsDark in [false, true] {
-                window.appearance = NSAppearance(named: macIsDark ? .darkAqua : .aqua)
+                let mac = NSAppearance(named: macIsDark ? .darkAqua : .aqua)!
+                view.systemAppearance = { mac }
+                // The window says the opposite: System follows the Mac, not
+                // what the view inherits (#860).
+                window.appearance = NSAppearance(named: macIsDark ? .aqua : .darkAqua)
                 for choice in DockAppearance.allCases {
                     view.dockAppearance = choice
                     let dark: Bool
@@ -127,6 +131,32 @@ func runAppPlacementTests() {
             view.dockAppearance = .light
             Check.expectEqual(view.readout, readout)
             Check.expectTrue(view.needsDisplay, "a change of Appearance waits for the figures to change")
+        }
+
+        // As in the Dock: the tile's view has no window, and what it inherits
+        // is light even on a dark Mac (#860).
+        Check.test("System draws the Dock icon dark on a dark Mac, with no window (#860)") {
+            let view = DockSpeedView(frame: NSRect(x: 0, y: 0, width: 128, height: 128))
+            view.readout = SpeedReadout(down: "↓ 0 KB/s", up: "↑ 0 KB/s", tints: .live)
+            Check.expectNil(view.window)
+            view.dockAppearance = .system
+            for macIsDark in [false, true] {
+                let mac = NSAppearance(named: macIsDark ? .darkAqua : .aqua)!
+                view.systemAppearance = { mac }
+                Check.expectEqual(view.isDark, macIsDark, macIsDark ? "a dark Mac" : "a light Mac")
+                guard let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else {
+                    return Check.expectTrue(false, "no picture to draw in")
+                }
+                view.cacheDisplay(in: view.bounds, to: rep)
+                let brightness = rep.colorAt(x: rep.pixelsWide / 2, y: rep.pixelsHigh * 15 / 100)?
+                    .usingColorSpace(.sRGB)?.brightnessComponent ?? -1
+                Check.expectTrue(macIsDark ? brightness < 0.3 : brightness > 0.85,
+                                 "drawn at brightness \(brightness) on a \(macIsDark ? "dark" : "light") Mac")
+            }
+            // Light and Dark still hold whatever the Mac is.
+            view.systemAppearance = { NSAppearance(named: .darkAqua)! }
+            view.dockAppearance = .light
+            Check.expectFalse(view.isDark)
         }
 
         Check.test("the menu bar by default, and the choice kept") {

@@ -252,10 +252,18 @@ public final class DockSpeedView: NSView {
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
+    /// The Mac's appearance, for System: the app's, read from the app
+    /// itself. The Dock tile's view has no window, so what it inherits is
+    /// light whatever the Mac is set to (#860).
+    public var systemAppearance: () -> NSAppearance = { NSApplication.shared.effectiveAppearance }
+
     /// Whether to draw for dark: the view's own appearance, set by
-    /// **Appearance** to Light or Dark (#807), or with System none of its
-    /// own, so the app's, which follows the Mac's.
-    public var isDark: Bool { effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua }
+    /// **Appearance** to Light or Dark (#807), or with System the app's,
+    /// which follows the Mac's.
+    public var isDark: Bool {
+        let resolved = dockAppearance == .system ? systemAppearance() : effectiveAppearance
+        return resolved.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua
+    }
 
     /// **Appearance** (#807): the icon kept light or dark, or following the
     /// Mac. Marked to be drawn again with the figures it has, even when
