@@ -333,9 +333,15 @@ func runBackgroundDownloadsTests() {
             else { return Check.expectTrue(false, "no softwareupdated job on this Mac") }
             Check.expectEqual(AppIdentityResolver.systemJobProgram(label: "com.apple.softwareupdated"), updater,
                               "found from its job, as when it isn't running")
-            Check.expectEqual(AppIdentityResolver.appleService(named: "softwareupdated"), updater)
-            let expected = AppIdentityResolver.identity(forExecutablePath: updater, fallbackName: "softwareupdated")
-            Check.expectEqual(AppIdentityResolver.backgroundOwner(bundleID: "softwareupdated")?.key, expected.key)
+            // What's running is given, not read: another test run on this
+            // Mac (a CI slot, a worktree's pre-push) may have its stand-in
+            // running just now, and then rightly nobody owns the name.
+            Check.expectEqual(AppIdentityResolver.appleService(named: "softwareupdated", running: []), updater,
+                              "with none running")
+            let apple = AppIdentityResolver.runningPrograms(named: "softwareupdated")
+                .filter { AppIdentityResolver.isApple(pid: $0.pid) }
+            Check.expectEqual(AppIdentityResolver.appleService(named: "softwareupdated", running: apple), updater,
+                              "with only Apple's running, whichever they are")
             Check.expectNil(AppIdentityResolver.systemJobProgram(label: "com.apple.nosuchservice"))
         }
 
@@ -463,8 +469,10 @@ func runBackgroundDownloadsTests() {
             defer {
                 for suffix in ["", "-wal", "-shm"] { try? FileManager.default.removeItem(atPath: url.path + suffix) }
             }
-            guard let updater = AppIdentityResolver.backgroundOwner(bundleID: "softwareupdated")
+            // Resolved as with none running, for the reason above.
+            guard let path = AppIdentityResolver.appleService(named: "softwareupdated", running: [])
             else { return Check.expectTrue(false, "softwareupdated didn't resolve") }
+            let updater = AppIdentityResolver.identity(forExecutablePath: path, fallbackName: "softwareupdated")
             Check.expectFalse(updater.key == source)
             let history = UsageHistory(databaseURL: url, calendar: calendar)
             let daemon = AppIdentity(key: source, displayName: "nsurlsessiond", bundlePath: nil, isSystem: true)
