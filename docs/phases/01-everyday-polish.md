@@ -7,11 +7,14 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
 
 ## The plans
 
-- **Does the app count a virtual machine's data, connections and ads?** (#738), Next, research:
-  Kevin asked what the menu bar and the main window show for what a VM does online. First signs
-  (25 Nov 2026): the total probably has it, the app rows may not, and Connections and ad blocking
-  are unchecked. It's measured in a VM, then decided: the docs only, a row for it, or a fix. After
-  the update settings (#710), before the Chrome extension (#257), which is weeks of work.
+- **Traffic between the Mac and a virtual machine counts as internet, or comes off Today's
+  total** (#855), Now, a bug found by #738: 150 MB copied from a VM to the Mac went to `lume`'s
+  row as 110 MB of internet, and 40 MB came off Today's total, because nettop's local bytes on
+  the VM's bridge are taken off a total that never counted them. Fixed first, then #856.
+- **A *Virtual machines* row** (#856), Now, from #738: what a VM downloads is in the total once
+  but under no row (a 200 MB download: 304.6 MB in the total, 9.6 MB in all the rows). One row
+  from the VMs' own interfaces (`vmenet`), capped by what no app was credited with; its design
+  goes on the issue first.
 - **The menu bar stays shown while the popover is open** (#795), Now, a bug Kevin found with
   the menu bar on auto-hide: macOS holds the bar for its own menus, but not for an
   `NSPopover`, so the popover is left under an empty strip.
@@ -24,6 +27,15 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
   building #807: the keyboard tour reaches each one, named, but its arrow keys don't change
   the choice. Checked with real keys in a VM first, then fixed or the tour taught, and held
   with a test for every Settings switch.
+
+Answered on 29 Nov 2026, research with nothing built:
+
+- **Does the app count a virtual machine's data, connections and ads?** (#738), Kevin's
+  question. Measured in a `mac-vm` clone: the total and the menu bar's speed include a VM's
+  traffic, once; no row shows it, Connections doesn't list its servers, and ad blocking and
+  rules don't reach it (three ad scripts this Mac refused all loaded in the VM). The docs say so
+  ([Virtual machines and containers](../accuracy-and-battery.md#virtual-machines-and-containers));
+  #855 and #856 follow from it.
 
 Done on 29 Nov 2026, in 1.35.1 beta 5:
 

@@ -9,17 +9,18 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 
 | Order | Plan | Phase |
 |---|---|---|
-| 1 | #853 Updates: "Last checked" shows Sparkle's last attempt when the app never heard from GitHub | [Phase 5: Releases people check first](05-releases.md) |
 | 3 | #606 Keep the tooling and the plan in order | [Phase 5: Releases people check first](05-releases.md) |
 | 5 | #230 Each ⓘ links to its page in the docs | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
 | 5.625 | #795 The menu bar stays shown while the popover is open, with auto-hide on | [Phase 1: Everyday polish](01-everyday-polish.md) |
 | 5.63 | #838 Possible duplicate traffic accounting when using Shadowrocket VPN | [Phase 1: Everyday polish](01-everyday-polish.md) |
+| 5.64 | #855 Traffic between the Mac and a virtual machine counts as internet, or comes off Today's total | [Phase 1: Everyday polish](01-everyday-polish.md) |
+| 5.66 | #856 A Virtual machines row for what VMs use of the internet | [Phase 1: Everyday polish](01-everyday-polish.md) |
+| 5.69 | #830 Settings' switches: check ← and → change their choice, as the toolbar's do | [Phase 1: Everyday polish](01-everyday-polish.md) |
 
 ## Next
 
 | Order | Plan | Phase |
 |---|---|---|
-| 5.69 | #830 Settings' switches: check ← and → change their choice, as the toolbar's do | [Phase 1: Everyday polish](01-everyday-polish.md) |
 | 5.7 | #738 Research: does the app count a virtual machine's data, connections and ads? | [Phase 1: Everyday polish](01-everyday-polish.md) |
 | 6 | #257 A NetworkMonitor extension for Chrome: in-page ads, pop-ups and YouTube ads, with the app's lists and rules | [Phase 3: The Chrome extension](03-chrome-extension.md) |
 
