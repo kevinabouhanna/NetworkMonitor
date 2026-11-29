@@ -174,8 +174,13 @@ func runTunnelCreditTests() {
                                   tunnels: ["utun3": ByteCounts(bytesIn: 1_000_000, bytesOut: 50_000)])]
             let result = TunnelCredit.apply(to: rows, hidden: [:], isCarrier: byName)
             Check.expectEqual(result.rows.first { $0.pid == 51 }?.bytesIn, 1_000_000)
-            Check.expectEqual(result.rows.first { $0.pid == 50 }?.bytesIn, 100_000)
             Check.expectEqual(result.rows.first { $0.pid == 50 }?.bytesOut, 10_000)
+            // The carrier's own download is held a sample, in case an app
+            // reads it a moment later (#838), and then is the carrier's.
+            Check.expectEqual(result.rows.first { $0.pid == 50 }?.bytesIn, 0)
+            let quiet = [NettopRow(pid: 50, processName: "sing-box", bytesIn: 0, bytesOut: 0)]
+            let next = TunnelCredit.apply(to: quiet, hidden: [:], isCarrier: byName, ledger: result.ledger)
+            Check.expectEqual(next.rows.first { $0.pid == 50 }?.bytesIn, 100_000)
         }
     }
 
@@ -206,6 +211,194 @@ func runTunnelCreditTests() {
             Check.expectEqual(active, [733, nil], "Network still names the carrier a minute later")
             _ = creditor.credit(quiet, now: start.addingTimeInterval(130))
             Check.expectFalse(creditor.isRunning, "still running two minutes after the carrier went quiet")
+        }
+    }
+
+    runShadowrocketTests()
+}
+
+/// Shadowrocket, a VPN app's packet tunnel whose utun the main stream shows
+/// (#838). Reported: with its VPN on, a day of Codex 1.7 GB and Shadowrocket
+/// 1.8 GB, the same traffic under both. The lines are shaped like
+/// `nettop -t external`'s for a Network Extension tunnel: its utun has the
+/// Wi-Fi interface as its delegate, so the app's own socket on it is shown,
+/// while the extension's socket to its server is on `en0`.
+private func runShadowrocketTests() {
+    let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("shadowrocket-\(UUID().uuidString)")
+    defer { try? FileManager.default.removeItem(at: dir) }
+    func write(_ plist: [String: Any], to url: URL) {
+        try? FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let data = try! PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
+        try? data.write(to: url)
+    }
+    let tunnel: [String: Any] = ["CFBundleIdentifier": "com.liguangming.Shadowrocket.PacketTunnel",
+                                 "NSExtension": ["NSExtensionPointIdentifier": "com.apple.networkextension.packet-tunnel",
+                                                 "NSExtensionPrincipalClass": "PacketTunnelProvider"]]
+    // As a Mac app (Mac Catalyst): a Mac bundle, its Info.plist in Contents.
+    let mac = dir.appendingPathComponent("Mac/Shadowrocket.app/Contents")
+    write(tunnel, to: mac.appendingPathComponent("PlugIns/PacketTunnel.appex/Contents/Info.plist"))
+    let macTunnel = mac.appendingPathComponent("PlugIns/PacketTunnel.appex/Contents/MacOS/PacketTunnel").path
+    // As the iPad app on an Apple silicon Mac: the iOS bundle inside a
+    // wrapper, flat, its Info.plist beside its executable.
+    let ipad = dir.appendingPathComponent("iPad/Shadowrocket.app/Wrapper/Shadowrocket.app")
+    write(tunnel, to: ipad.appendingPathComponent("PlugIns/PacketTunnel.appex/Info.plist"))
+    write(["CFBundleIdentifier": "com.liguangming.Shadowrocket"], to: ipad.appendingPathComponent("Info.plist"))
+    let ipadTunnel = ipad.appendingPathComponent("PlugIns/PacketTunnel.appex/PacketTunnel").path
+    let ipadApp = ipad.appendingPathComponent("Shadowrocket").path
+
+    let header = "time,,interface,bytes_in,bytes_out,"
+    /// One sample of the main stream: the tunnel's extension (pid 610) and
+    /// Codex (700) through it, each way.
+    func sample(carrier: (Int64, Int64), codex: (Int64, Int64), codexSockets: (Int64, Int64)? = nil) -> [String] {
+        let sockets = codexSockets ?? codex
+        return [
+            "10:00:01.000000,PacketTunnel.610,,\(carrier.0),\(carrier.1),",
+            "10:00:01.000000,tcp4 192.168.1.20:50001<->203.0.113.7:443,en0,\(carrier.0),\(carrier.1),",
+            "10:00:01.000000,Codex.700,,\(codex.0),\(codex.1),",
+            "10:00:01.000000,tcp4 198.18.0.1:50002<->198.18.0.9:443,utun4,\(sockets.0),\(sockets.1),",
+        ]
+    }
+    func parse(_ lines: [String]) -> [NettopRow] {
+        var parser = NettopParser()
+        let samples = parser.consume(([header] + lines + [header] + lines + [header]).joined(separator: "\n") + "\n")
+        return samples.last ?? []
+    }
+    func creditor(tunnelPath: String) -> TunnelCreditor {
+        TunnelCreditor(stream: NettopStream(executable: "/nonexistent/nettop", interfaces: .all),
+                       isCarrier: { pid, name in
+                           TunnelCarrier.isCarrier(processName: name, path: pid == 610 ? tunnelPath : nil)
+                       })
+    }
+    /// The samples, credited one after another, each way: what each pid was
+    /// counted for in all.
+    func replay(_ samples: [[String]], tunnelPath: String = macTunnel, every seconds: TimeInterval = 2)
+        -> [Int32: ByteCounts] {
+        let creditor = creditor(tunnelPath: tunnelPath)
+        defer { creditor.stop() }
+        var counted: [Int32: ByteCounts] = [:]
+        let start = Date()
+        // A quiet sample at the end, for what's held to go back.
+        for (index, lines) in (samples + [sample(carrier: (0, 0), codex: (0, 0))]).enumerated() {
+            for row in creditor.credit(parse(lines), now: start.addingTimeInterval(Double(index) * seconds)) {
+                counted[row.pid, default: ByteCounts(bytesIn: 0, bytesOut: 0)]
+                    += ByteCounts(bytesIn: row.internetBytesIn, bytesOut: row.internetBytesOut)
+            }
+        }
+        return counted
+    }
+    func total(_ counted: [Int32: ByteCounts]) -> ByteCounts {
+        counted.values.reduce(ByteCounts(bytesIn: 0, bytesOut: 0)) { var sum = $0; sum += $1; return sum }
+    }
+
+    Check.suite("Tunnel credit — Shadowrocket (#838)") {
+        Check.test("its packet tunnel is a carrier, as a Mac app and as the iPad app; the app itself isn't") {
+            Check.expectTrue(TunnelCarrier.isCarrier(processName: "PacketTunnel", path: macTunnel), "Mac Catalyst")
+            Check.expectTrue(TunnelCarrier.isCarrier(processName: "PacketTunnel", path: ipadTunnel), "iPad app on a Mac")
+            Check.expectFalse(TunnelCarrier.isCarrier(processName: "Shadowrocket", path: ipadApp),
+                              "the app's own traffic goes through the tunnel like any other app's")
+        }
+
+        Check.test("the reported shape: a day through the tunnel is counted once, as Codex's") {
+            // Codex's 2 MB a sample, and the extension's 2.15 MB carrying it.
+            let day = Array(repeating: sample(carrier: (2_150_000, 108_000), codex: (2_000_000, 100_000)), count: 10)
+            for path in [macTunnel, ipadTunnel] {
+                let counted = replay(day, tunnelPath: path)
+                Check.expectEqual(counted[700], ByteCounts(bytesIn: 20_000_000, bytesOut: 1_000_000), path)
+                Check.expectEqual(counted[610], ByteCounts(bytesIn: 1_500_000, bytesOut: 80_000),
+                                  "only its own overhead stays the tunnel's")
+                Check.expectEqual(total(counted), ByteCounts(bytesIn: 21_500_000, bytesOut: 1_080_000),
+                                  "what the Wi-Fi carried, once")
+            }
+        }
+
+        Check.test("an upload the tunnel sends on later is still taken off it") {
+            // Codex hands 5 MB to the tunnel at once; the extension sends it
+            // to its server over the next two samples.
+            // Before it, the tunnel's own overhead: not taken for the upload.
+            let counted = replay([sample(carrier: (10_000, 8_000), codex: (10_000, 0)),
+                                  sample(carrier: (10_000, 1_000_000), codex: (10_000, 5_000_000)),
+                                  sample(carrier: (10_000, 3_000_000), codex: (0, 0)),
+                                  sample(carrier: (10_000, 1_100_000), codex: (0, 0))])
+            Check.expectEqual(counted[700]?.bytesOut, 5_000_000)
+            Check.expectEqual(counted[610]?.bytesOut, 108_000)
+            Check.expectEqual(total(counted).bytesOut, 5_108_000, "never more than the tunnel sent")
+        }
+
+        Check.test("a download the app reads a sample after the tunnel got it is counted once") {
+            let counted = replay([sample(carrier: (3_100_000, 50_000), codex: (2_000_000, 50_000)),
+                                  sample(carrier: (0, 0), codex: (1_000_000, 0))])
+            Check.expectEqual(counted[700]?.bytesIn, 3_000_000, "all of it Codex's")
+            Check.expectEqual(counted[610]?.bytesIn, 100_000, "the tunnel's own")
+            Check.expectEqual(total(counted).bytesIn, 3_100_000, "never more than the tunnel received")
+        }
+
+        Check.test("what the tunnel owes waits ten seconds, no longer") {
+            let counted = replay([sample(carrier: (0, 0), codex: (0, 1_000_000)),
+                                  sample(carrier: (0, 1_000_000), codex: (0, 0))], every: 45)
+            Check.expectEqual(counted[610]?.bytesOut, 1_000_000, "its later traffic is its own")
+        }
+
+        Check.test("a connection that closed between two samples is still the tunnel's") {
+            // Codex's row has 1 MB; its socket rows only 600 KB: the rest was
+            // a connection that opened and closed in between.
+            let counted = replay([sample(carrier: (1_050_000, 55_000), codex: (1_000_000, 50_000),
+                                         codexSockets: (600_000, 30_000))])
+            Check.expectEqual(counted[700], ByteCounts(bytesIn: 1_000_000, bytesOut: 50_000))
+            Check.expectEqual(counted[610], ByteCounts(bytesIn: 50_000, bytesOut: 5_000))
+        }
+
+        Check.test("an app's own traffic outside the tunnel isn't taken for the tunnel's") {
+            // Codex also talks to a server straight over Wi-Fi (a route the
+            // VPN leaves out): only its tunnel's share of the rest is.
+            var lines = sample(carrier: (1_050_000, 55_000), codex: (1_400_000, 70_000), codexSockets: (600_000, 30_000))
+            lines.append("10:00:01.000000,tcp4 192.168.1.20:50003<->17.253.144.10:443,en0,200000,10000,")
+            let counted = replay([lines])
+            // Sockets: 600 KB on the tunnel, 200 KB not; 600 KB unexplained, 3/4 the tunnel's.
+            Check.expectEqual(counted[610]?.bytesIn, 0, "all of it relayed for Codex")
+            Check.expectEqual(counted[700]?.bytesIn, 1_400_000)
+            Check.expectEqual(total(counted).bytesIn, 1_400_000)
+        }
+
+        Check.test("a socket with no fixed peer counts once, and what's beside the tunnel isn't the tunnel's") {
+            // Codex: 1 MB on a UDP socket on the tunnel with a wildcard peer,
+            // 1 MB straight over Wi-Fi; the tunnel moved 1.5 MB, 0.5 its own.
+            let lines = [
+                "10:00:01.000000,PacketTunnel.610,,1500000,0,",
+                "10:00:01.000000,tcp4 192.168.1.20:50001<->203.0.113.7:443,en0,1500000,0,",
+                "10:00:01.000000,Codex.700,,2000000,0,",
+                "10:00:01.000000,udp4 198.18.0.1:50002<->*:*,utun4,1000000,0,",
+                "10:00:01.000000,tcp4 192.168.1.20:50003<->17.253.144.10:443,en0,1000000,0,",
+            ]
+            let counted = replay([lines])
+            Check.expectEqual(counted[610]?.bytesIn, 500_000)
+            Check.expectEqual(counted[700]?.bytesIn, 2_000_000)
+        }
+
+        Check.test("a pid used again isn't taken for the app on the tunnel") {
+            // Codex (700) used the tunnel; then another program gets 700 and
+            // its 2 MB, with no socket rows, isn't the tunnel's.
+            let other = [
+                "10:00:01.000000,PacketTunnel.610,,2000000,0,",
+                "10:00:01.000000,tcp4 192.168.1.20:50001<->203.0.113.7:443,en0,2000000,0,",
+                "10:00:01.000000,softwareupdated.700,,2000000,0,",
+            ]
+            let counted = replay([sample(carrier: (1_000_000, 0), codex: (1_000_000, 0)), other])
+            Check.expectEqual(counted[610]?.bytesIn, 2_000_000)
+        }
+
+        Check.test("what's owed comes after the apps behind the proxy's port") {
+            let now = Date()
+            var ledger = TunnelCredit.Ledger()
+            ledger.owed = [TunnelCredit.Owed(bytesOut: 4_000_000, at: now)]
+            let rows = [NettopRow(pid: 50, processName: "sing-box", bytesIn: 0, bytesOut: 3_000_000)]
+            let hidden: [Int32: TunnelCredit.Hidden] = [
+                900: .init(processName: "Safari", bytes: ByteCounts(bytesIn: 0, bytesOut: 2_000_000)),
+            ]
+            let byName: (NettopRow) -> Bool = { TunnelCarrier.isCarrier(processName: $0.processName, path: nil) }
+            let result = TunnelCredit.apply(to: rows, hidden: hidden, isCarrier: byName, ledger: ledger, now: now)
+            Check.expectEqual(result.rows.first { $0.pid == 900 }?.bytesOut, 2_000_000, "Safari's upload is credited first")
+            Check.expectEqual(result.rows.first { $0.pid == 50 }?.bytesOut, 0)
+            Check.expectEqual(result.ledger.owed.map(\.bytesOut), [3_000_000])
         }
     }
 }

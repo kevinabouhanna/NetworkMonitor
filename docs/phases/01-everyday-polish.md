@@ -28,8 +28,14 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
 - **Traffic through Shadowrocket counted twice** (#838), Now, a bug reported by Starlight0721:
   with Shadowrocket's VPN on, an app's traffic (Codex, 1.7 GB) also shows under Shadowrocket
   (1.8 GB). They suspect Shadowrocket isn't among the known proxies of #356 and #589, and that
-  the tunnel's deduction only looks at one sampling interval. Reproduced first, in a VM with a
-  stand-in proxy if Shadowrocket can't run there, then fixed, keeping the day's total right.
+  the tunnel's deduction only looks at one sampling interval. Reproduced by replaying nettop
+  samples of that shape. All three of their suspicions were real for a tunnel macOS shows,
+  as a Network Extension's is. Shadowrocket installed as the iPad app wasn't recognised (its
+  Info.plist is in the iOS layout); an upload the tunnel sent on later, or a download the app
+  read a sample after, was counted twice; and so was a connection too short to be listed.
+  Fixed: both layouts are read, the two sides are matched for up to 10 s, and a short
+  connection is the tunnel's in its sockets' share. The day's total, from the interface, was
+  never inflated.
 - **Settings' switches change with ← and →, as the toolbar's do** (#830), Now, found while
   building #807: the keyboard tour reaches each one, named, but its arrow keys don't change
   the choice. Built for the next beta: Settings' switches are now the toolbar's own control,
