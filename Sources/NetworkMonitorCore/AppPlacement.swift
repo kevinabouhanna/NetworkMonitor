@@ -80,8 +80,9 @@ public enum DockAppearance: String, CaseIterable, Identifiable {
         }
     }
 
-    /// The appearance the icon is drawn in: none of its own with System, so
-    /// it takes the app's, which follows the Mac's.
+    /// The appearance the icon's view is given: none with System, which
+    /// `DockSpeedView` resolves from the app's own appearance, since the
+    /// Dock tile's view has no window to inherit the Mac's through (#860).
     public var appearance: NSAppearance? {
         switch self {
         case .system: return nil
@@ -252,10 +253,20 @@ public final class DockSpeedView: NSView {
 
     required init?(coder: NSCoder) { fatalError("not used") }
 
+    /// The Mac's appearance, for System: the app's, read from the app
+    /// itself. The Dock tile's view has no window, so what it inherits is
+    /// light whatever the Mac is set to (#860).
+    public var systemAppearance: () -> NSAppearance = { NSApplication.shared.effectiveAppearance }
+
     /// Whether to draw for dark: the view's own appearance, set by
-    /// **Appearance** to Light or Dark (#807), or with System none of its
-    /// own, so the app's, which follows the Mac's.
-    public var isDark: Bool { effectiveAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua }
+    /// **Appearance** to Light or Dark (#807), or with System the app's,
+    /// which follows the Mac's.
+    public var isDark: Bool { drawnAppearance.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua }
+
+    /// The appearance it's drawn in, colours resolved by it too.
+    private var drawnAppearance: NSAppearance {
+        dockAppearance == .system ? systemAppearance() : effectiveAppearance
+    }
 
     /// **Appearance** (#807): the icon kept light or dark, or following the
     /// Mac. Marked to be drawn again with the figures it has, even when
@@ -268,6 +279,10 @@ public final class DockSpeedView: NSView {
     }
 
     public override func draw(_ dirtyRect: NSRect) {
+        drawnAppearance.performAsCurrentDrawingAppearance { drawIcon() }
+    }
+
+    private func drawIcon() {
         guard let context = NSGraphicsContext.current?.cgContext else { return }
         let dark = isDark
         let body = Self.squareRect(in: bounds)
@@ -475,7 +490,7 @@ public final class DockSpeedView: NSView {
     /// (`DesignShots --dock-icons`).
     public static func image(_ readout: SpeedReadout?, side: CGFloat, dark: Bool, scale: CGFloat = 2) -> NSImage {
         let view = DockSpeedView(frame: NSRect(x: 0, y: 0, width: side, height: side))
-        view.appearance = NSAppearance(named: dark ? .darkAqua : .aqua)
+        view.dockAppearance = dark ? .dark : .light
         view.readout = readout
         let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(side * scale), pixelsHigh: Int(side * scale),
                                    bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
