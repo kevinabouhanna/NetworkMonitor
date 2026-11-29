@@ -26,14 +26,16 @@ completed either. So the big total is the one to trust; the rows tell you where 
 the processes alive when it samples, every 1 to 10 seconds depending on the power
 profile. A socket that opens and closes in between still reaches its process's row, but a
 process that starts and ends in between may never be named. Its bytes are still in the
-total, and in History and the CSV they're under *Not attributed to an app*.
+total, so the rows add up to a little less: the popover and History show no line for the rest,
+and only the CSV lists it, as *Not attributed to an app*.
 
 **With iCloud Private Relay on, the content filter counts what apps download.** Private
 Relay carries Safari's traffic through Apple's servers, where `nettop` can't tell which app it
 belongs to. With the content filter on, what it saw each app receive goes to that app's row,
 taken only from bytes no app was credited with, so the total stays the same (#821). What apps
 send over Private Relay can't be counted this way, since macOS's own count of it is wrong, so
-it stays under *Not attributed to an app*, as do downloads while the content filter is off.
+it stays in the total with no app's row (*Not attributed to an app* in the CSV), as do
+downloads while the content filter is off.
 
 ## Internet, not your own network
 
@@ -79,6 +81,30 @@ It's never more than the proxy moved, so the apps can't add up to more than befo
 starts a second or two after the proxy starts carrying traffic, and stops two minutes after
 it goes quiet; meanwhile a second copy of `nettop` runs, about as much CPU again as the first.
 The servers in Usage History stay the proxy's for its share.
+
+## Virtual machines and containers
+
+A virtual machine on your Mac (another macOS, Linux or Windows running inside it, with UTM, Parallels,
+lume or Tart) reaches the internet through your Mac's Wi-Fi or Ethernet, but not through your
+Mac's apps (#738). Measured with a 200 MB download inside a VM on macOS's shared networking:
+
+- **The total and the menu bar's speed include it, once.** They come from your Mac's own
+  network interface. The VM's side of it (`vmenet`, `bridge`) is left out on purpose, as it
+  would count every byte again.
+- **It has no row.** Nothing on your Mac made those connections, so the apps add up to less
+  than the total while a VM is busy: in that hour, 31 of 423 MB. The CSV lists the rest as
+  *Not attributed to an app*. A *Virtual machines* row is planned (#856).
+- **Connections doesn't list its servers,** and **blocking doesn't reach it:** the content
+  filter, the ad and tracker lists, Enhanced ad blocking and your rules only see connections
+  your Mac's own apps make. Ads inside the VM play, and aren't counted in Ads blocked. To block
+  them there, use a blocker inside the VM.
+
+Some VMs and containers make their connections through a program on your Mac instead, and
+then show under it like any app, in Connections too, and can be blocked as it: Docker Desktop
+(as Docker), UTM with *Emulated VLAN*, and possibly Parallels' *Shared Network*. These weren't
+measured. Copying files between your Mac and a VM is your own Mac's traffic, not internet,
+but is now counted as the VM program's (lume, UTM…) or taken off the total: that's a bug
+(#855).
 
 ## Why it won't match Activity Monitor
 
