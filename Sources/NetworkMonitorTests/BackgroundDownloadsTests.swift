@@ -307,13 +307,27 @@ func runBackgroundDownloadsTests() {
             Check.expectNil(AppIdentityResolver.backgroundOwner(bundleID: "nsurlsessiond"))
             Check.expectNil(AppIdentityResolver.backgroundOwner(bundleID: "nosuchservice\(UInt32.random(in: 0...UInt32.max))"),
                             "a bare name with no program of Apple's")
+
+            // A bare name that isn't a known service of macOS's is an unknown
+            // owner, as before: still a candidate, and asked again later.
+            let other = BackgroundDownloads.CloseRecord.parse(pid: 512, time: midnight + 10, message: """
+                [C42 3F2A9C1E-7B44-4D0A-9E61-2C5B8D7A0F14 Hostname#4c1d2e3f:443 tcp, traffic class: 200, bundle id: someclitool, url hash: 5e8a1c08, attribution: developer] cancelled
+                \t[C42.1.1.1 8B0E6D52-1A3C-4F97-B2D8-6E4F1C9A3B71 192.168.1.20:61235<->IPv4#a7b8c9d0:443]
+                \tConnected Path: satisfied (Path is satisfied), viable, interface: en0[802.11], ipv4, dns
+                \tDuration: 10.000s, DNS @0.000s took 0.003s, TCP @0.003s took 0.021s
+                \tbytes in/out: 1000/100, packets in/out: 10/2, rtt: 0.012s
+                """)
+            Check.expectTrue(other != nil, "the close still parses")
+            Check.expectNil(other?.owner, "with no owner")
+            Check.expectNil(AppIdentityResolver.backgroundOwner(bundleID: "launchd"),
+                            "nor does a bare name of Apple's that isn't a download service")
         }
 
         Check.test("the bare name resolves to Apple's own updater, running or not (#809)") {
             // macOS's launchd job says where its updater is (in Software
             // Update.app on macOS 26 and 27).
             let job = NSDictionary(contentsOfFile: "/System/Library/LaunchDaemons/com.apple.softwareupdated.plist")
-            guard let updater = (job?["ProgramArguments"] as? [String])?.first ?? job?["Program"] as? String
+            guard let updater = job?["Program"] as? String ?? (job?["ProgramArguments"] as? [String])?.first
             else { return Check.expectTrue(false, "no softwareupdated job on this Mac") }
             Check.expectEqual(AppIdentityResolver.systemJobProgram(label: "com.apple.softwareupdated"), updater,
                               "found from its job, as when it isn't running")
@@ -358,11 +372,16 @@ func runBackgroundDownloadsTests() {
             Check.expectEqual(AppIdentityResolver.signingIdentifier(pid: updater.processIdentifier),
                               "com.apple.softwareupdated", "the stand-in claims Apple's identifier")
             Check.expectFalse(AppIdentityResolver.isSigned(pid: updater.processIdentifier, as: "com.apple.softwareupdated"))
+            Check.expectFalse(AppIdentityResolver.isApple(pid: updater.processIdentifier))
+            Check.expectTrue(AppIdentityResolver.isApple(pid: 1), "launchd is Apple's")
             Check.expectTrue(AppIdentityResolver.runningProgram(signedAs: "com.apple.softwareupdated") != fake)
-            Check.expectTrue(AppIdentityResolver.appleService(named: "softwareupdated") != fake)
-            Check.expectTrue(AppIdentityResolver.backgroundOwner(bundleID: "softwareupdated")?.key.contains(work.path) != true)
+            // While it runs, the download could be its or Apple's updater's:
+            // nobody is the owner.
+            Check.expectNil(AppIdentityResolver.appleService(named: "softwareupdated"))
+            Check.expectNil(AppIdentityResolver.backgroundOwner(bundleID: "softwareupdated"))
             // With no program of Apple's by that name at all, nothing is.
             Check.expectNil(AppIdentityResolver.runningProgram(signedAs: "com.apple.\(unique)"))
+            Check.expectNil(AppIdentityResolver.appleService(named: unique))
             Check.expectNil(AppIdentityResolver.backgroundOwner(bundleID: unique))
             Check.expectNil(AppIdentityResolver.backgroundOwner(bundleID: "com.apple.\(unique)"))
 

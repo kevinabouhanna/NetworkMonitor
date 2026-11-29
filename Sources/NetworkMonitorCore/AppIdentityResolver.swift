@@ -222,13 +222,16 @@ public final class AppIdentityResolver {
     /// its code signature. Anything else stays under `nsurlsessiond`.
     ///
     /// The log can spell a service of macOS's own by its bare name,
-    /// `softwareupdated` (#809). A name alone is never trusted: it resolves
-    /// only to Apple's own program of that name, and is never looked up as
-    /// an app's bundle ID, which anyone may choose.
+    /// `softwareupdated` (#809). A name alone is never trusted: only the
+    /// services in `bareServiceNames` are read that way, each resolving only
+    /// to Apple's own program of that name, and never while a program of the
+    /// same name that isn't Apple's is running (the download could be either
+    /// one's). A bare name is never looked up as an app's bundle ID, which
+    /// anyone may choose.
     static func backgroundOwner(bundleID: String) -> AppIdentity? {
-        guard bundleID != "com.apple.nsurlsessiond", bundleID != "nsurlsessiond" else { return nil }
+        guard bundleID != "com.apple.nsurlsessiond" else { return nil }
         if !bundleID.contains(".") {
-            guard let path = appleService(named: bundleID) else { return nil }
+            guard bareServiceNames.contains(bundleID), let path = appleService(named: bundleID) else { return nil }
             return identity(forExecutablePath: path, fallbackName: bundleID)
         }
         let matches = NSWorkspace.shared.urlsForApplications(withBundleIdentifier: bundleID).compactMap { url -> AppIdentity? in
@@ -247,14 +250,24 @@ public final class AppIdentityResolver {
         return identity(forExecutablePath: path, fallbackName: bundleID)
     }
 
+    /// The services of macOS's own nsurlsessiond's log names by their bare
+    /// program name, as seen in real logs: `softwareupdated` for macOS's
+    /// updates and upgrades (#809). Another goes here once a log shows it.
+    static let bareServiceNames: Set<String> = ["softwareupdated"]
+
     /// The program of macOS's own a bare service name stands for: named
     /// exactly that, and signed by Apple as `com.apple.<name>`. A running
     /// one first; otherwise the one macOS's own launchd job for it starts,
-    /// since a service can quit before its download's close is read.
+    /// since a service can quit before its download's close is read. None
+    /// while a program of that name that isn't Apple's is running. Apple's
+    /// own others of that name are no doubt (macOS 26 and 27 run a second
+    /// `softwareupdated`, signed `com.apple.mobile.softwareupdated`).
     static func appleService(named name: String) -> String? {
         guard name.range(of: #"^[A-Za-z0-9-]+$"#, options: .regularExpression) != nil else { return nil }
         let bundleID = "com.apple.\(name)"
-        return runningProgram(signedAs: bundleID) ?? systemJobProgram(label: bundleID)
+        let running = runningPrograms(named: name)
+        guard running.allSatisfy({ isApple(pid: $0.pid) }) else { return nil }
+        return running.first { isSigned(pid: $0.pid, as: bundleID) }?.path ?? systemJobProgram(label: bundleID)
     }
 
     /// The folders of launchd jobs that come with macOS, on its sealed
@@ -294,38 +307,56 @@ public final class AppIdentityResolver {
     /// identifier, so a `com.apple.` one must also be Apple's own (#809).
     static func runningProgram(signedAs bundleID: String) -> String? {
         guard let name = bundleID.split(separator: ".").last.map(String.init), !name.isEmpty else { return nil }
+        return runningPrograms(named: name).first { isSigned(pid: $0.pid, as: bundleID) }?.path
+    }
+
+    /// Every running program whose file is named exactly `name`.
+    static func runningPrograms(named name: String) -> [(pid: Int32, path: String)] {
         var pids = [Int32](repeating: 0, count: 4096)
         let count = Int(proc_listallpids(&pids, Int32(pids.count * MemoryLayout<Int32>.size)))
-        guard count > 0 else { return nil }
+        guard count > 0 else { return [] }
         var buffer = [CChar](repeating: 0, count: Int(MAXPATHLEN) * 4)
+        var found: [(pid: Int32, path: String)] = []
         for pid in pids.prefix(min(count, pids.count)) where pid > 0 {
             guard proc_pidpath(pid, &buffer, UInt32(buffer.count)) > 0 else { continue }
             let path = String(cString: buffer)
-            guard (path as NSString).lastPathComponent == name, isSigned(pid: pid, as: bundleID)
-            else { continue }
-            return path
+            if (path as NSString).lastPathComponent == name { found.append((pid, path)) }
         }
-        return nil
+        return found
     }
 
     /// Whether a running program's signature says it is `bundleID`: for a
     /// `com.apple.` ID, signed by Apple itself.
     static func isSigned(pid: Int32, as bundleID: String) -> Bool {
         guard bundleID.hasPrefix("com.apple.") else { return signingIdentifier(pid: pid) == bundleID }
+        return satisfies(pid: pid, appleRequirement(identifier: bundleID))
+    }
+
+    /// Whether a running program is signed by Apple itself, whatever its
+    /// identifier.
+    static func isApple(pid: Int32) -> Bool {
+        satisfies(pid: pid, appleRequirement(identifier: nil))
+    }
+
+    private static func satisfies(pid: Int32, _ requirement: SecRequirement?) -> Bool {
         var code: SecCode?
-        guard SecCodeCopyGuestWithAttributes(nil, [kSecGuestAttributePid: pid] as CFDictionary, [], &code)
-                == errSecSuccess, let code, let requirement = appleRequirement(identifier: bundleID)
+        guard let requirement,
+              SecCodeCopyGuestWithAttributes(nil, [kSecGuestAttributePid: pid] as CFDictionary, [], &code)
+                == errSecSuccess, let code
         else { return false }
         return SecCodeCheckValidity(code, [], requirement) == errSecSuccess
     }
 
     /// Code signed by Apple itself (not a developer's certificate Apple
-    /// issued) with this identifier.
-    private static func appleRequirement(identifier: String) -> SecRequirement? {
-        guard identifier.range(of: #"^[A-Za-z0-9.-]+$"#, options: .regularExpression) != nil else { return nil }
+    /// issued), with this identifier when one is given.
+    private static func appleRequirement(identifier: String?) -> SecRequirement? {
+        var text = "anchor apple"
+        if let identifier {
+            guard identifier.range(of: #"^[A-Za-z0-9.-]+$"#, options: .regularExpression) != nil else { return nil }
+            text += " and identifier \"\(identifier)\""
+        }
         var requirement: SecRequirement?
-        guard SecRequirementCreateWithString("anchor apple and identifier \"\(identifier)\"" as CFString,
-                                             [], &requirement) == errSecSuccess else { return nil }
+        guard SecRequirementCreateWithString(text as CFString, [], &requirement) == errSecSuccess else { return nil }
         return requirement
     }
 
