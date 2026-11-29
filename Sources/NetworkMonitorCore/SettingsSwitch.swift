@@ -25,6 +25,9 @@ struct SettingsSwitch<Value: Hashable>: NSViewRepresentable {
     func makeNSView(context: Context) -> ToolbarSwitch {
         let control = ToolbarSwitch()
         control.trackingMode = .selectOne
+        // Each choice as wide as the widest, as SwiftUI's segmented Picker
+        // drew them here.
+        control.segmentDistribution = .fillEqually
         control.target = context.coordinator
         control.action = #selector(Coordinator.chosen(_:))
         control.setContentHuggingPriority(.required, for: .horizontal)
