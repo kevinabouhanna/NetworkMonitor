@@ -681,11 +681,14 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
     main.show(.network)
     shoot("network")
     // The helper's own section, with Hotspot mode off (#848).
+    let hotspotMode = world.model.metering.isEnabled
+    world.model.metering.isEnabled = false
     world.model.metering.previewHelper(.missing)
     shoot("network-helper")
     world.model.metering.previewHelper(.waitingForApproval)
     shoot("network-helper-waiting")
     world.model.metering.previewHelper(nil)
+    world.model.metering.isEnabled = hotspotMode
     main.show(.settings)
     world.model.updates.previewsSettings = true
     shoot("settings-general")
