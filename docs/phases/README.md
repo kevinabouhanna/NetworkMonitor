@@ -13,7 +13,6 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 | 5 | #230 Each ⓘ links to its page in the docs | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
 | 5.625 | #795 The menu bar stays shown while the popover is open, with auto-hide on | [Phase 1: Everyday polish](01-everyday-polish.md) |
 | 5.63 | #838 Possible duplicate traffic accounting when using Shadowrocket VPN | [Phase 1: Everyday polish](01-everyday-polish.md) |
-| 5.66 | #808 Add a refresh interval slider for live speeds | [Phase 1: Everyday polish](01-everyday-polish.md) |
 
 ## Next
 
