@@ -822,6 +822,11 @@ struct NetworkView: View {
                 }
                 .settingsForm()
                 HotspotSettingsPane(metering: metering, state: state, filter: filter)
+                // With Hotspot mode off, the helper is still worth having for
+                // the total (#848); with it on, its own section offers it.
+                if let offer = metering.helperOffer {
+                    BackgroundHelperPane(metering: metering, offer: offer)
+                }
             }
             .padding(.vertical, 20)
             // The window's whole width, as Settings (#825).
@@ -889,5 +894,59 @@ extension MeteringController {
         } else {
             setOverride(false)
         }
+    }
+}
+
+/// The background helper on the Network page with Hotspot mode off (#848).
+///
+/// Since #753 it also keeps your own network's UDP traffic out of the internet
+/// total, which someone who has no use for Hotspot mode wants too. The same
+/// registration and approval as the Hotspots section's **Allow…**; only where
+/// the daemon can run (`MeteringController.helperOffer`).
+struct BackgroundHelperPane: View {
+    @ObservedObject var metering: MeteringController
+    let offer: HelperOffer
+
+    var body: some View {
+        Form {
+            Section {
+                ExplainedRow(L("Leave your own network out of the total"), Self.explanation) {
+                    control
+                }
+                // Its own message, not the Hotspots section's (#848).
+                if offer == .allow, let message = metering.helperFailure {
+                    Label(message, systemImage: "exclamationmark.triangle").foregroundStyle(.orange)
+                }
+            } header: {
+                Text(L("Background helper"))
+            } footer: {
+                SettingsFootnote(offer == .waitingForApproval
+                    ? L("To finish, switch on NetworkMonitor in System Settings, under Allow in the Background.")
+                    : L("Remote desktops and many calls don't say where their traffic went, so it counts as internet. The helper tells what stayed on your own network and leaves it out."))
+            }
+        }
+        .settingsForm()
+    }
+
+    @ViewBuilder
+    private var control: some View {
+        switch offer {
+        case .allow:
+            Button(L("Allow Helper…")) { allow() }
+        case .waitingForApproval:
+            Button(L("Open System Settings")) { HelperService.openSystemSettings() }
+                .onAppear { metering.watchForApproval() }
+        case .on:
+            Text(L("On")).foregroundStyle(.secondary)
+        }
+    }
+
+    static var explanation: String {
+        L("Some apps, such as NoMachine and many calls, send UDP through a socket with no fixed address at the other end, so macOS's nettop can't say where it went and it counts as internet. The helper, a small background program macOS asks you to allow once in System Settings › General › Login Items & Extensions, counts only the packets between two addresses on your own network, and that much comes off. It's the same helper as Stop apps updating on hotspots.")
+    }
+
+    private func allow() {
+        // A failure's reason shows below, from `metering.helperFailure`.
+        if metering.allowHelper() == .waitingForApproval { HelperService.openSystemSettings() }
     }
 }

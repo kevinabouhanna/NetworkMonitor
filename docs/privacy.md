@@ -153,7 +153,8 @@ it every server your Mac talks to. The data is
   for the password again and deletes the certificate and its key. See
   [Enhanced ad blocking](connections.md#enhanced-ad-blocking).
 - **Nothing else, normally.** No Local Network, no Accessibility, no Full Disk Access.
-- **A helper, once, if you choose it.** Switching on Hotspot mode offers a small helper,
+- **A helper, once, if you choose it.** Switching on Hotspot mode offers a small helper, and
+  so does **Allow Helper…** on the Network page with Hotspot mode off (#848),
   which macOS lists under NetworkMonitor in System Settings › General › Login Items &
   Extensions for you to switch on (#131), which macOS may confirm with your password or
   Touch ID. It answers only NetworkMonitor, checked by its

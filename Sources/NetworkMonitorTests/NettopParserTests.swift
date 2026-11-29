@@ -320,6 +320,85 @@ func runNettopParserTests() {
             Check.expectEqual(row?.internetBytesIn, 100_000)
         }
 
+        // The helper offered for accurate totals (#848): what it wasn't there
+        // to place, added up for the total, says the total may include your
+        // own network.
+        Check.test("what the helper wasn't there to place is noted, and nothing else is (#848)") {
+            var credit = UDPUsageCredit(isCarrier: { _, _ in false })
+            _ = credit.apply(to: mixed, interfaces: { ["en0"] }, snapshot: { nil })
+            Check.expectEqual(credit.unanswered, 110_000)
+            // Answered: nothing went uncounted for want of it.
+            _ = credit.apply(to: mixed, interfaces: { ["en0"] }, snapshot: { started })
+            Check.expectEqual(credit.unanswered, 0)
+            // A trickle isn't asked about, so isn't noted either.
+            let trickle = sample("""
+            14:13:05,ExampleApp.1234,,200,0,
+            14:13:05,udp4 *:63259<->*:*,en0,200,0,
+            """)
+            var quiet = UDPUsageCredit(isCarrier: { _, _ in false })
+            _ = quiet.apply(to: trickle, interfaces: { ["en0"] }, snapshot: { nil })
+            Check.expectEqual(quiet.unanswered, 0)
+            // A VPN's own traffic is its apps' internet, never your network's.
+            var vpn = UDPUsageCredit(isCarrier: { _, _ in true })
+            _ = vpn.apply(to: mixed, interfaces: { ["en0"] }, snapshot: { nil })
+            Check.expectEqual(vpn.unanswered, 0)
+        }
+
+        Check.test("the notice shows past 1 MB in this total, while the helper isn't on (#848)") {
+            let today = UncountedOwnNetwork.Total(network: "home", countingSince: Date(timeIntervalSince1970: 1_800_000_000))
+            var uncounted = UncountedOwnNetwork()
+            uncounted.add(UncountedOwnNetwork.noticeAt - 1, to: today)
+            Check.expectEqual(HelperOffer.notice(uncounted: uncounted, helper: .notRegistered), nil)
+            uncounted.add(1, to: today)
+            Check.expectEqual(HelperOffer.notice(uncounted: uncounted, helper: .notRegistered), .allow)
+            Check.expectEqual(HelperOffer.notice(uncounted: uncounted, helper: .waitingForApproval), .waitingForApproval)
+            // Gone once it's on, and never where it can't run.
+            Check.expectEqual(HelperOffer.notice(uncounted: uncounted, helper: .enabled), nil)
+            Check.expectEqual(HelperOffer.notice(uncounted: uncounted, helper: .unavailable), nil)
+            // A total that starts again (a new day) starts it again.
+            var tomorrow = uncounted
+            tomorrow.add(0, to: .init(network: "home", countingSince: today.countingSince.addingTimeInterval(86_400)))
+            Check.expectEqual(tomorrow.bytes, 0)
+            Check.expectEqual(HelperOffer.notice(uncounted: tomorrow, helper: .notRegistered), nil)
+            // So does another network, though both count from the start of the day.
+            var elsewhere = uncounted
+            elsewhere.add(0, to: .init(network: "hotspot", countingSince: today.countingSince))
+            Check.expectEqual(HelperOffer.notice(uncounted: elsewhere, helper: .notRegistered), nil)
+        }
+
+        Check.test("a trickle doesn't raise the notice, however long it goes on (#848)") {
+            let today = UncountedOwnNetwork.Total(network: "home", countingSince: Date(timeIntervalSince1970: 1_800_000_000))
+            let trickle = sample("""
+            14:13:05,ExampleApp.1234,,2000,0,
+            14:13:05,udp4 *:63259<->*:*,en0,2000,0,
+            """)
+            var credit = UDPUsageCredit(isCarrier: { _, _ in false })
+            var uncounted = UncountedOwnNetwork()
+            for _ in 0..<10_000 {
+                _ = credit.apply(to: trickle, interfaces: { ["en0"] }, snapshot: { nil })
+                uncounted.add(credit.unanswered, to: today)
+            }
+            Check.expectEqual(HelperOffer.notice(uncounted: uncounted, helper: .notRegistered), nil)
+            // Ten samples of a remote desktop's do.
+            for _ in 0..<10 {
+                _ = credit.apply(to: mixed, interfaces: { ["en0"] }, snapshot: { nil })
+                uncounted.add(credit.unanswered, to: today)
+            }
+            Check.expectEqual(HelperOffer.notice(uncounted: uncounted, helper: .notRegistered), .allow)
+        }
+
+        Check.test("the Network page's helper section follows the helper, with Hotspot mode off (#848)") {
+            let states: [(HelperInstaller.State, HelperOffer)] = [
+                (.missing, .allow), (.outdated, .allow), (.waitingForApproval, .waitingForApproval), (.current, .on),
+            ]
+            for (state, offer) in states {
+                Check.expectEqual(HelperOffer.section(helper: state, isAvailable: true, hotspotModeOn: false), offer)
+                // Hotspot mode's own section offers it then; and nowhere it can't run.
+                Check.expectEqual(HelperOffer.section(helper: state, isAvailable: true, hotspotModeOn: true), nil)
+                Check.expectEqual(HelperOffer.section(helper: state, isAvailable: false, hotspotModeOn: false), nil)
+            }
+        }
+
         Check.test("PKTAP's lines give the socket, the direction and the size") {
             let inbound = UDPObservation(
                 line: "(en0, proc ExampleApp:1234, in) IP 192.168.1.42.4000 > 192.168.1.2.63259: UDP, length 519")

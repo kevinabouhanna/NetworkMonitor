@@ -324,6 +324,47 @@ public final class MeteringController: ObservableObject {
         return outcome
     }
 
+    /// The helper on its own, without Hotspot mode (#848): it also keeps your
+    /// own network's UDP traffic out of the internet total, and only the
+    /// daemon counts that. The same registration and the same approval in
+    /// System Settings as Hotspot mode's; nil where the daemon can't run, or
+    /// when it's on already. On `.waitingForApproval` the caller opens System
+    /// Settings, where it's switched on.
+    @discardableResult
+    public func allowHelper(isAvailable: Bool = HelperService.isAvailable,
+                            register: () -> HelperInstaller.Outcome = HelperService.register) -> HelperInstaller.Outcome? {
+        guard isAvailable else { return nil }
+        if previewedHelper == nil { refreshHelperState() }
+        guard (previewedHelper ?? helperState) != .current else { return nil }
+        let outcome = register()
+        if case .failed(let message) = outcome { helperFailure = message } else { helperFailure = nil }
+        // As after Hotspot mode's install: what the helper does starts at once.
+        refresh()
+        if outcome == .waitingForApproval { watchForApproval() }
+        return outcome
+    }
+
+    /// Why the last Allow Helper… failed, for the Network page's section,
+    /// wherever it was pressed (#848); nil once it worked.
+    @Published public private(set) var helperFailure: String?
+
+    /// The Network page's helper section with Hotspot mode off (#848), or nil.
+    /// Asked each time, as the popover's notice does: a few file checks.
+    public var helperOffer: HelperOffer? {
+        HelperOffer.section(helper: previewedHelper ?? helperState,
+                            isAvailable: previewedHelper != nil || HelperService.isAvailable,
+                            hotspotModeOn: isEnabled)
+    }
+
+    /// A helper state shown as it is, as if the daemon could run here, for
+    /// the accessibility and keyboard tests and the design pictures; nil
+    /// shows the real one.
+    @Published public private(set) var previewedHelper: HelperInstaller.State?
+
+    public func previewHelper(_ state: HelperInstaller.State?) {
+        previewedHelper = state
+    }
+
     /// The app build that last checked the daemon starts.
     public static let helperCheckedKey = "helperCheckedForBuild"
 

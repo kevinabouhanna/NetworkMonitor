@@ -77,4 +77,4 @@ brew install --cask kevinabouhanna/tap/networkmonitor
 
 ## macOS 如何显示辅助程序
 
-如果你打开热点模式，应用会注册一个小型辅助程序，macOS 会在 <strong>系统设置 › 通用 › 登录项与扩展</strong> 的 <strong>允许在后台</strong> 下、NetworkMonitor 名下列出它，等你打开（#131）。它每小时运行的自我修复任务也列在 NetworkMonitor 名下。它具体能做什么，请参阅[热点模式](hotspot-mode.md#辅助程序)。
+如果你打开热点模式，或在“网络”页面上选择 <strong>允许辅助程序…</strong>（#848），应用会注册一个小型辅助程序，macOS 会在 <strong>系统设置 › 通用 › 登录项与扩展</strong> 的 <strong>允许在后台</strong> 下、NetworkMonitor 名下列出它，等你打开（#131）。它每小时运行的自我修复任务也列在 NetworkMonitor 名下。它具体能做什么，请参阅[热点模式](hotspot-mode.md#辅助程序)。

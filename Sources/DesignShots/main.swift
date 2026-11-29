@@ -431,6 +431,16 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
         show(popover, appearance: appearance, settle: 0.8)
         save(popover, prefix + "popover-\(section.rawValue)", appearance: appearance)
     }
+    // The notice that the total may include your own network (#848).
+    if wanted(prefix + "popover-helper-notice") {
+        world.model.popoverSection = .today
+        world.model.previewHelperNotice(.allow)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        popover.setContentSize(host.view.fittingSize)
+        show(popover, appearance: appearance, settle: 0.8)
+        save(popover, prefix + "popover-helper-notice", appearance: appearance)
+        world.model.previewHelperNotice(nil)
+    }
     // Live and Data in another pair of speed colours (#812): the line's
     // highlight and graphs follow the colours chosen, never a fixed green.
     for (name, section) in [("popover-live-gold", PopoverSection.live), ("popover-today-gold", .today)]
@@ -670,6 +680,15 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
     shootAtMinimum("settings-min")
     main.show(.network)
     shoot("network")
+    // The helper's own section, with Hotspot mode off (#848).
+    let hotspotMode = world.model.metering.isEnabled
+    world.model.metering.isEnabled = false
+    world.model.metering.previewHelper(.missing)
+    shoot("network-helper")
+    world.model.metering.previewHelper(.waitingForApproval)
+    shoot("network-helper-waiting")
+    world.model.metering.previewHelper(nil)
+    world.model.metering.isEnabled = hotspotMode
     main.show(.settings)
     world.model.updates.previewsSettings = true
     shoot("settings-general")
