@@ -262,10 +262,12 @@ public final class AppIdentityResolver {
     /// while a program of that name that isn't Apple's is running. Apple's
     /// own others of that name are no doubt (macOS 26 and 27 run a second
     /// `softwareupdated`, signed `com.apple.mobile.softwareupdated`).
-    static func appleService(named name: String) -> String? {
+    /// `running` is what's running by that name, read now unless a test
+    /// gives it.
+    static func appleService(named name: String, running: [(pid: Int32, path: String)]? = nil) -> String? {
         guard name.range(of: #"^[A-Za-z0-9-]+$"#, options: .regularExpression) != nil else { return nil }
         let bundleID = "com.apple.\(name)"
-        let running = runningPrograms(named: name)
+        let running = running ?? runningPrograms(named: name)
         guard running.allSatisfy({ isApple(pid: $0.pid) }) else { return nil }
         return running.first { isSigned(pid: $0.pid, as: bundleID) }?.path ?? systemJobProgram(label: bundleID)
     }
