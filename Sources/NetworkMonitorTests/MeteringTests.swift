@@ -609,6 +609,41 @@ func runMeteringControllerTests() {
             Check.expectFalse(rows.first?.isGroup ?? true)
         }
 
+        // The helper for accurate totals (#848): asked for with Hotspot mode
+        // off, by the same registration, and never where it can't run.
+        Check.test("Allow Helper… registers the helper with Hotspot mode off, and only where it can run") {
+            let (controller, _, urls) = makeController(enabled: false, fingerprint: home)
+            defer { urls.forEach { try? FileManager.default.removeItem(at: $0) } }
+            controller.previewHelper(.missing)
+            defer { controller.previewHelper(nil) }
+            Check.expectFalse(controller.isEnabled)
+            Check.expectEqual(controller.helperOffer, .allow)
+            // Hotspot mode's own route refuses while it's off.
+            Check.expectEqual(controller.ensureHelper(userAsked: true), nil)
+            var registered = 0
+            Check.expectEqual(controller.allowHelper(isAvailable: false, register: { registered += 1; return .done }), nil)
+            Check.expectEqual(registered, 0)
+            let outcome = controller.allowHelper(isAvailable: true, register: { registered += 1; return .waitingForApproval })
+            Check.expectEqual(outcome, .waitingForApproval)
+            Check.expectEqual(registered, 1)
+            // A failure's reason is kept for the Network page, wherever it was
+            // pressed, until it works.
+            _ = controller.allowHelper(isAvailable: true, register: { .failed("No room") })
+            Check.expectEqual(controller.helperFailure, "No room")
+            _ = controller.allowHelper(isAvailable: true, register: { .waitingForApproval })
+            Check.expectEqual(controller.helperFailure, nil)
+            // Nothing about Hotspot mode changes.
+            Check.expectFalse(controller.isEnabled)
+            // On already: nothing to ask.
+            controller.previewHelper(.current)
+            Check.expectEqual(controller.allowHelper(isAvailable: true, register: { registered += 1; return .done }), nil)
+            Check.expectEqual(registered, 1)
+            Check.expectEqual(controller.helperOffer, .on)
+            controller.isEnabled = true
+            Check.expectEqual(controller.helperOffer, nil)
+            controller.isEnabled = false
+        }
+
         Check.test("a tier that switches as one is one row, listing each app it pauses") {
             let journalURL = FileManager.default.temporaryDirectory
                 .appendingPathComponent("journal-\(UUID().uuidString).json")

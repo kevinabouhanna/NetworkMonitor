@@ -18,11 +18,20 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
 - **A finished macOS upgrade counts for Software Update** (#809), Now, a bug reported by
   defragekb: 17.8 GB stayed under `nsurlsessiond` because the log names its client
   `softwareupdated`, not a bundle identifier, which the owner lookup of #767 doesn't read.
+  Fixed for the next beta: the bare name is read, and trusted only for Apple's own signed
+  program of that name, running or found from macOS's own launchd job; anything else stays
+  under `nsurlsessiond`.
 - **Traffic through Shadowrocket counted twice** (#838), Now, a bug reported by Starlight0721:
   with Shadowrocket's VPN on, an app's traffic (Codex, 1.7 GB) also shows under Shadowrocket
   (1.8 GB). They suspect Shadowrocket isn't among the known proxies of #356 and #589, and that
   the tunnel's deduction only looks at one sampling interval. Reproduced first, in a VM with a
   stand-in proxy if Shadowrocket can't run there, then fixed, keeping the day's total right.
+- **The helper offered for accurate totals, not only for Hotspot mode** (#848), Now, asked for
+  by defragekb, split out of #522: the Network page offers the background helper in a section
+  of its own with Hotspot mode off, and the popover says when the total may include your own
+  network for want of it (at least 1 MB of UDP traffic with no known peer it couldn't place).
+  Built for the next beta: the same registration and approval as Hotspot mode's, only where
+  the daemon can run.
 - **Settings' switches change with ← and →, as the toolbar's do** (#830), Next, found while
   building #807: the keyboard tour reaches each one, named, but its arrow keys don't change
   the choice. Checked with real keys in a VM first, then fixed or the tour taught, and held
