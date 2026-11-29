@@ -223,7 +223,9 @@ public final class UpdateController: NSObject, ObservableObject, SPUUpdaterDeleg
         checksAutomatically = updater.automaticallyChecksForUpdates
         installsAutomatically = updater.automaticallyDownloadsUpdates
         self.updater = updater
-        lastChecked = defaults.object(forKey: Self.lastCheckedKey) as? Date ?? updater.lastUpdateCheckDate
+        // Never Sparkle's `lastUpdateCheckDate`: it's set when a check is
+        // tried, whether or not GitHub answered (#853).
+        lastChecked = defaults.object(forKey: Self.lastCheckedKey) as? Date
         updater.publisher(for: \.canCheckForUpdates).receive(on: DispatchQueue.main)
             .sink { [weak self] can in if self?.canCheck != can { self?.canCheck = can } }
             .store(in: &observers)

@@ -18,6 +18,9 @@ builds, checks and releases the app stays in order.
   1.31.0 and again for 1.33.0 and 1.34.0 (#650); and a Secure bridge test that failed
   1.34.0 beta 3's release once on GitHub's runner (#790). It stays open on purpose, so this phase stays open with it.
 
+Done: **"Last checked" only when GitHub answered** (#853), 29 Nov 2026, on `main`: Settings ›
+Updates showed Sparkle's last try when the app had never heard from GitHub (found in an outside
+review of #737). Rides with 1.35.1.
 Done: **Release 1.34.0 to everyone** (#778), 26 Nov 2026: three betas, then `v1.34.0` on beta
 3's commit, as Kevin asked: everything defragekb asked for that held up in review. Midnight
 in the three windows (#770, #776), **Speed on top** for the menu bar and the Dock (#772), and
