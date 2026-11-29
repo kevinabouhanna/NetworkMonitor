@@ -7,6 +7,10 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
 
 ## The plans
 
+- **The Dock's speeds follow a dark Mac with Appearance set to System** (#860), Now, a bug
+  defragekb found in 1.35.1 beta 5: the tile stayed light, because the Dock tile's view has no
+  window to inherit the Mac's appearance through. Fixed for the next beta: System reads the
+  app's own appearance, held by a test with no window, as in the Dock.
 - **Traffic between the Mac and a virtual machine counts as internet, or comes off Today's
   total** (#855), Now, a bug found by #738: 150 MB copied from a VM to the Mac went to `lume`'s
   row as 110 MB of internet, and 40 MB came off Today's total, because nettop's local bytes on
