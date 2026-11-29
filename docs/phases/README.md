@@ -9,6 +9,7 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 
 | Order | Plan | Phase |
 |---|---|---|
+| 1 | #853 Updates: "Last checked" shows Sparkle's last attempt when the app never heard from GitHub | [Phase 5: Releases people check first](05-releases.md) |
 | 3 | #606 Keep the tooling and the plan in order | [Phase 5: Releases people check first](05-releases.md) |
 | 5 | #230 Each ⓘ links to its page in the docs | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
 | 5.625 | #795 The menu bar stays shown while the popover is open, with auto-hide on | [Phase 1: Everyday polish](01-everyday-polish.md) |
