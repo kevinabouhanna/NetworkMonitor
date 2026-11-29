@@ -10,9 +10,6 @@ builds, checks and releases the app stays in order.
 - **Release 1.35.0: a beta first, with #754's switch** (#794), Now: beta 1 carries only the
   switch for measuring Safari with iCloud Private Relay (#786), off unless set by hand, for
   defragekb to run. 1.35.0 goes to everyone when Kevin says, with what lands by then.
-- **"Last checked" only when GitHub answered** (#853), Now: Settings › Updates showed Sparkle's
-  last try when the app had never heard from GitHub (found in an outside review of #737). Rides
-  with 1.35.1.
 - **Keep the tooling and the plan in order** (#606), standing: tooling chores (the vendored
   kits, local CI, the release workflow, the pictures' VM image, the plan and the board kept in
   step) are its steps. First among them: CI fails a change that keeps the app busy while it's
@@ -21,6 +18,9 @@ builds, checks and releases the app stays in order.
   1.31.0 and again for 1.33.0 and 1.34.0 (#650); and a Secure bridge test that failed
   1.34.0 beta 3's release once on GitHub's runner (#790). It stays open on purpose, so this phase stays open with it.
 
+Done: **"Last checked" only when GitHub answered** (#853), 29 Nov 2026, on `main`: Settings ›
+Updates showed Sparkle's last try when the app had never heard from GitHub (found in an outside
+review of #737). Rides with 1.35.1.
 Done: **Release 1.34.0 to everyone** (#778), 26 Nov 2026: three betas, then `v1.34.0` on beta
 3's commit, as Kevin asked: everything defragekb asked for that held up in review. Midnight
 in the three windows (#770, #776), **Speed on top** for the menu bar and the Dock (#772), and
