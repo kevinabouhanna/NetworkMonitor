@@ -324,8 +324,6 @@ func runBackgroundDownloadsTests() {
         }
 
         Check.test("the bare name resolves to Apple's own updater, running or not (#809)") {
-            let lock = UpdaterTestLock()
-            defer { lock.release() }
             // macOS's launchd job says where its updater is (in Software
             // Update.app on macOS 26 and 27).
             let job = NSDictionary(contentsOfFile: "/System/Library/LaunchDaemons/com.apple.softwareupdated.plist")
@@ -342,12 +340,12 @@ func runBackgroundDownloadsTests() {
                 .filter { AppIdentityResolver.isApple(pid: $0.pid) }
             Check.expectEqual(AppIdentityResolver.appleService(named: "softwareupdated", running: apple), updater,
                               "with only Apple's running, whichever they are")
+            // backgroundOwner reads the bare name only for the services listed.
+            Check.expectTrue(AppIdentityResolver.bareServiceNames.contains("softwareupdated"))
             Check.expectNil(AppIdentityResolver.systemJobProgram(label: "com.apple.nosuchservice"))
         }
 
         Check.test("a program that isn't Apple's never owns a bare name, even signed as Apple's ID (#809)") {
-            let lock = UpdaterTestLock()
-            defer { lock.release() }
             let work = FileManager.default.temporaryDirectory.appendingPathComponent("bare-owner-\(UUID().uuidString)")
             try? FileManager.default.createDirectory(at: work, withIntermediateDirectories: true)
             defer { try? FileManager.default.removeItem(at: work) }
@@ -460,8 +458,6 @@ func runBackgroundDownloadsTests() {
         }
 
         Check.test("an upgrade's bytes move to Software Update in their own hour, the total unchanged (#809)") {
-            let lock = UpdaterTestLock()
-            defer { lock.release() }
             var calendar = Calendar(identifier: .gregorian)
             calendar.timeZone = TimeZone(secondsFromGMT: 0)!
             let url = URL(fileURLWithPath: NSTemporaryDirectory())
@@ -535,26 +531,6 @@ func runBackgroundDownloadsTests() {
 private extension HistoryReport {
     func appRowsForTest(_ name: String) -> ByteCounts? {
         apps.first { $0.displayName == name }.map { ByteCounts(bytesIn: $0.bytesIn, bytesOut: $0.bytesOut) }
-    }
-}
-
-/// Held by the tests that read which `softwareupdated` programs are running,
-/// across every test run on this Mac: the stand-in one test starts is a
-/// program of that name that isn't Apple's, and while it runs another run's
-/// test (a second CI slot, another worktree) rightly finds no owner.
-private final class UpdaterTestLock {
-    private let fd: Int32
-
-    init() {
-        let path = (NSTemporaryDirectory() as NSString).appendingPathComponent("networkmonitor-tests-softwareupdated.lock")
-        fd = open(path, O_CREAT | O_RDWR | O_CLOEXEC, 0o600)
-        if fd >= 0 { flock(fd, LOCK_EX) }
-    }
-
-    func release() {
-        guard fd >= 0 else { return }
-        flock(fd, LOCK_UN)
-        close(fd)
     }
 }
 
