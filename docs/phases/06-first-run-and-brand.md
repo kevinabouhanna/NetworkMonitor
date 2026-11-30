@@ -1,6 +1,6 @@
 # Phase 6: First run, name and logo
 
-**Milestone:** Phase 6: First run, name and logo · **Status:** Later
+**Milestone:** Phase 6: First run, name and logo · **Status:** Now
 
 **Goal:** a first-time user understands every permission the app asks for, and the app has a
 name people remember and can search for, a logo that stands out, and a website at its own
@@ -8,10 +8,15 @@ address.
 
 ## The plans
 
-- **Improve onboarding** (#522). NetworkMonitor touches about ten permissions or approvals,
-  and a feature switched on without its permission often shows nothing. One notice in every
-  feature that can't work, with the one button that fixes it, and clear states for refused
-  and waiting. After the features of phases 2 and 3, since each adds a permission.
+- **Improve onboarding**: NetworkMonitor touches about ten permissions or approvals, and a
+  feature switched on without its permission often shows nothing. Kevin approved the proposal
+  on 1 Dec 2026 (#522, closed; the walk-through and mockups are on his private page linked
+  there), and it's built now, in four parts:
+  1. a notice in every feature that's on but can't work, with the button that fixes it (#868);
+  2. say what happened on Don't Allow, and stop waiting forever for System Settings (#869);
+  3. a welcome checklist with every permission, and Finish setting up in Settings (#870);
+  4. permission fixes: the login item from Applications, Local Network, one name, and
+     uninstall removing the DNS proxy (#871).
 - **Branding** (#582), in order:
   1. a first check of what AI assistants say about the app today (#583);
   2. a distinctive name (#578), since "NetworkMonitor" is too generic to search for;
