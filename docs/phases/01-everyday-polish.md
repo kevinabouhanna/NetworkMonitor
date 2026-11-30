@@ -1,34 +1,38 @@
 # Phase 1: Everyday polish
 
-**Milestone:** Phase 1: Everyday polish · **Status:** Now
+**Milestone:** Phase 1: Everyday polish · **Status:** Done
 
 **Goal:** what people touch every day feels finished: the popover never jumps, the main
 window's three lists behave the same, and the VoiceOver and keyboard work of 1.29 is checked.
 
 ## The plans
 
-- **The Dock's speeds follow a dark Mac with Appearance set to System** (#860), Now, a bug
+Nothing left: every item of the phase is done, the last of them in 1.35.1 beta 7.
+
+Done on 30 Nov 2026, in 1.35.1 beta 7:
+
+- **The Dock's speeds follow a dark Mac with Appearance set to System** (#860), a bug
   defragekb found in 1.35.1 beta 5: the tile stayed light, because the Dock tile's view has no
-  window to inherit the Mac's appearance through. Fixed for the next beta: System reads the
+  window to inherit the Mac's appearance through. Fixed: System reads the
   app's own appearance, held by a test with no window, as in the Dock.
 - **Traffic between the Mac and a virtual machine counts as internet, or comes off Today's
-  total** (#855), Now, a bug found by #738: 150 MB copied from a VM to the Mac went to `lume`'s
+  total** (#855), a bug found by #738: 150 MB copied from a VM to the Mac went to `lume`'s
   row as 110 MB of internet, and 40 MB came off Today's total, because nettop's local bytes on
   the VM's bridge are taken off a total that never counted them. Fixed: a LAN peer's bytes
   come off the total only on an interface it counts, and bytes on a connection too short to
   be listed are placed as the program's other connections were over the last 30 s. Then #856.
-- **A *Virtual machines* row** (#856), Now, from #738: what a VM downloads is in the total once
+- **A *Virtual machines* row** (#856), from #738: what a VM downloads is in the total once
   but under no row (a 200 MB download: 304.6 MB in the total, 9.6 MB in all the rows). One row
   from the VMs' own interfaces (`vmenet`), capped by what no app was credited with. Built: a
   row of its own among the apps, with a computer icon and an ⓘ, in the popover, History and
   the CSV ([the design](https://claude.ai/artifact/UEUU5467kasJG5x6meFJCT)).
-- **The menu bar stays shown while the popover is open** (#795), Now, a bug Kevin found with
+- **The menu bar stays shown while the popover is open** (#795), a bug Kevin found with
   the menu bar on auto-hide: macOS holds the bar for its own menus, but not for an
   `NSPopover`, so the popover is left under an empty strip. Found in a VM: macOS does hold it
   for a popover that hangs from its menu bar item, and ours hung from an invisible window over
   the item. Built: the popover hangs from the item itself again, so the bar stays until it
   closes and hides by itself after; nothing of the bar's settings is changed or put back.
-- **Traffic through Shadowrocket counted twice** (#838), Now, a bug reported by Starlight0721:
+- **Traffic through Shadowrocket counted twice** (#838), a bug reported by Starlight0721:
   with Shadowrocket's VPN on, an app's traffic (Codex, 1.7 GB) also shows under Shadowrocket
   (1.8 GB). They suspect Shadowrocket isn't among the known proxies of #356 and #589, and that
   the tunnel's deduction only looks at one sampling interval. Reproduced by replaying nettop
@@ -39,9 +43,9 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
   Fixed: both layouts are read, the two sides are matched for up to 10 s, and a short
   connection is the tunnel's in its sockets' share. The day's total, from the interface, was
   never inflated.
-- **Settings' switches change with ← and →, as the toolbar's do** (#830), Now, found while
+- **Settings' switches change with ← and →, as the toolbar's do** (#830), found while
   building #807: the keyboard tour reaches each one, named, but its arrow keys don't change
-  the choice. Built for the next beta: Settings' switches are now the toolbar's own control,
+  the choice. Built: Settings' switches are now the toolbar's own control,
   so ← and → choose, and a test holds every Settings switch to it.
 
 Answered on 29 Nov 2026, research with nothing built:
