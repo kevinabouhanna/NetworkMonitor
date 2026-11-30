@@ -11,7 +11,6 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 |---|---|---|
 | 3 | #606 Keep the tooling and the plan in order | [Phase 5: Releases people check first](05-releases.md) |
 | 5 | #230 Each ⓘ links to its page in the docs | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
-| 5.64 | #855 Traffic between the Mac and a virtual machine counts as internet, or comes off Today's total | [Phase 1: Everyday polish](01-everyday-polish.md) |
 | 5.66 | #856 A Virtual machines row for what VMs use of the internet | [Phase 1: Everyday polish](01-everyday-polish.md) |
 
 ## Next

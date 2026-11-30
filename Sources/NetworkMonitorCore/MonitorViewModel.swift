@@ -186,6 +186,8 @@ public final class MonitorViewModel: ObservableObject {
     private let pathWatcher = NetworkIdentityWatcher()
 
     private var deltaTracker = InterfaceDeltaTracker()
+    /// The virtual machines' `vmenet` interfaces, for their row (#856).
+    private var virtualMachineTracker = InterfaceDeltaTracker()
     /// The live speeds from each reading, on `sampleQueue`: smoothed with
     /// Auto, the average since the reading before with a number of seconds
     /// (#808).
@@ -594,6 +596,7 @@ public final class MonitorViewModel: ObservableObject {
             guard let self else { return }
             self.sampleQueue.async {
                 self.deltaTracker.reset()
+                self.virtualMachineTracker.reset()
                 self.rates.reset()
                 self.lastSampleTime = MonotonicClock.now()
             }
@@ -654,12 +657,18 @@ public final class MonitorViewModel: ObservableObject {
     // MARK: Interface sampling
 
     private func sampleInterfaces() {
-        let snapshots = InterfaceCounters.read()
+        let reading = InterfaceCounters.readAll()
+        let snapshots = reading.counted
         let now = MonotonicClock.now()
         let elapsed = now - lastSampleTime
         lastSampleTime = now
 
         let delta = deltaTracker.accept(snapshots)
+        // With no VM running there's no `vmenet`: forgotten, so the next VM's
+        // interface, which may have the same name, starts from its own count.
+        if reading.virtualMachines.isEmpty, !snapshots.isEmpty { virtualMachineTracker.reset() }
+        let virtualMachines = VirtualMachines.internet(
+            virtualMachines: virtualMachineTracker.accept(reading.virtualMachines), counted: delta)
         // Smoothed with Auto, as always. With a number of seconds (#808), the
         // average since the reading before: the sampler runs at that interval,
         // so it's the average over it, a burst between included.
@@ -691,6 +700,10 @@ public final class MonitorViewModel: ObservableObject {
             }
 
             self.store.recordInterface(bytesIn: delta.bytesIn, bytesOut: delta.bytesOut)
+            self.store.recordVirtualMachines(virtualMachines)
+            if virtualMachines.bytesIn > 0 || virtualMachines.bytesOut > 0 {
+                self.lastActivity[VirtualMachines.key] = Date()
+            }
             // Kept whether or not anyone is looking, so the graph is whole when
             // the popover opens; drawn only while it is (#802).
             self.live.record(down: down, up: up, at: now)
@@ -915,7 +928,7 @@ public final class MonitorViewModel: ObservableObject {
     }
 
     private func rebuildRows(now: Date) {
-        let partitioned = UsageRow.partition(apps: store.currentBucket.apps,
+        let partitioned = UsageRow.partition(apps: store.currentBucket.appsWithVirtualMachines(),
                                              lastActivity: lastActivity,
                                              now: now,
                                              activityWindow: profile.activityWindow)
@@ -963,6 +976,7 @@ public final class MonitorViewModel: ObservableObject {
         // must re-baseline or the gap would land as one huge delta.
         sampleQueue.async { [weak self] in
             self?.deltaTracker.reset()
+            self?.virtualMachineTracker.reset()
             self?.rates.reset()
             self?.lastSampleTime = MonotonicClock.now()
         }

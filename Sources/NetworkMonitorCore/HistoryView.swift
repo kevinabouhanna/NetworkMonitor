@@ -396,10 +396,21 @@ public struct HistoryView: View {
 
     private func appRow(_ row: UsageRow, largest: Int64, indented: Bool) -> some View {
         HistoryListRow(
-            leading: { AnyView(Image(nsImage: model.icon(for: row))
-                .resizable().frame(width: 18, height: 18).accessibilityHidden(true)) },
+            leading: {
+                if row.id == VirtualMachines.key {
+                    // Tinted by SwiftUI, so it follows Light and Dark as they change.
+                    return AnyView(Image(systemName: VirtualMachines.symbol)
+                        .font(.system(size: 11, weight: .medium)).foregroundStyle(AppPalette.data)
+                        .frame(width: 18, height: 18)
+                        .background(RoundedRectangle(cornerRadius: 4).fill(AppPalette.data.opacity(0.15)))
+                        .accessibilityHidden(true))
+                }
+                return AnyView(Image(nsImage: model.icon(for: row))
+                    .resizable().frame(width: 18, height: 18).accessibilityHidden(true))
+            },
             title: row.displayName,
-            subtitle: nil,
+            // The VMs' row says what it is (#856): there's no app behind it.
+            subtitle: row.id == VirtualMachines.key ? VirtualMachines.historyLine : nil,
             figure: ByteFormat.bytes(row.total),
             fraction: fraction(row.total, of: largest),
             kinds: row.kinds,

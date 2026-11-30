@@ -377,6 +377,15 @@ public final class UsageHistory {
         pending.traffic[slot, default: Traffic()].add(interfaceIn: bytesIn, interfaceOut: bytesOut)
     }
 
+    /// What the virtual machines used, as the store records it (#856). Kept
+    /// apart from the apps and capped per hour when read (`vm_credit`), so
+    /// the hour's total doesn't change.
+    public func recordVirtualMachines(_ bytes: ByteCounts, now: Date = Date()) {
+        guard bytes.bytesIn > 0 || bytes.bytesOut > 0, let slot = slot(at: now) else { return }
+        pending.virtualMachines[slot, default: ByteCounts(bytesIn: 0, bytesOut: 0)] += bytes
+        pending.identities[VirtualMachines.key] = VirtualMachines.identity
+    }
+
     /// A connection the content filter saw by name: which app, which address,
     /// the name, and whether it was blocked. Counted per hour for that app and
     /// address, never for the address alone: one address serves many sites,
@@ -753,6 +762,20 @@ public final class UsageHistory {
                     }
                 }
 
+                if !batch.virtualMachines.isEmpty {
+                    let machines = try database.prepare("""
+                        INSERT INTO vm_traffic (hour, session_id, bytes_in, bytes_out)
+                        VALUES (?1, ?2, ?3, ?4)
+                        ON CONFLICT(hour, session_id) DO UPDATE SET
+                            bytes_in = bytes_in + excluded.bytes_in,
+                            bytes_out = bytes_out + excluded.bytes_out
+                        """)
+                    for (slot, bytes) in batch.virtualMachines {
+                        try machines.run([.int(slot.hour), .int(slot.session),
+                                          .int(bytes.bytesIn), .int(bytes.bytesOut)])
+                    }
+                }
+
                 if !batch.appMoves.isEmpty {
                     try moveAppTraffic(batch.appMoves, credit: appTraffic, in: database)
                 }
@@ -906,6 +929,7 @@ public final class UsageHistory {
                     try database.prepare("DELETE FROM traffic WHERE hour < ?1").run([.int(hour)])
                     try database.prepare("DELETE FROM app_traffic WHERE hour < ?1").run([.int(hour)])
                     try database.prepare("DELETE FROM filter_downloads WHERE hour < ?1").run([.int(hour)])
+                    try database.prepare("DELETE FROM vm_traffic WHERE hour < ?1").run([.int(hour)])
                     try database.prepare("DELETE FROM server_traffic WHERE hour < ?1").run([.int(hour)])
                     try database.prepare("DELETE FROM server_names WHERE hour < ?1").run([.int(hour)])
                     try database.prepare("DELETE FROM list_blocks WHERE hour < ?1").run([.int(hour)])
@@ -916,6 +940,7 @@ public final class UsageHistory {
                         DELETE FROM apps WHERE key NOT IN (SELECT DISTINCT app_key FROM app_traffic)
                           AND key NOT IN (SELECT DISTINCT app_key FROM list_blocks)
                           AND key NOT IN (SELECT DISTINCT app_key FROM filter_downloads)
+                          AND key NOT IN (SELECT '\(VirtualMachines.key)' FROM vm_traffic LIMIT 1)
                         """)
                     try database.execute("""
                         DELETE FROM app_servers
@@ -951,7 +976,8 @@ public final class UsageHistory {
             do {
                 try database.transaction {
                     for table in ["list_blocks", "server_names", "server_traffic", "app_servers", "servers",
-                                  "filter_downloads", "app_traffic", "traffic", "updates", "sessions", "apps"] {
+                                  "filter_downloads", "vm_traffic", "app_traffic", "traffic", "updates", "sessions",
+                                  "apps"] {
                         try database.execute("DELETE FROM \(table)")
                     }
                 }
@@ -1397,7 +1423,8 @@ public final class UsageHistory {
                               bundlePath: appQuery.string(6) ?? "")
                 }
                 let inBytes = appQuery.int64(7), outBytes = appQuery.int64(8)
-                var totals = apps[key] ?? AppTotals(displayName: appQuery.string(1) ?? key,
+                var totals = apps[key] ?? AppTotals(displayName: VirtualMachines.displayName(
+                                                        key: key, stored: appQuery.string(1) ?? key),
                                                     bundlePath: appQuery.string(2),
                                                     isSystem: appQuery.int64(3) != 0,
                                                     parent: parent)
@@ -1543,7 +1570,7 @@ public final class UsageHistory {
                 let (appWhere, appValues) = Self.conditions(filter, hourColumn: "a.hour", appTable: "a")
                 let apps = try database.prepare("""
                     SELECT a.hour, s.id, s.network_id, s.label, s.kind, s.metered, p.name,
-                           a.bytes_in, a.bytes_out
+                           a.bytes_in, a.bytes_out, a.app_key
                     FROM history_app_traffic a
                     JOIN apps p ON p.key = a.app_key
                     JOIN sessions s ON s.id = a.session_id
@@ -1558,7 +1585,8 @@ public final class UsageHistory {
                     let note = notes.removeValue(forKey: key + ":" + (apps.string(6) ?? ""))
                     appLines[key, default: []].append(line(
                         apps.int64(0), apps.string(2) ?? "", apps.string(3) ?? "",
-                        apps.string(4) ?? "", apps.int64(5) != 0, apps.string(6) ?? "",
+                        apps.string(4) ?? "", apps.int64(5) != 0,
+                        VirtualMachines.displayName(key: apps.string(9) ?? "", stored: apps.string(6) ?? ""),
                         apps.int64(7), apps.int64(8), note: note?.text ?? ""))
                 }
                 // Within the filter, as the lines above are.
@@ -1585,14 +1613,16 @@ public final class UsageHistory {
                 let totals = try database.prepare("""
                     SELECT t.hour, s.id, s.network_id, s.label, s.kind, s.metered,
                            MIN(t.iface_in, MAX(t.iface_in - t.local_in, t.app_in)) - t.app_in -
-                             COALESCE(c.bytes_in, 0),
-                           MIN(t.iface_out, MAX(t.iface_out - t.local_out, t.app_out)) - t.app_out
+                             COALESCE(c.bytes_in, 0) - COALESCE(v.bytes_in, 0),
+                           MIN(t.iface_out, MAX(t.iface_out - t.local_out, t.app_out)) - t.app_out -
+                             COALESCE(v.bytes_out, 0)
                     FROM traffic t
                     JOIN sessions s ON s.id = t.session_id
                     LEFT JOIN (
                         SELECT hour, session_id, SUM(bytes_in) AS bytes_in
                         FROM download_credit GROUP BY hour, session_id
                     ) c ON c.hour = t.hour AND c.session_id = t.session_id
+                    LEFT JOIN vm_credit v ON v.hour = t.hour AND v.session_id = t.session_id
                     WHERE \(whereSQL)
                     ORDER BY t.hour, s.id
                     """)
@@ -1694,6 +1724,13 @@ public final class UsageHistory {
                 local_out INTEGER NOT NULL DEFAULT 0,
                 app_in INTEGER NOT NULL DEFAULT 0,
                 app_out INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (hour, session_id)
+            ) WITHOUT ROWID;
+            CREATE TABLE IF NOT EXISTS vm_traffic (
+                hour INTEGER NOT NULL,
+                session_id INTEGER NOT NULL,
+                bytes_in INTEGER NOT NULL DEFAULT 0,
+                bytes_out INTEGER NOT NULL DEFAULT 0,
                 PRIMARY KEY (hour, session_id)
             ) WITHOUT ROWID;
             CREATE TABLE IF NOT EXISTS app_traffic (
@@ -1944,6 +1981,21 @@ public final class UsageHistory {
                 )
                 SELECT hour, session_id, app_key, bytes_in FROM allocated WHERE bytes_in > 0
             """),
+        // #856: what the VMs used, up to the hour's bytes no app was counted
+        // for, after #799's credit.
+        ("vm_credit", """
+            CREATE VIEW vm_credit AS
+                SELECT v.hour, v.session_id,
+                       MIN(v.bytes_in, MAX(MIN(t.iface_in, MAX(t.iface_in - t.local_in, t.app_in)) - t.app_in
+                                           - COALESCE(d.bytes_in, 0), 0)) AS bytes_in,
+                       MIN(v.bytes_out, MAX(MIN(t.iface_out, MAX(t.iface_out - t.local_out, t.app_out))
+                                            - t.app_out, 0)) AS bytes_out
+                FROM vm_traffic v
+                JOIN traffic t USING (hour, session_id)
+                LEFT JOIN (
+                    SELECT hour, session_id, SUM(bytes_in) AS bytes_in FROM download_credit GROUP BY hour, session_id
+                ) d USING (hour, session_id)
+            """),
         ("history_app_traffic", """
             CREATE VIEW history_app_traffic AS
                 SELECT a.hour, a.session_id, a.app_key,
@@ -1956,6 +2008,9 @@ public final class UsageHistory {
                     SELECT 1 FROM app_traffic a WHERE a.hour = c.hour
                         AND a.session_id = c.session_id AND a.app_key = c.app_key
                 )
+                UNION ALL
+                SELECT hour, session_id, '\(VirtualMachines.key)', bytes_in, bytes_out
+                FROM vm_credit WHERE bytes_in > 0 OR bytes_out > 0
             """),
     ]
 
@@ -2125,6 +2180,8 @@ public final class UsageHistory {
         var appMoves: [AppMove] = []
         var filterDownloads: [Slot: [String: Int64]] = [:]
         var filterSessionStarts: [Int64: Double] = [:]
+        /// The virtual machines' internet bytes, before the cap (#856).
+        var virtualMachines: [Slot: ByteCounts] = [:]
         var servers: [Slot: [ServerKey: ByteCounts]] = [:]
         /// Connections the content filter blocked, counted.
         var blocked: [Slot: [ServerKey: Int64]] = [:]
@@ -2139,6 +2196,7 @@ public final class UsageHistory {
         var isEmpty: Bool {
             traffic.isEmpty && apps.isEmpty && servers.isEmpty && blocked.isEmpty && names.isEmpty && listBlocks.isEmpty
                 && identities.isEmpty && sessions.isEmpty && updates.isEmpty && appMoves.isEmpty && filterDownloads.isEmpty
+                && virtualMachines.isEmpty
         }
     }
 

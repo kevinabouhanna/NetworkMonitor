@@ -123,6 +123,17 @@ already turned a true 5.52 GB into 1.23 GB.
   bills you for traffic from before it started.
 - **The live rate** is an exponential moving average (α = 0.7) over a monotonic clock,
   snapping to zero when traffic stops so an idle Mac shows no ghost rate.
+- **The VMs' interfaces are read too, apart** (`InterfaceCounters.readAll`, #856), for the
+  *Virtual machines* row (`VirtualMachines.swift`). In each reading, a `vmenet`'s bytes out
+  are its VM's download, up to what the counted interfaces received in the same reading, and
+  its bytes in the VM's upload, up to what they sent. So a copy between the Mac and a VM, or
+  between two VMs, which never crosses a counted interface, mostly drops out. The bucket
+  keeps the sum apart from the apps (`NetworkBucket.virtualMachineBytesIn`), and Usage
+  History in `vm_traffic`. Both are capped when read, never more than the internet bytes no
+  app was counted for (`NetworkBucket.virtualMachines`, the `vm_credit` view, after #799's
+  `download_credit`). So the total is untouched and the rows never add up to more. The bucket
+  caps over its whole window and History hour by hour, so the live row can be a little more
+  than History's sum when one hour's VM bytes overran what that hour had left.
 
 The headline total doesn't depend on `nettop` at all. It was checked with `nettop`
 suspended: a 20 MB download was recorded at 99.9% of the kernel's own count.

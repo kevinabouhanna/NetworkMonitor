@@ -48,6 +48,11 @@ public struct NetworkBucket: Codable, Equatable {
     /// subtracting this is the only way to make that number mean "internet".
     public var localBytesIn: Int64 = 0
     public var localBytesOut: Int64 = 0
+    /// What the virtual machines' interfaces moved that the counted ones
+    /// carried too, tick by tick (#856). Kept out of `apps` and of the total;
+    /// shown through `virtualMachines`, which caps it.
+    public var virtualMachineBytesIn: Int64 = 0
+    public var virtualMachineBytesOut: Int64 = 0
     public var kind: NetworkFingerprint.Kind = .other
     public var defaultLabel: String = "Network"
     public var lastSeen: Date = .distantPast
@@ -85,12 +90,33 @@ public struct NetworkBucket: Codable, Equatable {
     }
     public var internetTotal: Int64 { internetBytesIn + internetBytesOut }
 
+    /// The *Virtual machines* row (#856): what the VMs used, never more than
+    /// the internet bytes no app was counted for, each way. So the rows still
+    /// add up to the total or less, and the total is what it was.
+    public var virtualMachines: ByteCounts {
+        ByteCounts(bytesIn: max(0, min(virtualMachineBytesIn, internetBytesIn - attributedBytesIn)),
+                   bytesOut: max(0, min(virtualMachineBytesOut, internetBytesOut - attributedBytesOut)))
+    }
+
+    /// The apps, with the VMs' row among them while it has bytes: what the
+    /// popover lists.
+    public func appsWithVirtualMachines(lastActive: Date = .distantPast) -> [String: AppTotals] {
+        let vm = virtualMachines
+        guard vm.bytesIn > 0 || vm.bytesOut > 0 else { return apps }
+        var all = apps
+        all[VirtualMachines.key] = AppTotals(displayName: VirtualMachines.name, bytesIn: vm.bytesIn,
+                                             bytesOut: vm.bytesOut, lastActive: lastActive)
+        return all
+    }
+
     /// Zeroes the totals and restarts the counting window at `date`.
     mutating func clear(at date: Date) {
         interfaceBytesIn = 0
         interfaceBytesOut = 0
         localBytesIn = 0
         localBytesOut = 0
+        virtualMachineBytesIn = 0
+        virtualMachineBytesOut = 0
         apps = [:]
         countingSince = date
     }
@@ -110,6 +136,8 @@ extension NetworkBucket {
             apps: try container.decodeIfPresent([String: AppTotals].self, forKey: .apps) ?? [:],
             localBytesIn: try container.decodeIfPresent(Int64.self, forKey: .localBytesIn) ?? 0,
             localBytesOut: try container.decodeIfPresent(Int64.self, forKey: .localBytesOut) ?? 0,
+            virtualMachineBytesIn: try container.decodeIfPresent(Int64.self, forKey: .virtualMachineBytesIn) ?? 0,
+            virtualMachineBytesOut: try container.decodeIfPresent(Int64.self, forKey: .virtualMachineBytesOut) ?? 0,
             kind: try container.decodeIfPresent(NetworkFingerprint.Kind.self, forKey: .kind) ?? .other,
             defaultLabel: try container.decodeIfPresent(String.self, forKey: .defaultLabel) ?? "Network",
             lastSeen: try container.decodeIfPresent(Date.self, forKey: .lastSeen) ?? .distantPast,
@@ -200,6 +228,18 @@ public final class UsageStore {
             bucket.interfaceBytesOut += bytesOut
         }
         history?.recordInterface(bytesIn: bytesIn, bytesOut: bytesOut, now: now)
+    }
+
+    /// One tick's VM internet bytes (`VirtualMachines.internet`), on the
+    /// network the tick's interface bytes went to (#856).
+    public func recordVirtualMachines(_ bytes: ByteCounts, now: Date = Date()) {
+        guard bytes.bytesIn > 0 || bytes.bytesOut > 0 else { return }
+        rolloverIfNeeded(now: now)
+        withCurrentBucket(now: now) { bucket in
+            bucket.virtualMachineBytesIn += bytes.bytesIn
+            bucket.virtualMachineBytesOut += bytes.bytesOut
+        }
+        history?.recordVirtualMachines(bytes, now: now)
     }
 
     /// Adds one nettop sample's per-process deltas to the bucket it belongs to.
@@ -399,6 +439,8 @@ public final class UsageStore {
             bucket.interfaceBytesOut += orphan.interfaceBytesOut
             bucket.localBytesIn += orphan.localBytesIn
             bucket.localBytesOut += orphan.localBytesOut
+            bucket.virtualMachineBytesIn += orphan.virtualMachineBytesIn
+            bucket.virtualMachineBytesOut += orphan.virtualMachineBytesOut
             for (key, totals) in orphan.apps {
                 if var existing = bucket.apps[key] {
                     existing.bytesIn += totals.bytesIn

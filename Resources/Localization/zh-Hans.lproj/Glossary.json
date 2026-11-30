@@ -39,6 +39,7 @@
     { "en": "got through", "text": "未能暂停", "everywhere": true },
     { "en": "helper", "text": "辅助程序", "everywhere": true },
     { "en": "content filter", "text": "内容过滤器", "everywhere": true },
+    { "en": "Virtual machines", "text": "虚拟机", "note": "the row for what VMs on this Mac used of the internet (#856); a virtual machine in running text is 虚拟机 too" },
 
     { "en": "Block", "text": "阻止", "note": "a firewall rule. Ad blocking's verb is 拦截" },
     { "en": "Allow", "text": "允许", "everywhere": true },
