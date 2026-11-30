@@ -15,7 +15,8 @@ public struct NettopRow: Equatable {
     public internal(set) var localBytesIn: Int64
     public internal(set) var localBytesOut: Int64
     /// The subset of the local bytes trustworthy enough to subtract from the
-    /// kernel's interface total: unicast LAN peers only, never multicast.
+    /// kernel's interface total: unicast LAN peers only, never multicast, and
+    /// only on an interface the total counts (#855).
     public internal(set) var subtractableLocalIn: Int64
     public internal(set) var subtractableLocalOut: Int64
 
@@ -50,6 +51,16 @@ public struct NettopRow: Equatable {
     /// filled when the stream has an `interface` column, which `-t external`
     /// never shows loopback in. See `TunnelCredit`.
     public internal(set) var loopback: [LoopbackSocket]
+
+    /// What its connection rows showed in this sample, for `UnlistedTraffic`
+    /// (#855): all of it, and of that, what went to the internet and what went
+    /// to a LAN peer on an interface the total doesn't count (a virtual
+    /// machine's bridge, AirDrop's). Short of `bytesIn`/`bytesOut` by what
+    /// sockets that closed between two samples moved. Loopback is in `listed`
+    /// too: the all-interfaces stream's process rows count it.
+    var listed = ByteCounts(bytesIn: 0, bytesOut: 0)
+    var listedUncounted = ByteCounts(bytesIn: 0, bytesOut: 0)
+    var listedInternet = ByteCounts(bytesIn: 0, bytesOut: 0)
 
     /// Its UDP sockets, by port, for `UDPUsageCredit` (#753).
     var udpSockets: [NettopUDPSocket] = []
@@ -160,6 +171,8 @@ public struct NettopParser {
     /// they stayed on the LAN, and to its servers if they crossed the internet.
     private mutating func foldConnection(_ connection: Connection) {
         guard let index = pending.indices.last else { return }
+        let counts = ByteCounts(bytesIn: max(connection.bytesIn, 0), bytesOut: max(connection.bytesOut, 0))
+        pending[index].listed += counts
         if let udp = connection.udp {
             pending[index].udpSockets.append(NettopUDPSocket(port: udp.port, hasWildcardPeer: udp.wildcard,
                                                              bytesIn: connection.bytesIn, bytesOut: connection.bytesOut))
@@ -175,6 +188,19 @@ public struct NettopParser {
                 // Never anyone's LAN traffic: it doesn't leave the Mac.
                 return
             }
+        }
+        let counted = connection.interface.map { InterfaceCounters.mayCount(interfaceNamed: $0) } ?? true
+        switch connection.scope {
+        case .internet:
+            pending[index].listedInternet += counts
+        // Only off the counted interfaces, and not through a tunnel (a VPN's
+        // private addresses are its apps' internet). A LAN peer on Wi-Fi is no
+        // evidence: an app casting to a TV or keeping a router's port open
+        // also makes short internet connections, which would look local.
+        case .localUnicast where !counted && !Self.isTunnel(connection.interface ?? ""):
+            pending[index].listedUncounted += counts
+        case .localUnicast, .localMulticast:
+            break
         }
         guard connection.scope.isLocal else {
             pending[index].internetSocketBytes += ByteCounts(bytesIn: connection.bytesIn, bytesOut: connection.bytesOut)
@@ -198,7 +224,12 @@ public struct NettopParser {
         }
         pending[index].localBytesIn += connection.bytesIn
         pending[index].localBytesOut += connection.bytesOut
-        if connection.scope.isSubtractable {
+        // The total is the counted interfaces' bytes, so only what crossed one
+        // comes off it. Between this Mac and a virtual machine on it the bytes
+        // cross the VM's bridge, which the total leaves out (#855): taking them
+        // off lowered Today's total by 40 MB for a 150 MB copy. A socket nettop
+        // names no interface for is taken as before.
+        if connection.scope.isSubtractable, counted {
             pending[index].subtractableLocalIn += connection.bytesIn
             pending[index].subtractableLocalOut += connection.bytesOut
         }

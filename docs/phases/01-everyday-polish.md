@@ -14,7 +14,9 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
 - **Traffic between the Mac and a virtual machine counts as internet, or comes off Today's
   total** (#855), Now, a bug found by #738: 150 MB copied from a VM to the Mac went to `lume`'s
   row as 110 MB of internet, and 40 MB came off Today's total, because nettop's local bytes on
-  the VM's bridge are taken off a total that never counted them. Fixed first, then #856.
+  the VM's bridge are taken off a total that never counted them. Fixed: a LAN peer's bytes
+  come off the total only on an interface it counts, and bytes on a connection too short to
+  be listed are placed as the program's other connections were over the last 30 s. Then #856.
 - **A *Virtual machines* row** (#856), Now, from #738: what a VM downloads is in the total once
   but under no row (a 200 MB download: 304.6 MB in the total, 9.6 MB in all the rows). One row
   from the VMs' own interfaces (`vmenet`), capped by what no app was credited with; its design

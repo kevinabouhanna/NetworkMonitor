@@ -168,6 +168,8 @@ public final class MonitorViewModel: ObservableObject {
     /// queue, in order: the helper is asked over XPC.
     private let udpUsageQueue = DispatchQueue(label: "com.networkmonitor.udp-usage")  // untranslated: queue label
     private var udpCredit = UDPUsageCredit()
+    /// On the main thread, in `recordNettopSample` (#855).
+    private var unlistedTraffic = UnlistedTraffic()
     /// What the helper wasn't there for, in this total (#848). On
     /// `udpUsageQueue`, with the total it's added to.
     private var uncounted = UncountedOwnNetwork()
@@ -790,7 +792,7 @@ public final class MonitorViewModel: ObservableObject {
             let now = Date()
             // A sample of the network just left still takes its own share of what
             // the tunnel's stream saw, so none of it is the new network's.
-            let sample = self.tunnelCredit.credit(raw, now: now)
+            let sample = self.tunnelCredit.credit(self.unlistedTraffic.apply(to: raw, now: now), now: now)
             guard let bucket = self.store.appSampleBucketID(from: network) else { return }
             // One taken on the network just left and recorded during the gap (#763)
             // goes to that network's totals only: nothing live is about it.
@@ -945,6 +947,7 @@ public final class MonitorViewModel: ObservableObject {
             }
             pendingFilterDownloads.removeAll()
             udpUsageQueue.async { [weak self] in self?.udpCredit.reset() }
+            unlistedTraffic.reset()
         }
         sampleNetwork.moved(to: fingerprint)
         // Joining a different network restarts its counter; an offline blip and
