@@ -25,7 +25,7 @@ Done on 30 Nov 2026, in 1.35.1 beta 7:
   but under no row (a 200 MB download: 304.6 MB in the total, 9.6 MB in all the rows). One row
   from the VMs' own interfaces (`vmenet`), capped by what no app was credited with. Built: a
   row of its own among the apps, with a computer icon and an ⓘ, in the popover, History and
-  the CSV ([the design](https://claude.ai/artifact/UEUU5467kasJG5x6meFJCT)).
+  the CSV ([the design](https://claude.ai/artifact/14H2vyBNCiN1XQQjoberj3)).
 - **The menu bar stays shown while the popover is open** (#795), a bug Kevin found with
   the menu bar on auto-hide: macOS holds the bar for its own menus, but not for an
   `NSPopover`, so the popover is left under an empty strip. Found in a VM: macOS does hold it
