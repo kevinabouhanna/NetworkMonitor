@@ -100,7 +100,7 @@ There's no choice of neither: there'd be no way back to the app.
     become *Other (n)*.
   - **System**: macOS's own daemons collapse into one row at the bottom. Open it when
     you're curious.
-  - **Virtual machines**: what VMs on your Mac (UTM, Parallels, lume…) used of the
+  - **Virtual machines**: what VMs on your Mac (UTM, lume, Tart…) used of the
     internet, one row for all of them, sorted among the apps, with a computer for its icon
     and an ⓘ that says how it's counted (#856). It comes only from bytes no app was counted
     for, so the total doesn't change.

@@ -25,9 +25,12 @@ public enum VirtualMachines {
 
     public static var name: String { L("Virtual machines") }
 
+    /// Its icon: a computer, in the app's blue.
+    static let symbol = "desktopcomputer"
+
     /// The ⓘ beside the row's name in the popover.
     public static var explanation: String {
-        L("Virtual machines running on this Mac, in UTM, Parallels, lume and others. What they used of the internet, counted at their connection to your Mac. Copying files between your Mac and a VM isn't counted. It comes only from bytes no app was counted for, so the total doesn't change.")
+        L("Virtual machines running on this Mac, in UTM, lume, Tart and others. What they used of the internet, counted at their connection to your Mac. Copying files between your Mac and a VM isn't counted. It comes only from bytes no app was counted for, so the total doesn't change.")
     }
 
     /// The line under its name in History.
@@ -54,7 +57,8 @@ public enum VirtualMachines {
     }
 
     /// A computer, in the app's blue on a faint square of it: as the popover
-    /// draws a symbol for a network, so it reads as not an app.
+    /// draws a symbol for a network, so it reads as not an app. For whatever
+    /// asks the resolver; the popover and History draw `symbol` themselves.
     static func icon() -> NSImage {
         let blue = NSColor(name: nil) { appearance in
             let isDark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
@@ -71,7 +75,7 @@ public enum VirtualMachines {
             NSBezierPath(roundedRect: rect.insetBy(dx: 2 * unit, dy: 2 * unit), xRadius: 7 * unit, yRadius: 7 * unit).fill()
             let configuration = NSImage.SymbolConfiguration(pointSize: 13.5 * unit, weight: .medium)
                 .applying(.init(paletteColors: [blue]))
-            if let symbol = NSImage(systemSymbolName: "desktopcomputer", accessibilityDescription: nil)?
+            if let symbol = NSImage(systemSymbolName: Self.symbol, accessibilityDescription: nil)?
                 .withSymbolConfiguration(configuration) {
                 let box = symbol.size
                 symbol.draw(in: NSRect(x: (rect.width - box.width) / 2, y: (rect.height - box.height) / 2,

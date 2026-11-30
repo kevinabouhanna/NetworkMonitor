@@ -1193,5 +1193,5 @@
 
 /* VirtualMachines.swift */
 "Virtual machines" = "虚拟机";
-"Virtual machines running on this Mac, in UTM, Parallels, lume and others. What they used of the internet, counted at their connection to your Mac. Copying files between your Mac and a VM isn't counted. It comes only from bytes no app was counted for, so the total doesn't change." = "在这台 Mac 上运行的虚拟机，例如 UTM、Parallels、lume 等中的虚拟机。按它们与你 Mac 之间的连接统计它们使用的互联网流量。在你的 Mac 和虚拟机之间复制文件不计入。它只来自没有计入任何应用的字节，所以总量不变。";
+"Virtual machines running on this Mac, in UTM, lume, Tart and others. What they used of the internet, counted at their connection to your Mac. Copying files between your Mac and a VM isn't counted. It comes only from bytes no app was counted for, so the total doesn't change." = "在这台 Mac 上运行的虚拟机，例如 UTM、lume、Tart 等中的虚拟机。按它们与你 Mac 之间的连接统计它们使用的互联网流量。在你的 Mac 和虚拟机之间复制文件不计入。它只来自没有计入任何应用的字节，所以总量不变。";
 "On this Mac, counted at their connection to it" = "在这台 Mac 上，按它们与 Mac 的连接统计";

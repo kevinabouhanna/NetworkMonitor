@@ -115,6 +115,8 @@ Mac's apps (#738). Measured with a 200 MB download inside a VM on macOS's shared
   Wi-Fi or Ethernet, so it isn't in the row. And it's never more than the bytes no app was
   counted for, so the total doesn't change and the rows still add up to it or less. All
   the VMs share the one row: macOS doesn't say which program each connection belongs to.
+  A copy between your Mac and a VM while something else no app was counted for crosses your
+  Wi-Fi (a call, say) can still put some of that here.
 - **Connections doesn't list its servers,** and **blocking doesn't reach it:** the content
   filter, the ad and tracker lists, Enhanced ad blocking and your rules only see connections
   your Mac's own apps make. Ads inside the VM play, and aren't counted in Ads blocked. To block

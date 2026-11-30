@@ -877,7 +877,9 @@ struct PopoverRow: View {
     init(row: UsageRow, icon: NSImage, fraction: Double, isActive: Bool? = nil, indented: Bool = false,
          isMuted: Bool = false, isExpanded: Bool = false, onToggle: (() -> Void)? = nil) {
         self.init(title: row.displayName, value: ByteFormat.bytes(row.total), isActive: isActive ?? row.isActive,
-                  icon: .image(icon), fraction: fraction, indented: indented, isMuted: isMuted,
+                  // A symbol SwiftUI tints, so it follows Light and Dark as they change.
+                  icon: row.id == VirtualMachines.key ? .symbol(VirtualMachines.symbol, AppPalette.data) : .image(icon),
+                  fraction: fraction, indented: indented, isMuted: isMuted,
                   isExpanded: isExpanded, onToggle: onToggle,
                   info: row.id == VirtualMachines.key ? VirtualMachines.explanation : nil)
     }

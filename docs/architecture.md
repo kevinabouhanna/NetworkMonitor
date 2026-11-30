@@ -131,7 +131,9 @@ already turned a true 5.52 GB into 1.23 GB.
   keeps the sum apart from the apps (`NetworkBucket.virtualMachineBytesIn`), and Usage
   History in `vm_traffic`. Both are capped when read, never more than the internet bytes no
   app was counted for (`NetworkBucket.virtualMachines`, the `vm_credit` view, after #799's
-  `download_credit`). So the total is untouched and the rows never add up to more.
+  `download_credit`). So the total is untouched and the rows never add up to more. The bucket
+  caps over its whole window and History hour by hour, so the live row can be a little more
+  than History's sum when one hour's VM bytes overran what that hour had left.
 
 The headline total doesn't depend on `nettop` at all. It was checked with `nettop`
 suspended: a 20 MB download was recorded at 99.9% of the kernel's own count.
