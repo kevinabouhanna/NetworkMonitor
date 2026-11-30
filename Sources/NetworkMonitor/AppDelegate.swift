@@ -52,8 +52,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         let ours = ourWindows.filter(\.isVisible)
         return NSApp.orderedWindows.filter { window in ours.contains { $0 === window } }
     }
-    /// Invisible stand-in for the status item that the popover anchors to.
-    /// See `anchorView(under:)`.
+    /// Invisible stand-in for the status item that the popover anchors to on
+    /// another screen, for the website's pictures. See `anchorView(under:)`.
     private var anchorWindow: NSWindow?
     /// A Retina screen to open the popover on, from `-open popover
     /// -popoverScreen retina`, for the website's pictures (#360): the popover
@@ -391,6 +391,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         if !NSApp.isActive, !openWindows.isEmpty {
             appUnderPopover = NSWorkspace.shared.frontmostApplication
         }
+        // From the item itself, so that an auto-hidden menu bar stays shown
+        // while it's open (#795); see `PopoverAnchor`.
         if let anchor = anchorView(under: button) {
             popover.show(relativeTo: anchor.bounds, of: anchor, preferredEdge: .minY)
         } else {
@@ -453,38 +455,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         }
     }
 
-    /// An invisible window parked exactly where the status item is, for the
-    /// popover to anchor to instead of the item itself.
-    ///
-    /// `NSPopover` re-anchors against its positioning view every time the
-    /// content size changes. Anchoring to the status item is fine while the menu
-    /// bar is on screen — but with "Automatically hide and show the menu bar"
-    /// enabled (confirmed as the trigger here: `_HIHideMenuBar = 1`), the menu
-    /// bar is gone by the time the user expands a row. The hidden item resolves
-    /// to an off-screen rect and the popover jumps to the far left of the
-    /// display. Measured, anchored to the status item: placed at x=657, and
-    /// x=0 after expanding. Anchored to this window: x=644 both before and after.
-    ///
-    /// A fixed content height used to hide this by never resizing at all, which
-    /// is why removing it looked like the cause. It was not — it only removed
-    /// the thing suppressing the re-anchor.
-    ///
-    /// The item's position is read at click time, which is the one moment it is
-    /// guaranteed to be on screen: the user just clicked it. The stand-in then
-    /// stays put for as long as the popover is open, so every later re-anchor
-    /// resolves to the same rect.
+    /// An invisible window on another screen's menu bar, for the popover to
+    /// anchor to there, only for the website's pictures (`-popoverScreen
+    /// retina`, #360). Nil otherwise: the popover hangs from the status item
+    /// itself, which keeps an auto-hidden menu bar shown while it's open
+    /// (#795). See `PopoverAnchor`.
     private func anchorView(under button: NSStatusBarButton) -> NSView? {
         guard let itemWindow = button.window else { return nil }
-        var rect = itemWindow.convertToScreen(button.convert(button.bounds, to: nil))
-        // The same place on another screen's menu bar, measured from its
-        // top-right corner.
-        if let screen = popoverScreen, let home = itemWindow.screen, screen != home {
-            rect.origin = NSPoint(x: screen.frame.maxX - (home.frame.maxX - rect.minX),
-                                  y: screen.frame.maxY - (home.frame.maxY - rect.minY))
-        }
-        // A menu bar that is already hidden gives a rect off every screen; with
-        // nothing trustworthy to anchor to, let AppKit place it as before.
-        guard NSScreen.screens.contains(where: { $0.frame.intersects(rect) }) else { return nil }
+        let item = itemWindow.convertToScreen(button.convert(button.bounds, to: nil))
+        guard case .standIn(let rect) = PopoverAnchor.choose(
+            item: item, home: itemWindow.screen?.frame, requested: popoverScreen?.frame,
+            screens: NSScreen.screens.map(\.frame)) else { return nil }
 
         let window = anchorWindow ?? {
             let w = NSWindow(contentRect: rect, styleMask: [.borderless],
