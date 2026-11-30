@@ -589,15 +589,19 @@ func runAccessibilityTests() {
             }
             model.setPopoverOpen(true)
             model.popoverSection = .today
+            // Today's apps, whatever an earlier test left chosen.
+            let shown = (model.glance.period, model.glance.dataGrouping)
+            (model.glance.period, model.glance.dataGrouping) = (.today, .apps)
             check(popover, "The popover with the Virtual machines row\(language)")
             Check.test("the popover's Virtual machines row is named, with its ⓘ (#856)\(language)") {
                 popover.placeOutOfSight()
                 RunLoop.main.run(until: Date().addingTimeInterval(0.4))
                 let order = AccessibilityAudit.readingOrderOwnWindow(titled: popover.title)
                 Check.expectTrue(order.contains { $0.contains(L("Virtual machines")) },
-                                 "no Virtual machines row: \(order.prefix(12))")
+                                 "no Virtual machines row: \(order.dropFirst(10).prefix(24))")
                 popover.orderOut(nil)
             }
+            (model.glance.period, model.glance.dataGrouping) = shown
             model.setPopoverOpen(false)
             // The Live line has no caption on screen (#823), so its spoken
             // name is all that says it's Live: "Live, download …, upload …".

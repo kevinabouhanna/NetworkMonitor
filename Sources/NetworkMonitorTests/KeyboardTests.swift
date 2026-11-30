@@ -471,8 +471,14 @@ func runKeyboardTests() {
             store.recordInterface(bytesIn: 300_000_000, bytesOut: 10_000_000)
             store.recordVirtualMachines(ByteCounts(bytesIn: 250_000_000, bytesOut: 5_000_000))
             model.setPopoverOpen(true)
-            defer { model.setPopoverOpen(false) }
             model.popoverSection = .today
+            // Today's apps, whatever an earlier test left chosen.
+            let shown = (model.glance.period, model.glance.dataGrouping)
+            (model.glance.period, model.glance.dataGrouping) = (.today, .apps)
+            defer {
+                (model.glance.period, model.glance.dataGrouping) = shown
+                model.setPopoverOpen(false)
+            }
             settle(0.6)
             expectNoProblems(popover, "popover with the Virtual machines row")
             let stops = KeyboardTour.walk(popover).stops.compactMap(\.name)
