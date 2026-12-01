@@ -356,6 +356,14 @@ public final class MeteringController: ObservableObject {
                             hotspotModeOn: isEnabled)
     }
 
+    /// Hotspot mode on without the helper (#868): the popover's notice under
+    /// "This is a hotspot", or nil.
+    public var hotspotHelperNotice: PermissionNotice? {
+        PermissionNotice.hotspotHelper(previewedHelper ?? helperState,
+                                       isAvailable: previewedHelper != nil || HelperService.isAvailable,
+                                       hotspotModeOn: isEnabled)
+    }
+
     /// A helper state shown as it is, as if the daemon could run here, for
     /// the accessibility and keyboard tests and the design pictures; nil
     /// shows the real one.

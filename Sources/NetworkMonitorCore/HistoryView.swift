@@ -24,6 +24,7 @@ public struct HistoryView: View {
         VStack(alignment: .leading, spacing: ScopeMetrics.below) {
             scopeBar
             band
+            WiFiNamesNotice(model: model, wifiNames: model.wifiNames)
             heading
             // The toolbar's View (#524): the list on the left and the chart
             // on the right, the chart's legend under it, as Connections has
@@ -1130,5 +1131,22 @@ enum HistoryFormat {
         formatter.allowedUnits = seconds >= 86_400 ? [.day, .hour] : [.hour, .minute]
         formatter.unitsStyle = .abbreviated
         return formatter.string(from: seconds) ?? ""
+    }
+}
+
+/// Wi-Fi networks shown by a code because Location isn't allowed (#868):
+/// what's missing, its button, and a close button, since it's an offer.
+private struct WiFiNamesNotice: View {
+    @ObservedObject var model: HistoryViewModel
+    @ObservedObject var wifiNames: WiFiNames
+
+    var body: some View {
+        if let notice = model.wifiNamesNotice {
+            PermissionNoticeView(notice: notice, onClose: model.closeWiFiNamesNotice) {
+                // macOS asks once; once told no, only System Settings can change it.
+                if notice.action == .openLocationSettings || !wifiNames.ask() { WiFiNamesRow.openSystemSettings() }
+            }
+            .onAppear { wifiNames.refresh() }
+        }
     }
 }

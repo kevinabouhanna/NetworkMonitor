@@ -49,6 +49,15 @@ None is asked for again on its own. Skip one, and it's where it's used: website 
 **Turn On…** in Connections' settings, Wi-Fi names one in Settings, and the update switch is
 in Settings.
 
+A feature you switch on that needs one of these says so where you use it, until it can work
+(#868): an orange notice with what isn't happening and the one button that fixes it. Ad
+blocking, Block Everything and your rules in Connections say when the content filter isn't
+running, with **Turn On…**, or **Open System Settings** while macOS waits for you there.
+Hotspot mode says, under **This is a hotspot** in the menu bar, when macOS's own updates
+aren't paused because the background helper isn't allowed, with **Allow Helper…**. Usage History
+says when Wi-Fi networks show by a code because Location isn't allowed; that one is only an
+offer, so its ✕ closes it for good.
+
 ## Update
 
 From 1.15 on, NetworkMonitor updates itself with Sparkle (#132). **Settings › Updates** (#710)

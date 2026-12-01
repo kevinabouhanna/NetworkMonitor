@@ -792,6 +792,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
                                     action: #selector(toggleBlockEverything), keyEquivalent: "")
             item.state = model.firewall.blocksEverything ? .on : .off
             item.toolTip = L("Stops every app's new connections, apart from what's needed to turn this off")
+            // Ticked, but the filter isn't running (#868): said under it,
+            // and choosing it does what fixes it, where there's anything to do.
+            if model.firewall.blocksEverything,
+               let notice = PermissionNotice.filter(model.filter, for: .blockEverything) {
+                let line = menu.addItem(withTitle: notice.title,
+                                        action: notice.action == nil ? nil : #selector(fixBlockEverything),
+                                        keyEquivalent: "")
+                line.indentationLevel = 1
+                line.toolTip = notice.detail
+                line.isEnabled = notice.action != nil
+            }
             if model.firewall.lists.isEmpty { menu.addItem(.separator()) }
         }
 
@@ -930,6 +941,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     @objc private func toggleBlockEverything() {
         model.setBlocksEverything(!model.firewall.blocksEverything)
+    }
+
+    /// The line under a ticked Block Everything whose filter isn't running
+    /// (#868): turns the filter on, or opens System Settings while it waits.
+    @objc private func fixBlockEverything() {
+        let notice = PermissionNotice.filter(model.filter, for: .blockEverything)
+        PermissionNotice.perform(notice?.action, filter: model.filter)
     }
 
     @objc private func pauseAdBlockingForAnHour() { model.firewall.pauseListsForAnHour() }

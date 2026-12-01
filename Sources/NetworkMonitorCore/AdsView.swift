@@ -20,6 +20,13 @@ struct AdsView: View {
             band
                 .padding(.horizontal, ScopeMetrics.inset)
                 .padding(.top, ScopeMetrics.below)
+            // Ad blocking on, the filter not running (#868): said on every
+            // tab, so "0 blocked" is never taken for a quiet day.
+            if model.isOn {
+                FilterNotice(filter: model.monitor.filter, feature: .adBlocking,
+                             insets: EdgeInsets(top: ScopeMetrics.below, leading: ScopeMetrics.inset,
+                                                bottom: 0, trailing: ScopeMetrics.inset))
+            }
             if model.tab != .overview { Spacer().frame(height: ScopeMetrics.below) }
             page
         }

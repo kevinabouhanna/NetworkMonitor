@@ -26,6 +26,12 @@ struct AdsSettingsPane: View {
                     SettingsStatusLine(title: status, detail: statusDetail,
                                        action: L("Open Ads and Trackers…"), help: L("Also ⌘B"), onAction: onOpenAds)
                 }
+                // Switched on, the filter not running (#868).
+                if !firewall.lists.isEmpty, PermissionNotice.filter(filter, for: .adBlocking) != nil {
+                    Section {
+                        FilterNotice(filter: filter, feature: .adBlocking)
+                    }
+                }
                 // A build without the filter still shows and keeps every setting,
                 // for the signed app to apply, and says so.
                 if filter.state == .unavailable {
@@ -110,6 +116,7 @@ struct AdsSettingsPane: View {
 
     private var statusDetail: String {
         guard !firewall.lists.isEmpty else { return L("Switch it on below to stop ads, trackers and malware sites in every app.") }
+        if PermissionNotice.filter(filter, for: .adBlocking) != nil { return L("Not blocking now: the content filter isn't running.") }
         return L("Ads, trackers and malware sites stopped in every app")
     }
 

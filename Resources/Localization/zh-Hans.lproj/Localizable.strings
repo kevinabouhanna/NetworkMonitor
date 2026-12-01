@@ -1195,3 +1195,14 @@
 "Virtual machines" = "虚拟机";
 "Virtual machines running on this Mac, in UTM, lume, Tart and others. What they used of the internet, counted at their connection to your Mac. Copying files between your Mac and a VM isn't counted. It comes only from bytes no app was counted for, so the total doesn't change." = "在这台 Mac 上运行的虚拟机，例如 UTM、lume、Tart 等中的虚拟机。按它们与你 Mac 之间的连接统计它们使用的互联网流量。在你的 Mac 和虚拟机之间复制文件不计入。它只来自没有计入任何应用的字节，所以总量不变。";
 "On this Mac, counted at their connection to it" = "在这台 Mac 上，按它们与 Mac 的连接统计";
+
+/* PermissionNotice.swift: a notice in every feature that's on but can't work (#868). */
+"Ads aren't being blocked" = "广告未被拦截";
+"Your rules aren't being applied" = "你的规则未生效";
+"Block Everything isn't blocking" = "“全部阻止”未在阻止";
+"The content filter is off: macOS asks you to allow it once." = "内容过滤器已关闭：macOS 会请你允许一次。";
+"The content filter is starting." = "内容过滤器正在启动。";
+"macOS updates aren't paused" = "macOS 更新未暂停";
+"This needs the background helper, which macOS asks you to allow once." = "这需要后台辅助程序，macOS 会请你允许一次。";
+"Wi-Fi networks show by a code, not by name." = "Wi-Fi 网络显示为代码，而不是名称。";
+"Names need Location, which macOS asks you about once. NetworkMonitor keeps only the country." = "显示名称需要“定位服务”，macOS 会询问你一次。NetworkMonitor 只保留国家或地区。";

@@ -26,6 +26,9 @@ public final class WiFiNames: NSObject, ObservableObject, CLLocationManagerDeleg
     }
 
     @Published public private(set) var status: CLAuthorizationStatus
+    /// False until locationd's first answer (see `init`): until then
+    /// `.notDetermined` may only mean it hasn't said yet (#868).
+    @Published public private(set) var hasResolved = false
 
     /// After every change of answer. `MonitorViewModel` evaluates the network
     /// again, so a name shows without waiting for the next one.
@@ -96,6 +99,7 @@ public final class WiFiNames: NSObject, ObservableObject, CLLocationManagerDeleg
 
     public func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
         status = manager.authorizationStatus
+        hasResolved = true
         updateReadable()
         onChange?()
     }

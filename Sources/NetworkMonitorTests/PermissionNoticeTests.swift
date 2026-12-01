@@ -1,0 +1,91 @@
+import FirewallPolicy
+import Foundation
+import NetworkMonitorCore
+
+// #868: a feature that's on but can't work says so, with the one button that
+// fixes it.
+
+func runPermissionNoticeTests() {
+    Check.suite("A notice in every feature that's on but can't work (#868)") {
+
+        Check.test("the content filter: a notice until it runs, none in a build that can't have it") {
+            for feature: PermissionNotice.FilterFeature in [.adBlocking, .blockEverything, .rules] {
+                Check.expectNil(PermissionNotice.filter(.on, for: feature), "\(feature) once it runs")
+                Check.expectNil(PermissionNotice.filter(.unavailable, for: feature), "\(feature) without a filter")
+                for state: FilterController.State in [.off, .failed("x"), .needsApplicationsFolder, .starting,
+                                                      .waitingForApproval, .confirming] {
+                    Check.expectNotNil(PermissionNotice.filter(state, for: feature), "\(feature), \(state)")
+                }
+            }
+        }
+
+        Check.test("nothing before the filter has said whether it was left on") {
+            let filter = FilterController()
+            // A test build has no filter: resolved at once, and unavailable.
+            Check.expectTrue(filter.hasResolved)
+            Check.expectNil(PermissionNotice.filter(filter, for: .adBlocking))
+        }
+
+        Check.test("its button does what the state needs, and waits when there's nothing to press") {
+            let off = PermissionNotice.filter(.off, for: .adBlocking)
+            Check.expectEqual(off?.action, .turnOnFilter)
+            Check.expectEqual(off?.title, L("Ads aren't being blocked"))
+            Check.expectEqual(PermissionNotice.filter(.failed("x"), for: .adBlocking)?.action, .turnOnFilter)
+            Check.expectEqual(PermissionNotice.filter(.failed("x"), for: .adBlocking)?.button, L("Try Again"))
+            Check.expectEqual(PermissionNotice.filter(.waitingForApproval, for: .rules)?.action, .openExtensionSettings)
+            for state: FilterController.State in [.needsApplicationsFolder, .starting, .confirming] {
+                let notice = PermissionNotice.filter(state, for: .blockEverything)
+                Check.expectNil(notice?.button, "\(state)")
+                Check.expectNil(notice?.action, "\(state)")
+            }
+        }
+
+        Check.test("each feature says what isn't happening, whatever the state") {
+            let titles = [PermissionNotice.FilterFeature.adBlocking, .blockEverything, .rules].map {
+                PermissionNotice.filter(.off, for: $0)?.title ?? ""
+            }
+            Check.expectEqual(Set(titles).count, 3, "\(titles)")
+            Check.expectEqual(PermissionNotice.filter(.waitingForApproval, for: .rules)?.title,
+                              PermissionNotice.filter(.off, for: .rules)?.title)
+        }
+
+        Check.test("Hotspot mode without the helper, only while it's on and where the helper can run") {
+            Check.expectNil(PermissionNotice.hotspotHelper(.missing, isAvailable: true, hotspotModeOn: false))
+            Check.expectNil(PermissionNotice.hotspotHelper(.missing, isAvailable: false, hotspotModeOn: true))
+            Check.expectNil(PermissionNotice.hotspotHelper(.current, isAvailable: true, hotspotModeOn: true))
+            Check.expectEqual(PermissionNotice.hotspotHelper(.missing, isAvailable: true, hotspotModeOn: true)?.action,
+                              .allowHelper)
+            Check.expectEqual(PermissionNotice.hotspotHelper(.outdated, isAvailable: true, hotspotModeOn: true)?.action,
+                              .allowHelper)
+            Check.expectEqual(PermissionNotice.hotspotHelper(.waitingForApproval, isAvailable: true,
+                                                             hotspotModeOn: true)?.action, .openHelperSettings)
+        }
+
+        Check.test("Wi-Fi names: asks macOS once, then sends you to System Settings") {
+            Check.expectNil(PermissionNotice.wifiNames(.allowed))
+            Check.expectEqual(PermissionNotice.wifiNames(.asking)?.action, .askLocation)
+            Check.expectEqual(PermissionNotice.wifiNames(.denied)?.action, .openLocationSettings)
+        }
+
+        Check.test("Block Everything says it isn't blocking while the filter doesn't run") {
+            Check.expectEqual(BlockEverythingCopy.line(filter: .on), L("Everything is blocked"))
+            Check.expectEqual(BlockEverythingCopy.line(filter: .off), BlockEverythingCopy.notBlocking)
+            Check.expectEqual(BlockEverythingCopy.line(filter: .waitingForApproval), BlockEverythingCopy.notBlocking)
+            Check.expectEqual(BlockEverythingCopy.line(filter: .unavailable), BlockEverythingCopy.notBlocking,
+                              "a build without the filter blocks nothing")
+            Check.expectEqual(BlockEverythingCopy.line(filter: .off, resolved: false), L("Everything is blocked"),
+                              "not before the filter has said whether it runs")
+        }
+
+        Check.test("rules count as on with a rule, Only Allowed or Ask Me") {
+            let defaults = Check.defaults("permission-notice-rules")
+            let firewall = FirewallRules(defaults: defaults)
+            Check.expectFalse(firewall.hasRulesToEnforce)
+            firewall.mode = .ask
+            Check.expectTrue(firewall.hasRulesToEnforce)
+            firewall.mode = .anywhere
+            firewall.add(FirewallRule(subject: .site, key: "example.com", title: "example.com", action: .block))
+            Check.expectTrue(firewall.hasRulesToEnforce)
+        }
+    }
+}
