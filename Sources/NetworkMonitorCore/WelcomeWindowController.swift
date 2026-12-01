@@ -10,17 +10,23 @@ public enum Welcome {
 
     /// Once, and only when there's something to offer: an install whose
     /// permissions are all given already has nothing to be welcomed to.
-    public static func shouldShow(shown: Bool, filter: FilterController.State, wifi: WiFiNames.Access) -> Bool {
+    public static func shouldShow(shown: Bool, filter: FilterController.State, wifi: WiFiNames.Access,
+                                  helper: HelperOffer? = nil) -> Bool {
         guard !shown else { return false }
-        return filter.isOffered || wifi != .allowed
+        return SetupChecklist.hasAny(filter: filter, wifi: wifi, helper: helper)
     }
 }
 
 public final class WelcomeWindowController {
     public let window: NSWindow
     private var languageObserver: NSObjectProtocol?
+    private var closeObserver: NSObjectProtocol?
 
-    public init(filter: FilterController, wifiNames: WiFiNames, updates: UpdateController) {
+    /// `metering` offers the background helper where it can run (#870).
+    /// Marked as seen only once it's closed, with Done or its close button,
+    /// so quitting while it's open brings it back at the next launch.
+    public init(filter: FilterController, wifiNames: WiFiNames, updates: UpdateController,
+                metering: MeteringController? = nil, defaults: UserDefaults = .standard) {
         let window = NSWindow(contentRect: .zero, styleMask: [.titled, .closable, .fullSizeContentView],
                               backing: .buffered, defer: true)
         window.titleVisibility = .hidden
@@ -29,7 +35,8 @@ public final class WelcomeWindowController {
         // Nothing to minimise or zoom: it's read once and closed.
         window.standardWindowButton(.miniaturizeButton)?.isHidden = true
         window.standardWindowButton(.zoomButton)?.isHidden = true
-        let host = NSHostingController(rootView: WelcomeView(filter: filter, wifiNames: wifiNames, updates: updates) {
+        let host = NSHostingController(rootView: WelcomeView(filter: filter, wifiNames: wifiNames, updates: updates,
+                                                             metering: metering) {
             [weak window] in window?.performClose(nil)
         }.localizedRoot())
         // Grows when a row shows its steps, and shrinks back.
@@ -42,10 +49,14 @@ public final class WelcomeWindowController {
         languageObserver = NotificationCenter.default.addObserver(
             forName: Localization.didChange, object: nil, queue: .main
         ) { [weak self] _ in self?.nameControls() }
+        closeObserver = NotificationCenter.default.addObserver(
+            forName: NSWindow.willCloseNotification, object: window, queue: .main
+        ) { _ in defaults.set(true, forKey: Welcome.shownKey) }
     }
 
     deinit {
         if let languageObserver { NotificationCenter.default.removeObserver(languageObserver) }
+        if let closeObserver { NotificationCenter.default.removeObserver(closeObserver) }
     }
 
     /// The window's AppKit text, set again when the language changes.
@@ -58,6 +69,9 @@ struct WelcomeView: View {
     @ObservedObject var filter: FilterController
     @ObservedObject var wifiNames: WiFiNames
     @ObservedObject var updates: UpdateController
+    var metering: MeteringController?
+    /// Not `@State`; see `SettingsPaneState`.
+    @StateObject private var login = LoginItemSwitch()
     let onDone: () -> Void
 
     var body: some View {
@@ -82,6 +96,12 @@ struct WelcomeView: View {
                     Divider()
                 }
                 WiFiNamesRow(wifiNames: wifiNames)
+                // Only from an installed copy, as at first launch.
+                if LoginItem.isInstalledBundle {
+                    Divider()
+                    StartAtLoginRow(login: login)
+                }
+                if let metering { BackgroundHelperRow(metering: metering, dividerAbove: true) }
                 // Nothing to offer without the daily check it needs.
                 if updates.isAvailable, updates.checksAutomatically {
                     Divider()

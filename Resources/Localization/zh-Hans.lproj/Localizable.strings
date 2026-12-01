@@ -1091,7 +1091,6 @@
 "New versions install by themselves while NetworkMonitor's windows are closed. Otherwise you're told, and they install when you say so." = "新版本会在 NetworkMonitor 的窗口都已关闭时自动安装。关闭此选项时，会提示你有新版本，在你同意后才安装。";
 "New versions, betas included, install by themselves while NetworkMonitor's windows are closed." = "新版本（包括测试版）会在 NetworkMonitor 的窗口都已关闭时自动安装。";
 "Not checked yet" = "尚未检查";
-"Not now? You can turn these on later in Settings. What it sees stays on your Mac." = "现在不想打开？你可以稍后在“设置”中打开它们。它看到的内容都留在你的 Mac 上。";
 "Once a day, NetworkMonitor asks GitHub whether there's a newer version. Never on a hotspot." = "NetworkMonitor 每天向 GitHub 查询一次是否有新版本，使用热点时从不查询。";
 "Restart Now" = "立即重新启动";
 "Update ready" = "更新已就绪";
@@ -1212,3 +1211,10 @@
 "Waiting for you in System Settings." = "正在等待你在“系统设置”中操作。";
 "Stop waiting: it stays off until you turn it on again" = "停止等待：在你再次打开之前，它会保持关闭";
 "Not blocking yet: waiting for you in System Settings." = "尚未拦截：正在等待你在“系统设置”中操作。";
+
+/* The welcome checklist and Finish setting up (#870). */
+"Not now? Whatever you skip stays in Settings › General, under Finish setting up. What it sees stays on your Mac." = "现在不需要？你跳过的项目会保留在“设置 › 通用”的“完成设置”中。它看到的内容只保留在你的 Mac 上。";
+"Remote desktops and calls stop counting as internet, and on a hotspot macOS's own updates pause too. A small helper macOS asks you to allow once." = "远程桌面和通话不再计为互联网流量；使用热点时，macOS 自己的更新也会暂停。这是一个小型辅助程序，macOS 会请你允许一次。";
+"So the numbers keep counting after a restart. Quitting still quits it until your next login." = "这样重新启动后也会继续计数。退出后，它会保持退出，直到你下次登录。";
+"Finish setting up" = "完成设置";
+"Optional: what NetworkMonitor can do with your OK." = "可选：NetworkMonitor 在你同意后能做的事。";

@@ -454,6 +454,31 @@ func runAccessibilityTests() {
                 for problem in problems { Check.expectTrue(false, problem.description) }
                 let names = AccessibilityAudit.namesOwnWindow(titled: welcome.window.title)
                 Check.expectTrue(names.contains(L("Install updates automatically")), "no update switch in \(names)")
+                // Start at login, as a switch (#870), only from an installed
+                // copy: the test runner isn't one, the design pictures' is.
+                Check.expectEqual(names.contains(L("Start at login")), LoginItem.isInstalledBundle,
+                                  "Start at login in \(names)")
+            }
+            // With the helper offered (#870): its button, and its steps while
+            // macOS waits.
+            for helper: HelperInstaller.State in [.missing, .waitingForApproval] {
+                Check.test("The welcome window offers the helper, \(helper)\(language) (#870)") {
+                    model.metering.previewHelper(helper)
+                    defer { model.metering.previewHelper(nil) }
+                    let welcome = WelcomeWindowController(filter: model.filter, wifiNames: model.wifiNames,
+                                                          updates: model.updates, metering: model.metering)
+                    welcome.window.placeOutOfSight()
+                    RunLoop.main.run(until: Date().addingTimeInterval(0.6))
+                    defer { welcome.window.orderOut(nil) }
+                    guard let problems = AccessibilityAudit.auditOwnWindow(titled: welcome.window.title, symbols: symbols) else {
+                        Check.expectTrue(false, "couldn't read the welcome window's accessibility tree")
+                        return
+                    }
+                    for problem in problems { Check.expectTrue(false, problem.description) }
+                    let names = AccessibilityAudit.namesOwnWindow(titled: welcome.window.title)
+                    let button = helper == .missing ? L("Allow Helper…") : L("Open System Settings")
+                    Check.expectTrue(names.contains(button), "no \(button) in \(names)")
+                }
             }
             // With Dock chosen, and so its Dock icon choice showing (#523).
             let placement = AppPlacementSetting.shared.placement

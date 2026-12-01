@@ -356,6 +356,14 @@ public final class MeteringController: ObservableObject {
                             hotspotModeOn: isEnabled)
     }
 
+    /// The helper in the welcome window and Finish setting up (#870), whether
+    /// or not Hotspot mode is on; nil where the daemon can't run.
+    public var helperForSetup: HelperOffer? {
+        HelperOffer.section(helper: previewedHelper ?? helperState,
+                            isAvailable: previewedHelper != nil || HelperService.isAvailable,
+                            hotspotModeOn: false)
+    }
+
     /// Hotspot mode on without the helper (#868): the popover's notice under
     /// "This is a hotspot", or nil.
     public var hotspotHelperNotice: PermissionNotice? {
@@ -399,6 +407,14 @@ public final class MeteringController: ObservableObject {
                 if repair == .waitingForApproval { self.watchForApproval() }
             }
         }
+    }
+
+    /// Reads the helper's state again (#870): it's `.missing` until first
+    /// read, so the welcome window and Finish setting up read it before
+    /// offering it.
+    public func refreshHelper() {
+        guard previewedHelper == nil else { return }
+        refreshHelperState()
     }
 
     private func refreshHelperState() {
