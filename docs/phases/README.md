@@ -11,7 +11,6 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 |---|---|---|
 | 3 | #606 Keep the tooling and the plan in order | [Phase 5: Releases people check first](05-releases.md) |
 | 5 | #230 Each ⓘ links to its page in the docs | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
-| 5.7 | #871 Permission fixes: login item from Applications, Local Network, one name, uninstall the DNS proxy | [Phase 6: First run, name and logo](06-first-run-and-brand.md) |
 
 ## Next
 
