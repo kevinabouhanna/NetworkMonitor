@@ -13,7 +13,7 @@ import SwiftUI
 /// keep them plain.
 public enum SetupCopy {
     public static var welcome: String { L("It lives in your menu bar: click it to see which apps are using the internet. A few more things it can do, if you'd like:") }
-    public static var later: String { L("Not now? You can turn these on later in Settings. What it sees stays on your Mac.") }
+    public static var later: String { L("Not now? Whatever you skip stays in Settings › General, under Finish setting up. What it sees stays on your Mac.") }
 
     public static var websitesTitle: String { L("See which websites your apps visit") }
     public static var websitesSummary: String { L("Slack shows up as slack.com, not just as Amazon, whose computers it runs on. It also lets you block any app, company or country.") }
@@ -33,6 +33,13 @@ public enum SetupCopy {
             L("Click Allow when macOS asks."),
         ]
     }
+    /// The background helper (#870), offered beside the rest: what you get.
+    public static var helperTitle: String { L("Leave your own network out of the total") }
+    public static var helperSummary: String { L("Remote desktops and calls stop counting as internet, and on a hotspot macOS's own updates pause too. A small helper macOS asks you to allow once.") }
+    public static var helperStep: String { L("To finish, switch on NetworkMonitor in System Settings, under Allow in the Background.") }
+    public static var loginTitle: String { L("Start at login") }
+    public static var loginSummary: String { L("So the numbers keep counting after a restart. Quitting still quits it until your next login.") }
+
     public static var wifiStep: String { L("In System Settings, switch on Location Services for NetworkMonitor.") }
     public static var needsApplications: String { L("Move NetworkMonitor to your Applications folder, open it from there, and try again.") }
     public static var failed: String { L("It didn't turn on. Try again, or restart your Mac if it keeps happening.") }
@@ -45,7 +52,7 @@ public enum SetupCopy {
     public static var plain: [String] {
         [welcome, later, websitesTitle, websitesSummary, hotspotUpdatesTitle, hotspotUpdatesSummary,
          hotspotUpdatesOn, wifiTitle, wifiSummary, UpdateCopy.installsSummary, needsApplications, failed,
-         refused, waiting]
+         refused, waiting, helperTitle, helperSummary, loginTitle, loginSummary]
     }
 }
 
@@ -227,5 +234,108 @@ struct InstallUpdatesRow: View {
         } detail: {
             EmptyView()
         }
+    }
+}
+
+/// Starting at login (#870): set on first launch, and shown here as a switch
+/// so it's never set without saying so.
+struct StartAtLoginRow: View {
+    @ObservedObject var login: LoginItemSwitch
+
+    var body: some View {
+        PermissionRow(symbol: "power", title: SetupCopy.loginTitle, summary: SetupCopy.loginSummary) {
+            Toggle(SetupCopy.loginTitle, isOn: Binding(get: { login.isEnabled }, set: { login.set($0) }))
+                .toggleStyle(.switch)
+                .labelsHidden()
+        } detail: {
+            if let failure = login.failure {
+                Text(failure)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .onAppear { login.refresh() }
+    }
+}
+
+/// The login item's switch, read again each time it's shown (#870), and
+/// put back if macOS didn't take the change.
+public final class LoginItemSwitch: ObservableObject {
+    @Published public private(set) var isEnabled = LoginItem.isEnabled
+    @Published public private(set) var failure: String?
+
+    public init() {}
+
+    public func refresh() {
+        let now = LoginItem.isEnabled
+        if now != isEnabled { isEnabled = now }
+    }
+
+    public func set(_ enabled: Bool) {
+        do {
+            if enabled { try LoginItem.enable() } else { try LoginItem.disable() }
+            failure = nil
+        } catch {
+            failure = error.localizedDescription
+        }
+        isEnabled = LoginItem.isEnabled
+    }
+}
+
+/// The background helper (#848, #870), offered beside the rest where it can
+/// run: a Developer ID build in Applications.
+struct BackgroundHelperRow: View {
+    @ObservedObject var metering: MeteringController
+
+    var body: some View {
+        if let offer = metering.helperForSetup {
+            PermissionRow(symbol: "shield.lefthalf.filled", title: SetupCopy.helperTitle, summary: SetupCopy.helperSummary) {
+                switch offer {
+                case .allow:
+                    Button(L("Allow Helper…")) { allow() }
+                case .waitingForApproval:
+                    ProgressView().controlSize(.small)
+                        .onAppear { metering.watchForApproval() }
+                case .on:
+                    OnBadge()
+                }
+            } detail: {
+                if offer == .waitingForApproval {
+                    SetupSteps(steps: [SetupCopy.helperStep], onOpenSettings: HelperService.openSystemSettings)
+                } else if offer == .allow, let message = metering.helperFailure {
+                    Text(message)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+    }
+
+    private func allow() {
+        if metering.allowHelper() == .waitingForApproval { HelperService.openSystemSettings() }
+    }
+}
+
+/// Whether anything the welcome window offers is still off (#870).
+public enum SetupChecklist {
+    public static func hasAny(filter: FilterController.State, wifi: WiFiNames.Access, helper: HelperOffer?) -> Bool {
+        filter.isOffered || wifi != .allowed || (helper != nil && helper != .on)
+    }
+}
+
+/// Everything the welcome window offers that's still off (#870): in Settings
+/// › General as Finish setting up, so a skipped row is found again in one
+/// place. Starting at login has its own switch in General, so it isn't here.
+struct FinishSettingUpRows: View {
+    @ObservedObject var filter: FilterController
+    @ObservedObject var wifiNames: WiFiNames
+    @ObservedObject var metering: MeteringController
+
+    var body: some View {
+        if filter.state.isOffered { WebsiteNamesRow(filter: filter) }
+        if wifiNames.access != .allowed { WiFiNamesRow(wifiNames: wifiNames) }
+        if let helper = metering.helperForSetup, helper != .on { BackgroundHelperRow(metering: metering) }
     }
 }

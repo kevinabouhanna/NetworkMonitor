@@ -525,6 +525,21 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
     popover.orderOut(nil)
 
 
+    // The welcome window (#870): every row, the helper's with it, and
+    // waiting for System Settings.
+    for (name, helper) in [("welcome", HelperInstaller.State?.none), ("welcome-helper", .missing),
+                           ("welcome-helper-waiting", .waitingForApproval)] where wanted(prefix + name) {
+        world.model.metering.previewHelper(helper)
+        let welcome = WelcomeWindowController(filter: world.model.filter, wifiNames: world.model.wifiNames,
+                                              updates: world.model.updates, metering: world.model.metering,
+                                              defaults: UserDefaults(suiteName: "design-shots-welcome") ?? .standard)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        show(welcome.window, appearance: appearance)
+        save(welcome.window, prefix + name, appearance: appearance)
+        welcome.window.orderOut(nil)
+        world.model.metering.previewHelper(nil)
+    }
+
     // The main window (#436): each section, and each section's settings in place.
     let main = MainWindowController(model: world.model, history: world.historyModel,
                                     connections: world.connections, ads: world.ads)

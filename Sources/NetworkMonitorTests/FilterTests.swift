@@ -659,6 +659,32 @@ func runSetupTests() {
             Check.expectFalse(Welcome.shouldShow(shown: false, filter: .on, wifi: .allowed), "everything's on")
             Check.expectFalse(Welcome.shouldShow(shown: false, filter: .unavailable, wifi: .allowed))
             Check.expectFalse(Welcome.shouldShow(shown: true, filter: .off, wifi: .asking), "never twice")
+            // The helper counts too, where it can run (#870).
+            Check.expectTrue(Welcome.shouldShow(shown: false, filter: .on, wifi: .allowed, helper: .allow))
+            Check.expectTrue(Welcome.shouldShow(shown: false, filter: .on, wifi: .allowed, helper: .waitingForApproval))
+            Check.expectFalse(Welcome.shouldShow(shown: false, filter: .on, wifi: .allowed, helper: .on))
+            Check.expectFalse(Welcome.shouldShow(shown: false, filter: .on, wifi: .allowed, helper: nil),
+                              "a copy that can't run the helper")
+        }
+
+        Check.test("seen only once it's closed, so a quit while it's open brings it back (#870)") {
+            let defaults = Check.defaults("welcome-seen")
+            let url = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("welcome-\(UUID().uuidString).json")
+            defer { try? FileManager.default.removeItem(at: url) }
+            let model = MonitorViewModel(store: UsageStore(storeURL: url))
+            let welcome = WelcomeWindowController(filter: model.filter, wifiNames: model.wifiNames,
+                                                  updates: model.updates, defaults: defaults)
+            Check.expectFalse(defaults.bool(forKey: Welcome.shownKey), "seen before it's been closed")
+            welcome.window.close()
+            Check.expectTrue(defaults.bool(forKey: Welcome.shownKey), "not seen after Done or its close button")
+        }
+
+        Check.test("Finish setting up lists only what's still off, and goes once all is on (#870)") {
+            Check.expectTrue(SetupChecklist.hasAny(filter: .off, wifi: .allowed, helper: nil))
+            Check.expectTrue(SetupChecklist.hasAny(filter: .on, wifi: .denied, helper: nil))
+            Check.expectTrue(SetupChecklist.hasAny(filter: .on, wifi: .allowed, helper: .allow))
+            Check.expectFalse(SetupChecklist.hasAny(filter: .on, wifi: .allowed, helper: .on))
+            Check.expectFalse(SetupChecklist.hasAny(filter: .unavailable, wifi: .allowed, helper: nil))
         }
 
         Check.test("offered until it's on, then nothing to manage (#181)") {

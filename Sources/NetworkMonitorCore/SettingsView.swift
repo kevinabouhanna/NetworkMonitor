@@ -131,14 +131,10 @@ struct GeneralSettingsPane: View {
                 }
             }
 
-            // Wi-Fi names (#85), for anyone who said "not now" in the welcome
-            // window or was asked before it existed (#134). Once on, there's
-            // nothing to show.
-            if wifiNames.access != .allowed {
-                Section {
-                    WiFiNamesRow(wifiNames: wifiNames)
-                }
-            }
+            // Finish setting up (#870): what the welcome window offers that's
+            // still off, for anyone who said "not now" (#134). Gone once
+            // everything's on.
+            FinishSettingUpSection(filter: model.filter, wifiNames: wifiNames, metering: model.metering)
 
             // The live rates' colours (#45), and which of them is on top in the
             // menu bar (#772). A speed test's colours follow from these, so the
@@ -1303,4 +1299,24 @@ final class SettingsPaneState: ObservableObject {
     /// Speed colors' own pickers, behind Custom… (#688). Shown anyway while
     /// the colors are no ready-made pair.
     @Published var customColorsShown = false
+}
+
+/// Settings › General's Finish setting up (#870), shown only while something
+/// the welcome window offers is still off.
+struct FinishSettingUpSection: View {
+    @ObservedObject var filter: FilterController
+    @ObservedObject var wifiNames: WiFiNames
+    @ObservedObject var metering: MeteringController
+
+    var body: some View {
+        if SetupChecklist.hasAny(filter: filter.state, wifi: wifiNames.access, helper: metering.helperForSetup) {
+            Section {
+                FinishSettingUpRows(filter: filter, wifiNames: wifiNames, metering: metering)
+            } header: {
+                Text(L("Finish setting up"))
+            } footer: {
+                SettingsFootnote(L("What the welcome window offered and you skipped. Each is optional."))
+            }
+        }
+    }
 }

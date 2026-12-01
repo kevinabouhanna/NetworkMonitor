@@ -35,19 +35,27 @@ open its window; everything starts from the readout. To have it in the Dock
 instead, or in both, choose in **Settings › Show NetworkMonitor in**. It
 registers itself to start at login, which you can turn off in **Settings**.
 
-The first time, a welcome window offers three things, all optional (#134):
+The first time, a welcome window lists everything NetworkMonitor can do with your OK, all
+optional (#134, #870):
 
 - **See which websites your apps visit**: a content filter that names the servers in
   [Connections](connections.md#website-names), and makes blocking possible.
 - **Know your Wi-Fi networks by name**: macOS shares the name only with Location
   permission, and it's used for nothing else. Without it, networks are named like
   *Wi-Fi · 3f2a*.
+- **Start at login**: a switch, on to begin with, so the numbers keep counting after a
+  restart.
+- **Leave your own network out of the total**: the background helper, only in a copy that can
+  run it. It also pauses macOS's own updates on a hotspot. **Allow Helper…** opens System
+  Settings, where you switch it on once.
 - **Install updates automatically**: new versions install by themselves
   ([below](#update)). Off, you're told about each one (#710).
 
-None is asked for again on its own. Skip one, and it's where it's used: website names have a
-**Turn On…** in Connections' settings, Wi-Fi names one in Settings, and the update switch is
-in Settings.
+It's marked as seen only when you close it, with **Done** or its close button: quit while it's
+open, and it's back next time. None is asked for again on its own. Whatever you skip stays in
+**Settings › General**, under **Finish setting up**, which lists what's still off and goes away
+once everything is on; website names also have a **Turn On…** in Connections' settings, and the
+helper is on the Network page.
 
 A feature you switch on that needs one of these says so where you use it, until it can work
 (#868): an orange notice with what isn't happening and the one button that fixes it. Ad
