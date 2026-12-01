@@ -12,7 +12,7 @@ address.
   feature switched on without its permission often shows nothing. Kevin approved the proposal
   on 1 Dec 2026 (#522, closed; the walk-through and mockups are on his private page linked
   there), and it's built now, in four parts:
-  1. a notice in every feature that's on but can't work, with the button that fixes it (#868);
+  1. a notice in every feature that's on but can't work, with the button that fixes it (#868, done: 1.35.1 beta 8);
   2. say what happened on Don't Allow, and stop waiting forever for System Settings (#869);
   3. a welcome checklist with every permission, and Finish setting up in Settings (#870);
   4. permission fixes: the login item from Applications, Local Network, one name, and

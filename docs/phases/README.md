@@ -10,14 +10,13 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 | Order | Plan | Phase |
 |---|---|---|
 | 3 | #606 Keep the tooling and the plan in order | [Phase 5: Releases people check first](05-releases.md) |
-| 4 | #868 A notice in every feature that's on but can't work, with the button that fixes it | [Phase 6: First run, name and logo](06-first-run-and-brand.md) |
 | 5 | #230 Each ⓘ links to its page in the docs | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
+| 5.5 | #869 Say what happened on Don't Allow, and stop waiting forever for System Settings | [Phase 6: First run, name and logo](06-first-run-and-brand.md) |
 
 ## Next
 
 | Order | Plan | Phase |
 |---|---|---|
-| 5.5 | #869 Say what happened on Don't Allow, and stop waiting forever for System Settings | [Phase 6: First run, name and logo](06-first-run-and-brand.md) |
 | 5.6 | #870 A welcome checklist with every permission, and Finish setting up in Settings | [Phase 6: First run, name and logo](06-first-run-and-brand.md) |
 | 5.7 | #871 Permission fixes: login item from Applications, Local Network, one name, uninstall the DNS proxy | [Phase 6: First run, name and logo](06-first-run-and-brand.md) |
 | 6 | #257 A NetworkMonitor extension for Chrome: in-page ads, pop-ups and YouTube ads, with the app's lists and rules | [Phase 3: The Chrome extension](03-chrome-extension.md) |
