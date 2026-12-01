@@ -71,6 +71,9 @@ func runPermissionNoticeTests() {
             filter.showForPictures(.on)
             filter.cancelWaiting()
             Check.expectEqual(filter.state, .on, "Cancel never switches off a running filter")
+            filter.showForPictures(.starting)
+            filter.cancelWaiting()
+            Check.expectEqual(filter.state, .starting, "only waiting for System Settings is cancelled")
         }
         #endif
 

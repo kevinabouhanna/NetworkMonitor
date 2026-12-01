@@ -106,6 +106,8 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
     /// The request whose answer counts: one the app cancelled, or replaced
     /// with another, answers too, and is ignored.
     private var activeRequest: OSSystemExtensionRequest?
+    /// The request Cancel stopped waiting for (#869), which macOS still holds.
+    private var cancelledRequest: OSSystemExtensionRequest?
     /// Set while the filter is off for an update, so a launch after one cut
     /// short (the app quit or crashed) switches it back on.
     static let offForUpdateKey = "filterOffForUpdate"
@@ -203,15 +205,15 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
         }
     }
 
-    /// Only between on and off: while it's being turned on, the change is
-    /// the app's own.
+    /// Only between on and off (off after Don't Allow or a failure too,
+    /// #869): while it's being turned on, the change is the app's own.
     private func followConfiguration() {
-        guard !restarting, state == .on || state == .off else { return }
+        guard !restarting, state == .on || state.canTurnOn else { return }
         let manager = NEFilterManager.shared()
         manager.loadFromPreferences { [weak self] _ in
             DispatchQueue.main.async {
-                guard let self, !self.restarting, self.state == .on || self.state == .off else { return }
-                if manager.isEnabled, self.state == .off {
+                guard let self, !self.restarting, self.state == .on || self.state.canTurnOn else { return }
+                if manager.isEnabled, self.state.canTurnOn {
                     self.state = .on
                     self.connect()
                 } else if !manager.isEnabled, self.state == .on {
@@ -254,17 +256,19 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
     // MARK: Switching
 
     /// Cancel, while macOS waits for the switch in System Settings (#869):
-    /// stops waiting, and it's off again. The request stays with macOS, so a
-    /// switch turned on there later is taken up by the next Turn On….
+    /// stops waiting, and it's off again. The request stays with macOS: if
+    /// the switch is turned on there anyway, that's taken up as a yes.
     public func cancelWaiting() {
-        guard state == .waitingForApproval || state == .starting else { return }
+        guard state == .waitingForApproval else { return }
         Self.log.notice("waiting for approval cancelled")
+        cancelledRequest = activeRequest
         activeRequest = nil
         state = Self.offState
     }
 
     public func turnOn() {
         guard Self.isBundled, Self.isInApplications else { return }
+        cancelledRequest = nil
         state = .starting
         removing = false
         updating = false
@@ -351,6 +355,13 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
 
     public func request(_ request: OSSystemExtensionRequest,
                         didFinishWithResult result: OSSystemExtensionRequest.Result) {
+        // Switched on in System Settings after Cancel: a yes after all.
+        if request === cancelledRequest, activeRequest == nil, state.canTurnOn {
+            Self.log.notice("switched on in System Settings after Cancel; taking it up")
+            cancelledRequest = nil
+            enableFilter()
+            return
+        }
         guard request === activeRequest else { return }
         activeRequest = nil
         if removing {

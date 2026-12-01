@@ -1212,4 +1212,3 @@
 "Waiting for you in System Settings." = "正在等待你在“系统设置”中操作。";
 "Stop waiting: it stays off until you turn it on again" = "停止等待：在你再次打开之前，它会保持关闭";
 "Not blocking yet: waiting for you in System Settings." = "尚未拦截：正在等待你在“系统设置”中操作。";
-"Off: macOS asks once to allow it, and was told no." = "已关闭：macOS 会询问一次是否允许，而你选择了不允许。";

@@ -1132,9 +1132,6 @@ public final class MonitorViewModel: ObservableObject {
     public func setBlocksEverything(_ on: Bool) {
         firewall.blocksEverything = on
         guard on else { return }
-        switch filter.state {
-        case .off, .failed, .refused: filter.turnOn()
-        default: break
-        }
+        if filter.state.canTurnOn { filter.turnOn() }
     }
 }

@@ -286,10 +286,7 @@ public struct MenuBarPopoverView: View {
     /// As Ads and Trackers' Turn On: every built-in list, and the filter.
     private func turnOnAdBlocking() {
         firewall.lists = Set(BlocklistTopic.allCases)
-        switch filter.state {
-        case .off, .failed, .refused: filter.turnOn()
-        default: break
-        }
+        if filter.state.canTurnOn { filter.turnOn() }
     }
 
     private var dataCount: String {
