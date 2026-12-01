@@ -56,6 +56,28 @@ public final class HistoryViewModel: ObservableObject {
 
     public static let retentionKey = "historyRetention"
     public static let layoutKey = "historyLayout"
+    /// The Wi-Fi names notice closed with its × (#868).
+    public static let wifiNoticeClosedKey = "historyWiFiNamesNoticeClosed"
+
+    /// Location, for the Wi-Fi names notice to follow.
+    public var wifiNames: WiFiNames { monitor.wifiNames }
+
+    /// Above the list while a Wi-Fi network in this period is shown by its
+    /// code because Location isn't allowed (#868); nil once it's closed. An
+    /// offer, not a feature that's on, so it closes for good.
+    public var wifiNamesNotice: PermissionNotice? {
+        guard !defaults.bool(forKey: Self.wifiNoticeClosedKey) else { return nil }
+        let store = monitor.store
+        guard report.networks.contains(where: {
+            $0.kind == .wifi && store.customLabel(for: $0.id) == nil && store.wifiLabel(for: $0.id) == nil
+        }) else { return nil }
+        return PermissionNotice.wifiNames(monitor.wifiNames.access)
+    }
+
+    public func closeWiFiNamesNotice() {
+        defaults.set(true, forKey: Self.wifiNoticeClosedKey)
+        objectWillChange.send()
+    }
 
     private let monitor: MonitorViewModel
     private let calendar: Calendar

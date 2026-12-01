@@ -437,7 +437,17 @@ public struct MenuBarPopoverView: View {
                     if firewall.blocksEverything {
                         HStack(spacing: 6) {
                             Image(systemName: "hand.raised.fill")
-                            Text(L("Everything is blocked"))
+                            // Never claimed while the filter doesn't run (#868).
+                            Text(BlockEverythingCopy.line(filter: filter.state))
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                            if let notice = PermissionNotice.filter(filter.state, for: .blockEverything),
+                               let button = notice.button {
+                                Button(button) { PermissionNotice.perform(notice.action, filter: filter) }
+                                    .buttonStyle(.link)
+                                    .help(notice.detail)
+                                    .accessibilityHint(notice.detail)
+                            }
                             Button(L("Turn Off")) { model.setBlocksEverything(false) }
                                 .buttonStyle(.link)
                         }

@@ -242,6 +242,40 @@ func runAccessibilityTests() {
                 _ = AccessibilityAudit.pressOwnWindow(titled: window.title, named: name)
                 RunLoop.main.run(until: Date().addingTimeInterval(0.6))
             }
+            // A feature on whose permission is missing (#868): each notice's
+            // words and its button named, in Ads and Trackers and in
+            // Connections, for each state that has a button.
+            #if DEBUG
+            do {
+                let lists = model.firewall.lists
+                let rule = FirewallRule(subject: .site, key: "notice.example", title: "notice.example", action: .block)
+                model.firewall.lists = [.ads]
+                model.firewall.add(rule)
+                for state: FilterController.State in [.off, .waitingForApproval, .needsApplicationsFolder] {
+                    model.filter.showForPictures(state)
+                    for section in [MainSection.ads, .connections] {
+                        main.show(section)
+                        if section == .ads { main.ads.select(.overview) }
+                        checkMain("\(section.title) with its permission notice, \(state)")
+                        let feature: PermissionNotice.FilterFeature = section == .ads ? .adBlocking : .rules
+                        guard let notice = PermissionNotice.filter(state, for: feature) else { continue }
+                        Check.test("\(section.title)'s notice reads its words and names its button, \(state)\(language) (#868)") {
+                            RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                            let order = AccessibilityAudit.readingOrderOwnWindow(titled: window.title)
+                            Check.expectTrue(order.contains { $0.contains(notice.title) && $0.contains(notice.detail) },
+                                             "no “\(notice.title)” with its detail in \(order.prefix(30))")
+                            if let button = notice.button {
+                                Check.expectTrue(order.contains("AXButton: " + button), "no \(button) in \(order.prefix(30))")
+                            }
+                        }
+                    }
+                }
+                model.filter.showForPictures(.unavailable)
+                model.firewall.remove(rule)
+                model.firewall.lists = lists
+                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+            }
+            #endif
             // The same View as Connections' (#524): named View, each segment
             // by its layout, in the language shown.
             Check.test("Usage History's and Ads and Trackers' View reads as Connections'\(language)") {
@@ -578,6 +612,34 @@ func runAccessibilityTests() {
                 }
             }
             model.previewHelperNotice(nil)
+            // Block Everything with no filter, and Hotspot mode with no helper
+            // (#868): each line says so, and its button is named.
+            #if DEBUG
+            do {
+                model.firewall.blocksEverything = true
+                model.filter.showForPictures(.off)
+                model.popoverSection = .today
+                check(popover, "The popover with Block Everything not blocking\(language)")
+                Check.test("the popover says Block Everything isn't blocking, with Turn On…\(language) (#868)") {
+                    popover.placeOutOfSight()
+                    RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                    let names = AccessibilityAudit.namesOwnWindow(titled: popover.title)
+                    Check.expectTrue(names.contains(L("Turn On…")), "no Turn On… in \(names)")
+                    popover.orderOut(nil)
+                }
+                model.firewall.blocksEverything = false
+                model.filter.showForPictures(.unavailable)
+                let hotspotMode = model.metering.isEnabled
+                model.metering.isEnabled = true
+                for helper: HelperInstaller.State in [.missing, .waitingForApproval] {
+                    model.metering.previewHelper(helper)
+                    model.popoverSection = .connection
+                    check(popover, "The popover's Connection with the hotspot helper notice, \(helper)\(language)")
+                }
+                model.metering.previewHelper(nil)
+                model.metering.isEnabled = hotspotMode
+            }
+            #endif
             // The Virtual machines row (#856): what a VM downloaded, beside
             // an app, with its ⓘ.
             if code == Localization.source {

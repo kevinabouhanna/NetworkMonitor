@@ -128,6 +128,10 @@ public final class FirewallRules: ObservableObject {
         pauseLists(until: calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)))
     }
 
+    /// Whether any of your rules, or Only Allowed or Ask Me, waits on the
+    /// content filter to be enforced (#868).
+    public var hasRulesToEnforce: Bool { !rules.isEmpty || mode != .anywhere }
+
     /// Paused, or off on `network` (#253): the state the Pause menus and
     /// the popover's bar show, in that order.
     public enum ListsState: Equatable {

@@ -25,9 +25,8 @@ public struct ConnectionsView: View {
     public var body: some View {
         GeometryReader { geometry in
             VStack(alignment: .leading, spacing: ScopeMetrics.below) {
-                if model.offersWebsiteNames {
-                    WebsiteNamesOffer(filter: model.filter) { model.offersWebsiteNames = false }
-                }
+                RulesNoticeOrOffer(filter: model.filter, firewall: firewall,
+                                   offers: model.offersWebsiteNames) { model.offersWebsiteNames = false }
                 scopeBar
                 band
                 if model.showsRules {
@@ -494,6 +493,24 @@ public struct ConnectionsView: View {
                 .lineLimit(1)
                 .truncationMode(.tail)
             Spacer()
+        }
+    }
+}
+
+/// Above Connections' list: while any of your rules waits on the content
+/// filter, the notice that says so (#868), which can't be closed while they
+/// do; otherwise website names, offered until closed.
+private struct RulesNoticeOrOffer: View {
+    @ObservedObject var filter: FilterController
+    @ObservedObject var firewall: FirewallRules
+    let offers: Bool
+    let onClose: () -> Void
+
+    var body: some View {
+        if firewall.hasRulesToEnforce, PermissionNotice.filter(filter.state, for: .rules) != nil {
+            FilterNotice(filter: filter, feature: .rules)
+        } else if offers {
+            WebsiteNamesOffer(filter: filter, onClose: onClose)
         }
     }
 }

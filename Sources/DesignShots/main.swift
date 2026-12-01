@@ -298,6 +298,9 @@ func makeWorld(_ scenario: Scenario, filter: FilterController.State) -> World {
                                       suppressors: [], defaults: defaults)
     let model = MonitorViewModel(store: store, metering: metering)
     model.filter.showForPictures(filter)
+    // The pictures' Wi-Fi networks have no names: the notice that says so
+    // (#868) is taken on its own, as notice-history-wifi.
+    defaults.set(true, forKey: HistoryViewModel.wifiNoticeClosedKey)
     if scenario == .full {
         // Stopping updates on hotspots is on, as for most people who set it up.
         metering.isEnabled = true
@@ -441,6 +444,30 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
         save(popover, prefix + "popover-helper-notice", appearance: appearance)
         world.model.previewHelperNotice(nil)
     }
+    // Block Everything with the filter off, and Hotspot mode without the
+    // helper (#868): each line says so, with its button.
+    if wanted(prefix + "notice-popover-block-everything") {
+        let state = world.model.filter.state
+        world.model.popoverSection = .today
+        world.model.firewall.blocksEverything = true
+        world.model.filter.showForPictures(.off)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        popover.setContentSize(host.view.fittingSize)
+        show(popover, appearance: appearance, settle: 0.8)
+        save(popover, prefix + "notice-popover-block-everything", appearance: appearance)
+        world.model.firewall.blocksEverything = false
+        world.model.filter.showForPictures(state)
+    }
+    if wanted(prefix + "notice-popover-hotspot-helper"), world.model.metering.isEnabled {
+        world.model.popoverSection = .connection
+        world.model.metering.previewHelper(.missing)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        popover.setContentSize(host.view.fittingSize)
+        show(popover, appearance: appearance, settle: 0.8)
+        save(popover, prefix + "notice-popover-hotspot-helper", appearance: appearance)
+        world.model.metering.previewHelper(nil)
+        world.model.popoverSection = .today
+    }
     // Live and Data in another pair of speed colours (#812): the line's
     // highlight and graphs follow the colours chosen, never a fixed green.
     for (name, section) in [("popover-live-gold", PopoverSection.live), ("popover-today-gold", .today)]
@@ -514,6 +541,12 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
     }
     main.show(.history)
     shoot("history", settle: 1.5)
+    if wanted(prefix + "notice-history-wifi") {
+        UserDefaults.standard.removeObject(forKey: HistoryViewModel.wifiNoticeClosedKey)
+        world.historyModel.objectWillChange.send()
+        shoot("notice-history-wifi", settle: 1.5)
+        world.historyModel.closeWiFiNamesNotice()
+    }
     // The View's layouts (#524), at the window's default size and its least.
     for layout in ChartLayout.allCases {
         world.historyModel.layout = layout
@@ -601,6 +634,19 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
     }
     world.ads.layout = .both
     world.ads.grouping = .sites
+    // Ad blocking and rules on, the filter off (#868): the notice above the
+    // overview, and above Connections' list, then back as it was.
+    if world.model.filter.state == .on,
+       wanted(prefix + "notice-ads") || wanted(prefix + "notice-connections") {
+        world.model.filter.showForPictures(.off)
+        shoot("notice-ads")
+        main.show(.connections)
+        shoot("notice-connections", settle: 1.5)
+        world.model.filter.showForPictures(.waitingForApproval)
+        main.show(.ads)
+        shoot("notice-ads-waiting")
+        world.model.filter.showForPictures(.on)
+    }
     // The list and the chart you can use (#536): the busiest site open and
     // chosen, its share on the chart; a bar hovered; then picked, with both
     // chips, at the window's least too; and an app's site chosen in Apps.

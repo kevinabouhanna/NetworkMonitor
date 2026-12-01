@@ -744,6 +744,10 @@ struct PopoverConnection: View {
                     .padding(12)
                     .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.05)))
                     .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.primary.opacity(0.08)))
+                    // Hotspot mode on, the helper not allowed (#868).
+                    if let notice = metering.hotspotHelperNotice {
+                        PermissionNoticeView(notice: notice, compact: true) { perform(notice.action) }
+                    }
                     if showsSpeedTest && SpeedTestRunner.isAvailable { PopoverSpeedTestRow(speedTest: speedTest) }
                 }
                 Spacer(minLength: 0)
@@ -755,6 +759,24 @@ struct PopoverConnection: View {
     }
 
     private var isHotspot: Bool { metering.verdict.isMetered }
+
+    /// The helper notice's button, as the popover's other Allow Helper:
+    /// System Settings when macOS waits for the switch, the Network page if it
+    /// couldn't be asked for, which says why.
+    private func perform(_ action: PermissionNotice.Action?) {
+        switch action {
+        case .allowHelper:
+            switch metering.allowHelper() {
+            case .waitingForApproval: HelperService.openSystemSettings()
+            case .failed:             onHotspotSettings()
+            case .done, .cancelled, nil: break
+            }
+        case .openHelperSettings:
+            HelperService.openSystemSettings()
+        default:
+            break
+        }
+    }
 
     private var symbol: String {
         if isHotspot { return "personalhotspot" }
