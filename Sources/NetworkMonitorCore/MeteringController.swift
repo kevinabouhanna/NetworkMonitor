@@ -409,6 +409,14 @@ public final class MeteringController: ObservableObject {
         }
     }
 
+    /// Reads the helper's state again (#870): it's `.missing` until first
+    /// read, so the welcome window and Finish setting up read it before
+    /// offering it.
+    public func refreshHelper() {
+        guard previewedHelper == nil else { return }
+        refreshHelperState()
+    }
+
     private func refreshHelperState() {
         let state = HelperInstaller.state()
         if state != helperState { helperState = state }

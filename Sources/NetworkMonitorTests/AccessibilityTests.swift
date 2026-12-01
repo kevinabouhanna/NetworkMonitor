@@ -454,8 +454,10 @@ func runAccessibilityTests() {
                 for problem in problems { Check.expectTrue(false, problem.description) }
                 let names = AccessibilityAudit.namesOwnWindow(titled: welcome.window.title)
                 Check.expectTrue(names.contains(L("Install updates automatically")), "no update switch in \(names)")
-                // Start at login, as a switch (#870).
-                Check.expectTrue(names.contains(L("Start at login")), "no Start at login switch in \(names)")
+                // Start at login, as a switch (#870), only from an installed
+                // copy: the test runner isn't one, the design pictures' is.
+                Check.expectEqual(names.contains(L("Start at login")), LoginItem.isInstalledBundle,
+                                  "Start at login in \(names)")
             }
             // With the helper offered (#870): its button, and its steps while
             // macOS waits.

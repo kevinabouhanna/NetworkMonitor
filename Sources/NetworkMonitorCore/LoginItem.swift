@@ -63,6 +63,13 @@ public enum LoginItem {
         status == .enabled
     }
 
+    /// Only meaningful from an installed bundle: enabled while running out of
+    /// .build, it would pin the login item to a path `swift package clean`
+    /// deletes.
+    public static var isInstalledBundle: Bool {
+        Bundle.main.executableURL?.path.contains(".app/Contents/MacOS/") == true
+    }
+
     public static var isEnabled: Bool {
         isEnabled(for: SMAppService.mainApp.status)
     }

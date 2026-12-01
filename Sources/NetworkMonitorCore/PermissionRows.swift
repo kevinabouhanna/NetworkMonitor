@@ -287,9 +287,12 @@ public final class LoginItemSwitch: ObservableObject {
 /// run: a Developer ID build in Applications.
 struct BackgroundHelperRow: View {
     @ObservedObject var metering: MeteringController
+    /// A divider above it, in the welcome window's list, only when it shows.
+    var dividerAbove = false
 
     var body: some View {
         if let offer = metering.helperForSetup {
+            if dividerAbove { Divider() }
             PermissionRow(symbol: "shield.lefthalf.filled", title: SetupCopy.helperTitle, summary: SetupCopy.helperSummary) {
                 switch offer {
                 case .allow:

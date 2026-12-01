@@ -137,6 +137,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             guard let self else { return }
             let defaults = UserDefaults.standard
             let shown = defaults.bool(forKey: Welcome.shownKey)
+            // The helper as it is now, not as it was before its first read.
+            self.model.metering.refreshHelper()
             guard Welcome.shouldShow(shown: shown, filter: self.model.filter.state,
                                      wifi: self.model.wifiNames.access,
                                      helper: self.model.metering.helperForSetup) else {
@@ -236,8 +238,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         guard !LoginItem.isEnabled else { return }
         // Only meaningful from an installed bundle. Enabling it while running out
         // of .build would pin the agent to a path `swift package clean` deletes.
-        guard Bundle.main.executableURL?.path.contains(".app/Contents/MacOS/") == true
-        else { return }
+        guard LoginItem.isInstalledBundle else { return }
         try? LoginItem.enable()
     }
 

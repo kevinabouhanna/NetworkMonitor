@@ -96,12 +96,12 @@ struct WelcomeView: View {
                     Divider()
                 }
                 WiFiNamesRow(wifiNames: wifiNames)
-                Divider()
-                StartAtLoginRow(login: login)
-                if let metering, metering.helperForSetup != nil {
+                // Only from an installed copy, as at first launch.
+                if LoginItem.isInstalledBundle {
                     Divider()
-                    BackgroundHelperRow(metering: metering)
+                    StartAtLoginRow(login: login)
                 }
+                if let metering { BackgroundHelperRow(metering: metering, dividerAbove: true) }
                 // Nothing to offer without the daily check it needs.
                 if updates.isAvailable, updates.checksAutomatically {
                     Divider()

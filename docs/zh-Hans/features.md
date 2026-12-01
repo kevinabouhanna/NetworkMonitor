@@ -120,7 +120,7 @@ VoiceOver 按屏幕上的顺序读出读数。默认会读成 <em>NetworkMonitor
 - <strong>NetworkMonitor 显示在</strong>：菜单栏、程序坞或两者；选择程序坞或两者时还有 <strong>程序坞图标</strong>：网速或应用图标；选择网速时还有它的 <strong>外观</strong>：系统、浅色或深色
 - <strong>更新</strong>（[如何更新](installing.md#更新)）：你的版本、上次检查的时间和 立即检查，<strong>自动检查更新</strong>、<strong>自动安装更新</strong> 和 <strong>获取测试版</strong>
 - <strong>速度显示单位</strong>：MB/s 或 Mbps，以及 <strong>网速刷新间隔</strong>：自动，或 1 到 5 秒（#808）
-- <strong>Wi-Fi 名称</strong>（打开之前显示）
+- <strong>完成设置</strong>（#870）：网站名称、Wi-Fi 名称和后台辅助程序，各自在打开之前显示；全部打开后就会消失
 - <strong>网速颜色</strong>（菜单栏读数和程序坞图标的颜色）：六组现成的配色、用于自选下载和上传颜色的“自定义…”、网速测试的颜色，以及 <strong>上方的速度</strong>
 - <strong>弹出窗口</strong>：每个视图（实时、数据、连接、已拦截和网络）都有一个勾选框用于显示或隐藏，按钮的顺序可以拖移某一行或使用它的 ↑ 和 ↓ 来调整。“实时”始终在最上方，至少显示一个视图，并且“实时”和“网络”（网速测试所在的位置）至少显示一个。弹出窗口打开时显示“实时”；隐藏“实时”时，显示第一个已显示的视图。<strong>全部显示，并恢复原来的顺序</strong> 可以恢复原样（#802）。
 - <strong>弹出窗口中的累计值</strong>：统计开始于、采样、立即重置

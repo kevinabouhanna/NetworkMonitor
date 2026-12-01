@@ -1217,4 +1217,4 @@
 "Remote desktops and calls stop counting as internet, and on a hotspot macOS's own updates pause too. A small helper macOS asks you to allow once." = "远程桌面和通话不再计为互联网流量；使用热点时，macOS 自己的更新也会暂停。这是一个小型辅助程序，macOS 会请你允许一次。";
 "So the numbers keep counting after a restart. Quitting still quits it until your next login." = "这样重新启动后也会继续计数。退出后，它会保持退出，直到你下次登录。";
 "Finish setting up" = "完成设置";
-"What the welcome window offered and you skipped. Each is optional." = "欢迎窗口中提供、而你跳过的项目。每一项都是可选的。";
+"Optional: what NetworkMonitor can do with your OK." = "可选：NetworkMonitor 在你同意后能做的事。";

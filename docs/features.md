@@ -243,7 +243,8 @@ What a row means is behind an ⓘ beside it, which appears when you point at the
 - **Show NetworkMonitor in** the Menu bar, the Dock or Both, and with the Dock or Both, **Dock icon**: Speeds or App icon, and with Speeds, its **Appearance**: System, Light or Dark
 - **Updates** ([how it updates](installing.md#update)): your version, when it last checked and Check Now, **Check for updates automatically**, **Install updates automatically** and **Get beta versions**
 - **Show speeds in** MB/s or Mbps, and **Refresh speeds every**: Auto, or 1 to 5 seconds (#808)
-- **Wi-Fi names**, until they're on
+- **Finish setting up** (#870): website names, Wi-Fi names and the background helper, each
+  while it's still off; gone once everything is on
 - **Speed colors** (the readout's and the Dock icon's): six ready-made pairs, Custom… for your own Download and Upload, the speed test's colours, and **Speed on top**
 - **Popover**: a tick to show or hide each of Live, Data, Connections, Ads blocked and
   Network, and the buttons' order: drag a row, or use its ↑ and ↓. Live stays on top, one
