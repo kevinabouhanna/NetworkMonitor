@@ -70,8 +70,9 @@ Why this order (13 Nov 2026, #605; reviewed the same day, #644):
    users and Kevin see it before everyone.
 4. **Then the ⓘ links into the docs** (#230), small and independent, **and the Chrome
    extension** (#257), the second half of ad blocking.
-5. **The first run after the features**, because each feature adds a permission and the first
-   run would be built twice otherwise (#522).
+5. **The first run, now**: Kevin approved it on 1 Dec 2026 (#522), ahead of the Chrome
+   extension, starting with the notice in every feature that's on but can't work (#868), since
+   ad blocking can look on while it blocks nothing.
 6. **The name, logo and website before anything that shows them**: the short videos (#539),
    the remade launch video (#458) and the launch itself (#577), so nothing is made twice and
    the launch posts use the name people will search for (#582).
