@@ -47,11 +47,13 @@ nm_text_only_files() {
   [[ "$any" == true ]]
 }
 
-# This run's changes against main: the pull request's own, whether or not main is merged in.
+# This run's changes against the branch it merges into: the pull request's own, whether or not
+# that branch is merged in. Without renames, so a file moved out of Sources/ or Resources/ into
+# docs/ names its old place too, and runs everything.
 nm_text_only() {
   local base
-  base="$(git merge-base origin/main HEAD 2>/dev/null)" || return 1
-  git diff --name-only "$base" HEAD | nm_text_only_files
+  base="$(git merge-base "origin/${CI_BASE:-main}" HEAD 2>/dev/null)" || return 1
+  git diff --name-only --no-renames "$base" HEAD | nm_text_only_files
 }
 
 ci_job_build_and_test() {

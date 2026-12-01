@@ -269,16 +269,17 @@ merge. `ci.yml` itself runs only when dispatched by hand.
 - **`universal`:** `make universal`, and checks that both architectures are there.
 - **Text only** (#875): a pull request whose changes are all docs (`docs/`), release notes
   (`ReleaseNotes/`) or Markdown pages at the top runs the text checks, the plan check and
-  `make asset-check`, with no Swift build, suite or smoke test: about a minute instead of
-  eight. Any other file, `Sources/`, `Resources/`, `Scripts/`, `.claude/`, `.github/`,
+  `make asset-check`, with no app build, suite or smoke test: about a minute instead of
+  eight (more the first time `build/site-shots`, which `asset-check` uses, is compiled). Any other file, `Sources/`, `Resources/`, `Scripts/`, `.claude/`, `.github/`,
   `Package.swift`, `Makefile` or `.product-kit.json` included, runs everything
   (`nm_text_only_files` in `.claude/ci.conf.sh`, tested by `Scripts/tests/ci-conf-test.sh`).
 
 The pre-push hook (`make hooks`) runs the quick tier: `make test` without the window tests
 (`NETMON_WINDOWS=skip`), about three and a half minutes, since CI runs them on the same code merged with
-`main` before anything merges; `NETMON_WINDOWS=all git push` runs them there too. A push of
-only tags, or only deletions, runs nothing: a tag goes on a commit of `main` CI has checked,
-and the Release workflow tests it again (#875).
+`main` for every pull request that changes code; `NETMON_WINDOWS=all git push` runs them
+there too. A push of only deletions, or of tags on commits of `main`, runs nothing: CI checked
+those commits before they merged, and the Release workflow tests a tag again. A tag on any
+other commit runs the tests (#875).
 
 How it runs here:
 - One run at a time, in one kept worktree in `~/Library/Caches/networkmonitor-dev/ci` whose

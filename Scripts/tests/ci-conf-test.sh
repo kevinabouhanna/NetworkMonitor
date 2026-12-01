@@ -23,7 +23,8 @@ fail() { echo "ci-conf-test: FAIL: $*" >&2; exit 1; }
   done
   for code in "Sources/NetworkMonitorCore/AdsView.swift" "Resources/Geo/README.md" "Scripts/test.sh" \
     ".claude/ci.conf.sh" ".github/workflows/release.yml" "Package.swift" "Makefile" ".product-kit.json" \
-    "Resources/Localization/zh-Hans.lproj/Localizable.strings" $'docs/installing.md\nSources/NetworkMonitor/AppDelegate.swift' ""; do
+    "Resources/Localization/zh-Hans.lproj/Localizable.strings" $'docs/installing.md\nSources/NetworkMonitor/AppDelegate.swift' \
+    $'Resources/Geo/README.md\ndocs/geo.md' ""; do
     if printf '%s\n' "$code" | nm_text_only_files; then fail "'$code' should run the whole suite"; fi
   done
 )
