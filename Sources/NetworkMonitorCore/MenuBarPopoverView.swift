@@ -435,17 +435,21 @@ public struct MenuBarPopoverView: View {
                         .help(L("Downloaded over this connection anyway. The Network page lists what NetworkMonitor can't stop."))
                     }
                     if firewall.blocksEverything {
+                        let notice = PermissionNotice.filter(filter, for: .blockEverything)
                         HStack(spacing: 6) {
                             Image(systemName: "hand.raised.fill")
+                                .accessibilityHidden(true)
                             // Never claimed while the filter doesn't run (#868).
-                            Text(BlockEverythingCopy.line(filter: filter.state))
+                            Text(BlockEverythingCopy.line(filter: filter.state, resolved: filter.hasResolved))
                                 .lineLimit(1)
                                 .truncationMode(.tail)
-                            if let notice = PermissionNotice.filter(filter.state, for: .blockEverything),
-                               let button = notice.button {
+                            // Turn On… or Try Again: short enough for the
+                            // line. Waiting for System Settings, or for the
+                            // move to Applications, says so on hover and under
+                            // Ads blocked's line.
+                            if let notice, notice.action == .turnOnFilter, let button = notice.button {
                                 Button(button) { PermissionNotice.perform(notice.action, filter: filter) }
                                     .buttonStyle(.link)
-                                    .help(notice.detail)
                                     .accessibilityHint(notice.detail)
                             }
                             Button(L("Turn Off")) { model.setBlocksEverything(false) }
@@ -453,7 +457,7 @@ public struct MenuBarPopoverView: View {
                         }
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(.red)
-                        .help(L("Block Everything is on: every app's new connections stop, apart from looking up names, the clock and your own network"))
+                        .help(notice?.detail ?? L("Block Everything is on: every app's new connections stop, apart from looking up names, the clock and your own network"))
                     }
                     if let notice = model.helperNotice {
                         // UDP traffic with no known peer the helper wasn't

@@ -1202,7 +1202,7 @@
 "Block Everything isn't blocking" = "“全部阻止”未在阻止";
 "The content filter is off: macOS asks you to allow it once." = "内容过滤器已关闭：macOS 会请你允许一次。";
 "The content filter is starting." = "内容过滤器正在启动。";
-"macOS updates aren't paused on hotspots" = "使用热点时，macOS 更新未暂停";
+"macOS updates aren't paused" = "macOS 更新未暂停";
 "This needs the background helper, which macOS asks you to allow once." = "这需要后台辅助程序，macOS 会请你允许一次。";
 "Wi-Fi networks show by a code, not by name." = "Wi-Fi 网络显示为代码，而不是名称。";
 "Names need Location, which macOS asks you about once. NetworkMonitor keeps only the country." = "显示名称需要“定位服务”，macOS 会询问你一次。NetworkMonitor 只保留国家或地区。";

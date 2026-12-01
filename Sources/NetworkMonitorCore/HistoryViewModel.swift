@@ -66,7 +66,7 @@ public final class HistoryViewModel: ObservableObject {
     /// code because Location isn't allowed (#868); nil once it's closed. An
     /// offer, not a feature that's on, so it closes for good.
     public var wifiNamesNotice: PermissionNotice? {
-        guard !defaults.bool(forKey: Self.wifiNoticeClosedKey) else { return nil }
+        guard !defaults.bool(forKey: Self.wifiNoticeClosedKey), monitor.wifiNames.hasResolved else { return nil }
         let store = monitor.store
         guard report.networks.contains(where: {
             $0.kind == .wifi && store.customLabel(for: $0.id) == nil && store.wifiLabel(for: $0.id) == nil

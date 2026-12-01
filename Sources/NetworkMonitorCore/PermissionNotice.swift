@@ -85,13 +85,21 @@ public struct PermissionNotice: Equatable {
         }
     }
 
+    /// The same for the filter as it is now, nil until it has said whether it
+    /// was left on: it starts as off, and a running filter would be offered
+    /// Turn On… for a moment at every launch.
+    public static func filter(_ filter: FilterController, for feature: FilterFeature) -> PermissionNotice? {
+        guard filter.hasResolved else { return nil }
+        return Self.filter(filter.state, for: feature)
+    }
+
     /// Hotspot mode on without the background helper: the rest of it works,
     /// but macOS's own updates, and the others the Network page lists, carry
     /// on. Nil once it's allowed, or where it can't run.
     public static func hotspotHelper(_ helper: HelperInstaller.State, isAvailable: Bool,
                                      hotspotModeOn: Bool) -> PermissionNotice? {
         guard isAvailable, hotspotModeOn else { return nil }
-        let title = L("macOS updates aren't paused on hotspots")
+        let title = L("macOS updates aren't paused")
         switch helper {
         case .current:
             return nil
@@ -185,7 +193,7 @@ struct FilterNotice: View {
     var insets = EdgeInsets()
 
     var body: some View {
-        if let notice = PermissionNotice.filter(filter.state, for: feature) {
+        if let notice = PermissionNotice.filter(filter, for: feature) {
             PermissionNoticeView(notice: notice, compact: compact) {
                 PermissionNotice.perform(notice.action, filter: filter)
             }
@@ -199,8 +207,9 @@ struct FilterNotice: View {
 public enum BlockEverythingCopy {
     public static var notBlocking: String { L("Block Everything isn't blocking") }
 
-    /// The popover's red line.
-    public static func line(filter: FilterController.State) -> String {
-        filter == .on || filter == .unavailable ? L("Everything is blocked") : notBlocking
+    /// The popover's red line: blocked only while the filter runs, or before
+    /// it has said whether it does.
+    public static func line(filter: FilterController.State, resolved: Bool = true) -> String {
+        filter == .on || !resolved ? L("Everything is blocked") : notBlocking
     }
 }

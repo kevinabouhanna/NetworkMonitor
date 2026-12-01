@@ -746,7 +746,24 @@ struct PopoverConnection: View {
                     .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.primary.opacity(0.08)))
                     // Hotspot mode on, the helper not allowed (#868).
                     if let notice = metering.hotspotHelperNotice {
-                        PermissionNoticeView(notice: notice, compact: true) { perform(notice.action) }
+                        // One line, as the popover's other notices: the view
+                        // is as tall as the others, with no room for a box.
+                        HStack(spacing: 6) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .accessibilityHidden(true)
+                            Text(notice.title)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                            if let button = notice.button {
+                                Button(button) { perform(notice.action) }
+                                    .buttonStyle(.link)
+                                    .fixedSize()
+                                    .accessibilityHint(notice.detail)
+                            }
+                        }
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(.orange)
+                        .help(notice.detail)
                     }
                     if showsSpeedTest && SpeedTestRunner.isAvailable { PopoverSpeedTestRow(speedTest: speedTest) }
                 }

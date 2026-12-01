@@ -465,6 +465,13 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
         popover.setContentSize(host.view.fittingSize)
         show(popover, appearance: appearance, settle: 0.8)
         save(popover, prefix + "notice-popover-hotspot-helper", appearance: appearance)
+        // The tightest: Live hidden, so the speed test row is here too.
+        world.model.popoverLayout.setShown(.live, false)
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        popover.setContentSize(host.view.fittingSize)
+        show(popover, appearance: appearance, settle: 0.8)
+        save(popover, prefix + "notice-popover-hotspot-helper-no-live", appearance: appearance)
+        world.model.popoverLayout.setShown(.live, true)
         world.model.metering.previewHelper(nil)
         world.model.popoverSection = .today
     }

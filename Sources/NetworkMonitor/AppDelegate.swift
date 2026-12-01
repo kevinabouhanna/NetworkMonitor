@@ -795,7 +795,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             // Ticked, but the filter isn't running (#868): said under it,
             // and choosing it does what fixes it, where there's anything to do.
             if model.firewall.blocksEverything,
-               let notice = PermissionNotice.filter(model.filter.state, for: .blockEverything) {
+               let notice = PermissionNotice.filter(model.filter, for: .blockEverything) {
                 let line = menu.addItem(withTitle: notice.title,
                                         action: notice.action == nil ? nil : #selector(fixBlockEverything),
                                         keyEquivalent: "")
@@ -946,7 +946,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     /// The line under a ticked Block Everything whose filter isn't running
     /// (#868): turns the filter on, or opens System Settings while it waits.
     @objc private func fixBlockEverything() {
-        let notice = PermissionNotice.filter(model.filter.state, for: .blockEverything)
+        let notice = PermissionNotice.filter(model.filter, for: .blockEverything)
         PermissionNotice.perform(notice?.action, filter: model.filter)
     }
 

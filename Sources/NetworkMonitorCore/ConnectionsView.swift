@@ -507,7 +507,7 @@ private struct RulesNoticeOrOffer: View {
     let onClose: () -> Void
 
     var body: some View {
-        if firewall.hasRulesToEnforce, PermissionNotice.filter(filter.state, for: .rules) != nil {
+        if firewall.hasRulesToEnforce, PermissionNotice.filter(filter, for: .rules) != nil {
             FilterNotice(filter: filter, feature: .rules)
         } else if offers {
             WebsiteNamesOffer(filter: filter, onClose: onClose)

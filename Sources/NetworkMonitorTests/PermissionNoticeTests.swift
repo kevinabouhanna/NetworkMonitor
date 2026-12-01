@@ -19,6 +19,13 @@ func runPermissionNoticeTests() {
             }
         }
 
+        Check.test("nothing before the filter has said whether it was left on") {
+            let filter = FilterController()
+            // A test build has no filter: resolved at once, and unavailable.
+            Check.expectTrue(filter.hasResolved)
+            Check.expectNil(PermissionNotice.filter(filter, for: .adBlocking))
+        }
+
         Check.test("its button does what the state needs, and waits when there's nothing to press") {
             let off = PermissionNotice.filter(.off, for: .adBlocking)
             Check.expectEqual(off?.action, .turnOnFilter)
@@ -64,7 +71,10 @@ func runPermissionNoticeTests() {
             Check.expectEqual(BlockEverythingCopy.line(filter: .on), L("Everything is blocked"))
             Check.expectEqual(BlockEverythingCopy.line(filter: .off), BlockEverythingCopy.notBlocking)
             Check.expectEqual(BlockEverythingCopy.line(filter: .waitingForApproval), BlockEverythingCopy.notBlocking)
-            Check.expectEqual(BlockEverythingCopy.line(filter: .unavailable), L("Everything is blocked"))
+            Check.expectEqual(BlockEverythingCopy.line(filter: .unavailable), BlockEverythingCopy.notBlocking,
+                              "a build without the filter blocks nothing")
+            Check.expectEqual(BlockEverythingCopy.line(filter: .off, resolved: false), L("Everything is blocked"),
+                              "not before the filter has said whether it runs")
         }
 
         Check.test("rules count as on with a rule, Only Allowed or Ask Me") {
