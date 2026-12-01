@@ -28,6 +28,32 @@ nm_smoke() {
   ./Scripts/smoke-test.sh
 }
 
+# Whether the names on stdin, a pull request's changed files, are all text people read and
+# nothing the app or its checks are built from (#875): the docs, the plan's pages, release notes,
+# and the Markdown pages at the top. Anything else, or nothing at all, isn't: the whole suite runs.
+nm_text_only_files() {
+  local f any=false
+  while IFS= read -r f; do
+    [[ -n "$f" ]] || continue
+    any=true
+    case "$f" in
+      Sources/*|Resources/*|Scripts/*|Tests/*|.claude/*|.github/*) return 1 ;;
+      docs/*|ReleaseNotes/*) ;;
+      */*) return 1 ;;
+      *.md) ;;
+      *) return 1 ;;
+    esac
+  done
+  [[ "$any" == true ]]
+}
+
+# This run's changes against main: the pull request's own, whether or not main is merged in.
+nm_text_only() {
+  local base
+  base="$(git merge-base origin/main HEAD 2>/dev/null)" || return 1
+  git diff --name-only "$base" HEAD | nm_text_only_files
+}
+
 ci_job_build_and_test() {
   # The pull request's description can say a change is English only (#434).
   # …and that it needs no docs (#334).
@@ -36,6 +62,13 @@ ci_job_build_and_test() {
   # The plan's pages agree with the issues and the board (#605): this Mac's gh can read the
   # board; GitHub's runners can't, so ci.yml leaves it out.
   make plan-check
+  # Text only (#875): the checks above and the pictures' below, and no Swift build or suite,
+  # which take eight minutes and can't change with a page of text.
+  if nm_text_only; then
+    echo "build-and-test: only text changed (docs, plan, release notes): no build or test suite"
+    GITHUB_BASE_REF=main GITHUB_HEAD_REF="$CI_HEAD" make asset-check SITE="$nm_site"
+    return 0
+  fi
   swift build
   CI=true make test # as on GitHub: skips the tests that need live traffic
   GITHUB_BASE_REF=main GITHUB_HEAD_REF="$CI_HEAD" make asset-check SITE="$nm_site"
@@ -48,6 +81,10 @@ ci_job_build_and_test() {
 }
 
 ci_job_universal() {
+  if nm_text_only; then
+    echo "universal: only text changed (docs, plan, release notes): nothing to build (#875)"
+    return 0
+  fi
   make universal
   local archs; archs="$(lipo -archs build/NetworkMonitor.app/Contents/MacOS/NetworkMonitor)"
   echo "built: $archs"
@@ -56,8 +93,9 @@ ci_job_universal() {
 
 # The finish gate's quick check (claude-parallel-sessions#146): before a session may stop its turn
 # with changes, the build (the app and its test runner, so a change that doesn't compile is
-# caught), the languages' tables and the CI and appcast checks, about 2 s warm. `make test` (two
-# and a half minutes) stays with the pre-push hook and CI.
+# caught), the languages' tables and the CI and appcast checks, about 2 s warm. `make test` stays
+# with the pre-push hook (without the window tests, about two minutes) and CI (all of it, about
+# eight; #875).
 ci_quick() {
   ./Scripts/swiftpm.sh build
   python3 -I Scripts/lang-kit strings

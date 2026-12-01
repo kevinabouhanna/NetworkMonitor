@@ -267,6 +267,18 @@ merge. `ci.yml` itself runs only when dispatched by hand.
   [Changing both branches](#changing-both-branches)), `make app`, checks on the bundle
   (signature, plist, icon), and the smoke test.
 - **`universal`:** `make universal`, and checks that both architectures are there.
+- **Text only** (#875): a pull request whose changes are all docs (`docs/`), release notes
+  (`ReleaseNotes/`) or Markdown pages at the top runs the text checks, the plan check and
+  `make asset-check`, with no Swift build, suite or smoke test: about a minute instead of
+  eight. Any other file, `Sources/`, `Resources/`, `Scripts/`, `.claude/`, `.github/`,
+  `Package.swift`, `Makefile` or `.product-kit.json` included, runs everything
+  (`nm_text_only_files` in `.claude/ci.conf.sh`, tested by `Scripts/tests/ci-conf-test.sh`).
+
+The pre-push hook (`make hooks`) runs the quick tier: `make test` without the window tests
+(`NETMON_WINDOWS=skip`), about two minutes, since CI runs them on the same code merged with
+`main` before anything merges; `NETMON_WINDOWS=all git push` runs them there too. A push of
+only tags, or only deletions, runs nothing: a tag goes on a commit of `main` CI has checked,
+and the Release workflow tests it again (#875).
 
 How it runs here:
 - One run at a time, in one kept worktree in `~/Library/Caches/networkmonitor-dev/ci` whose

@@ -1,10 +1,15 @@
 #!/bin/bash
 #
-# Runs the suite before anything reaches the remote.
+# Runs the quick tests before anything reaches the remote (#875).
 #
 # CI runs on every pull request, but it reports after the fact: by then a
-# broken commit is already public. This catches it while it is still local and
-# fixable with an amend. Nothing is pushed to main directly; see CLAUDE.md.
+# broken commit is already public. This catches what breaks the build or the
+# logic while it is still local and fixable with an amend. The window tests
+# (VoiceOver, the keyboard tour, both languages) are most of the suite's eight
+# minutes, and CI runs them on the same code merged with main before anything
+# merges, so here they're left out: about two minutes instead of eight.
+# NETMON_WINDOWS=all git push runs them here too. Nothing is pushed to main
+# directly; see CLAUDE.md.
 #
 # Installed by `make hooks`, which points core.hooksPath at this directory.
 # Bypass for a genuinely urgent push with:  git push --no-verify
@@ -14,18 +19,28 @@ set -euo pipefail
 # git hands over one "<local ref> <local sha> <remote ref> <remote sha>" line per
 # ref. A deleted ref has an all-zero local sha and carries no commits, so a push
 # of nothing else has nothing to test. No lines at all still runs the suite.
+#
+# A tag carries no new code: it's put on a commit of main, which CI checked
+# before it merged, and the Release workflow builds and tests it again (#875).
 carries_commits=false
 deletions=0
-while read -r _ local_sha _ _; do
+tags=0
+while read -r _ local_sha remote_ref _; do
   if [[ "$local_sha" =~ ^0+$ ]]; then
     deletions=$((deletions + 1))
+  elif [[ "$remote_ref" == refs/tags/* ]]; then
+    tags=$((tags + 1))
   else
     carries_commits=true
   fi
 done
 
-if [[ "$carries_commits" == false && "$deletions" -gt 0 ]]; then
+if [[ "$carries_commits" == false && "$deletions" -gt 0 && "$tags" -eq 0 ]]; then
   echo "==> pre-push: only deleting, skipping the test suite"
+  exit 0
+fi
+if [[ "$carries_commits" == false && "$tags" -gt 0 ]]; then
+  echo "==> pre-push: only tags, on commits CI has checked: skipping the test suite"
   exit 0
 fi
 
@@ -37,9 +52,9 @@ cd "$(git rev-parse --show-toplevel)"
 # (#395).
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_PREFIX GIT_COMMON_DIR
 
-echo "==> pre-push: running the test suite"
+echo "==> pre-push: running the quick tests (CI runs the window tests too)"
 
-if ! make test; then
+if ! NETMON_WINDOWS="${NETMON_WINDOWS:-skip}" make test; then
   echo
   echo "✗ Tests failed — push aborted."
   echo "  Fix them, or bypass with: git push --no-verify"
