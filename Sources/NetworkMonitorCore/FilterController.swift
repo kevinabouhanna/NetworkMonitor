@@ -33,11 +33,22 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
         case confirming
         case on
         case failed(String)
+        /// Don't Allow, when macOS asked to let it filter network content
+        /// (#869): said, so the person knows why it's off.
+        case refused
 
         /// Whether it's offered, in the welcome window and where it's used:
         /// until it's on, when there's nothing left to manage (#181), and
         /// never in a build that can't have it.
         public var isOffered: Bool { self != .unavailable && self != .on }
+
+        /// Whether choosing a feature that needs it starts turning it on.
+        public var canTurnOn: Bool {
+            switch self {
+            case .off, .failed, .refused: return true
+            default:                      return false
+            }
+        }
     }
 
     @Published public private(set) var state: State {
@@ -95,6 +106,8 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
     /// The request whose answer counts: one the app cancelled, or replaced
     /// with another, answers too, and is ignored.
     private var activeRequest: OSSystemExtensionRequest?
+    /// The request Cancel stopped waiting for (#869), which macOS still holds.
+    private var cancelledRequest: OSSystemExtensionRequest?
     /// Set while the filter is off for an update, so a launch after one cut
     /// short (the app quit or crashed) switches it back on.
     static let offForUpdateKey = "filterOffForUpdate"
@@ -192,15 +205,15 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
         }
     }
 
-    /// Only between on and off: while it's being turned on, the change is
-    /// the app's own.
+    /// Only between on and off (off after Don't Allow or a failure too,
+    /// #869): while it's being turned on, the change is the app's own.
     private func followConfiguration() {
-        guard !restarting, state == .on || state == .off else { return }
+        guard !restarting, state == .on || state.canTurnOn else { return }
         let manager = NEFilterManager.shared()
         manager.loadFromPreferences { [weak self] _ in
             DispatchQueue.main.async {
-                guard let self, !self.restarting, self.state == .on || self.state == .off else { return }
-                if manager.isEnabled, self.state == .off {
+                guard let self, !self.restarting, self.state == .on || self.state.canTurnOn else { return }
+                if manager.isEnabled, self.state.canTurnOn {
                     self.state = .on
                     self.connect()
                 } else if !manager.isEnabled, self.state == .on {
@@ -242,8 +255,20 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
 
     // MARK: Switching
 
+    /// Cancel, while macOS waits for the switch in System Settings (#869):
+    /// stops waiting, and it's off again. The request stays with macOS: if
+    /// the switch is turned on there anyway, that's taken up as a yes.
+    public func cancelWaiting() {
+        guard state == .waitingForApproval else { return }
+        Self.log.notice("waiting for approval cancelled")
+        cancelledRequest = activeRequest
+        activeRequest = nil
+        state = Self.offState
+    }
+
     public func turnOn() {
         guard Self.isBundled, Self.isInApplications else { return }
+        cancelledRequest = nil
         state = .starting
         removing = false
         updating = false
@@ -330,6 +355,13 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
 
     public func request(_ request: OSSystemExtensionRequest,
                         didFinishWithResult result: OSSystemExtensionRequest.Result) {
+        // Switched on in System Settings after Cancel: a yes after all.
+        if request === cancelledRequest, activeRequest == nil, state.canTurnOn {
+            Self.log.notice("switched on in System Settings after Cancel; taking it up")
+            cancelledRequest = nil
+            enableFilter()
+            return
+        }
         guard request === activeRequest else { return }
         activeRequest = nil
         if removing {
@@ -371,17 +403,21 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
 
     /// Where a failed request leaves things, in the person's terms. Nil keeps
     /// the state as it is: a request replaced by a newer one isn't a failure.
-    public static func state(after error: Error) -> State? {
+    /// `off` is where it would be off, for the tests.
+    public static func state(after error: Error, off: State? = nil) -> State? {
+        let off = off ?? offState
         let error = error as NSError
         switch (error.domain, error.code) {
         case (OSSystemExtensionErrorDomain, OSSystemExtensionError.requestSuperseded.rawValue):
             return nil
         case (OSSystemExtensionErrorDomain, OSSystemExtensionError.unsupportedParentBundleLocation.rawValue):
             return .needsApplicationsFolder
-        // Cancelled, or Don't Allow: an answer, not an error.
-        case (OSSystemExtensionErrorDomain, OSSystemExtensionError.requestCanceled.rawValue),
-             (NEFilterErrorDomain, NEFilterManagerError.configurationPermissionDenied.rawValue):
-            return offState
+        // Cancelled: an answer, not an error.
+        case (OSSystemExtensionErrorDomain, OSSystemExtensionError.requestCanceled.rawValue):
+            return off
+        // Don't Allow: an answer too, and said (#869).
+        case (NEFilterErrorDomain, NEFilterManagerError.configurationPermissionDenied.rawValue):
+            return off == .off ? .refused : off
         default:
             return .failed(error.localizedDescription)
         }

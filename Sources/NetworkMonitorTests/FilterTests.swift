@@ -667,6 +667,14 @@ func runSetupTests() {
                 Check.expectTrue(state.isOffered, "\(state)")
             }
             Check.expectFalse(FilterController.State.on.isOffered)
+            Check.expectTrue(FilterController.State.refused.isOffered, "offered again after Don't Allow (#869)")
+            for state: FilterController.State in [.off, .failed("x"), .refused] {
+                Check.expectTrue(state.canTurnOn, "a feature chosen asks again, \(state)")
+            }
+            for state: FilterController.State in [.on, .unavailable, .needsApplicationsFolder, .starting,
+                                                  .waitingForApproval, .confirming] {
+                Check.expectFalse(state.canTurnOn, "\(state)")
+            }
             Check.expectFalse(FilterController.State.unavailable.isOffered, "a build that can't have it")
         }
 
@@ -698,6 +706,11 @@ func runSetupTests() {
                 Check.expectNotNil(state)
                 if case .failed = state { Check.expectTrue(false, "an answer shown as a failure") }
             }
+            // Don't Allow is said (#869); cancelled is only off. In a build
+            // that can't have the filter, both are what off is there.
+            Check.expectEqual(FilterController.state(after: declined, off: .off), .refused)
+            Check.expectEqual(FilterController.state(after: cancelled, off: .off), .off)
+            Check.expectEqual(FilterController.state(after: declined, off: .needsApplicationsFolder), .needsApplicationsFolder)
 
             let broken = NSError(domain: OSSystemExtensionErrorDomain,
                                  code: OSSystemExtensionError.validationFailed.rawValue)

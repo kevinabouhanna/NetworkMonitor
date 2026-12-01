@@ -63,12 +63,9 @@ extension ConnectionsViewModel {
         if let app {
             firewall.add(FirewallRule(subject: .site, key: site, title: site, action: action,
                                       appKey: app.key, appTitle: app.name))
-            switch filter.state {
-            case .off, .failed:
+            if filter.state.canTurnOn {
                 offersWebsiteNames = true
                 filter.turnOn()
-            default:
-                break
             }
         } else {
             setSiteRule(action, domain: site, forName: site)

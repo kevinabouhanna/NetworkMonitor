@@ -199,12 +199,9 @@ public final class ConnectionsViewModel: ObservableObject {
     /// Rules need the content filter: choosing one while it's off starts
     /// turning it on.
     private func turnOnFilterForRules() {
-        switch filter.state {
-        case .off, .failed:
+        if filter.state.canTurnOn {
             offersWebsiteNames = true
             filter.turnOn()
-        default:
-            break
         }
     }
 

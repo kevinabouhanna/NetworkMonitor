@@ -21,6 +21,8 @@ public final class EncryptedLookups: ObservableObject {
         case on
         /// Why it isn't on, in the person's terms.
         case failed(String)
+        /// Don't Allow, when macOS asked about the configuration (#869).
+        case refused
     }
 
     @Published public private(set) var state: State = .off
@@ -77,7 +79,7 @@ public final class EncryptedLookups: ObservableObject {
                     guard let self else { return }
                     if let error {
                         Self.log.error("switching encrypted lookups on failed: \(error.localizedDescription, privacy: .public)")
-                        self.state = Self.isRefusal(error) ? .off : .failed(Self.describe(error))
+                        self.state = Self.isRefusal(error) ? .refused : .failed(Self.describe(error))
                         return
                     }
                     Self.log.notice("encrypted lookups on, to \(self.resolver.title, privacy: .public)")

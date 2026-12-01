@@ -92,6 +92,15 @@ struct ConnectionsSettingsPane: View {
                 .fixedSize()
                 .help(Self.about(lookups.resolver))
             }
+            // Don't Allow (#869): said, with the way to ask again.
+            if lookups.state == .refused {
+                LabeledContent {
+                    Button(L("Try Again")) { lookups.setOn(true) }
+                        .disabled(filter.state != .on)
+                } label: {
+                    Text(SetupCopy.refused).foregroundStyle(.orange)
+                }
+            }
         } header: {
             Text(L("Lookups"))
         } footer: {
@@ -105,7 +114,8 @@ struct ConnectionsSettingsPane: View {
         case .starting:           return L("Waiting for macOS, which asks you once to allow it.")
         case .checking:           return L("Checking names still resolve…")
         case .on:                 return L("On. %@", Self.about(lookups.resolver))
-        case .off:
+        // Refused says so in its row above, with Try Again (#869).
+        case .off, .refused:
             return filter.state == .on
                 ? L("Off: lookups go to your network's DNS server unencrypted, as on any Mac.")
                 : L("Needs the content filter on, which comes with it.")
@@ -181,7 +191,7 @@ struct ConnectionsSettingsPane: View {
         do {
             let result = try firewall.importRules(from: Data(contentsOf: url))
             alert.messageText = FirewallRules.importSummary(added: result.added, alreadyHere: result.alreadyHere)
-            if result.added > 0, filter.state == .off { filter.turnOn() }
+            if result.added > 0, filter.state.canTurnOn { filter.turnOn() }
         } catch {
             alert.messageText = L("That file has no NetworkMonitor rules in it.")
             alert.informativeText = L("Choose a file made with Export… in Connections' settings.")

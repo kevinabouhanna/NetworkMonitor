@@ -251,7 +251,7 @@ func runAccessibilityTests() {
                 let rule = FirewallRule(subject: .site, key: "notice.example", title: "notice.example", action: .block)
                 model.firewall.lists = [.ads]
                 model.firewall.add(rule)
-                for state: FilterController.State in [.off, .waitingForApproval, .needsApplicationsFolder] {
+                for state: FilterController.State in [.off, .waitingForApproval, .needsApplicationsFolder, .refused] {
                     model.filter.showForPictures(state)
                     for section in [MainSection.ads, .connections] {
                         main.show(section)
@@ -266,6 +266,9 @@ func runAccessibilityTests() {
                                              "no “\(notice.title)” with its detail in \(order.prefix(30))")
                             if let button = notice.button {
                                 Check.expectTrue(order.contains("AXButton: " + button), "no \(button) in \(order.prefix(30))")
+                            }
+                            if notice.cancels {
+                                Check.expectTrue(order.contains("AXButton: " + L("Cancel")), "no Cancel in \(order.prefix(30))")
                             }
                         }
                     }

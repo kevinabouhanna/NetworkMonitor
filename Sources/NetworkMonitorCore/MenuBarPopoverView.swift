@@ -59,6 +59,7 @@ public struct MenuBarPopoverView: View {
         // Lists chosen, but nothing to block with: the filter is off, still
         // waiting for your OK, or failed (#436). Said, so a 0 isn't taken for
         // a quiet day.
+        if filter.state == .waitingForApproval { return L("Not blocking yet: waiting for you in System Settings.") }
         if filter.state.isOffered { return L("Not blocking now: the content filter isn't running.") }
         return nil
     }
@@ -285,10 +286,7 @@ public struct MenuBarPopoverView: View {
     /// As Ads and Trackers' Turn On: every built-in list, and the filter.
     private func turnOnAdBlocking() {
         firewall.lists = Set(BlocklistTopic.allCases)
-        switch filter.state {
-        case .off, .failed: filter.turnOn()
-        default: break
-        }
+        if filter.state.canTurnOn { filter.turnOn() }
     }
 
     private var dataCount: String {

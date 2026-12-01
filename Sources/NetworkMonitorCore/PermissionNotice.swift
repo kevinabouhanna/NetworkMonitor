@@ -21,6 +21,8 @@ public struct PermissionNotice: Equatable {
         case askLocation
         /// System Settings › Location Services, once macOS was told no.
         case openLocationSettings
+        /// Stops waiting for System Settings (#869).
+        case cancelWaiting
     }
 
     public let title: String
@@ -29,12 +31,15 @@ public struct PermissionNotice: Equatable {
     /// only to wait for.
     public let button: String?
     public let action: Action?
+    /// A second button, Cancel, while it waits for System Settings (#869).
+    public let cancels: Bool
 
-    public init(title: String, detail: String, button: String? = nil, action: Action? = nil) {
+    public init(title: String, detail: String, button: String? = nil, action: Action? = nil, cancels: Bool = false) {
         self.title = title
         self.detail = detail
         self.button = button
         self.action = action
+        self.cancels = cancels
     }
 
     /// A filter notice's button: turns the filter on, or opens System Settings
@@ -43,6 +48,7 @@ public struct PermissionNotice: Equatable {
         switch action {
         case .turnOnFilter:          filter.turnOn()
         case .openExtensionSettings: WebsiteNamesRow.openSystemSettings()
+        case .cancelWaiting:         filter.cancelWaiting()
         default:                     break
         }
     }
@@ -73,13 +79,15 @@ public struct PermissionNotice: Equatable {
                                     button: L("Turn On…"), action: .turnOnFilter)
         case .failed:
             return PermissionNotice(title: title, detail: SetupCopy.failed, button: L("Try Again"), action: .turnOnFilter)
+        case .refused:
+            return PermissionNotice(title: title, detail: SetupCopy.refused, button: L("Try Again"), action: .turnOnFilter)
         case .needsApplicationsFolder:
             return PermissionNotice(title: title, detail: SetupCopy.needsApplications)
         case .starting:
             return PermissionNotice(title: title, detail: L("The content filter is starting."))
         case .waitingForApproval:
-            return PermissionNotice(title: title, detail: SetupCopy.websitesSteps[0],
-                                    button: L("Open System Settings"), action: .openExtensionSettings)
+            return PermissionNotice(title: title, detail: SetupCopy.waiting + " " + SetupCopy.websitesSteps[0],
+                                    button: L("Open System Settings"), action: .openExtensionSettings, cancels: true)
         case .confirming:
             return PermissionNotice(title: title, detail: SetupCopy.websitesSteps[1])
         }
@@ -139,6 +147,8 @@ struct PermissionNoticeView: View {
     /// Smaller, for the popover.
     var compact = false
     var onClose: (() -> Void)? = nil
+    /// Cancel's action, for a notice that `cancels`.
+    var onCancel: (() -> Void)? = nil
     let onAction: () -> Void
 
     var body: some View {
@@ -162,6 +172,11 @@ struct PermissionNoticeView: View {
                 Button(button, action: onAction)
                     .controlSize(compact ? .small : .regular)
                     .help(notice.detail)
+            }
+            if notice.cancels, let onCancel {
+                Button(L("Cancel"), action: onCancel)
+                    .controlSize(compact ? .small : .regular)
+                    .help(L("Stop waiting: it stays off until you turn it on again"))
             }
             if let onClose {
                 Button(action: onClose) {
@@ -194,7 +209,8 @@ struct FilterNotice: View {
 
     var body: some View {
         if let notice = PermissionNotice.filter(filter, for: feature) {
-            PermissionNoticeView(notice: notice, compact: compact) {
+            PermissionNoticeView(notice: notice, compact: compact,
+                                 onCancel: { PermissionNotice.perform(.cancelWaiting, filter: filter) }) {
                 PermissionNotice.perform(notice.action, filter: filter)
             }
             .padding(insets)

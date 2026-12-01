@@ -449,10 +449,7 @@ public final class AdsViewModel: ObservableObject {
         for url in preview.addedLists { library.add(url.absoluteString) }
         if !preview.lists.isSubset(of: firewall.lists) {
             firewall.lists.formUnion(preview.lists)
-            switch monitor.filter.state {
-            case .off, .failed: monitor.filter.turnOn()
-            default: break
-            }
+            if monitor.filter.state.canTurnOn { monitor.filter.turnOn() }
         }
         cancelImport()
         objectWillChange.send()
@@ -544,10 +541,7 @@ public final class AdsViewModel: ObservableObject {
     public func setShipped(_ topic: BlocklistTopic, _ on: Bool) {
         if on {
             firewall.lists.insert(topic)
-            switch monitor.filter.state {
-            case .off, .failed: monitor.filter.turnOn()
-            default: break
-            }
+            if monitor.filter.state.canTurnOn { monitor.filter.turnOn() }
         } else {
             firewall.lists.remove(topic)
         }
@@ -917,10 +911,7 @@ public final class AdsViewModel: ObservableObject {
 
     public func turnOn() {
         firewall.lists = Set(BlocklistTopic.allCases)
-        switch monitor.filter.state {
-        case .off, .failed: monitor.filter.turnOn()
-        default: break
-        }
+        if monitor.filter.state.canTurnOn { monitor.filter.turnOn() }
     }
 
     public func pause(for interval: TimeInterval) { firewall.pauseLists(until: Date().addingTimeInterval(interval)) }

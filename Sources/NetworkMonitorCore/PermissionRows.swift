@@ -36,11 +36,16 @@ public enum SetupCopy {
     public static var wifiStep: String { L("In System Settings, switch on Location Services for NetworkMonitor.") }
     public static var needsApplications: String { L("Move NetworkMonitor to your Applications folder, open it from there, and try again.") }
     public static var failed: String { L("It didn't turn on. Try again, or restart your Mac if it keeps happening.") }
+    /// Don't Allow (#869), for website names and Encrypt lookups.
+    public static var refused: String { L("macOS wasn't allowed to turn it on. Try again, and choose Allow.") }
+    /// While macOS waits for the switch in System Settings (#869).
+    public static var waiting: String { L("Waiting for you in System Settings.") }
 
     /// Everything the person reads before a step: what they get, never how.
     public static var plain: [String] {
         [welcome, later, websitesTitle, websitesSummary, hotspotUpdatesTitle, hotspotUpdatesSummary,
-         hotspotUpdatesOn, wifiTitle, wifiSummary, UpdateCopy.installsSummary, needsApplications, failed]
+         hotspotUpdatesOn, wifiTitle, wifiSummary, UpdateCopy.installsSummary, needsApplications, failed,
+         refused, waiting]
     }
 }
 
@@ -78,6 +83,8 @@ struct SetupSteps: View {
     let steps: [String]
     var current = 0
     var onOpenSettings: (() -> Void)?
+    /// Cancel, beside Open System Settings (#869).
+    var onCancel: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -88,9 +95,12 @@ struct SetupSteps: View {
                 }
                 .foregroundStyle(index == current ? HierarchicalShapeStyle.primary : .secondary)
             }
-            if let onOpenSettings {
-                Button(L("Open System Settings"), action: onOpenSettings)
-                    .padding(.top, 4)
+            if onOpenSettings != nil || onCancel != nil {
+                HStack(spacing: 8) {
+                    if let onOpenSettings { Button(L("Open System Settings"), action: onOpenSettings) }
+                    if let onCancel { Button(L("Cancel"), action: onCancel) }
+                }
+                .padding(.top, 4)
             }
         }
         .padding(.top, 6)
@@ -128,7 +138,7 @@ struct WebsiteNamesRow: View {
             EmptyView()
         case .off:
             Button(L("Turn On…")) { filter.turnOn() }
-        case .failed:
+        case .failed, .refused:
             Button(L("Try Again")) { filter.turnOn() }
         case .needsApplicationsFolder:
             Button(L("Turn On…")) {}.disabled(true)
@@ -144,11 +154,23 @@ struct WebsiteNamesRow: View {
         case .needsApplicationsFolder:
             SetupSteps(steps: [SetupCopy.needsApplications])
         case .waitingForApproval:
-            SetupSteps(steps: SetupCopy.websitesSteps, current: 0, onOpenSettings: Self.openSystemSettings)
+            Text(SetupCopy.waiting).padding(.top, 6)
+            SetupSteps(steps: SetupCopy.websitesSteps, current: 0, onOpenSettings: Self.openSystemSettings,
+                       onCancel: { filter.cancelWaiting() })
         case .confirming:
             SetupSteps(steps: SetupCopy.websitesSteps, current: 1)
         case .failed(let reason):
-            SetupSteps(steps: [SetupCopy.failed]).help(reason)
+            SetupSteps(steps: [SetupCopy.failed])
+            // macOS's own reason, in view, not only on hover (#869).
+            if !reason.isEmpty {
+                Text(reason)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+            }
+        case .refused:
+            SetupSteps(steps: [SetupCopy.refused])
         default:
             EmptyView()
         }
