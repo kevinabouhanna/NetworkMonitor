@@ -100,7 +100,7 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
     private var swap: Swap?
     /// Whether the router answered just before the swap, so the guard knows
     /// a silence after it is the swap's doing.
-    private var routerAnsweredBefore: Bool?
+    private var networkAnsweredBefore: Bool?
     private var updateGuard: UpdateGuard?
     private var guardTimer: Timer?
     /// The request whose answer counts: one the app cancelled, or replaced
@@ -275,12 +275,14 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
         activate()
     }
 
-    /// For Uninstall: the filter's configuration and the extension both go.
+    /// For Uninstall: the filter's configuration, Encrypt lookups' and
+    /// Enhanced ad blocking's (#871), and the extension all go.
     public func remove(completion: @escaping () -> Void) {
         guard Self.isBundled else { completion(); return }
         disconnect()
         removing = true
         updating = false
+        Self.removeProxyConfigurations {
         NEFilterManager.shared().loadFromPreferences { _ in
             NEFilterManager.shared().removeFromPreferences { _ in
                 DispatchQueue.main.async {
@@ -291,6 +293,29 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
                     OSSystemExtensionManager.shared.submitRequest(request)
                     // Deactivation can wait for a restart; the uninstall needn't.
                     completion()
+                }
+            }
+        }
+        }
+    }
+
+    /// The DNS proxy (Encrypt lookups) and the transparent proxy (Enhanced
+    /// ad blocking) live in the same extension, each with a configuration of
+    /// its own in System Settings › Network › Filters & Proxies (#871).
+    private static func removeProxyConfigurations(_ done: @escaping () -> Void) {
+        let lookups = NEDNSProxyManager.shared()
+        lookups.loadFromPreferences { _ in
+            lookups.removeFromPreferences { error in
+                log.notice("lookups' configuration removed\(error.map { ": \($0.localizedDescription)" } ?? "", privacy: .public)")
+                NETransparentProxyManager.loadAllFromPreferences { managers, _ in
+                    let managers = managers ?? []
+                    guard !managers.isEmpty else { done(); return }
+                    let group = DispatchGroup()
+                    for manager in managers {
+                        group.enter()
+                        manager.removeFromPreferences { _ in group.leave() }
+                    }
+                    group.notify(queue: .main) { done() }
                 }
             }
         }
@@ -432,9 +457,9 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
         disconnect()
         UserDefaults.standard.set(true, forKey: Self.offForUpdateKey)
         logDropAll("before the update")
-        UpdateGuard.routerAnswers { answered in
+        UpdateGuard.internetAnswers { answered in
             DispatchQueue.main.async {
-                self.routerAnsweredBefore = answered
+                self.networkAnsweredBefore = answered
                 Self.setLookupsEnabled(false)
                 self.setFilterEnabled(false) { error in
                     if let error {
@@ -483,10 +508,10 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
 
     /// Two minutes of asking the router, if it answered before the swap.
     private func startGuard() {
-        let answeredBefore = routerAnsweredBefore
-        routerAnsweredBefore = nil
+        let answeredBefore = networkAnsweredBefore
+        networkAnsweredBefore = nil
         guard answeredBefore == true else {
-            Self.log.notice("the router didn't answer before the update, so the network isn't checked after it")
+            Self.log.notice("the internet didn't answer before the update, so the network isn't checked after it")
             return
         }
         updateGuard = UpdateGuard()
@@ -503,19 +528,19 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
     }
 
     private func checkAfterSwap() {
-        UpdateGuard.routerAnswers { answered in
+        UpdateGuard.internetAnswers { answered in
             DispatchQueue.main.async {
                 guard var check = self.updateGuard, self.state == .on, !self.restarting else { return }
                 let action = check.checked(answered)
                 self.updateGuard = check
                 switch action {
                 case .keepChecking:
-                    if answered == false { Self.log.notice("the router didn't answer after the update") }
+                    if answered == false { Self.log.notice("the internet didn't answer after the update") }
                 case .done:
                     Self.log.notice("the network kept working after the update")
                     self.stopGuard()
                 case .restart:
-                    Self.log.error("the router stopped answering after the update; switching the filter off and on")
+                    Self.log.error("the internet stopped answering after the update; switching the filter off and on")
                     self.logDropAll("with the network cut off")
                     self.stopGuard()
                     self.restartFilter()

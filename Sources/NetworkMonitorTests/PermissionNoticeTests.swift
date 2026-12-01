@@ -105,6 +105,13 @@ func runPermissionNoticeTests() {
                               "not before the filter has said whether it runs")
         }
 
+        Check.test("the login item is set up once, from Applications only (#871)") {
+            Check.expectTrue(LoginItem.shouldSetUpAtLaunch(alreadySetUp: false, inApplications: true))
+            Check.expectFalse(LoginItem.shouldSetUpAtLaunch(alreadySetUp: false, inApplications: false),
+                              "a first launch from Downloads or the disk image registers nothing")
+            Check.expectFalse(LoginItem.shouldSetUpAtLaunch(alreadySetUp: true, inApplications: true), "only once")
+        }
+
         Check.test("rules count as on with a rule, Only Allowed or Ask Me") {
             let defaults = Check.defaults("permission-notice-rules")
             let firewall = FirewallRules(defaults: defaults)

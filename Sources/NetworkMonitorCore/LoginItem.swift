@@ -74,6 +74,19 @@ public enum LoginItem {
         isEnabled(for: SMAppService.mainApp.status)
     }
 
+    /// Whether this copy runs from /Applications (#871): the login item
+    /// points at the bundle that registered it, so one registered from
+    /// Downloads or the disk image would start that copy at login.
+    public static var isInApplications: Bool {
+        Bundle.main.bundleURL.standardizedFileURL.deletingLastPathComponent().path == "/Applications"
+    }
+
+    /// At launch: set up once, from /Applications only (#871). A first
+    /// launch from anywhere else leaves it for the first one from there.
+    public static func shouldSetUpAtLaunch(alreadySetUp: Bool, inApplications: Bool) -> Bool {
+        !alreadySetUp && inApplications
+    }
+
     // MARK: Enable / disable
 
     public static func enable() throws {

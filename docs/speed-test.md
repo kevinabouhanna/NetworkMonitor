@@ -52,7 +52,7 @@ A test uses real data, typically **50–500 MB**, more on a very fast line. So:
 
 - **On a metered connection it asks first**, and shows what the last test on this
   connection used. Nothing is spent until you click **Run Anyway**.
-- Its traffic shows in the app list as **Speed test**, under Network Monitor, and
+- Its traffic shows in the app list as **Speed test**, under NetworkMonitor, and
   counts toward your total and Usage History, because those bytes really crossed the
   connection.
 - **Changing network mid-test ends it**; a test spanning two networks measures

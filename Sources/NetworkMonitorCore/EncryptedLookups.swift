@@ -121,7 +121,7 @@ public final class EncryptedLookups: ObservableObject {
                 } else if attempt < 3 {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 5) { self.check(attempt: attempt + 1) }
                 } else {
-                    UpdateGuard.routerAnswers { router in
+                    UpdateGuard.internetAnswers { router in
                         DispatchQueue.main.async {
                             guard self.state == .checking else { return }
                             if router == true {

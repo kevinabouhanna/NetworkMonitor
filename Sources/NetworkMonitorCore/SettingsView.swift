@@ -135,11 +135,6 @@ struct GeneralSettingsPane: View {
             // still off, for anyone who said "not now" (#134). Gone once
             // everything's on.
             FinishSettingUpSection(filter: model.filter, wifiNames: wifiNames, metering: model.metering)
-                .onAppear {
-                    model.metering.refreshHelper()
-                    // Changed in the welcome window, or in System Settings.
-                    state.launchAtLogin = LoginItem.isEnabled
-                }
 
             // The live rates' colours (#45), and which of them is on top in the
             // menu bar (#772). A speed test's colours follow from these, so the
@@ -274,6 +269,12 @@ struct GeneralSettingsPane: View {
             }
         }
         .settingsForm()
+        // Each time it shows (#871): the login item changed in the welcome
+        // window or in System Settings, and the helper as it is now.
+        .onAppear {
+            state.launchAtLogin = LoginItem.isEnabled
+            model.metering.refreshHelper()
+        }
         // Custom… starts folded again next time, unless your own colors are in use.
         .onDisappear { state.customColorsShown = false }
     }

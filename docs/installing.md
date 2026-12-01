@@ -130,8 +130,9 @@ reinstalls, with the tests first so a bad pull can't replace a working copy.
 
 Right-click the menu bar readout and choose **Uninstall NetworkMonitor…**, or click it at the bottom of Settings. In order, it:
 
-1. removes the content filter, if you turned on website names: its settings at once, and
-   the extension itself, which macOS may finish at the next restart;
+1. removes the content filter, if you turned on website names: its settings, and those of
+   **Encrypt lookups** and **Enhanced ad blocking** (#871), at once, and the extension itself,
+   which macOS may finish at the next restart;
 2. removes the helper, if it was installed, which first puts back what it changed (a
    helper from a build without a Developer ID asks for your password). If that fails or
    you cancel, nothing else is touched;

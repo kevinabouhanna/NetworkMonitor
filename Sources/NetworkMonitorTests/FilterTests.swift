@@ -1,6 +1,7 @@
 import FilterProtocol
 import FirewallPolicy
 import Foundation
+import Network
 import NetworkExtension
 import NetworkMonitorCore
 import ServerDirectory
@@ -198,18 +199,25 @@ func runFilterTests() {
             Check.expectEqual(check.checked(true, at: start.addingTimeInterval(120)), .done)
         }
 
-        Check.test("asks the router route names, but not a VPN's interface") {
-            let route = """
-                   route to: default
-                destination: default
-                       mask: default
-                    gateway: 192.168.1.1
-                  interface: en7
-                      flags: <UP,GATEWAY,DONE,STATIC,PRCLONING,GLOBAL>
-                """
-            Check.expectEqual(UpdateGuard.gateway(fromRouteOutput: route), "192.168.1.1")
-            Check.expectEqual(UpdateGuard.gateway(fromRouteOutput: "    gateway: utun4\n  interface: utun4"), nil)
-            Check.expectEqual(UpdateGuard.gateway(fromRouteOutput: "route: writing to routing socket: not in table"), nil)
+        Check.test("tells no network from broken lookups without the local network (#871)") {
+            // Public addresses by number: no lookup needed, and nothing macOS
+            // counts as the local network, so it never asks about it.
+            Check.expectFalse(UpdateGuard.probes.isEmpty)
+            for probe in UpdateGuard.probes {
+                Check.expectNotNil(Network.IPv4Address(probe.address), "\(probe.address) isn't an address")
+                let first = probe.address.split(separator: ".").first.flatMap { Int($0) } ?? 0
+                Check.expectFalse([10, 127, 169, 172, 192].contains(first), "\(probe.address) is local")
+            }
+        }
+
+        if !Check.skipsLiveTests {
+            Check.test("the internet answers on this Mac, by number (#871)") {
+                let done = DispatchSemaphore(value: 0)
+                var answer: Bool?
+                UpdateGuard.internetAnswers { answer = $0; done.signal() }
+                Check.expectTrue(done.wait(timeout: .now() + 6) == .success, "no answer in 6 s")
+                Check.expectEqual(answer, true)
+            }
         }
     }
 
