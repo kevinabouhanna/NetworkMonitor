@@ -14,7 +14,7 @@ address.
   there), and it's built now, in four parts:
   1. a notice in every feature that's on but can't work, with the button that fixes it (#868, done: 1.35.1 beta 8);
   2. say what happened on Don't Allow, and stop waiting forever for System Settings (#869, done: 1.35.1 beta 9);
-  3. a welcome checklist with every permission, and Finish setting up in Settings (#870);
+  3. a welcome checklist with every permission, and Finish setting up in Settings (#870, done: 1.35.1 beta 10);
   4. permission fixes: the login item from Applications, Local Network, one name, and
      uninstall removing the DNS proxy (#871).
 - **Branding** (#582), in order:
