@@ -1206,3 +1206,10 @@
 "This needs the background helper, which macOS asks you to allow once." = "这需要后台辅助程序，macOS 会请你允许一次。";
 "Wi-Fi networks show by a code, not by name." = "Wi-Fi 网络显示为代码，而不是名称。";
 "Names need Location, which macOS asks you about once. NetworkMonitor keeps only the country." = "显示名称需要“定位服务”，macOS 会询问你一次。NetworkMonitor 只保留国家或地区。";
+
+/* Don't Allow said, and waiting for System Settings with Cancel (#869). */
+"macOS wasn't allowed to turn it on. Try again, and choose Allow." = "macOS 未获准打开它。请重试，并选择“允许”。";
+"Waiting for you in System Settings." = "正在等待你在“系统设置”中操作。";
+"Stop waiting: it stays off until you turn it on again" = "停止等待：在你再次打开之前，它会保持关闭";
+"Not blocking yet: waiting for you in System Settings." = "尚未拦截：正在等待你在“系统设置”中操作。";
+"Off: macOS asks once to allow it, and was told no." = "已关闭：macOS 会询问一次是否允许，而你选择了不允许。";

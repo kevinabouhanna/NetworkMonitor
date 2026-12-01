@@ -49,6 +49,31 @@ func runPermissionNoticeTests() {
                               PermissionNotice.filter(.off, for: .rules)?.title)
         }
 
+        Check.test("Don't Allow is said, with Try Again; waiting offers Cancel (#869)") {
+            for feature: PermissionNotice.FilterFeature in [.adBlocking, .blockEverything, .rules] {
+                let refused = PermissionNotice.filter(.refused, for: feature)
+                Check.expectEqual(refused?.detail, SetupCopy.refused)
+                Check.expectEqual(refused?.button, L("Try Again"))
+                Check.expectEqual(refused?.action, .turnOnFilter)
+                let waiting = PermissionNotice.filter(.waitingForApproval, for: feature)
+                Check.expectTrue(waiting?.cancels == true, "\(feature) waiting has Cancel")
+                Check.expectTrue(waiting?.detail.hasPrefix(SetupCopy.waiting) == true, waiting?.detail ?? "")
+                Check.expectFalse(PermissionNotice.filter(.off, for: feature)?.cancels ?? true, "\(feature) off has no Cancel")
+            }
+        }
+
+        #if DEBUG
+        Check.test("Cancel stops waiting for System Settings, and nothing else (#869)") {
+            let filter = FilterController()
+            filter.showForPictures(.waitingForApproval)
+            filter.cancelWaiting()
+            Check.expectFalse(filter.state == .waitingForApproval, "still waiting")
+            filter.showForPictures(.on)
+            filter.cancelWaiting()
+            Check.expectEqual(filter.state, .on, "Cancel never switches off a running filter")
+        }
+        #endif
+
         Check.test("Hotspot mode without the helper, only while it's on and where the helper can run") {
             Check.expectNil(PermissionNotice.hotspotHelper(.missing, isAvailable: true, hotspotModeOn: false))
             Check.expectNil(PermissionNotice.hotspotHelper(.missing, isAvailable: false, hotspotModeOn: true))

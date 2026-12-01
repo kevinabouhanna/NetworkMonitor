@@ -1133,7 +1133,7 @@ public final class MonitorViewModel: ObservableObject {
         firewall.blocksEverything = on
         guard on else { return }
         switch filter.state {
-        case .off, .failed: filter.turnOn()
+        case .off, .failed, .refused: filter.turnOn()
         default: break
         }
     }

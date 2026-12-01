@@ -92,6 +92,15 @@ struct ConnectionsSettingsPane: View {
                 .fixedSize()
                 .help(Self.about(lookups.resolver))
             }
+            // Don't Allow (#869): said, with the way to ask again.
+            if lookups.state == .refused {
+                LabeledContent {
+                    Button(L("Try Again")) { lookups.setOn(true) }
+                        .disabled(filter.state != .on)
+                } label: {
+                    Text(SetupCopy.refused).foregroundStyle(.orange)
+                }
+            }
         } header: {
             Text(L("Lookups"))
         } footer: {
@@ -102,6 +111,7 @@ struct ConnectionsSettingsPane: View {
     private var lookupsFootnote: String {
         switch lookups.state {
         case .failed(let reason): return reason
+        case .refused:            return L("Off: macOS asks once to allow it, and was told no.")
         case .starting:           return L("Waiting for macOS, which asks you once to allow it.")
         case .checking:           return L("Checking names still resolve…")
         case .on:                 return L("On. %@", Self.about(lookups.resolver))

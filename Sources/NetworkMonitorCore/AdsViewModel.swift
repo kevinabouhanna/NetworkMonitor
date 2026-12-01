@@ -450,7 +450,7 @@ public final class AdsViewModel: ObservableObject {
         if !preview.lists.isSubset(of: firewall.lists) {
             firewall.lists.formUnion(preview.lists)
             switch monitor.filter.state {
-            case .off, .failed: monitor.filter.turnOn()
+            case .off, .failed, .refused: monitor.filter.turnOn()
             default: break
             }
         }
@@ -545,7 +545,7 @@ public final class AdsViewModel: ObservableObject {
         if on {
             firewall.lists.insert(topic)
             switch monitor.filter.state {
-            case .off, .failed: monitor.filter.turnOn()
+            case .off, .failed, .refused: monitor.filter.turnOn()
             default: break
             }
         } else {
@@ -918,7 +918,7 @@ public final class AdsViewModel: ObservableObject {
     public func turnOn() {
         firewall.lists = Set(BlocklistTopic.allCases)
         switch monitor.filter.state {
-        case .off, .failed: monitor.filter.turnOn()
+        case .off, .failed, .refused: monitor.filter.turnOn()
         default: break
         }
     }

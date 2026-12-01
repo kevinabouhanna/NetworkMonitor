@@ -64,7 +64,7 @@ extension ConnectionsViewModel {
             firewall.add(FirewallRule(subject: .site, key: site, title: site, action: action,
                                       appKey: app.key, appTitle: app.name))
             switch filter.state {
-            case .off, .failed:
+            case .off, .failed, .refused:
                 offersWebsiteNames = true
                 filter.turnOn()
             default:

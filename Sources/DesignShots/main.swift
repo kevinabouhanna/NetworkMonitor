@@ -761,6 +761,24 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
         main.showSettings()
         shoot("main-\(section.rawValue)-settings")
     }
+    // Website names refused, and waiting with Cancel, in Connections'
+    // settings (#869); and Ads and Trackers' notice after Don't Allow.
+    if world.model.filter.state == .on {
+        let shown = world.model.filter.state
+        main.show(.connections)
+        main.showSettings()
+        world.model.filter.showForPictures(.refused)
+        shoot("notice-connections-settings-refused")
+        world.model.filter.showForPictures(.waitingForApproval)
+        shoot("notice-connections-settings-waiting")
+        world.model.filter.showForPictures(.failed("The operation couldn't be completed. (OSSystemExtensionErrorDomain error 8.)"))
+        shoot("notice-connections-settings-failed")
+        main.show(.ads)
+        main.ads.select(.overview)
+        world.model.filter.showForPictures(.refused)
+        shoot("notice-ads-refused")
+        world.model.filter.showForPictures(shown)
+    }
     main.windowWillClose()
     main.window.orderOut(nil)
 }

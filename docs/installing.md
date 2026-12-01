@@ -58,6 +58,14 @@ aren't paused because the background helper isn't allowed, with **Allow Helper�
 says when Wi-Fi networks show by a code because Location isn't allowed; that one is only an
 offer, so its ✕ closes it for good.
 
+Where macOS asks, the row and the notice say what happened (#869):
+
+- **Don't Allow**: *macOS wasn't allowed to turn it on. Try again, and choose Allow.*, with
+  **Try Again**, for website names and for **Encrypt lookups**.
+- **Waiting for you in System Settings**: the steps stay, with **Open System Settings** and
+  **Cancel**. Cancel stops waiting, and it stays off until you turn it on again.
+- **It didn't turn on** for another reason: macOS's own reason shows under the row.
+
 ## Update
 
 From 1.15 on, NetworkMonitor updates itself with Sparkle (#132). **Settings › Updates** (#710)

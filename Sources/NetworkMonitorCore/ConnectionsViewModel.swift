@@ -200,7 +200,7 @@ public final class ConnectionsViewModel: ObservableObject {
     /// turning it on.
     private func turnOnFilterForRules() {
         switch filter.state {
-        case .off, .failed:
+        case .off, .failed, .refused:
             offersWebsiteNames = true
             filter.turnOn()
         default:
