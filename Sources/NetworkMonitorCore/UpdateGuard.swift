@@ -1,5 +1,6 @@
 import Darwin
 import Foundation
+import Network
 
 /// Watches the network for two minutes after an update has brought in a new
 /// filter (#278). Twice, swapping a running filter for the new one left
@@ -53,41 +54,61 @@ public struct UpdateGuard: Equatable {
 
     // MARK: Asking the router
 
-    /// The IPv4 router `route -n get default` names, if any. A VPN's default
-    /// route names an interface instead, and there's nothing to ping.
-    public static func gateway(fromRouteOutput output: String) -> String? {
-        for line in output.split(separator: "\n") {
-            let parts = line.split(separator: ":", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
-            guard parts.count == 2, parts[0] == "gateway" else { continue }
-            var address = in_addr()
-            return inet_pton(AF_INET, parts[1], &address) == 1 ? parts[1] : nil
-        }
-        return nil
+    /// Public resolvers' addresses, asked by number so no name has to be
+    /// looked up: a connection to any says the network carries traffic
+    /// (#871). Four operators, so a network that blocks one or two (many
+    /// offices; Cloudflare, Quad9 and Google in some countries, hence AliDNS)
+    /// still answers. Only a connection is opened and closed: nothing is sent.
+    public static let probes: [(address: String, port: UInt16)] = [
+        ("1.1.1.1", 443), ("9.9.9.9", 443), ("8.8.8.8", 443), ("223.5.5.5", 443),
+    ]
+
+    /// Whether `address`:`port` from this process is one of the probes, to
+    /// keep it out of the app's own lists, as the watchdog's (#871).
+    public static func isProbe(address: String, port: Int, pid: Int32) -> Bool {
+        pid == getpid() && probes.contains { $0.address == address && Int($0.port) == port }
     }
 
-    /// Whether the router answers a ping, off the main queue. Nil when
-    /// there's no router to ask.
-    public static func routerAnswers(_ completion: @escaping (Bool?) -> Void) {
-        DispatchQueue.global(qos: .utility).async {
-            guard let route = run("/sbin/route", ["-n", "get", "default"]),
-                  let gateway = gateway(fromRouteOutput: route.output)
-            else { completion(nil); return }
-            let ping = run("/sbin/ping", ["-n", "-q", "-c", "1", "-t", "2", gateway])
-            completion(ping?.status == 0)
+    /// Whether the internet answers, off the main queue: a TCP connection to
+    /// a public address, the first that opens within `timeout`. It replaces
+    /// pinging the router (#871), which macOS counts as using the local
+    /// network, asks about, and once told no fails silently, so broken
+    /// lookups were never told apart from no network.
+    public static func internetAnswers(timeout: TimeInterval = 3, _ completion: @escaping (Bool) -> Void) {
+        let queue = DispatchQueue(label: "com.kevinabouhanna.NetworkMonitor.internet-check") // untranslated
+        var finished = false
+        var failed = Set<Int>()
+        var connections: [NWConnection] = []
+        func finish(_ answer: Bool) {
+            guard !finished else { return }
+            finished = true
+            connections.forEach { $0.cancel() }
+            DispatchQueue.global(qos: .utility).async { completion(answer) }
         }
-    }
-
-    private static func run(_ path: String, _ arguments: [String]) -> (status: Int32, output: String)? {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: path)
-        process.arguments = arguments
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = FileHandle.nullDevice
-        do { try process.run() } catch { return nil }
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        return (process.terminationStatus, String(decoding: data, as: UTF8.self))
+        queue.async {
+            for (index, probe) in probes.enumerated() {
+                guard let address = Network.IPv4Address(probe.address),
+                      let port = NWEndpoint.Port(rawValue: probe.port) else { failed.insert(index); continue }
+                let connection = NWConnection(host: .ipv4(address), port: port, using: .tcp)
+                connection.stateUpdateHandler = { state in
+                    switch state {
+                    case .ready:
+                        finish(true)
+                    case .failed:
+                        // Each connection once; waiting may still turn ready,
+                        // and the timeout decides.
+                        failed.insert(index)
+                        if failed.count == probes.count { finish(false) }
+                    default:
+                        break
+                    }
+                }
+                connections.append(connection)
+                connection.start(queue: queue)
+            }
+            if failed.count == probes.count { finish(false) }
+            queue.asyncAfter(deadline: .now() + timeout) { finish(false) }
+        }
     }
 
     /// `net.necp.drop_all_level`, for the log: what macOS's drop-all is set

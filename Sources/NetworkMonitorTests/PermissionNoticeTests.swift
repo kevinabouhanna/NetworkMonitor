@@ -105,6 +105,21 @@ func runPermissionNoticeTests() {
                               "not before the filter has said whether it runs")
         }
 
+        Check.test("the login item is set up once, from Applications only (#871)") {
+            Check.expectTrue(LoginItem.shouldSetUpAtLaunch(alreadySetUp: false, inApplications: true))
+            Check.expectFalse(LoginItem.shouldSetUpAtLaunch(alreadySetUp: false, inApplications: false),
+                              "a first launch from Downloads or the disk image registers nothing")
+            Check.expectFalse(LoginItem.shouldSetUpAtLaunch(alreadySetUp: true, inApplications: true), "only once")
+            Check.expectTrue(LoginItem.isInApplications(URL(fileURLWithPath: "/Applications/NetworkMonitor.app")))
+            let own = FileManager.default.homeDirectoryForCurrentUser
+                .appendingPathComponent("Applications/NetworkMonitor.app")
+            Check.expectTrue(LoginItem.isInApplications(own), "your own Applications folder counts")
+            let downloads = FileManager.default.homeDirectoryForCurrentUser
+                .appendingPathComponent("Downloads/NetworkMonitor.app")
+            Check.expectFalse(LoginItem.isInApplications(downloads))
+            Check.expectFalse(LoginItem.isInApplications(URL(fileURLWithPath: "/Volumes/NetworkMonitor/NetworkMonitor.app")))
+        }
+
         Check.test("rules count as on with a rule, Only Allowed or Ask Me") {
             let defaults = Check.defaults("permission-notice-rules")
             let firewall = FirewallRules(defaults: defaults)

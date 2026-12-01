@@ -13,7 +13,7 @@
 	<key>CFBundleName</key>
 	<string>NetworkMonitor</string>
 	<key>CFBundleDisplayName</key>
-	<string>Network Monitor</string>
+	<string>NetworkMonitor</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<!-- Shown in Finder and /Applications. There is no Dock icon: LSUIElement. -->

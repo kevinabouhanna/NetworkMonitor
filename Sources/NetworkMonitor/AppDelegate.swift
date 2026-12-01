@@ -232,13 +232,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     /// switching it off in Settings sticks and is never silently re-enabled.
     private func enableLoginItemOnFirstLaunch() {
         let key = "hasConfiguredLoginItem"
-        guard !UserDefaults.standard.bool(forKey: key) else { return }
+        // Only from /Applications (#871): a first launch from Downloads or the
+        // disk image would register that copy. Left for the first launch from
+        // there, which is checked each time until then.
+        guard LoginItem.shouldSetUpAtLaunch(alreadySetUp: UserDefaults.standard.bool(forKey: key),
+                                            inApplications: LoginItem.isInApplications) else { return }
         UserDefaults.standard.set(true, forKey: key)
         // The installer may already have set it up; rewriting is pointless.
         guard !LoginItem.isEnabled else { return }
-        // Only meaningful from an installed bundle. Enabling it while running out
-        // of .build would pin the agent to a path `swift package clean` deletes.
-        guard LoginItem.isInstalledBundle else { return }
         try? LoginItem.enable()
     }
 

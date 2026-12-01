@@ -108,7 +108,7 @@ public final class EncryptedLookups: ObservableObject {
     // MARK: Checking names still resolve
 
     /// A few tries over 15 seconds: a name looked up, and either an answer or
-    /// "no such name" counts. If none comes while the router answers, the
+    /// "no such name" counts. If none comes while the internet answers, the
     /// lookups are broken by this, and it's switched off again.
     private func check(attempt: Int = 1) {
         DispatchQueue.global(qos: .utility).async { [weak self] in
@@ -121,10 +121,10 @@ public final class EncryptedLookups: ObservableObject {
                 } else if attempt < 3 {
                     DispatchQueue.main.asyncAfter(deadline: .now() + 5) { self.check(attempt: attempt + 1) }
                 } else {
-                    UpdateGuard.routerAnswers { router in
+                    UpdateGuard.internetAnswers { internet in
                         DispatchQueue.main.async {
                             guard self.state == .checking else { return }
-                            if router == true {
+                            if internet {
                                 Self.log.error("names stopped resolving with encrypted lookups on; switching them off")
                                 self.turnOff(reason: L("Names stopped resolving with it on, so it's off again."))
                             } else {
