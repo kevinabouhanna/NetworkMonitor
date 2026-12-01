@@ -94,8 +94,8 @@ ci_job_universal() {
 # The finish gate's quick check (claude-parallel-sessions#146): before a session may stop its turn
 # with changes, the build (the app and its test runner, so a change that doesn't compile is
 # caught), the languages' tables and the CI and appcast checks, about 2 s warm. `make test` stays
-# with the pre-push hook (without the window tests, about two minutes) and CI (all of it, about
-# eight; #875).
+# with the pre-push hook (without the window tests, about three and a half minutes) and CI
+# (all of it, about eight; #875).
 ci_quick() {
   ./Scripts/swiftpm.sh build
   python3 -I Scripts/lang-kit strings

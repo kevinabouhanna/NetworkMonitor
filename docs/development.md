@@ -275,7 +275,7 @@ merge. `ci.yml` itself runs only when dispatched by hand.
   (`nm_text_only_files` in `.claude/ci.conf.sh`, tested by `Scripts/tests/ci-conf-test.sh`).
 
 The pre-push hook (`make hooks`) runs the quick tier: `make test` without the window tests
-(`NETMON_WINDOWS=skip`), about two minutes, since CI runs them on the same code merged with
+(`NETMON_WINDOWS=skip`), about three and a half minutes, since CI runs them on the same code merged with
 `main` before anything merges; `NETMON_WINDOWS=all git push` runs them there too. A push of
 only tags, or only deletions, runs nothing: a tag goes on a commit of `main` CI has checked,
 and the Release workflow tests it again (#875).

@@ -271,8 +271,8 @@ release of its own:
 ## Building and testing
 
 - `make test` runs the suite. It is an executable, not `swift test`: Command Line
-  Tools has no XCTest. The pre-push hook runs it without the window tests, about two
-  minutes; CI runs all of it (`make hooks` installs the hook; #875).
+  Tools has no XCTest. The pre-push hook runs it without the window tests, about three and a
+  half minutes; CI runs all of it (`make hooks` installs the hook; #875).
 - `make app` builds `build/NetworkMonitor.app`.
 - `make install` builds, notarizes and installs to /Applications. Notarizing needs the
   login keychain unlocked.
