@@ -16,5 +16,16 @@ fail() { echo "ci-conf-test: FAIL: $*" >&2; exit 1; }
   declare -F ci_prepare >/dev/null || fail "no ci_prepare (the website checkout)"
   [[ "$CI_WORKTREE" == kept && " ${CI_KEEP[*]} " == *" .build "* ]] || fail "not a kept worktree keeping .build"
   [[ "$CI_REPO" == kevinabouhanna/NetworkMonitor ]] || fail "CI_REPO is $CI_REPO"
+  # Text only skips the build and the suite (#875); anything else runs them.
+  for text in "docs/connections.md" "docs/zh-Hans/connections.md" "docs/phases/README.md" \
+    "ReleaseNotes/1.35.1.md" "ReleaseNotes/zh-Hans/1.35.1.md" "README.md" $'docs/PLAN.md\nREADME.zh-Hans.md'; do
+    printf '%s\n' "$text" | nm_text_only_files || fail "'$text' should be text only"
+  done
+  for code in "Sources/NetworkMonitorCore/AdsView.swift" "Resources/Geo/README.md" "Scripts/test.sh" \
+    ".claude/ci.conf.sh" ".github/workflows/release.yml" "Package.swift" "Makefile" ".product-kit.json" \
+    "Resources/Localization/zh-Hans.lproj/Localizable.strings" $'docs/installing.md\nSources/NetworkMonitor/AppDelegate.swift' \
+    $'Resources/Geo/README.md\ndocs/geo.md' ""; do
+    if printf '%s\n' "$code" | nm_text_only_files; then fail "'$code' should run the whole suite"; fi
+  done
 )
 echo "ci-conf-test: .claude/ci.conf.sh defines build-and-test and universal"

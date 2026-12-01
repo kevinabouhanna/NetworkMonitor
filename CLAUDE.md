@@ -32,8 +32,9 @@ through without asking. What's particular to NetworkMonitor:
   - They run on this Mac, never on GitHub Actions (Kevin, 10 Nov 2026: local first, GitHub
     only for releases; #490). For every pull request run `local-ci <pr>` (the `shared-mac`
     plugin's; `Scripts/local-ci.sh <pr>` is the same, with a fallback copy) from your worktree,
-    in the background: 5–15 minutes. It runs both jobs from `.claude/ci.conf.sh` and records
-    each under its check name. Its smoke test runs in a VM (`mac-vm`), so it takes no lane
+    in the background: 5–15 minutes, about one when only docs, the plan or release notes
+    changed (#875). It runs both jobs from `.claude/ci.conf.sh` and records each under its
+    check name. Its smoke test runs in a VM (`mac-vm`), so it takes no lane
     and runs while a review build is open (#528).
   - **A pull request from outside the repo (a fork, or an author other than Kevin): read
     its whole diff before the first `local-ci`, and again before each run after it changes.**
@@ -270,7 +271,8 @@ release of its own:
 ## Building and testing
 
 - `make test` runs the suite. It is an executable, not `swift test`: Command Line
-  Tools has no XCTest. The pre-push hook runs it too (`make hooks` installs it).
+  Tools has no XCTest. The pre-push hook runs it without the window tests, about three and a
+  half minutes; CI runs all of it (`make hooks` installs the hook; #875).
 - `make app` builds `build/NetworkMonitor.app`.
 - `make install` builds, notarizes and installs to /Applications. Notarizing needs the
   login keychain unlocked.
