@@ -54,20 +54,30 @@ public struct UpdateGuard: Equatable {
 
     // MARK: Asking the router
 
-    /// Public addresses asked by number, so no name has to be looked up: a
-    /// connection to either says the network carries traffic (#871).
-    public static let probes: [(address: String, port: UInt16)] = [("1.1.1.1", 443), ("9.9.9.9", 443)]
+    /// Public resolvers' addresses, asked by number so no name has to be
+    /// looked up: a connection to any says the network carries traffic
+    /// (#871). Four operators, so a network that blocks one or two (many
+    /// offices; Cloudflare, Quad9 and Google in some countries, hence AliDNS)
+    /// still answers. Only a connection is opened and closed: nothing is sent.
+    public static let probes: [(address: String, port: UInt16)] = [
+        ("1.1.1.1", 443), ("9.9.9.9", 443), ("8.8.8.8", 443), ("223.5.5.5", 443),
+    ]
+
+    /// Whether `address`:`port` from this process is one of the probes, to
+    /// keep it out of the app's own lists, as the watchdog's (#871).
+    public static func isProbe(address: String, port: Int, pid: Int32) -> Bool {
+        pid == getpid() && probes.contains { $0.address == address && Int($0.port) == port }
+    }
 
     /// Whether the internet answers, off the main queue: a TCP connection to
-    /// a public address, the first that opens. It replaces pinging the router
-    /// (#871), which macOS counts as using the local network, asks about, and
-    /// once told no, silently fails, so broken lookups would never have been
-    /// told apart from no network. Nil never; false when none opens in
-    /// `timeout`.
-    public static func internetAnswers(timeout: TimeInterval = 3, _ completion: @escaping (Bool?) -> Void) {
+    /// a public address, the first that opens within `timeout`. It replaces
+    /// pinging the router (#871), which macOS counts as using the local
+    /// network, asks about, and once told no fails silently, so broken
+    /// lookups were never told apart from no network.
+    public static func internetAnswers(timeout: TimeInterval = 3, _ completion: @escaping (Bool) -> Void) {
         let queue = DispatchQueue(label: "com.kevinabouhanna.NetworkMonitor.internet-check") // untranslated
         var finished = false
-        var waiting = probes.count
+        var failed = Set<Int>()
         var connections: [NWConnection] = []
         func finish(_ answer: Bool) {
             guard !finished else { return }
@@ -76,19 +86,19 @@ public struct UpdateGuard: Equatable {
             DispatchQueue.global(qos: .utility).async { completion(answer) }
         }
         queue.async {
-            for probe in probes {
-                guard let address = Network.IPv4Address(probe.address), let port = NWEndpoint.Port(rawValue: probe.port) else {
-                    waiting -= 1
-                    continue
-                }
+            for (index, probe) in probes.enumerated() {
+                guard let address = Network.IPv4Address(probe.address),
+                      let port = NWEndpoint.Port(rawValue: probe.port) else { failed.insert(index); continue }
                 let connection = NWConnection(host: .ipv4(address), port: port, using: .tcp)
                 connection.stateUpdateHandler = { state in
                     switch state {
                     case .ready:
                         finish(true)
-                    case .failed, .waiting:
-                        waiting -= 1
-                        if waiting <= 0 { finish(false) }
+                    case .failed:
+                        // Each connection once; waiting may still turn ready,
+                        // and the timeout decides.
+                        failed.insert(index)
+                        if failed.count == probes.count { finish(false) }
                     default:
                         break
                     }
@@ -96,7 +106,7 @@ public struct UpdateGuard: Equatable {
                 connections.append(connection)
                 connection.start(queue: queue)
             }
-            if waiting <= 0 { finish(false) }
+            if failed.count == probes.count { finish(false) }
             queue.asyncAfter(deadline: .now() + timeout) { finish(false) }
         }
     }

@@ -96,8 +96,8 @@ struct WelcomeView: View {
                     Divider()
                 }
                 WiFiNamesRow(wifiNames: wifiNames)
-                // Only from an installed copy, as at first launch.
-                if LoginItem.isInstalledBundle {
+                // Only from Applications, as at first launch (#871).
+                if LoginItem.isInApplications {
                     Divider()
                     StartAtLoginRow(login: login)
                 }

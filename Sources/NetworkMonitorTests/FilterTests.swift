@@ -199,6 +199,12 @@ func runFilterTests() {
             Check.expectEqual(check.checked(true, at: start.addingTimeInterval(120)), .done)
         }
 
+        Check.test("its own probes stay out of its lists (#871)") {
+            Check.expectTrue(UpdateGuard.isProbe(address: "9.9.9.9", port: 443, pid: getpid()))
+            Check.expectFalse(UpdateGuard.isProbe(address: "9.9.9.9", port: 443, pid: 1), "another app's")
+            Check.expectFalse(UpdateGuard.isProbe(address: "9.9.9.9", port: 53, pid: getpid()))
+        }
+
         Check.test("tells no network from broken lookups without the local network (#871)") {
             // Public addresses by number: no lookup needed, and nothing macOS
             // counts as the local network, so it never asks about it.
@@ -213,10 +219,13 @@ func runFilterTests() {
         if !Check.skipsLiveTests {
             Check.test("the internet answers on this Mac, by number (#871)") {
                 let done = DispatchSemaphore(value: 0)
-                var answer: Bool?
-                UpdateGuard.internetAnswers { answer = $0; done.signal() }
-                Check.expectTrue(done.wait(timeout: .now() + 6) == .success, "no answer in 6 s")
-                Check.expectEqual(answer, true)
+                let answer = Box<Bool>()
+                UpdateGuard.internetAnswers { answer.set($0); done.signal() }
+                guard done.wait(timeout: .now() + 6) == .success else {
+                    Check.expectTrue(false, "no answer in 6 s")
+                    return
+                }
+                Check.expectEqual(answer.value, true)
             }
         }
     }
@@ -753,4 +762,12 @@ func runSetupTests() {
             }
         }
     }
+}
+
+/// A value written on one queue and read on another, behind a lock.
+private final class Box<T> {
+    private let lock = NSLock()
+    private var stored: T?
+    func set(_ value: T) { lock.lock(); stored = value; lock.unlock() }
+    var value: T? { lock.lock(); defer { lock.unlock() }; return stored }
 }

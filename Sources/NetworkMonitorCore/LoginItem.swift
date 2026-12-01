@@ -77,8 +77,13 @@ public enum LoginItem {
     /// Whether this copy runs from /Applications (#871): the login item
     /// points at the bundle that registered it, so one registered from
     /// Downloads or the disk image would start that copy at login.
-    public static var isInApplications: Bool {
-        Bundle.main.bundleURL.standardizedFileURL.deletingLastPathComponent().path == "/Applications"
+    public static var isInApplications: Bool { isInApplications(Bundle.main.bundleURL) }
+
+    /// /Applications, or your own ~/Applications.
+    public static func isInApplications(_ bundle: URL) -> Bool {
+        let folder = bundle.standardizedFileURL.deletingLastPathComponent().path
+        let own = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Applications").path
+        return folder == "/Applications" || folder == own
     }
 
     /// At launch: set up once, from /Applications only (#871). A first
@@ -122,7 +127,8 @@ public enum LoginItem {
     private static func requireBundledBuild() throws {
         let executable = Bundle.main.executableURL?.path
             ?? CommandLine.arguments.first ?? ""
-        guard executable.contains(".app/Contents/MacOS/") else {
+        // From Applications only (#871), whichever way it's switched on.
+        guard executable.contains(".app/Contents/MacOS/"), isInApplications else {
             throw Failure.notInstalledInApplications(
                 Bundle.main.bundlePath.isEmpty ? executable : Bundle.main.bundlePath)
         }

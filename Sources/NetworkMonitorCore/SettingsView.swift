@@ -347,6 +347,9 @@ struct GeneralSettingsPane: View {
     }
 
     private func apply(_ enabled: Bool) {
+        // Read again when General shows (#871): nothing to change. A login
+        // item waiting for approval reads as off, and mustn't be unregistered.
+        guard enabled != LoginItem.isEnabled else { return }
         do {
             if enabled { try LoginItem.enable() } else { try LoginItem.disable() }
             state.errorMessage = nil

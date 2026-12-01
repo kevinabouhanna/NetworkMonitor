@@ -89,6 +89,12 @@ Five things, and nothing else:
   and provider come from the country data already in the app. Off to begin with. This Mac's
   own address on the network is read from the Mac and sends nothing.
 
+- **Whether the internet answers, only to check itself** (#871): while **Encrypt lookups**
+  checks names still resolve with it on, and for two minutes after an update replaces the
+  content filter, the app opens a connection to a public resolver by its number (1.1.1.1,
+  9.9.9.9, 8.8.8.8 or 223.5.5.5, port 443) and closes it at once. Nothing is sent over it. It
+  replaces pinging the router, which macOS counts as using the local network.
+
 There is no analytics, no telemetry, no crash reporting and no account.
 
 Other speed test services were considered and turned down. One of them publishes

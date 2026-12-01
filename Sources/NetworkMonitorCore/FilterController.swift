@@ -704,7 +704,10 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
     public func flowsSeen(_ reports: Data) {
         let all = FlowReport.decode(reports)
         // The watchdog's test connections are the app's own, not the person's.
-        let flows = all.filter { !FilterWatchdog.isProbe(address: $0.address, port: $0.port, pid: $0.pid) }
+        let flows = all.filter {
+            !FilterWatchdog.isProbe(address: $0.address, port: $0.port, pid: $0.pid)
+                && !UpdateGuard.isProbe(address: $0.address, port: $0.port, pid: $0.pid)
+        }
         DispatchQueue.main.async {
             self.watchdog.heard()
             if !flows.isEmpty { self.flows.send(flows) }

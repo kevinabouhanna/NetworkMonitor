@@ -513,8 +513,8 @@ server, so the internet provider and anyone on the Wi-Fi can read every name loo
   minute. Lookups over TCP, which are rare, go to the network's server unchanged.
 - **It checks itself.** Switched on, or at launch with it on, the app looks up a name that
   exists nowhere: an answer, even *no such name*, means lookups work. If none comes in three
-  tries while the internet answers (a connection to 1.1.1.1 or 9.9.9.9 by number, which needs no
-  lookup and no Local Network permission, #871), it switches itself off again and says why under
+  tries while the internet answers (a connection to a public resolver by number, which needs no
+  lookup and no Local Network permission, #871; see [Privacy](privacy.md)), it switches itself off again and says why under
   the switch.
 - **Updates switch it off and on again** around replacing the extension, with the filter (#278).
 - Apps that encrypt their own lookups, like Chrome with Secure DNS, aren't affected; ECH is never
