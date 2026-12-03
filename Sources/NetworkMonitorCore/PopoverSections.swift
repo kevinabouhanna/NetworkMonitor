@@ -161,9 +161,11 @@ struct PopoverSwitch<Value: Hashable & Identifiable>: View {
     let label: (Value) -> String
     /// The period is the larger: it scopes everything under it.
     var size: GlassSegmented<Value>.Size = .regular
+    /// The tooltip, given to the switch itself (see `GlassSegmented.help`).
+    var help: String? = nil
 
     var body: some View {
-        GlassSegmented(name: name, options: options, selection: $selection, label: label, size: size)
+        GlassSegmented(name: name, options: options, selection: $selection, label: label, size: size, help: help)
     }
 }
 
@@ -179,12 +181,10 @@ struct PopoverGroupingRow<Value: Hashable & Identifiable>: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            if totals != nil {
-                PopoverSwitch(name: L("Group by"), options: options, selection: $selection, label: label, size: .small)
-                    .help(count)
-            } else {
-                PopoverSwitch(name: L("Group by"), options: options, selection: $selection, label: label, size: .small)
-            }
+            // One switch, whether or not the totals are in yet (#886): two
+            // branches made a new one when they came in.
+            PopoverSwitch(name: L("Group by"), options: options, selection: $selection, label: label, size: .small,
+                          help: totals == nil ? nil : count)
             Spacer(minLength: 4)
             if let totals {
                 HStack(spacing: 8) {

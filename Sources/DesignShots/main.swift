@@ -434,6 +434,45 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
         show(popover, appearance: appearance, settle: 0.8)
         save(popover, prefix + "popover-\(section.rawValue)", appearance: appearance)
     }
+
+    // A film of the moves between views (#886): each frame's band under the
+    // header, one under another, to see what moves while they change. Only
+    // when asked for: `make design-shots ONLY=popover-film`.
+    if only?.contains(prefix + "popover-film") == true {
+        world.model.popoverSection = .today
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        popover.setContentSize(host.view.fittingSize)
+        show(popover, appearance: appearance, settle: 0.8)
+        let view = host.view
+        let band = NSRect(x: 0, y: view.isFlipped ? 100 : view.bounds.height - 210, width: view.bounds.width, height: 110)
+        for (from, to) in [(PopoverSection.today, PopoverSection.companies), (.companies, .blocked),
+                           (.blocked, .connection), (.connection, .live), (.live, .today), (.today, .blocked)] {
+            world.model.popoverSection = from
+            RunLoop.main.run(until: Date().addingTimeInterval(0.8))
+            var frames: [NSBitmapImageRep] = []
+            withAnimation(.smooth(duration: 0.26)) { world.model.popoverSection = to }
+            if to == .companies || to == .blocked { world.model.glance.refresh() }
+            for _ in 0..<14 {
+                guard let rep = view.bitmapImageRepForCachingDisplay(in: band) else { break }
+                view.cacheDisplay(in: band, to: rep)
+                frames.append(rep)
+                RunLoop.main.run(until: Date().addingTimeInterval(1.0 / 30))
+            }
+            let strip = NSImage(size: NSSize(width: band.width, height: band.height * CGFloat(frames.count)))
+            strip.lockFocus()
+            for (i, rep) in frames.enumerated() {
+                let y = band.height * CGFloat(frames.count - 1 - i)
+                rep.draw(in: NSRect(x: 0, y: y, width: band.width, height: band.height))
+                NSColor.red.setFill()
+                NSRect(x: 0, y: y, width: band.width, height: 1).fill()
+            }
+            strip.unlockFocus()
+            if let data = strip.tiffRepresentation,
+               let png = NSBitmapImageRep(data: data)?.representation(using: .png, properties: [:]) {
+                try? png.write(to: out.appendingPathComponent("\(prefix)popover-film-\(from.rawValue)-\(to.rawValue).png"))
+            }
+        }
+    }
     // The notice that the total may include your own network (#848).
     if wanted(prefix + "popover-helper-notice") {
         world.model.popoverSection = .today
