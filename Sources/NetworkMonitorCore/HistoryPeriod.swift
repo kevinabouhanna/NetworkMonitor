@@ -175,6 +175,35 @@ public enum HistoryAxis {
         return ticks
     }
 
+    /// A chart with downloads above its line and uploads below it, on one
+    /// scale (#883). Both sides share one step, the larger side's, so every
+    /// line prints in the same unit. The top is the first line past the
+    /// tallest download. Below, uploads take only the room they need: just
+    /// past the deepest one, with a line wherever a whole step fits, so a
+    /// small side has no line crowding the 0. Lines below zero are negative.
+    public struct Mirrored: Equatable {
+        public let top: Int64
+        public let bottom: Int64
+        public let ticks: [Int64]
+    }
+
+    public static func mirrored(down: Int64, up: Int64, approximateCount: Int = 4) -> Mirrored {
+        let base = ticks(forMaximum: max(down, up), approximateCount: approximateCount)
+        let step = base.count > 1 ? base[1] : 1024
+        let top = max(step, base.first { $0 >= down } ?? base.last ?? step)
+        let bottom: Int64
+        if up <= 0 {
+            bottom = 0
+        } else if up > down {
+            bottom = base.first { $0 >= up } ?? base.last ?? step
+        } else {
+            bottom = up + up / 8
+        }
+        let above = base.filter { $0 <= top }
+        let below = base.dropFirst().filter { $0 <= bottom }
+        return Mirrored(top: top, bottom: bottom, ticks: below.reversed().map { -$0 } + above)
+    }
+
     /// An axis label: "2 GB" rather than "2.0 GB", and a decimal only where the
     /// step needs one.
     ///

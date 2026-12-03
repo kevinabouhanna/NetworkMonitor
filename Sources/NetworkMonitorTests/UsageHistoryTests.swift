@@ -305,6 +305,46 @@ func runUsageHistoryTests() {
             Check.expectEqual(history.report(for: day(reference, cal)).total, 0)
         }
 
+        // #883: every figure Usage History shows splits into what went down
+        // and what went up, the hours already recorded included.
+        Check.test("downloads and uploads stay apart in bars, networks, sessions and apps") {
+            let url = temporaryURL(); defer { remove(url) }
+            let cal = calendar()
+            let history = UsageHistory(databaseURL: url, calendar: cal)
+            history.join(network("A"), label: "Net A", switched: false, now: reference)
+            history.recordInterface(bytesIn: 1_000, bytesOut: 200, now: reference)
+            history.recordApps([(app("Safari"), 900, 150)], now: reference)
+            let later = reference + 3_600
+            history.join(network("B", kind: .hotspot), label: "Net B", switched: true, now: later)
+            history.recordInterface(bytesIn: 500, bytesOut: 300, now: later)
+            history.recordApps([(app("Zoom"), 500, 300)], now: later)
+
+            for period in [day(reference, cal), HistoryPeriod(scale: .week, containing: reference, calendar: cal)] {
+                let report = history.report(for: period)
+                Check.expectEqual(report.bytesIn, 1_500)
+                Check.expectEqual(report.bytesOut, 500)
+                Check.expectEqual(report.bins.map(\.upload).reduce(0, +), 500)
+                Check.expectEqual(report.bins.map(\.download).reduce(0, +), 1_500)
+                let byName = Dictionary(uniqueKeysWithValues: report.networks.map { ($0.defaultLabel, $0) })
+                Check.expectEqual(byName["Net A"]?.bytes, 1_200)
+                Check.expectEqual(byName["Net A"]?.bytesOut, 200)
+                Check.expectEqual(byName["Net B"]?.bytesOut, 300)
+                Check.expectEqual(report.sessions.map(\.bytesOut).sorted(), [200, 300])
+                let apps = Dictionary(uniqueKeysWithValues: report.apps.map { ($0.displayName, $0) })
+                Check.expectEqual(apps["Safari"]?.totalOut, 150)
+                Check.expectEqual(apps["Zoom"]?.totalOut, 300)
+            }
+
+            let hours = history.report(for: day(reference, cal)).bins
+            Check.expectEqual(hours[9].upByKind[.wifi], 200)
+            Check.expectEqual(hours[9].download, 1_000)
+            Check.expectEqual(hours[10].upByKind[.hotspot], 300)
+            Check.expectEqual(hours[10].download, 500)
+            let report = history.report(for: day(reference, cal))
+            Check.expectEqual(report.peakDownload, 1_000)
+            Check.expectEqual(report.peakUpload, 300)
+        }
+
         Check.test("traffic lands in the hour it happened") {
             let url = temporaryURL(); defer { remove(url) }
             let cal = calendar()
@@ -1120,6 +1160,40 @@ func runUsageHistoryTests() {
 
         Check.test("an empty period still has an axis") {
             Check.expectEqual(HistoryAxis.ticks(forMaximum: 0), [0, 1024])
+        }
+
+        // #883: downloads above the line, uploads below it, on one scale.
+        Check.test("a mirrored axis: small uploads take their room, with no line crowding the 0") {
+            let gib: Int64 = 1 << 30, mib: Int64 = 1 << 20
+            let axis = HistoryAxis.mirrored(down: gib * 335 / 100, up: 30 * mib)
+            Check.expectEqual(axis.top, 4 * gib)
+            Check.expectTrue(axis.bottom >= 30 * mib && axis.bottom < 40 * mib)
+            Check.expectEqual(axis.ticks, [0, gib, 2 * gib, 3 * gib, 4 * gib])
+        }
+
+        Check.test("a mirrored axis prints both sides in the top's unit") {
+            let gib: Int64 = 1 << 30
+            let axis = HistoryAxis.mirrored(down: gib * 335 / 100, up: gib * 3 / 2)
+            Check.expectEqual(axis.ticks, [-gib, 0, gib, 2 * gib, 3 * gib, 4 * gib])
+            Check.expectEqual(axis.ticks.map { HistoryAxis.label(abs($0), inUnitOf: max(axis.top, axis.bottom)) },
+                              ["1 GB", "0", "1 GB", "2 GB", "3 GB", "4 GB"])
+        }
+
+        Check.test("a mirrored axis with nothing uploaded has nothing below the line") {
+            let gib: Int64 = 1 << 30
+            let axis = HistoryAxis.mirrored(down: gib * 3 / 2, up: 0)
+            Check.expectEqual(axis.bottom, 0)
+            Check.expectEqual(axis.ticks, HistoryAxis.ticks(forMaximum: gib * 3 / 2))
+            Check.expectEqual(HistoryAxis.mirrored(down: 0, up: 0).ticks, [0, 1024])
+        }
+
+        Check.test("uploads bigger than downloads still fit below the line") {
+            let gib: Int64 = 1 << 30
+            let axis = HistoryAxis.mirrored(down: gib / 4, up: gib * 3)
+            Check.expectTrue(axis.bottom >= gib * 3)
+            Check.expectTrue(axis.top >= gib / 4)
+            Check.expectEqual(axis.ticks.first, -axis.bottom)
+            Check.expectEqual(axis.ticks.last, axis.top)
         }
 
         Check.test("the bar a moment falls in is found at the edges too") {

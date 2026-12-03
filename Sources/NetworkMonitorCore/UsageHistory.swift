@@ -126,8 +126,12 @@ public struct HistoryReport {
     public struct Bin: Identifiable, Equatable {
         public let interval: DateInterval
         public let byKind: [NetworkFingerprint.Kind: Int64]
+        /// What of `byKind` went up (#883): drawn below the chart's line.
+        public var upByKind: [NetworkFingerprint.Kind: Int64] = [:]
         public var id: Date { interval.start }
         public var total: Int64 { byKind.values.reduce(0, +) }
+        public var upload: Int64 { upByKind.values.reduce(0, +) }
+        public var download: Int64 { total - upload }
     }
 
     public struct NetworkTotal: Identifiable, Equatable {
@@ -137,6 +141,8 @@ public struct HistoryReport {
         public let bytes: Int64
         /// True if any of this period's visits to it were metered.
         public let isMetered: Bool
+        /// What of `bytes` went up (#883).
+        public var bytesOut: Int64 = 0
     }
 
     public struct SessionTotal: Identifiable, Equatable {
@@ -144,6 +150,8 @@ public struct HistoryReport {
         /// What the session used *within this period*, so the list adds up to
         /// the total above it even for a session that started yesterday.
         public let bytes: Int64
+        /// What of `bytes` went up (#883).
+        public var bytesOut: Int64 = 0
         public var id: Int64 { session.id }
     }
 
@@ -172,6 +180,9 @@ public struct HistoryReport {
 
     public var total: Int64 { bytesIn + bytesOut }
     public var peakBin: Int64 { bins.map(\.total).max() ?? 0 }
+    /// The tallest bar above the chart's line, and the deepest below it (#883).
+    public var peakDownload: Int64 { bins.map(\.download).max() ?? 0 }
+    public var peakUpload: Int64 { bins.map(\.upload).max() ?? 0 }
 
     static func empty(_ period: HistoryPeriod, _ filter: HistoryFilter,
                       calendar: Calendar, recordingSince: Date? = nil) -> HistoryReport {
@@ -1377,9 +1388,11 @@ public final class UsageHistory {
             let binIntervals = period.bins(calendar: calendar)
             let binStarts = binIntervals.map(\.start)
             var binKinds = Array(repeating: [NetworkFingerprint.Kind: Int64](), count: binIntervals.count)
+            var binUp = binKinds
             var byKind: [NetworkFingerprint.Kind: Int64] = [:]
             var bytesIn: Int64 = 0, bytesOut: Int64 = 0, metered: Int64 = 0
             var bySession: [Int64: Int64] = [:]
+            var bySessionOut: [Int64: Int64] = [:]
 
             while try hourly.step() {
                 let hour = Date(timeIntervalSince1970: TimeInterval(hourly.int64(0)))
@@ -1394,9 +1407,11 @@ public final class UsageHistory {
                 bytesOut += outBytes
                 byKind[kind, default: 0] += bytes
                 bySession[sessionID, default: 0] += bytes
+                bySessionOut[sessionID, default: 0] += outBytes
                 if session?.isMetered == true { metered += bytes }
                 if let index = binIndex(of: hour, in: binStarts) {
                     binKinds[index][kind, default: 0] += bytes
+                    if outBytes > 0 { binUp[index][kind, default: 0] += outBytes }
                 }
             }
 
@@ -1441,7 +1456,8 @@ public final class UsageHistory {
             // after the most recent one.
             var networks: [String: HistoryReport.NetworkTotal] = [:]
             let sessionTotals = bySession.compactMap { id, bytes -> HistoryReport.SessionTotal? in
-                sessions[id].map { HistoryReport.SessionTotal(session: $0, bytes: bytes) }
+                sessions[id].map { HistoryReport.SessionTotal(session: $0, bytes: bytes,
+                                                              bytesOut: bySessionOut[id] ?? 0) }
             }
             for total in sessionTotals.sorted(by: { $0.session.start < $1.session.start }) {
                 let session = total.session
@@ -1450,7 +1466,8 @@ public final class UsageHistory {
                     id: session.networkID, kind: session.kind,
                     defaultLabel: session.defaultLabel,
                     bytes: (previous?.bytes ?? 0) + total.bytes,
-                    isMetered: (previous?.isMetered ?? false) || session.isMetered)
+                    isMetered: (previous?.isMetered ?? false) || session.isMetered,
+                    bytesOut: (previous?.bytesOut ?? 0) + total.bytesOut)
             }
 
             let since = try database.scalar("SELECT MIN(hour) FROM traffic")
@@ -1476,7 +1493,9 @@ public final class UsageHistory {
 
             return HistoryReport(
                 period: period, filter: filter,
-                bins: zip(binIntervals, binKinds).map { HistoryReport.Bin(interval: $0, byKind: $1) },
+                bins: binIntervals.indices.map {
+                    HistoryReport.Bin(interval: binIntervals[$0], byKind: binKinds[$0], upByKind: binUp[$0])
+                },
                 byKind: byKind, bytesIn: bytesIn, bytesOut: bytesOut, meteredBytes: metered,
                 apps: partitioned.apps, systemRows: partitioned.system,
                 systemTotal: partitioned.systemTotal,

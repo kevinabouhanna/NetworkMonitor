@@ -1218,3 +1218,13 @@
 "So the numbers keep counting after a restart. Quitting still quits it until your next login." = "这样重新启动后也会继续计数。退出后，它会保持退出，直到你下次登录。";
 "Finish setting up" = "完成设置";
 "Optional: what NetworkMonitor can do with your OK." = "可选：NetworkMonitor 在你同意后能做的事。";
+"%@ downloaded, %@ uploaded" = "已下载 %@，已上传 %@";
+"%@ uploaded" = "已上传 %@";
+"%@, %@, %@ uploaded" = "%@，%@，已上传 %@";
+"%@, %@, downloaded" = "%@，%@，下载";
+"%@, %@, uploaded" = "%@，%@，上传";
+"Uploaded, below the line" = "上传，在横线下方";
+"downloaded" = "下载";
+"uploaded" = "上传";
+"↑ %@ uploaded" = "↑ 已上传 %@";
+"↓ %@ downloaded" = "↓ 已下载 %@";

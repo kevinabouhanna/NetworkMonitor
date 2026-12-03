@@ -88,6 +88,9 @@ There's no choice of neither: there'd be no way back to the app.
 - **Data** lists the **Apps** or the **Networks** that used it, biggest first, each with a
   bar for its share. The apps re-sort live as they overtake each other, and a dot marks
   apps moving data right now.
+  - **Downloads and uploads** (#883): the period's ↓ download and ↑ upload sit beside
+    **Apps | Networks** (point at the switch for how many there are). Each row's bar ends
+    in a paler part for what it uploaded, and *↑ 37.3 MB* after its figure says how much.
   - **Helpers fold into their app**: Chrome's dozen helper processes are one *Google
     Chrome* row, and the pages Safari, Mail or another app loads through macOS's WebKit are
     that app's (#761).

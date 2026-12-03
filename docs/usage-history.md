@@ -25,6 +25,10 @@ History in the main window's sidebar.
 - **Stacked by network type**: Wi-Fi, Hotspot, Ethernet and Other. Each type keeps its
   colour whatever else is in the period. The legend under the chart gives each type's
   total, so no figure is readable only by hovering.
+- **Downloads above the line, uploads below it** (#883): each bar's download stands on
+  the line and its upload hangs under it, in the same colours, paler, on one scale, so a
+  backup or a video call stands out. The legend gives the period's upload too, and
+  pointing at a bar gives its download and upload as well as its total.
 - **All, Wi-Fi or Hotspot**, at the end of the row under the toolbar, narrows everything to that
   kind of network: the chart, the totals and the lists. It opens on **Hotspot** while
   you're on one, and on **All** otherwise. Ethernet and Other are under All, and on the
@@ -32,8 +36,12 @@ History in the main window's sidebar.
 - **Each app's bar is split by network type**, in the chart's colours, so an app that
   used both Wi-Fi and a hotspot shows how much went over each. Splits too small to see
   are left out; the Networks list has the exact figures.
-- **The heading** names the period, then gives what was used, with what went over
-  metered connections and the daily average as one quieter line. The daily average
+- **Each row's upload** (#883): its bar ends in a paler part for what went up, and
+  *↑ 37.3 MB* after its figure says how much, on Apps, Networks and Sessions alike. The
+  lists are still sorted by the whole figure.
+- **The heading** names the period, then gives what was used, with what was downloaded
+  and uploaded, what went over metered connections and the daily average as one quieter
+  line. The daily average
   divides by the days elapsed so far, not by the length of the month. Metered is shown
   under All, and only when something went over a metered connection.
 - **Show: Apps, Networks or Sessions**, at the start of that row. Apps are grouped
