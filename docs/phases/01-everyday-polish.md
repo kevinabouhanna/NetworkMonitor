@@ -1,19 +1,23 @@
 # Phase 1: Everyday polish
 
-**Milestone:** Phase 1: Everyday polish · **Status:** Now
+**Milestone:** Phase 1: Everyday polish · **Status:** Done
 
 **Goal:** what people touch every day feels finished: the popover never jumps, the main
 window's three lists behave the same, and the VoiceOver and keyboard work of 1.29 is checked.
 
 ## The plans
 
-Open again for one item, from Kevin's Inbox on 2 Dec 2026:
+Nothing left: every item of the phase is done, the last of them in 1.35.1 beta 12.
 
-- **Show uploads beside downloads in Data and Usage History** (#883), Now: the popover's
-  Data and Usage History give one figure, downloads and uploads added together, so it reads
-  as downloads only (Kevin, after seeing Traffic Monitor on Windows show both). Every hour
-  already keeps the two apart, so past periods get the split too. A design to choose from
-  comes first: where the split shows in the popover, on each row, and in the chart.
+Done on 3 Dec 2026, in 1.35.1 beta 12, from Kevin's Inbox:
+
+- **Uploads beside downloads in Data and Usage History** (#883): the popover's Data and
+  Usage History gave one figure, downloads and uploads added together, so it read as
+  downloads only (Kevin, after seeing Traffic Monitor on Windows show both). Built from
+  [the design](https://claude.ai/artifact/6mNS4Ff1fvEwJAfZBqEXyR), every recommendation
+  chosen: the period's ↓ and ↑ beside Apps | Networks, each row's bar ending paler for its
+  upload with its ↑ figure, uploads hanging below Usage History's line, and ↓ and ↑ on its
+  heading. Every hour already kept the two apart, so past periods have the split too.
 
 Done on 30 Nov 2026, in 1.35.1 beta 7:
 
