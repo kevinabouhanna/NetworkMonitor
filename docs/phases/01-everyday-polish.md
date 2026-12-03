@@ -1,15 +1,15 @@
 # Phase 1: Everyday polish
 
-**Milestone:** Phase 1: Everyday polish · **Status:** Done
+**Milestone:** Phase 1: Everyday polish · **Status:** Now
 
 **Goal:** what people touch every day feels finished: the popover never jumps, the main
 window's three lists behave the same, and the VoiceOver and keyboard work of 1.29 is checked.
 
 ## The plans
 
-Nothing left: every item of the phase is done, the last of them in 1.35.1 beta 15.
+Nothing left: every item of the phase is done, the last of them in 1.35.1 beta 16.
 
-Done on 3 Dec 2026, in 1.35.1 beta 15, a bug Kevin found in beta 14:
+Done on 3 Dec 2026, in 1.35.1 beta 16 (beta 15 stopped on the new test, which read another element on GitHub's runner, #895), a bug Kevin found in beta 14:
 
 - **Live's switch where the period's is** (#892): "it is fixed between data, connections and
   ads blocked, but between live and the rest (except network) is not fixed". Live's 1 min ·
