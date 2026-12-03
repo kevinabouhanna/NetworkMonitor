@@ -1,17 +1,21 @@
 # Phase 1: Everyday polish
 
-**Milestone:** Phase 1: Everyday polish · **Status:** Now
+**Milestone:** Phase 1: Everyday polish · **Status:** Done
 
 **Goal:** what people touch every day feels finished: the popover never jumps, the main
 window's three lists behave the same, and the VoiceOver and keyboard work of 1.29 is checked.
 
 ## The plans
 
-- **Live's switch where the period's is** (#892, Now): Kevin, after beta 14, "it is fixed
-  between data, connections and ads blocked, but between live and the rest (except network) is
-  not fixed". Live's 1 min · 5 min · 15 min sat 2 points lower than Today | Week | Month, so
-  the switch seemed to step up or down as one faded into the other. Both now sit 8 points
-  under the header, and a test holds them to one place.
+Nothing left: every item of the phase is done, the last of them in 1.35.1 beta 15.
+
+Done on 3 Dec 2026, in 1.35.1 beta 15, a bug Kevin found in beta 14:
+
+- **Live's switch where the period's is** (#892): "it is fixed between data, connections and
+  ads blocked, but between live and the rest (except network) is not fixed". Live's 1 min ·
+  5 min · 15 min sat 2 points lower than Today | Week | Month, so the switch seemed to step up
+  or down as one faded into the other. Both now sit 8 points under the header, and a test
+  holds them to one place.
 
 Done on 3 Dec 2026, in 1.35.1 beta 14 (beta 13 stopped on a test that failed on GitHub's runner, #889), a bug Kevin found in beta 12:
 
