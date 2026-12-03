@@ -7,9 +7,9 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
 
 ## The plans
 
-Nothing left: every item of the phase is done, the last of them in 1.35.1 beta 13.
+Nothing left: every item of the phase is done, the last of them in 1.35.1 beta 14.
 
-Done on 3 Dec 2026, in 1.35.1 beta 13, a bug Kevin found in beta 12:
+Done on 3 Dec 2026, in 1.35.1 beta 14 (beta 13 stopped on a test that failed on GitHub's runner, #889), a bug Kevin found in beta 12:
 
 - **The popover's views no longer jump as they change** (#886): moving between Data,
   Connections, Ads blocked and Live, the Today | Week | Month switch and the grouping switch
