@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 import FirewallPolicy
 import NetworkMonitorCore
@@ -241,8 +242,23 @@ private func expectNoJump(_ model: MonitorViewModel, _ hosting: NSView) {
     defer { window.appearance = appearance }
     for name in [NSAppearance.Name.aqua, .darkAqua] {
         window.appearance = NSAppearance(named: name)
+        // Drawn again in it before the first picture.
+        hosting.needsDisplay = true
+        RunLoop.main.run(until: Date() + 0.5)
         expectNoJump(model, hosting, name == .aqua ? "light" : "dark")
     }
+}
+
+/// Until the popover's period has stopped changing: what a read brings in
+/// lands a moment later, more on a slower Mac (#889).
+private func settle(_ glance: TodayGlance) {
+    var last = Date()
+    let watch = glance.objectWillChange.sink { _ in last = Date() }
+    defer { watch.cancel() }
+    let deadline = Date() + 6
+    repeat {
+        RunLoop.main.run(until: Date() + 0.1)
+    } while Date().timeIntervalSince(last) < 0.6 && Date() < deadline
 }
 
 private func expectNoJump(_ model: MonitorViewModel, _ hosting: NSView, _ look: String) {
@@ -284,7 +300,7 @@ private func expectNoJump(_ model: MonitorViewModel, _ hosting: NSView, _ look: 
         // in before the move rather than arriving in the middle of it, on a
         // slower Mac (#889): figures changing aren't what this films.
         model.glance.refresh()
-        RunLoop.main.run(until: Date() + 0.8)
+        settle(model.glance)
         let before = frame()
         // As a click on the header's button does it.
         withAnimation(.smooth(duration: 0.26)) { model.popoverSection = to }
@@ -297,7 +313,7 @@ private func expectNoJump(_ model: MonitorViewModel, _ hosting: NSView, _ look: 
         RunLoop.main.run(until: Date() + 0.8)
         let after = frame()
         guard !before.isEmpty, before.count == after.count else {
-            Check.expectTrue(false, "\(from.rawValue) → \(to.rawValue): no picture of the popover")
+            Check.expectTrue(false, "\(look), \(from.rawValue) → \(to.rawValue): no picture of the popover")
             continue
         }
         let change = zip(before, after).map { $0 - $1 }
@@ -306,10 +322,16 @@ private func expectNoJump(_ model: MonitorViewModel, _ hosting: NSView, _ look: 
             Check.expectTrue(false, "\(look), \(from.rawValue) → \(to.rawValue): the two views look the same")
             continue
         }
-        // The window's background, from the band's top-right corner, where
-        // neither view draws (#889).
+        // The window's background, from the band's top-right corner, under
+        // the header's buttons, where no view draws (#889): the same before
+        // and after, or it isn't the background.
         let corner = 3 * (2 * wide + wide - 3)
         let ground = Array(before[corner..<corner + 3])
+        guard zip(ground, after[corner..<corner + 3]).allSatisfy({ abs($0 - $1) <= 2 }) else {
+            Check.expectTrue(false, "\(look), \(from.rawValue) → \(to.rawValue): the background is \(ground) "
+                             + "before and \(Array(after[corner..<corner + 3])) after")
+            continue
+        }
         // Where both views draw the same thing, a cross-fade dims it toward the
         // background at mid-move, each half-faded (#889): a cross-fade is the
         // view after, plus some of the change, plus some of that dimming.
@@ -323,11 +345,18 @@ private func expectNoJump(_ model: MonitorViewModel, _ hosting: NSView, _ look: 
                 let off = seen[k] - after[k]
                 fc += off * change[k]; fd += off * dim[k]
             }
-            // The nearest such mix, by least squares, and what's left.
+            // The nearest such mix, by least squares, and what's left. Only
+            // what a cross-fade can make: the change from none to all of it,
+            // and the dimming from none to a quarter, at mid-move (#890).
             let det = size * dd - cd * cd
-            let (mix, dimmed) = det > 1e-9 * size * dd
+            var (mix, dimmed) = det > 1e-9 * size * dd
                 ? ((fc * dd - fd * cd) / det, (fd * size - fc * cd) / det)
                 : (fc / size, 0.0)
+            if mix < 0 || mix > 1 || dimmed < 0 || dimmed > 0.25 {
+                mix = min(max(mix, 0), 1)
+                dimmed = dd > 0 ? min(max((fd - mix * cd) / dd, 0), 0.25) : 0
+                mix = min(max((fc - dimmed * cd) / size, 0), 1)
+            }
             var left = 0.0
             for k in 0..<seen.count {
                 let off = seen[k] - after[k] - mix * change[k] - dimmed * dim[k]
@@ -337,7 +366,8 @@ private func expectNoJump(_ model: MonitorViewModel, _ hosting: NSView, _ look: 
             // Measured in a VM (#889), the worst frame of each move: in dark,
             // 6% at most as it is, 30–48% with the old rise; in light, where
             // the switches stand out less, 17% at most, 21–37% with the rise
-            // on all but two moves. Dark decides; light catches what's gross.
+            // on all but two moves. Dark decides; light catches what's gross,
+            // with room over its 17%, as GitHub's runner draws a little apart.
             let most = look == "dark" ? 0.15 : 0.25
             Check.expectTrue(share < most, "\(look), \(from.rawValue) → \(to.rawValue), frame \(i + 1): "
                              + "\(Int(share * 100))% of it isn't a cross-fade of the two views: something moved")
