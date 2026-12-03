@@ -228,19 +228,34 @@ private func expectStill(_ style: NSScroller.Style) {
     if style == .overlay { expectNoJump(model, hosting) }
 }
 
-/// Nothing jumps as the views change (#886): filmed through every move, each
-/// frame under the header is the view before and the view after mixed, as in
-/// a cross-fade. A view rising into place, its period's switch and grouping
-/// drawn twice, one still and one moving, isn't such a mix, and fails.
+/// Nothing jumps as the views change (#886): filmed through every move, in
+/// light and dark, each frame under the header is what a cross-fade makes of
+/// the view before and the view after. A view rising into place, its period's
+/// switch and grouping drawn twice, one still and one moving, isn't, and fails.
 private func expectNoJump(_ model: MonitorViewModel, _ hosting: NSView) {
+    guard let window = hosting.window else {
+        Check.expectTrue(false, "the popover has no window to film")
+        return
+    }
+    let appearance = window.appearance
+    defer { window.appearance = appearance }
+    for name in [NSAppearance.Name.aqua, .darkAqua] {
+        window.appearance = NSAppearance(named: name)
+        expectNoJump(model, hosting, name == .aqua ? "light" : "dark")
+    }
+}
+
+private func expectNoJump(_ model: MonitorViewModel, _ hosting: NSView, _ look: String) {
     hosting.layoutSubtreeIfNeeded()
     // The period's row and the grouping's, what all but Network share. The
     // lists under them may still be filling in as they come.
     let top = hosting.isFlipped ? 100 : hosting.bounds.height - 180
     let band = NSRect(x: 0, y: top, width: hosting.bounds.width, height: 80)
+    var wide = 0
     func frame() -> [Double] {
         guard let rep = hosting.bitmapImageRepForCachingDisplay(in: band) else { return [] }
         hosting.cacheDisplay(in: band, to: rep)
+        wide = rep.pixelsWide
         // Read as 8-bit red, green and blue first; anything else is said.
         guard rep.bitsPerSample == 8, rep.samplesPerPixel >= 3, !rep.isPlanar,
               !rep.bitmapFormat.contains(.alphaFirst), !rep.bitmapFormat.contains(.floatingPointSamples),
@@ -265,6 +280,10 @@ private func expectNoJump(_ model: MonitorViewModel, _ hosting: NSView) {
     var filmed = 0
     for (from, to) in moves {
         model.popoverSection = from
+        // The period read again first, as the move does, so what it reads is
+        // in before the move rather than arriving in the middle of it, on a
+        // slower Mac (#889): figures changing aren't what this films.
+        model.glance.refresh()
         RunLoop.main.run(until: Date() + 0.8)
         let before = frame()
         // As a click on the header's button does it.
@@ -284,28 +303,48 @@ private func expectNoJump(_ model: MonitorViewModel, _ hosting: NSView) {
         let change = zip(before, after).map { $0 - $1 }
         let size = change.reduce(0) { $0 + $1 * $1 }
         guard size > 0 else {
-            Check.expectTrue(false, "\(from.rawValue) → \(to.rawValue): the two views look the same")
+            Check.expectTrue(false, "\(look), \(from.rawValue) → \(to.rawValue): the two views look the same")
             continue
         }
+        // The window's background, from the band's top-right corner, where
+        // neither view draws (#889).
+        let corner = 3 * (2 * wide + wide - 3)
+        let ground = Array(before[corner..<corner + 3])
+        // Where both views draw the same thing, a cross-fade dims it toward the
+        // background at mid-move, each half-faded (#889): a cross-fade is the
+        // view after, plus some of the change, plus some of that dimming.
+        let dim = after.enumerated().map { ground[$0.offset % 3] - $0.element }
+        var cd = 0.0, dd = 0.0
+        for k in 0..<after.count { cd += change[k] * dim[k]; dd += dim[k] * dim[k] }
         var checked = 0
         for (i, seen) in frames.enumerated() where seen.count == after.count {
-            // The mix of before and after nearest this frame, and what's left.
-            var dot = 0.0
-            for k in 0..<seen.count { dot += (seen[k] - after[k]) * change[k] }
-            let mix = min(max(dot / size, 0), 1)
+            var fc = 0.0, fd = 0.0
+            for k in 0..<seen.count {
+                let off = seen[k] - after[k]
+                fc += off * change[k]; fd += off * dim[k]
+            }
+            // The nearest such mix, by least squares, and what's left.
+            let det = size * dd - cd * cd
+            let (mix, dimmed) = det > 1e-9 * size * dd
+                ? ((fc * dd - fd * cd) / det, (fd * size - fc * cd) / det)
+                : (fc / size, 0.0)
             var left = 0.0
             for k in 0..<seen.count {
-                let off = seen[k] - after[k] - mix * change[k]
+                let off = seen[k] - after[k] - mix * change[k] - dimmed * dim[k]
                 left += off * off
             }
             let share = (left / size).squareRoot()
-            // Measured: 6% at most as it is, 28% and more with the rise.
-            Check.expectTrue(share < 0.15, "\(from.rawValue) → \(to.rawValue), frame \(i + 1): "
-                             + "\(Int(share * 100))% of it isn't a mix of the two views: something moved")
+            // Measured in a VM (#889), the worst frame of each move: in dark,
+            // 6% at most as it is, 30–48% with the old rise; in light, where
+            // the switches stand out less, 17% at most, 21–37% with the rise
+            // on all but two moves. Dark decides; light catches what's gross.
+            let most = look == "dark" ? 0.15 : 0.25
+            Check.expectTrue(share < most, "\(look), \(from.rawValue) → \(to.rawValue), frame \(i + 1): "
+                             + "\(Int(share * 100))% of it isn't a cross-fade of the two views: something moved")
             filmed += 1
             checked += 1
         }
-        Check.expectTrue(checked >= 5, "\(from.rawValue) → \(to.rawValue): only \(checked) frames filmed")
+        Check.expectTrue(checked >= 5, "\(look), \(from.rawValue) → \(to.rawValue): only \(checked) frames filmed")
     }
-    Check.expectTrue(filmed >= 30, "only \(filmed) frames filmed")
+    Check.expectTrue(filmed >= 30, "\(look): only \(filmed) frames filmed")
 }
