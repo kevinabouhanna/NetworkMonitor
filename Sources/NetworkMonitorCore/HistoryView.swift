@@ -206,7 +206,7 @@ public struct HistoryView: View {
             if report.bytesOut > 0 {
                 HStack(spacing: 6) {
                     RoundedRectangle(cornerRadius: 2)
-                        .fill(HistoryPalette.color(for: .wifi, upload: true))
+                        .fill(HistoryPalette.color(for: mainKind, upload: true))
                         .frame(width: 10, height: 10)
                     Text(L("Uploaded, below the line"))
                         .foregroundStyle(.secondary)
@@ -218,6 +218,12 @@ public struct HistoryView: View {
             Spacer()
         }
         .frame(height: 14)
+    }
+
+    /// The period's biggest network type: the upload swatch's colour, as
+    /// most of what's below the line is.
+    private var mainKind: NetworkFingerprint.Kind {
+        NetworkFingerprint.Kind.charted.max { (report.byKind[$0] ?? 0) < (report.byKind[$1] ?? 0) } ?? .wifi
     }
 
     // MARK: Lists
@@ -294,7 +300,8 @@ public struct HistoryView: View {
     /// What VoiceOver reads for a row: its name, its total and what of it
     /// went up (#883).
     static func spoken(_ name: String, _ total: Int64, up: Int64) -> String {
-        L("%@, %@, %@ uploaded", name, ByteFormat.bytes(total), ByteFormat.bytes(up))
+        up > 0 ? L("%@, %@, %@ uploaded", name, ByteFormat.bytes(total), ByteFormat.bytes(up))
+               : L("%@, %@", name, ByteFormat.bytes(total))
     }
 
     static func share(_ up: Int64, of total: Int64) -> Double {
@@ -1045,27 +1052,30 @@ struct HistoryListRow: View {
             parts = [largest.charted]
         }
         let room = width - gap * CGFloat(max(parts.count - 1, 0))
+        let share = min(max(uploadShare.isFinite ? uploadShare : 0, 0), 1)
         let shown = Double(parts.reduce(0) { $0 + (kinds[$1] ?? 0) })
         return HStack(spacing: gap) {
             if parts.isEmpty {
-                Rectangle().fill(barColor)
+                HStack(spacing: 0) {
+                    Rectangle().fill(barColor).frame(width: width * (1 - share))
+                    Rectangle().fill(barColor.opacity(PopoverMetrics.uploadOpacity))
+                }
             } else {
                 ForEach(parts, id: \.self) { kind in
-                    Rectangle()
-                        .fill(HistoryPalette.color(for: kind))
-                        .frame(width: room * Double(kinds[kind] ?? 0) / max(shown, 1))
+                    let part = room * Double(kinds[kind] ?? 0) / max(shown, 1)
+                    // Each type's upload is its part's paler end (#883), as
+                    // it's paler below the chart's line, so no type looks as
+                    // if it carried another's.
+                    HStack(spacing: 0) {
+                        Rectangle().fill(HistoryPalette.color(for: kind))
+                            .frame(width: part * (1 - share))
+                        Rectangle().fill(HistoryPalette.color(for: kind, upload: true))
+                    }
+                    .frame(width: part)
                 }
             }
         }
         .frame(width: width, height: 5)
-        // Upload is the bar's paler end, as it's paler below the chart's
-        // line (#883).
-        .mask {
-            HStack(spacing: 0) {
-                Rectangle().frame(width: width * (1 - min(max(uploadShare.isFinite ? uploadShare : 0, 0), 1)))
-                Rectangle().opacity(PopoverMetrics.uploadOpacity)
-            }
-        }
         .clipShape(Capsule())
         .opacity(isMuted ? 0.5 : 0.85)
     }

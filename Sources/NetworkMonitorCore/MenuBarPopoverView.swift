@@ -727,6 +727,10 @@ public enum PopoverMetrics {
     /// comparable with its parent's — and small enough that the byte figure
     /// following it still fits on the most indented row.
     public static let maxBarWidth: CGFloat = 150
+    /// A Data row's, which has its "↑ 37.3 MB" after the figure (#883): what
+    /// the row leaves the bar, so the bars keep their shares rather than all
+    /// giving way to the same width.
+    public static let maxBarWidthWithUpload: CGFloat = 90
     /// A row with a real but tiny share still gets a visible mark, rather than
     /// rounding away to nothing and reading as zero.
     public static let minBarWidth: CGFloat = 3
@@ -1068,7 +1072,8 @@ struct PopoverRow: View {
     private var barWidth: CGFloat {
         guard fraction.isFinite else { return PopoverMetrics.minBarWidth }
         let share = min(max(fraction, 0), 1)
-        return max(PopoverMetrics.minBarWidth, PopoverMetrics.maxBarWidth * share)
+        let most = upload == nil ? PopoverMetrics.maxBarWidth : PopoverMetrics.maxBarWidthWithUpload
+        return max(PopoverMetrics.minBarWidth, most * share)
     }
 
     /// Absent on rows with no breakdown, dim at rest, solid on hover or when open.

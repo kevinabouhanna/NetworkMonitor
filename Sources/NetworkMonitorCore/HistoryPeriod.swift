@@ -176,9 +176,11 @@ public enum HistoryAxis {
     }
 
     /// A chart with downloads above its line and uploads below it, on one
-    /// scale (#883): the top is the first line past the tallest download, the
-    /// bottom the first past the deepest upload, each side with round lines of
-    /// its own. Lines below zero are negative.
+    /// scale (#883). Both sides share one step, the larger side's, so every
+    /// line prints in the same unit. The top is the first line past the
+    /// tallest download. Below, uploads take only the room they need: just
+    /// past the deepest one, with a line wherever a whole step fits, so a
+    /// small side has no line crowding the 0. Lines below zero are negative.
     public struct Mirrored: Equatable {
         public let top: Int64
         public let bottom: Int64
@@ -186,14 +188,20 @@ public enum HistoryAxis {
     }
 
     public static func mirrored(down: Int64, up: Int64, approximateCount: Int = 4) -> Mirrored {
-        let above = ticks(forMaximum: down, approximateCount: approximateCount)
-        // Uploads are most often a tenth of downloads: one line just past the
-        // deepest, so they take only the room they need. When they're the
-        // bigger side, as many lines as above.
-        let below = up > 0 ? Array(ticks(forMaximum: up, approximateCount: up > down ? approximateCount : 1)
-                                       .dropFirst()) : []
-        return Mirrored(top: above.last ?? 1024, bottom: below.last ?? 0,
-                        ticks: below.reversed().map { -$0 } + above)
+        let base = ticks(forMaximum: max(down, up), approximateCount: approximateCount)
+        let step = base.count > 1 ? base[1] : 1024
+        let top = max(step, base.first { $0 >= down } ?? base.last ?? step)
+        let bottom: Int64
+        if up <= 0 {
+            bottom = 0
+        } else if up > down {
+            bottom = base.first { $0 >= up } ?? base.last ?? step
+        } else {
+            bottom = up + up / 8
+        }
+        let above = base.filter { $0 <= top }
+        let below = base.dropFirst().filter { $0 <= bottom }
+        return Mirrored(top: top, bottom: bottom, ticks: below.reversed().map { -$0 } + above)
     }
 
     /// An axis label: "2 GB" rather than "2.0 GB", and a decimal only where the

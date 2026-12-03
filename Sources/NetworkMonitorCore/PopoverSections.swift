@@ -179,8 +179,12 @@ struct PopoverGroupingRow<Value: Hashable & Identifiable>: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            PopoverSwitch(name: L("Group by"), options: options, selection: $selection, label: label, size: .small)
-                .help(totals == nil ? "" : count)
+            if totals != nil {
+                PopoverSwitch(name: L("Group by"), options: options, selection: $selection, label: label, size: .small)
+                    .help(count)
+            } else {
+                PopoverSwitch(name: L("Group by"), options: options, selection: $selection, label: label, size: .small)
+            }
             Spacer(minLength: 4)
             if let totals {
                 HStack(spacing: 8) {
@@ -195,6 +199,8 @@ struct PopoverGroupingRow<Value: Hashable & Identifiable>: View {
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(L("%@ downloaded, %@ uploaded", ByteFormat.bytes(totals.down),
                                       ByteFormat.bytes(totals.up)))
+                // The count it took the place of, still read (#883).
+                .accessibilityValue(count)
             } else {
                 Text(count)
                     .font(.system(size: 10.5))

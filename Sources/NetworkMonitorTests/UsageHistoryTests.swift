@@ -1163,12 +1163,20 @@ func runUsageHistoryTests() {
         }
 
         // #883: downloads above the line, uploads below it, on one scale.
-        Check.test("a mirrored axis reaches past both sides, uploads with one line of their own") {
-            let gib: Int64 = 1 << 30
-            let axis = HistoryAxis.mirrored(down: gib * 335 / 100, up: gib / 2)
+        Check.test("a mirrored axis: small uploads take their room, with no line crowding the 0") {
+            let gib: Int64 = 1 << 30, mib: Int64 = 1 << 20
+            let axis = HistoryAxis.mirrored(down: gib * 335 / 100, up: 30 * mib)
             Check.expectEqual(axis.top, 4 * gib)
-            Check.expectTrue(axis.bottom >= gib / 2 && axis.bottom <= gib)
-            Check.expectEqual(axis.ticks, [-axis.bottom, 0, gib, 2 * gib, 3 * gib, 4 * gib])
+            Check.expectTrue(axis.bottom >= 30 * mib && axis.bottom < 40 * mib)
+            Check.expectEqual(axis.ticks, [0, gib, 2 * gib, 3 * gib, 4 * gib])
+        }
+
+        Check.test("a mirrored axis prints both sides in the top's unit") {
+            let gib: Int64 = 1 << 30
+            let axis = HistoryAxis.mirrored(down: gib * 335 / 100, up: gib * 3 / 2)
+            Check.expectEqual(axis.ticks, [-gib, 0, gib, 2 * gib, 3 * gib, 4 * gib])
+            Check.expectEqual(axis.ticks.map { HistoryAxis.label(abs($0), inUnitOf: max(axis.top, axis.bottom)) },
+                              ["1 GB", "0", "1 GB", "2 GB", "3 GB", "4 GB"])
         }
 
         Check.test("a mirrored axis with nothing uploaded has nothing below the line") {
