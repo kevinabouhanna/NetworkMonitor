@@ -173,16 +173,35 @@ struct PopoverGroupingRow<Value: Hashable & Identifiable>: View {
     @Binding var selection: Value
     let label: (Value) -> String
     let count: String
+    /// Data's period downloaded and uploaded (#883), shown in the count's
+    /// place; the count moves to the switch's tooltip.
+    var totals: (down: Int64, up: Int64)?
 
     var body: some View {
         HStack(spacing: 8) {
             PopoverSwitch(name: L("Group by"), options: options, selection: $selection, label: label, size: .small)
+                .help(totals == nil ? "" : count)
             Spacer(minLength: 4)
-            Text(count)
-                .font(.system(size: 10.5))
+            if let totals {
+                HStack(spacing: 8) {
+                    Text("↓ " + ByteFormat.bytes(totals.down))
+                    Text("↑ " + ByteFormat.bytes(totals.up))
+                }
+                .font(.system(size: 10.5, weight: .medium))
                 .foregroundStyle(.secondary)
                 .monospacedDigit()
                 .lineLimit(1)
+                .fixedSize()
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(L("%@ downloaded, %@ uploaded", ByteFormat.bytes(totals.down),
+                                      ByteFormat.bytes(totals.up)))
+            } else {
+                Text(count)
+                    .font(.system(size: 10.5))
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .lineLimit(1)
+            }
         }
         .padding(.horizontal, PopoverMetrics.edge)
         .padding(.top, 10)

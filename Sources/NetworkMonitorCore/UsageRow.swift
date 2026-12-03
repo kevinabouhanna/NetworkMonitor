@@ -29,6 +29,9 @@ public struct UsageRow: Identifiable, Equatable {
     /// them in the parent is what lets the breakdown stay hidden by default.
     public var total: Int64 { ownTotal + children.reduce(0) { $0 + $1.total } }
 
+    /// What of `total` went up, this app's and its parts' (#883).
+    public var totalOut: Int64 { bytesOut + children.reduce(0) { $0 + $1.totalOut } }
+
     public var hasChildren: Bool { !children.isEmpty }
 
     /// `ownKinds` with every child's, the split of `total`.

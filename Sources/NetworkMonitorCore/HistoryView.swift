@@ -162,10 +162,14 @@ public struct HistoryView: View {
 
     // MARK: Heading
 
-    /// The period's name, then the total, then what was metered and the daily
-    /// average as one quieter line.
+    /// The period's name, then the total, then what went down and up (#883),
+    /// what was metered and the daily average as one quieter line.
     private var heading: some View {
         var details: [String] = []
+        if report.total > 0 {
+            details.append(L("↓ %@ downloaded", ByteFormat.bytes(report.bytesIn)))
+            details.append(L("↑ %@ uploaded", ByteFormat.bytes(report.bytesOut)))
+        }
         // Only when there's some: "0 B on metered connections" says nothing.
         if model.kind == nil && report.meteredBytes > 0 {
             details.append(L("%@ on metered connections", ByteFormat.bytes(report.meteredBytes)))
@@ -197,6 +201,19 @@ public struct HistoryView: View {
                     }
                     .font(.system(size: 11))
                 }
+            }
+            // What hangs below the line (#883).
+            if report.bytesOut > 0 {
+                HStack(spacing: 6) {
+                    RoundedRectangle(cornerRadius: 2)
+                        .fill(HistoryPalette.color(for: .wifi, upload: true))
+                        .frame(width: 10, height: 10)
+                    Text(L("Uploaded, below the line"))
+                        .foregroundStyle(.secondary)
+                    Text(ByteFormat.bytes(report.bytesOut))
+                        .monospacedDigit()
+                }
+                .font(.system(size: 11))
             }
             Spacer()
         }
@@ -239,7 +256,7 @@ public struct HistoryView: View {
         case .apps:
             var rows: [KeyRow] = []
             func appRow(_ app: UsageRow, parent: String? = nil, opens: Bool? = nil) -> KeyRow {
-                KeyRow(id: app.id, spoken: L("%@, %@", app.displayName, ByteFormat.bytes(app.total)),
+                KeyRow(id: app.id, spoken: Self.spoken(app.displayName, app.total, up: app.totalOut),
                        parent: parent, isOpen: opens, name: app.displayName,
                        isFiltered: model.filter.appKey == app.id)
             }
@@ -252,8 +269,9 @@ public struct HistoryView: View {
                 // A heading over macOS's own processes: it opens, and has no
                 // Filter (#593).
                 rows.append(KeyRow(id: Self.systemID,
-                                   spoken: L("%@, %@", L("System (%@)", String(systemRows.count)),
-                                             ByteFormat.bytes(report.systemTotal)),
+                                   spoken: Self.spoken(L("System (%@)", String(systemRows.count)),
+                                                       report.systemTotal,
+                                                       up: systemRows.reduce(0) { $0 + $1.totalOut }),
                                    isOpen: model.systemExpanded, isFiltered: nil))
                 if model.systemExpanded { rows += systemRows.map { appRow($0, parent: Self.systemID) } }
             }
@@ -261,16 +279,26 @@ public struct HistoryView: View {
         case .networks:
             return networks.map {
                 let name = model.networkName($0.id, defaultLabel: $0.defaultLabel)
-                return KeyRow(id: $0.id, spoken: L("%@, %@", name, ByteFormat.bytes($0.bytes)), name: name,
+                return KeyRow(id: $0.id, spoken: Self.spoken(name, $0.bytes, up: $0.bytesOut), name: name,
                               isFiltered: model.filter.networkID == $0.id)
             }
         case .sessions:
             return sessions.map {
                 let name = model.networkName($0.session.networkID, defaultLabel: $0.session.defaultLabel)
-                return KeyRow(id: String($0.session.id), spoken: L("%@, %@", name, ByteFormat.bytes($0.bytes)),
+                return KeyRow(id: String($0.session.id), spoken: Self.spoken(name, $0.bytes, up: $0.bytesOut),
                               name: name, isFiltered: model.filter.sessionID == $0.session.id)
             }
         }
+    }
+
+    /// What VoiceOver reads for a row: its name, its total and what of it
+    /// went up (#883).
+    static func spoken(_ name: String, _ total: Int64, up: Int64) -> String {
+        L("%@, %@, %@ uploaded", name, ByteFormat.bytes(total), ByteFormat.bytes(up))
+    }
+
+    static func share(_ up: Int64, of total: Int64) -> Double {
+        total > 0 ? Double(up) / Double(total) : 0
     }
 
     /// Return on a row, or its Filter button: filters the window to it, or
@@ -370,6 +398,8 @@ public struct HistoryView: View {
                 title: L("System (%@)", String(systemRows.count)),
                 subtitle: nil,
                 figure: ByteFormat.bytes(report.systemTotal),
+                upload: systemRows.reduce(0) { $0 + $1.totalOut },
+                uploadShare: Self.share(systemRows.reduce(0) { $0 + $1.totalOut }, of: report.systemTotal),
                 fraction: fraction(report.systemTotal, of: largest),
                 kinds: systemRows.reduce(into: [:]) {
                     $0.merge($1.kinds, uniquingKeysWith: +)
@@ -413,6 +443,8 @@ public struct HistoryView: View {
             // The VMs' row says what it is (#856): there's no app behind it.
             subtitle: row.id == VirtualMachines.key ? VirtualMachines.historyLine : nil,
             figure: ByteFormat.bytes(row.total),
+            upload: row.totalOut,
+            uploadShare: Self.share(row.totalOut, of: row.total),
             fraction: fraction(row.total, of: largest),
             kinds: row.kinds,
             indented: indented,
@@ -436,6 +468,8 @@ public struct HistoryView: View {
                 subtitle: nil,
                 isMetered: network.isMetered,
                 figure: ByteFormat.bytes(network.bytes),
+                upload: network.bytesOut,
+                uploadShare: Self.share(network.bytesOut, of: network.bytes),
                 fraction: fraction(network.bytes, of: largest),
                 barColor: HistoryPalette.color(for: network.kind),
                 isSelected: model.filter.networkID == network.id,
@@ -466,6 +500,8 @@ public struct HistoryView: View {
                     + (updates.isEmpty ? "" : " · " + Self.gotThrough(updates.count)),
                 isMetered: session.isMetered,
                 figure: ByteFormat.bytes(total.bytes),
+                upload: total.bytesOut,
+                uploadShare: Self.share(total.bytesOut, of: total.bytes),
                 fraction: fraction(total.bytes, of: largest),
                 barColor: HistoryPalette.color(for: session.kind),
                 isSelected: model.filter.sessionID == session.id,
@@ -563,9 +599,16 @@ private struct HistoryChart: View {
 
     private var report: HistoryReport { model.report }
 
-    private var ticks: [Int64] { HistoryAxis.ticks(forMaximum: report.peakBin) }
+    /// Downloads above the line, uploads below it, on one scale (#883).
+    private var axis: HistoryAxis.Mirrored {
+        HistoryAxis.mirrored(down: report.peakDownload, up: report.peakUpload)
+    }
 
-    private var top: Double { Double(ticks.last ?? 1024) }
+    private var ticks: [Int64] { axis.ticks }
+
+    private var top: Double { Double(axis.top) }
+
+    private var bottom: Double { Double(axis.bottom) }
 
     var body: some View {
         Chart {
@@ -575,19 +618,25 @@ private struct HistoryChart: View {
                         yEnd: .value("Bytes", segment.high),
                         width: .fixed(barWidth))
                     .foregroundStyle(HistoryPalette.color(for: segment.kind,
-                                                          dimmed: isDimmed(segment.binStart)))
+                                                          dimmed: isDimmed(segment.binStart),
+                                                          upload: segment.isUpload))
                     .cornerRadius(segment.roundsTop ? HistoryMetrics.barRadius : 0)
+                    .accessibilityLabel(segment.spokenName)
+                    .accessibilityValue(ByteFormat.bytes(segment.bytes))
+                    // The square half under a rounded end is one mark drawn twice.
+                    .accessibilityHidden(segment.isRepeat)
             }
         }
         .chartXScale(domain: report.period.start...report.period.end)
-        .chartYScale(domain: 0...top)
+        .chartYScale(domain: -bottom...top)
         .chartYAxis {
             AxisMarks(position: .leading, values: ticks.map(Double.init)) { value in
                 AxisGridLine(stroke: StrokeStyle(lineWidth: 1))
                     .foregroundStyle(Color.secondary.opacity(0.18))
                 AxisValueLabel {
                     if let bytes = value.as(Double.self) {
-                        Text(HistoryAxis.label(Int64(bytes), inUnitOf: Int64(top)))
+                        // Below the line, uploads count down from zero too.
+                        Text(HistoryAxis.label(Int64(abs(bytes)), inUnitOf: Int64(max(top, bottom))))
                             .font(.system(size: 10))
                             .monospacedDigit()
                     }
@@ -627,7 +676,7 @@ private struct HistoryChart: View {
 
     /// One data unit, in bytes, per point of plot height.
     private var bytesPerPoint: Double {
-        top / Double(max(height - HistoryMetrics.xAxisHeight, 1))
+        (top + bottom) / Double(max(height - HistoryMetrics.xAxisHeight, 1))
     }
 
     struct Segment: Identifiable {
@@ -636,38 +685,63 @@ private struct HistoryChart: View {
         let low: Double
         let high: Double
         let roundsTop: Bool
-        var id: String { "\(binStart.timeIntervalSince1970)-\(kind.rawValue)" }
+        /// Below the line: what went up (#883).
+        var isUpload = false
+        /// The square half drawn again under a rounded end.
+        var isRepeat = false
+        var bytes: Int64 = 0
+        var spokenName = ""
+        var id: String {
+            "\(binStart.timeIntervalSince1970)-\(kind.rawValue)-\(isUpload)-\(isRepeat)"
+        }
     }
 
-    /// Each bar's segments in legend order, bottom up, with the gap taken from
-    /// the segment above it so the bar's height is still its total.
+    /// Each bar's segments in legend order, from the line outwards, with the
+    /// gap taken from the segment beyond it so the bar's height is still its
+    /// total. Downloads stand above the line and uploads hang below it (#883).
     ///
-    /// The top segment is drawn twice: rounded, and again square over its lower
-    /// half, which is how a bar gets rounded corners on top only.
+    /// The outermost segment is drawn twice: rounded, and again square over
+    /// its half nearer the line, which is how a bar gets rounded corners on
+    /// its far end only.
     private var segments: [Segment] {
         let gap = HistoryMetrics.segmentGap * bytesPerPoint
         let radius = HistoryMetrics.barRadius * bytesPerPoint
+        let axisGap = HistoryMetrics.axisGap * bytesPerPoint
         var result: [Segment] = []
         for bin in report.bins {
-            let parts = NetworkFingerprint.Kind.charted.compactMap { kind -> (NetworkFingerprint.Kind, Double)? in
-                guard let bytes = bin.byKind[kind], bytes > 0 else { return nil }
-                return (kind, Double(bytes))
-            }
-            var base = 0.0
-            for (index, part) in parts.enumerated() {
-                let isTop = index == parts.count - 1
-                let low = index > 0 && part.1 > 2 * gap ? base + gap : base
-                let high = base + part.1
-                // A sliver still shows: a real but tiny hour is not zero.
-                let visibleHigh = max(high, low + bytesPerPoint)
-                result.append(Segment(binStart: bin.interval.start, kind: part.0,
-                                      low: low, high: visibleHigh, roundsTop: isTop))
-                if isTop && visibleHigh - low > 2 * radius {
-                    result.append(Segment(binStart: bin.interval.start, kind: part.0,
-                                          low: low, high: low + (visibleHigh - low) / 2,
-                                          roundsTop: false))
+            let when = HistoryFormat.binTitle(bin.interval, scale: model.scale)
+            for isUpload in [false, true] {
+                let parts = NetworkFingerprint.Kind.charted.compactMap { kind -> (NetworkFingerprint.Kind, Int64)? in
+                    let up = bin.upByKind[kind] ?? 0
+                    let bytes = isUpload ? up : (bin.byKind[kind] ?? 0) - up
+                    return bytes > 0 ? (kind, bytes) : nil
                 }
-                base = high
+                // Uploads start a point below the line, so the two halves
+                // never touch.
+                var base = isUpload ? axisGap : 0.0
+                for (index, part) in parts.enumerated() {
+                    let isOuter = index == parts.count - 1
+                    let size = Double(part.1)
+                    let near = index > 0 && size > 2 * gap ? base + gap : base
+                    // A sliver still shows: a real but tiny hour is not zero.
+                    let far = max(base + size, near + bytesPerPoint)
+                    let sign = isUpload ? -1.0 : 1.0
+                    let spoken = isUpload ? L("%@, %@, uploaded", when, part.0.historyLabel)
+                                          : L("%@, %@, downloaded", when, part.0.historyLabel)
+                    result.append(Segment(binStart: bin.interval.start, kind: part.0,
+                                          low: min(sign * near, sign * far), high: max(sign * near, sign * far),
+                                          roundsTop: isOuter, isUpload: isUpload,
+                                          bytes: part.1, spokenName: spoken))
+                    if isOuter && far - near > 2 * radius {
+                        let middle = near + (far - near) / 2
+                        result.append(Segment(binStart: bin.interval.start, kind: part.0,
+                                              low: min(sign * near, sign * middle),
+                                              high: max(sign * near, sign * middle),
+                                              roundsTop: false, isUpload: isUpload, isRepeat: true,
+                                              bytes: part.1, spokenName: spoken))
+                    }
+                    base += size
+                }
             }
         }
         return result
@@ -734,8 +808,9 @@ private struct HistoryChart: View {
 
     /// Above the bar when there is room, otherwise over the top of the plot.
     private func tooltipY(for bin: HistoryReport.Bin, proxy: ChartProxy, plot: CGRect) -> CGFloat {
-        let barTop = proxy.position(forY: Double(bin.total)).map { plot.minY + $0 } ?? plot.minY
-        let height = HistoryTooltip.height(kinds: bin.byKind.filter { $0.value > 0 }.count)
+        let barTop = proxy.position(forY: Double(bin.download)).map { plot.minY + $0 } ?? plot.minY
+        let height = HistoryTooltip.height(kinds: bin.byKind.filter { $0.value > 0 }.count
+                                               + (bin.total > 0 ? 2 : 0))
         let above = barTop - 8 - height / 2
         return max(above, plot.minY + height / 2)
     }
@@ -756,7 +831,8 @@ private struct HistoryChart: View {
     }
 }
 
-/// The hovered bar's figures: the total first, then each network type.
+/// The hovered bar's figures: the total first, then each network type, then
+/// what went down and what went up (#883).
 private struct HistoryTooltip: View {
     let bin: HistoryReport.Bin
     let scale: HistoryScale
@@ -765,13 +841,21 @@ private struct HistoryTooltip: View {
     static func height(kinds: Int) -> CGFloat { ChartTooltip.height(lines: kinds) }
 
     var body: some View {
+        let kinds = NetworkFingerprint.Kind.charted.compactMap { kind -> ChartTooltip.Line? in
+            guard let bytes = bin.byKind[kind], bytes > 0 else { return nil }
+            return .init(color: HistoryPalette.color(for: kind), value: ByteFormat.bytes(bytes),
+                         label: kind.historyLabel)
+        }
+        let main = NetworkFingerprint.Kind.charted.max { (bin.byKind[$0] ?? 0) < (bin.byKind[$1] ?? 0) } ?? .wifi
+        let ways: [ChartTooltip.Line] = bin.total > 0 ? [
+            .init(color: HistoryPalette.color(for: main), value: "↓ " + ByteFormat.bytes(bin.download),
+                  label: L("downloaded")),
+            .init(color: HistoryPalette.color(for: main, upload: true), value: "↑ " + ByteFormat.bytes(bin.upload),
+                  label: L("uploaded")),
+        ] : []
         ChartTooltip(title: HistoryFormat.binTitle(bin.interval, scale: scale),
                      figure: ByteFormat.bytes(bin.total),
-                     lines: NetworkFingerprint.Kind.charted.compactMap { kind in
-                         guard let bytes = bin.byKind[kind], bytes > 0 else { return nil }
-                         return .init(color: HistoryPalette.color(for: kind), value: ByteFormat.bytes(bytes),
-                                      label: kind.historyLabel)
-                     })
+                     lines: kinds + ways)
     }
 }
 
@@ -839,6 +923,11 @@ struct HistoryListRow: View {
     var tags: (_ iconOnly: Bool) -> AnyView = { _ in AnyView(EmptyView()) }
     /// "1.2 GB", or Ads and Trackers' "1,234".
     let figure: String
+    /// What of the figure went up, in a quieter column after it, and the
+    /// paler end of the bar (#883). nil on Ads and Trackers' lists.
+    var upload: Int64? = nil
+    /// The share of the figure that went up, 0...1.
+    var uploadShare: Double = 0
     let fraction: Double
     /// An app's bytes by network type, which split its bar into the chart's
     /// colours (#70). Empty for Networks and Sessions, which are one type each.
@@ -912,10 +1001,22 @@ struct HistoryListRow: View {
             Spacer(minLength: 12)
             bar
                 .frame(width: barWidth, alignment: .leading)
-            Text(figure)
-                .font(.system(size: 12, weight: .medium))
-                .monospacedDigit()
-                .frame(width: figureWidth, alignment: .trailing)
+            // The upload under its figure, quieter (#883), so the name keeps
+            // its room.
+            VStack(alignment: .trailing, spacing: -1) {
+                Text(figure)
+                    .font(.system(size: 12, weight: .medium))
+                    .monospacedDigit()
+                if let upload {
+                    Text("↑ " + ByteFormat.bytes(upload))
+                        .font(.system(size: 10))
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .accessibilityLabel(L("%@ uploaded", ByteFormat.bytes(upload)))
+                }
+            }
+            .frame(width: figureWidth, alignment: .trailing)
             if let onFilter {
                 RowFilterButton(name: title, isOn: isSelected, isLit: hover.isHovering || isCurrent, action: onFilter)
             } else {
@@ -957,6 +1058,14 @@ struct HistoryListRow: View {
             }
         }
         .frame(width: width, height: 5)
+        // Upload is the bar's paler end, as it's paler below the chart's
+        // line (#883).
+        .mask {
+            HStack(spacing: 0) {
+                Rectangle().frame(width: width * (1 - min(max(uploadShare.isFinite ? uploadShare : 0, 0), 1)))
+                Rectangle().opacity(PopoverMetrics.uploadOpacity)
+            }
+        }
         .clipShape(Capsule())
         .opacity(isMuted ? 0.5 : 0.85)
     }
@@ -1026,6 +1135,8 @@ enum HistoryMetrics {
     static let rowFixed: CGFloat = 16 + 12 + 18 + 5 * 8 + 12 + 76
     /// An indented row's indent and its gap.
     static let rowIndent: CGFloat = 22 + 8
+    /// The gap between a bar's download above the line and its upload below.
+    static let axisGap: CGFloat = 1
 }
 
 /// The chart's four colours, one per network type, in light and dark steps.
@@ -1040,8 +1151,12 @@ public enum HistoryPalette {
     /// `dimmed` mixes the colour into the window background rather than
     /// lowering its opacity: a bar's top segment is drawn as two overlapping
     /// marks, and two translucent marks would show their overlap.
-    public static func color(for kind: NetworkFingerprint.Kind, dimmed: Bool = false) -> Color {
-        let fade: CGFloat = dimmed ? 0.55 : 0
+    ///
+    /// `upload` is the paler step drawn below the chart's line and at the end
+    /// of a list's bar (#883), mixed the same way.
+    public static func color(for kind: NetworkFingerprint.Kind, dimmed: Bool = false,
+                             upload: Bool = false) -> Color {
+        let fade: CGFloat = upload ? (dimmed ? 0.8 : 0.5) : (dimmed ? 0.55 : 0)
         switch kind.charted {
         // Data is blue everywhere (#436): the kinds of network are shades
         // of it, and a hotspot, the one that costs, is orange.

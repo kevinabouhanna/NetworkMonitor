@@ -210,7 +210,8 @@ public struct MenuBarPopoverView: View {
         VStack(alignment: .leading, spacing: 0) {
             PopoverPeriodRow(period: $glance.period)
             PopoverGroupingRow(options: PopoverDataGrouping.allCases, selection: $glance.dataGrouping,
-                               label: { $0.label }, count: dataCount)
+                               label: { $0.label }, count: dataCount,
+                               totals: glance.report.map { (down: $0.bytesIn, up: $0.bytesOut) })
             // Overlapping while they cross (#436): stacked, the popover
             // grew by the incoming view's height, then shrank again.
             ZStack(alignment: .top) {
@@ -314,7 +315,9 @@ public struct MenuBarPopoverView: View {
                                icon: .symbol(Self.symbol(network), network.isMetered ? PopoverPalette.hotspot
                                                                                     : PopoverPalette.data),
                                fraction: Double(network.bytes) / Double(total),
-                               barColor: network.isMetered ? PopoverPalette.hotspot : PopoverPalette.data)
+                               barColor: network.isMetered ? PopoverPalette.hotspot : PopoverPalette.data,
+                               upload: network.bytesOut,
+                               uploadShare: network.bytes > 0 ? Double(network.bytesOut) / Double(network.bytes) : 0)
                 }
             }
         }
@@ -713,6 +716,10 @@ public enum PopoverMetrics {
     public static let totalFontSize: CGFloat = 11
     public static let childNameFontSize: CGFloat = 11
     public static let childTotalFontSize: CGFloat = 10
+    /// The "↑ 37.3 MB" after a figure (#883): quieter than the figure.
+    public static let uploadFontSize: CGFloat = 10
+    /// How strong the upload's end of a bar is against its download (#883).
+    public static let uploadOpacity: Double = 0.45
 
     /// Width of a bar at 100%.
     ///
@@ -865,10 +872,15 @@ struct PopoverRow: View {
     /// What an ⓘ beside the name explains, shown while the pointer is over
     /// the row, as in Settings; VoiceOver reads it as the name's hint (#856).
     var info: String?
+    /// What of `value` went up, shown after it, quieter: "↑ 37.3 MB" (#883).
+    /// nil on lists that count something else (Connections, Ads blocked).
+    var upload: Int64?
+    /// The share of the bar that's upload, drawn paler at its end (#883).
+    var uploadShare: Double = 0
 
     init(title: String, value: String, isActive: Bool = false, icon: PopoverRowIcon, fraction: Double,
          barColor: Color = AppPalette.data, indented: Bool = false, isMuted: Bool = false, isExpanded: Bool = false,
-         onToggle: (() -> Void)? = nil, info: String? = nil) {
+         onToggle: (() -> Void)? = nil, info: String? = nil, upload: Int64? = nil, uploadShare: Double = 0) {
         self.title = title
         self.value = value
         self.isActive = isActive
@@ -880,6 +892,8 @@ struct PopoverRow: View {
         self.isExpanded = isExpanded
         self.onToggle = onToggle
         self.info = info
+        self.upload = upload
+        self.uploadShare = uploadShare
     }
 
     /// An app's row in Today.
@@ -893,7 +907,9 @@ struct PopoverRow: View {
                   icon: row.id == VirtualMachines.key ? .symbol(VirtualMachines.symbol, AppPalette.data) : .image(icon),
                   fraction: fraction, indented: indented, isMuted: isMuted,
                   isExpanded: isExpanded, onToggle: onToggle,
-                  info: row.id == VirtualMachines.key ? VirtualMachines.explanation : nil)
+                  info: row.id == VirtualMachines.key ? VirtualMachines.explanation : nil,
+                  upload: row.totalOut,
+                  uploadShare: row.total > 0 ? Double(row.totalOut) / Double(row.total) : 0)
     }
 
     /// Not `@State`, which needs Xcode from the macOS 27 SDK on — see
@@ -957,6 +973,16 @@ struct PopoverRow: View {
                         // Whole, always: the bar gives way to it (#728).
                         .lineLimit(1)
                         .fixedSize()
+                    if let upload {
+                        // Quieter than the total it's part of (#883).
+                        Text("↑ " + ByteFormat.bytes(upload))
+                            .font(.system(size: PopoverMetrics.uploadFontSize))
+                            .monospacedDigit()
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .fixedSize()
+                            .accessibilityLabel(L("%@ uploaded", ByteFormat.bytes(upload)))
+                    }
                 }
             }
             // Held to the stack's own height and centred, so the name and the bar
@@ -1019,11 +1045,23 @@ struct PopoverRow: View {
     /// animation is attached to the value and not to the transaction that
     /// produced it — `withAnimation` at the call site would not survive a row
     /// being replaced.
+    ///
+    /// Download first, in the row's colour, then upload paler at its end
+    /// (#883), as the chart draws uploads paler below its line.
     private var bar: some View {
         Capsule()
             .fill(barColor.opacity(isMuted ? 0.5 : 1))
             .frame(minWidth: PopoverMetrics.minBarWidth, maxWidth: barWidth)
             .frame(height: PopoverMetrics.barHeight)
+            .mask {
+                GeometryReader { geometry in
+                    let share = min(max(uploadShare.isFinite ? uploadShare : 0, 0), 1)
+                    HStack(spacing: 0) {
+                        Rectangle().frame(width: geometry.size.width * (1 - share))
+                        Rectangle().opacity(PopoverMetrics.uploadOpacity)
+                    }
+                }
+            }
             .animation(.easeOut(duration: 0.45), value: barWidth)
     }
 
