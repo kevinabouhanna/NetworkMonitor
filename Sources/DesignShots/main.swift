@@ -435,8 +435,8 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
         save(popover, prefix + "popover-\(section.rawValue)", appearance: appearance)
     }
 
-    // A film of the moves between views (#886): each frame's band under the
-    // header, one under another, to see what moves while they change. Only
+    // A film of the moves between views (#886): each frame's top, from the
+    // header down (#892), one under another, to see what moves while they change. Only
     // when asked for: `make design-shots ONLY=popover-film`.
     if only?.contains(prefix + "popover-film") == true {
         world.model.popoverSection = .today
@@ -444,9 +444,11 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
         popover.setContentSize(host.view.fittingSize)
         show(popover, appearance: appearance, settle: 0.8)
         let view = host.view
-        let band = NSRect(x: 0, y: view.isFlipped ? 100 : view.bounds.height - 210, width: view.bounds.width, height: 110)
+        // With the switch at the top of each view (#892).
+        let band = NSRect(x: 0, y: view.isFlipped ? 0 : view.bounds.height - 200, width: view.bounds.width, height: 200)
         for (from, to) in [(PopoverSection.today, PopoverSection.companies), (.companies, .blocked),
-                           (.blocked, .connection), (.connection, .live), (.live, .today), (.today, .blocked)] {
+                           (.blocked, .connection), (.connection, .live), (.live, .today), (.today, .live),
+                           (.live, .companies), (.blocked, .live), (.today, .blocked)] {
             world.model.popoverSection = from
             RunLoop.main.run(until: Date().addingTimeInterval(0.8))
             var frames: [NSBitmapImageRep] = []

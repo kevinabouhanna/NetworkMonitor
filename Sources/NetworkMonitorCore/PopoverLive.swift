@@ -34,6 +34,10 @@ extension PopoverMetrics {
     /// Today / Week / Month, at the top of Data, Connections and Ads blocked
     /// (#812): its small switch (22) with 8 above.
     public static let periodRowHeight: CGFloat = 30
+    /// From the header to the switch at the top of every view: the period's,
+    /// and Live's 1 · 5 · 15 min in the same place (#892), or it seemed to
+    /// jump as one faded into the other.
+    public static let topSwitchInset: CGFloat = 8
 }
 
 /// Today / Week / Month (#812), at the top of the views it changes: Data,
@@ -50,8 +54,8 @@ struct PopoverPeriodRow: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, PopoverMetrics.edge)
-        .padding(.top, 8)
-        .frame(height: PopoverMetrics.periodRowHeight, alignment: .bottom)
+        .padding(.top, PopoverMetrics.topSwitchInset)
+        .frame(height: PopoverMetrics.periodRowHeight, alignment: .top)
     }
 }
 
@@ -207,9 +211,9 @@ struct PopoverLiveView: View {
                     .lineLimit(1)
             }
             .padding(.horizontal, PopoverMetrics.edge)
-            .padding(.top, 10)
-            .padding(.bottom, 4)
-            .frame(height: PopoverMetrics.groupingRowHeight)
+            // Where the period's switch is in the other views (#892).
+            .padding(.top, PopoverMetrics.topSwitchInset)
+            .frame(height: PopoverMetrics.groupingRowHeight, alignment: .top)
             VStack(alignment: .leading, spacing: 0) {
                 graph(down: down, up: up)
                 columns
