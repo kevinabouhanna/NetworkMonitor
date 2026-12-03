@@ -23,6 +23,11 @@ enum Motion {
             : .asymmetric(insertion: .opacity.combined(with: .offset(y: 6)), removal: .opacity)
     }
 
+    /// One view giving way to another where both share parts at the same
+    /// place (#886): a plain cross-fade, as a rise drew the shared parts
+    /// twice, one still and one rising into place, and they seemed to jump.
+    static var crossfade: AnyTransition { .opacity }
+
     /// The same for AppKit's animations: a window's content and its toolbar.
     static var duration: TimeInterval { isReduced ? 0.1 : 0.19 }
     static var timing: CAMediaTimingFunction {

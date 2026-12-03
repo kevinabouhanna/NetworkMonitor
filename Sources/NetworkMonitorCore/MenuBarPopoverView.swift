@@ -124,6 +124,13 @@ public struct MenuBarPopoverView: View {
             // Overlapping while they cross (#436): stacked, the popover
             // grew by the incoming view's height, then shrank again.
             ZStack(alignment: .top) {
+                // The period, drawn once for the three views it scopes (#886):
+                // each drawing its own, it was rebuilt with every move between
+                // them and seemed to jump. The views leave its room free.
+                if Self.hasPeriod(model.popoverSection) {
+                    PopoverPeriodRow(period: $glance.period)
+                        .transition(.opacity)
+                }
                 Group {
                     switch model.popoverSection {
                     case .live:
@@ -132,13 +139,13 @@ public struct MenuBarPopoverView: View {
                         today
                     case .companies:
                         VStack(spacing: 0) {
-                            PopoverPeriodRow(period: $glance.period)
+                            periodRoom
                             PopoverCompanies(glance: glance, listHeight: listHeight,
                                              icon: model.icon(forApp:name:bundlePath:), onOpen: onConnections)
                         }
                     case .blocked:
                         VStack(spacing: 0) {
-                            PopoverPeriodRow(period: $glance.period)
+                            periodRoom
                             PopoverBlocked(glance: glance, firewall: firewall, filter: filter,
                                            network: model.currentNetwork, listHeight: listHeight,
                                            icon: model.icon(forApp:name:bundlePath:),
@@ -149,7 +156,8 @@ public struct MenuBarPopoverView: View {
                     }
                 }
                 .id(model.popoverSection)
-                .transition(Motion.swap)
+                // In place (#886): what the views share stays where it is.
+                .transition(Motion.crossfade)
             }
             // One height for the four (#599): sized to each, the popover
             // jumped as it moved to Network and back. And one width (#728): a
@@ -162,6 +170,17 @@ public struct MenuBarPopoverView: View {
             if hidden.contains(model.popoverSection) { model.popoverSection = layout.opening }
         }
         .frame(width: PopoverMetrics.width, alignment: .leading)
+    }
+
+    /// Data, Connections and Ads blocked count the period chosen (#812).
+    static func hasPeriod(_ section: PopoverSection) -> Bool {
+        section == .today || section == .companies || section == .blocked
+    }
+
+    /// The period's room at the top of the views it scopes, drawn over them
+    /// once (#886).
+    private var periodRoom: some View {
+        Spacer(minLength: 0).frame(height: PopoverMetrics.periodRowHeight)
     }
 
     /// Every view's height under the header (#599), from the tallest list
@@ -208,7 +227,7 @@ public struct MenuBarPopoverView: View {
     /// Data: the apps or the networks, and the way to Usage History (#436, #449).
     private var today: some View {
         VStack(alignment: .leading, spacing: 0) {
-            PopoverPeriodRow(period: $glance.period)
+            periodRoom
             PopoverGroupingRow(options: PopoverDataGrouping.allCases, selection: $glance.dataGrouping,
                                label: { $0.label }, count: dataCount,
                                totals: glance.report.map { (down: $0.bytesIn, up: $0.bytesOut) })

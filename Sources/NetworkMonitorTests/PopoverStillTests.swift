@@ -61,7 +61,8 @@ func runPopoverStillTests() {
         OutOfSight.startApp()
         for style in [NSScroller.Style.legacy, .overlay] {
             let named = style == .legacy ? "scroll bars with a place of their own" : "scroll bars over the list"
-            Check.test("the header stays put in every view and grouping, with \(named)") {
+            Check.test("the header stays put in every view and grouping, with \(named)"
+                       + (style == .overlay ? "; nothing jumps as the views change (#886)" : "")) {
                 // Whatever mouse this Mac has, and its setting, which AppKit
                 // reads once: the method that answers it is answered here.
                 guard let method = class_getClassMethod(NSScroller.self,
@@ -224,4 +225,75 @@ private func expectStill(_ style: NSScroller.Style) {
     check("Network")
     // Without both, it would pass checking nothing.
     Check.expectEqual(scrolled, [true, false], "a list that scrolls, and one that doesn't")
+    if style == .overlay { expectNoJump(model, hosting) }
+}
+
+/// Nothing jumps as the views change (#886): filmed through every move, each
+/// frame under the header is the view before and the view after mixed, as in
+/// a cross-fade. A view rising into place, its period's switch and grouping
+/// drawn twice, one still and one moving, isn't such a mix, and fails.
+private func expectNoJump(_ model: MonitorViewModel, _ hosting: NSView) {
+    hosting.layoutSubtreeIfNeeded()
+    // The period's row and the grouping's, what all but Network share. The
+    // lists under them may still be filling in as they come.
+    let top = hosting.isFlipped ? 100 : hosting.bounds.height - 180
+    let band = NSRect(x: 0, y: top, width: hosting.bounds.width, height: 80)
+    func frame() -> [Double] {
+        guard let rep = hosting.bitmapImageRepForCachingDisplay(in: band) else { return [] }
+        hosting.cacheDisplay(in: band, to: rep)
+        guard let data = rep.bitmapData else { return [] }
+        var out: [Double] = []
+        out.reserveCapacity(rep.pixelsHigh * rep.pixelsWide * 3)
+        for y in 0..<rep.pixelsHigh {
+            let row = data + y * rep.bytesPerRow
+            for x in 0..<rep.pixelsWide {
+                let pixel = row + x * (rep.bitsPerPixel / 8)
+                out.append(Double(pixel[0])); out.append(Double(pixel[1])); out.append(Double(pixel[2]))
+            }
+        }
+        return out
+    }
+    let moves: [(PopoverSection, PopoverSection)] = [
+        (.today, .companies), (.companies, .blocked), (.blocked, .today), (.today, .live),
+        (.live, .companies), (.blocked, .connection), (.connection, .today)]
+    var filmed = 0
+    for (from, to) in moves {
+        model.popoverSection = from
+        RunLoop.main.run(until: Date() + 0.8)
+        let before = frame()
+        // As a click on the header's button does it.
+        withAnimation(.smooth(duration: 0.26)) { model.popoverSection = to }
+        if to == .companies || to == .blocked { model.glance.refresh() }
+        var frames: [[Double]] = []
+        for _ in 0..<10 {
+            RunLoop.main.run(until: Date() + 1.0 / 40)
+            frames.append(frame())
+        }
+        RunLoop.main.run(until: Date() + 0.8)
+        let after = frame()
+        guard !before.isEmpty, before.count == after.count else {
+            Check.expectTrue(false, "\(from.rawValue) → \(to.rawValue): no picture of the popover")
+            continue
+        }
+        let change = zip(before, after).map { $0 - $1 }
+        let size = change.reduce(0) { $0 + $1 * $1 }
+        guard size > 0 else { continue }
+        for (i, seen) in frames.enumerated() where seen.count == after.count {
+            // The mix of before and after nearest this frame, and what's left.
+            var dot = 0.0
+            for k in 0..<seen.count { dot += (seen[k] - after[k]) * change[k] }
+            let mix = min(max(dot / size, 0), 1)
+            var left = 0.0
+            for k in 0..<seen.count {
+                let off = seen[k] - after[k] - mix * change[k]
+                left += off * off
+            }
+            let share = (left / size).squareRoot()
+            // Measured: 6% at most as it is, 28% and more with the rise.
+            Check.expectTrue(share < 0.15, "\(from.rawValue) → \(to.rawValue), frame \(i + 1): "
+                             + "\(Int(share * 100))% of it isn't a mix of the two views: something moved")
+            filmed += 1
+        }
+    }
+    Check.expectTrue(filmed >= 30, "only \(filmed) frames filmed")
 }
