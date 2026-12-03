@@ -130,6 +130,9 @@ public struct MenuBarPopoverView: View {
                 if Self.hasPeriod(model.popoverSection) {
                     PopoverPeriodRow(period: $glance.period)
                         .transition(.opacity)
+                        // Over the views, so nothing of theirs takes its
+                        // clicks; still first for the keyboard and VoiceOver.
+                        .zIndex(1)
                 }
                 Group {
                     switch model.popoverSection {

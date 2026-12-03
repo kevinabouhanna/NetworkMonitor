@@ -241,7 +241,13 @@ private func expectNoJump(_ model: MonitorViewModel, _ hosting: NSView) {
     func frame() -> [Double] {
         guard let rep = hosting.bitmapImageRepForCachingDisplay(in: band) else { return [] }
         hosting.cacheDisplay(in: band, to: rep)
-        guard let data = rep.bitmapData else { return [] }
+        // Read as 8-bit red, green and blue first; anything else is said.
+        guard rep.bitsPerSample == 8, rep.samplesPerPixel >= 3, !rep.isPlanar,
+              !rep.bitmapFormat.contains(.alphaFirst), !rep.bitmapFormat.contains(.floatingPointSamples),
+              let data = rep.bitmapData else {
+            Check.expectTrue(false, "the popover's picture is \(rep.bitsPerSample)-bit, \(rep.bitmapFormat)")
+            return []
+        }
         var out: [Double] = []
         out.reserveCapacity(rep.pixelsHigh * rep.pixelsWide * 3)
         for y in 0..<rep.pixelsHigh {
@@ -277,7 +283,11 @@ private func expectNoJump(_ model: MonitorViewModel, _ hosting: NSView) {
         }
         let change = zip(before, after).map { $0 - $1 }
         let size = change.reduce(0) { $0 + $1 * $1 }
-        guard size > 0 else { continue }
+        guard size > 0 else {
+            Check.expectTrue(false, "\(from.rawValue) → \(to.rawValue): the two views look the same")
+            continue
+        }
+        var checked = 0
         for (i, seen) in frames.enumerated() where seen.count == after.count {
             // The mix of before and after nearest this frame, and what's left.
             var dot = 0.0
@@ -293,7 +303,9 @@ private func expectNoJump(_ model: MonitorViewModel, _ hosting: NSView) {
             Check.expectTrue(share < 0.15, "\(from.rawValue) → \(to.rawValue), frame \(i + 1): "
                              + "\(Int(share * 100))% of it isn't a mix of the two views: something moved")
             filmed += 1
+            checked += 1
         }
+        Check.expectTrue(checked >= 5, "\(from.rawValue) → \(to.rawValue): only \(checked) frames filmed")
     }
     Check.expectTrue(filmed >= 30, "only \(filmed) frames filmed")
 }
