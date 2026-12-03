@@ -1,13 +1,18 @@
 # Phase 1: Everyday polish
 
-**Milestone:** Phase 1: Everyday polish · **Status:** Done
+**Milestone:** Phase 1: Everyday polish · **Status:** Now
 
 **Goal:** what people touch every day feels finished: the popover never jumps, the main
 window's three lists behave the same, and the VoiceOver and keyboard work of 1.29 is checked.
 
 ## The plans
 
-Nothing left: every item of the phase is done, the last of them in 1.35.1 beta 12.
+Open again for one item, a bug Kevin found in 1.35.1 beta 12 on 3 Dec 2026:
+
+- **The popover's views jump as they change** (#886), Now: moving between Data,
+  Connections, Ads blocked and Live, the Today | Week | Month switch and the grouping switch
+  under it were drawn twice for a moment, one rising into place, and seemed to jump. The
+  period's switch is drawn once for the three views, and the views cross-fade in place.
 
 Done on 3 Dec 2026, in 1.35.1 beta 12, from Kevin's Inbox:
 
