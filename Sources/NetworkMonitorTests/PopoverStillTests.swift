@@ -166,10 +166,33 @@ private func expectStill(_ style: NSScroller.Style) {
         return found
     }
 
+    /// The switch at the top of the view: the period's, or Live's 1 · 5 · 15
+    /// min, in one place (#892): a little lower in Live, it seemed to jump as
+    /// one faded into the other.
+    func topSwitch() -> CGRect? {
+        let origin = CGPoint(x: window.frame.minX, y: NSScreen.screens[0].frame.maxY - window.frame.maxY)
+        return AccessibilityAudit.framesOwnWindow(titled: window.title)
+            .first { $0.name == L("Period") || $0.name == L("Graph") }?
+            .frame.offsetBy(dx: -origin.x, dy: -origin.y)
+    }
+
     var first: [(name: String, frame: CGRect)] = []
+    var firstSwitch: CGRect?
     var scrolled: Set<Bool> = []
-    func check(_ view: String) {
+    func check(_ view: String, hasSwitch: Bool = true) {
         RunLoop.main.run(until: Date() + 0.7)
+        if hasSwitch {
+            if let frame = topSwitch() {
+                if firstSwitch == nil { firstSwitch = frame }
+                if let was = firstSwitch {
+                    Check.expectTrue(abs(frame.minX - was.minX) <= 0.5 && abs(frame.minY - was.minY) <= 0.5
+                                     && abs(frame.height - was.height) <= 0.5,
+                                     "\(view): the switch at its top is at \(frame), in Data \(was)")
+                }
+            } else {
+                Check.expectTrue(false, "\(view): no switch at its top")
+            }
+        }
         let now = header()
         Check.expectEqual(now.map(\.name).count, 5, "\(view): the header's controls found: \(now.map(\.name))")
         if first.isEmpty { first = now }
@@ -223,7 +246,9 @@ private func expectStill(_ style: NSScroller.Style) {
         check("Ads blocked › \(grouping.label)")
     }
     model.popoverSection = .connection
-    check("Network")
+    check("Network", hasSwitch: false)
+    model.popoverSection = .live
+    check("Live")
     // Without both, it would pass checking nothing.
     Check.expectEqual(scrolled, [true, false], "a list that scrolls, and one that doesn't")
     if style == .overlay { expectNoJump(model, hosting) }

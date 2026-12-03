@@ -444,9 +444,11 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
         popover.setContentSize(host.view.fittingSize)
         show(popover, appearance: appearance, settle: 0.8)
         let view = host.view
-        let band = NSRect(x: 0, y: view.isFlipped ? 100 : view.bounds.height - 210, width: view.bounds.width, height: 110)
+        // From the header down, so the switch at the top of each view too (#892).
+        let band = NSRect(x: 0, y: view.isFlipped ? 0 : view.bounds.height - 200, width: view.bounds.width, height: 200)
         for (from, to) in [(PopoverSection.today, PopoverSection.companies), (.companies, .blocked),
-                           (.blocked, .connection), (.connection, .live), (.live, .today), (.today, .blocked)] {
+                           (.blocked, .connection), (.connection, .live), (.live, .today), (.today, .live),
+                           (.live, .companies), (.blocked, .live)] {
             world.model.popoverSection = from
             RunLoop.main.run(until: Date().addingTimeInterval(0.8))
             var frames: [NSBitmapImageRep] = []
