@@ -472,14 +472,7 @@ public final class UsageHistory {
         defer {
             if let backgroundDownloads, database != nil {
                 backgroundReader.observe(backgroundDownloads.samples, slot: receipt, now: backgroundDownloads.time) { [weak self] matched in
-                    guard let self else { return }
-                    let byOwner = Dictionary(grouping: matched, by: { $0.0 })
-                    for (bundleID, sockets) in byOwner {
-                        guard let owner = AppIdentityResolver.backgroundOwner(bundleID: bundleID) else { continue }
-                        for (_, socket) in sockets {
-                            self.recordBackgroundOwner(owner, charges: socket.charges)
-                        }
-                    }
+                    self?.recordBackgroundClients(matched)
                 }
             }
         }
@@ -549,6 +542,17 @@ public final class UsageHistory {
             pending.filterDownloads[slot, default: [:]][identity.key, default: 0] += report.bytes
             if pending.identities[identity.key] == nil { pending.identities[identity.key] = identity }
             pending.filterSessionStarts[slot.session] = current.start.timeIntervalSince1970
+        }
+    }
+
+    /// Closed background downloads, each matched to one label in the log:
+    /// their bytes go to the app or service the label is, or to the label's
+    /// own row (#898). `resolve` is the tests' stand-in for the lookup.
+    func recordBackgroundClients(_ matched: [(String, BackgroundDownloads.Closed)],
+                                 resolve: (String) -> AppIdentity? = { AppIdentityResolver.backgroundClient(label: $0) }) {
+        for (label, sockets) in Dictionary(grouping: matched, by: { $0.0 }) {
+            guard let owner = resolve(label) else { continue }
+            for (_, socket) in sockets { recordBackgroundOwner(owner, charges: socket.charges) }
         }
     }
 
@@ -1605,7 +1609,8 @@ public final class UsageHistory {
                     appLines[key, default: []].append(line(
                         apps.int64(0), apps.string(2) ?? "", apps.string(3) ?? "",
                         apps.string(4) ?? "", apps.int64(5) != 0,
-                        VirtualMachines.displayName(key: apps.string(9) ?? "", stored: apps.string(6) ?? ""),
+                        BackgroundClient.exportName(key: apps.string(9) ?? "", stored: VirtualMachines.displayName(
+                            key: apps.string(9) ?? "", stored: apps.string(6) ?? "")),
                         apps.int64(7), apps.int64(8), note: note?.text ?? ""))
                 }
                 // Within the filter, as the lines above are.

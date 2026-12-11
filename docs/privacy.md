@@ -23,7 +23,8 @@ leaves your Mac.
 - **Which app asked for a background download** (#767): when a download macOS's download
   service (`nsurlsessiond`) did for an app ends, the app reads that service's own
   connection-closed lines in macOS's log, for the few seconds around it, to learn the
-  app's name. Only those lines, only then, and nothing is kept but the name on the row.
+  app's name. Only those lines, only then, and nothing is kept but the name on the row:
+  the app's, or the client's name as the log gives it when no app is found for it (#898).
 - **The default gateway's hardware address**, to tell one network from another (see
   [how it tells networks apart](features.md#a-total-per-connection)). It comes from
   macOS's own network configuration, which needs no permission.

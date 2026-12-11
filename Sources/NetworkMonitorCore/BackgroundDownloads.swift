@@ -125,14 +125,12 @@ struct BackgroundDownloads {
 
             // Keep a close with an unknown owner in the candidate set. It
             // may be a competing socket when the remote address is hidden.
-            // A service of macOS's own can be named by its bare program name,
-            // `bundle id: softwareupdated,` (#809): read only for the services
-            // known to be spelled that way, any other bare name being an
-            // unknown owner, and trusted only once it resolves to Apple's own
-            // program (`AppIdentityResolver.backgroundOwner`).
-            let owner = group(#"bundle id: ([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*), "#, in: String(header)).flatMap {
-                $0.contains(".") || AppIdentityResolver.bareServiceNames.contains($0) ? $0 : nil
-            }
+            // The label is kept as the log spells it: a bundle ID, or a bare
+            // name such as `softwareupdated` (#809) or `auto-asset-client`
+            // (#898). It's only a label here: who it stands for is decided
+            // once it's matched (`AppIdentityResolver.backgroundClient`).
+            // A redacted one (`<private>`) is no label, so an unknown owner.
+            let owner = group(#"bundle id: ([A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*), "#, in: String(header))
             let key = BackgroundSocket.Key(pid: pid, interface: interface, transport: transport,
                                            local: local, localPort: localPort, remotePort: remotePort)
             return Self(key: key, peer: peer, owner: owner, start: time - duration, end: time)
@@ -224,6 +222,49 @@ struct BackgroundDownloads {
                 && $0.end <= socket.missingAt + 1
         }.map(\.owner))
         return candidates.count == 1 ? (candidates.first ?? nil) : nil
+    }
+}
+
+/// A background download's client as nsurlsessiond's log names it, when
+/// nothing could be found for the name: no app with that bundle ID, no
+/// service of macOS's own checked by its signature (#898). Its bytes go to a
+/// row of the label's own in Usage History rather than staying under
+/// `nsurlsessiond`, marked as a name from the log, not an app NetworkMonitor
+/// identified. Usage History's only, as every background move is.
+enum BackgroundClient {
+    /// Before the label in the row's key. Not a path, nor any other key's
+    /// start, so no app's key can be a label's.
+    static let keyPrefix = "background-client:"
+
+    /// What the parser reads as a label, the same shape as a bundle ID:
+    /// letters, digits and hyphens, in parts joined by dots.
+    static func isLabel(_ label: String) -> Bool {
+        label.range(of: #"^[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*$"#, options: .regularExpression) != nil
+    }
+
+    /// The labels that are nsurlsessiond itself: its bytes are already its own.
+    static let daemonLabels: Set<String> = ["nsurlsessiond", "com.apple.nsurlsessiond"]
+
+    static func key(label: String) -> String { keyPrefix + label }
+
+    static func label(ofKey key: String) -> String? {
+        key.hasPrefix(keyPrefix) ? String(key.dropFirst(keyPrefix.count)) : nil
+    }
+
+    /// In the System group, where nsurlsessiond's own row is, so the group's
+    /// total stays as it was. Stored under the label itself: the log's
+    /// spelling, never translated.
+    static func identity(label: String) -> AppIdentity {
+        AppIdentity(key: key(label: label), displayName: label, bundlePath: nil, isSystem: true)
+    }
+
+    /// The line under its name in History.
+    static var historyLine: String { L("Background download, as macOS's log names it") }
+
+    /// The name for a stored row in the CSV, which has no line under it: a
+    /// label's says it's one, any other as stored.
+    static func exportName(key: String, stored: String) -> String {
+        label(ofKey: key) == nil ? stored : L("%@ (background download)", stored)
     }
 }
 

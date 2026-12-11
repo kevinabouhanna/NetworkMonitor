@@ -9,6 +9,8 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 
 | Order | Plan | Phase |
 |---|---|---|
+| 1 | #899 Helper status polling makes macOS reread the NetworkMonitor executable every four seconds | [Phase 1: Everyday polish](01-everyday-polish.md) |
+| 2 | #898 Keep named background download clients visible in Usage History | [Phase 1: Everyday polish](01-everyday-polish.md) |
 | 3 | #606 Keep the tooling and the plan in order | [Phase 5: Releases people check first](05-releases.md) |
 | 5 | #230 Each ⓘ links to its page in the docs | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
 
@@ -34,5 +36,4 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 
 ## Done
 
-[Phase 1: Everyday polish](01-everyday-polish.md) ·
 [Phase 2: Ad blocking that holds up](02-ad-blocking.md)

@@ -93,8 +93,13 @@ photo library) are done by macOS for it, so at first they count under macOS's do
 service, `nsurlsessiond` (#767). Once such a download ends, Usage History looks up which
 app asked for it, in macOS's own log of that service, and moves its bytes to that app, in
 the hour and network they were used. macOS's own updates move the same way, to Software
-Update, once its program is confirmed to be Apple's own (#809). What can't be matched for
-certain stays under `nsurlsessiond`. The move is Usage History's only: the popover's totals for today, and the
+Update, once its program is confirmed to be Apple's own (#809). When the log names a client
+that no app or program of macOS's own is found for, such as `auto-asset-client`, the bytes
+go to a row with that name in the System group, marked *Background download, as macOS's log
+names it*, since it's the log's name, not an app NetworkMonitor found; the CSV adds
+*(background download)* to it (#898). What can't be matched
+for certain (two closes for one connection, or a name the log hides) stays under
+`nsurlsessiond`. The move is Usage History's only: the popover's totals for today, and the
 servers in Connections, stay under the service.
 
 ## Sessions

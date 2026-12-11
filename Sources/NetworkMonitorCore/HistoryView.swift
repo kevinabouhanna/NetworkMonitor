@@ -448,7 +448,10 @@ public struct HistoryView: View {
             },
             title: row.displayName,
             // The VMs' row says what it is (#856): there's no app behind it.
-            subtitle: row.id == VirtualMachines.key ? VirtualMachines.historyLine : nil,
+            // So does a background download's label (#898): a name from the
+            // log, not an app NetworkMonitor found.
+            subtitle: row.id == VirtualMachines.key ? VirtualMachines.historyLine
+                : BackgroundClient.label(ofKey: row.id) != nil ? BackgroundClient.historyLine : nil,
             figure: ByteFormat.bytes(row.total),
             upload: row.totalOut,
             uploadShare: Self.share(row.totalOut, of: row.total),

@@ -1,13 +1,23 @@
 # Phase 1: Everyday polish
 
-**Milestone:** Phase 1: Everyday polish · **Status:** Done
+**Milestone:** Phase 1: Everyday polish · **Status:** Now
 
 **Goal:** what people touch every day feels finished: the popover never jumps, the main
 window's three lists behave the same, and the VoiceOver and keyboard work of 1.29 is checked.
 
 ## The plans
 
-Nothing left: every item of the phase is done, the last of them in 1.35.1 beta 16.
+- **The helper's status read only when the popover's notice needs it** (#899, Now), a bug
+  defragekb found in 1.35.1 beta 16, a follow-up to #848: with the helper allowed,
+  `backgroundtaskmanagementd` read NetworkMonitor's executable (14 MB) every four seconds.
+  Being fixed in #900.
+- **Background downloads named in the log keep their name** (#898, Now), a follow-up to #767
+  and #809 seen on 1.35.1 beta 16: 7.9 GB stayed under `nsurlsessiond` in one hour, though
+  the log named the client `auto-asset-client`, because only
+  `softwareupdated` was read as a bare name. Built: any label in the log is kept; the app or
+  service it is gets the bytes as before, and otherwise a row of the label's own in the System
+  group, marked as the log's name. Two closes for one connection, or a hidden name, still
+  leave the bytes under `nsurlsessiond`.
 
 Done on 3 Dec 2026, in 1.35.1 beta 16 (beta 15 stopped on the new test, which read another element on GitHub's runner, #895), a bug Kevin found in beta 14:
 
