@@ -101,7 +101,9 @@ func runSecureBridgeTests() {
 
     /// A browser that keeps its connection: sends each request once the last
     /// one's reply is whole by its framing, and says what it got for each,
-    /// nil for one the connection ended on.
+    /// nil for each one the connection ended on or before. However it ended
+    /// (#790): closed after the next request was written, or before, when
+    /// the connection fails before its read comes back, as on a slower Mac.
     func browseKeeping(port: UInt16, host: String, anchor: SecCertificate, requests: [String]) -> [Data?] {
         let tls = NWProtocolTLS.Options()
         sec_protocol_options_set_tls_server_name(tls.securityProtocolOptions, host)
@@ -149,7 +151,7 @@ func runSecureBridgeTests() {
         connection.start(queue: serial)
         _ = finished.wait(timeout: .now() + 20)
         connection.cancel()
-        return serial.sync { replies }
+        return serial.sync { replies + Array(repeating: nil, count: max(0, requests.count - replies.count)) }
     }
 
     /// A browser: connects to `port` as `host`, trusting `anchor` (or
