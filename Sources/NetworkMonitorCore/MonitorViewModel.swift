@@ -175,6 +175,12 @@ public final class MonitorViewModel: ObservableObject {
     private var uncounted = UncountedOwnNetwork()
     private var uncountedTotal: UncountedOwnNetwork.Total
     private var noticeShown: HelperOffer?
+    /// The helper's status as the notice last read it (#899). On
+    /// `udpUsageQueue`.
+    private var noticeStatus = HelperNoticeStatus()
+    /// The helper's state in the app, which reads the notice's status again
+    /// when it changes (#899).
+    private var helperStateChanges: AnyCancellable?
     /// On the main thread: the notice shown as previewed, whatever the
     /// samples say.
     private var noticePreviewed = false
@@ -318,6 +324,10 @@ public final class MonitorViewModel: ObservableObject {
         metering.start()
         // After the verdict, which says whether this network may be asked.
         addresses.networkDidChange(network: store.currentNetwork.id)
+        // Allow Helper, or the switch in System Settings while the app
+        // watched for it, can clear the notice or change it (#899).
+        helperStateChanges = metering.$helperState.removeDuplicates().dropFirst()
+            .sink { [weak self] _ in self?.rereadHelperNotice() }
         addressVerdict = metering.$verdict.removeDuplicates().dropFirst()
             .receive(on: RunLoop.main)
             .sink { [weak self] verdict in
@@ -775,15 +785,25 @@ public final class MonitorViewModel: ObservableObject {
         }
     }
 
-    /// On `udpUsageQueue`. `HelperService.status` is cached, so asking it each
-    /// sample costs nothing.
+    /// On `udpUsageQueue`. Reads the helper's status only past the notice's
+    /// threshold, and then only once until `rereadHelperNotice()` (#899).
     private func publishHelperNotice() {
-        let notice = HelperOffer.notice(uncounted: uncounted, helper: HelperService.status)
+        let notice = noticeStatus.notice(uncounted: uncounted, read: { HelperService.status })
         guard notice != noticeShown else { return }
         noticeShown = notice
         DispatchQueue.main.async { [weak self] in
             guard let self, !self.noticePreviewed else { return }
             self.helperNotice = notice
+        }
+    }
+
+    /// The notice again, with the helper's status read again if it's needed:
+    /// the popover opened, or the helper's state changed in the app (#899).
+    private func rereadHelperNotice() {
+        udpUsageQueue.async { [weak self] in
+            guard let self else { return }
+            self.noticeStatus.forget()
+            self.publishHelperNotice()
         }
     }
 
@@ -920,6 +940,9 @@ public final class MonitorViewModel: ObservableObject {
             let testing = speedTest.isPresented && speedTest.phase != .idle
             popoverSection = testing ? layout.speedTestSection : layout.opening
             glance.popoverWillOpen()
+            // Where the notice is seen: the helper may have been switched on
+            // or off in System Settings since it was last read (#899).
+            rereadHelperNotice()
             refreshHeader()
             rebuildRows(now: Date())
         } else {
