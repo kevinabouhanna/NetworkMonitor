@@ -366,6 +366,65 @@ func runNettopParserTests() {
             Check.expectEqual(HelperOffer.notice(uncounted: elsewhere, helper: .notRegistered), nil)
         }
 
+        // Each read of the helper's status has macOS read the app's executable
+        // again (#899): the notice reads it only when it has something to say.
+        Check.test("below 1 MB the notice never reads the helper's status (#899)") {
+            let today = UncountedOwnNetwork.Total(network: "home", countingSince: Date(timeIntervalSince1970: 1_800_000_000))
+            var uncounted = UncountedOwnNetwork()
+            var notice = HelperNoticeStatus()
+            var reads = 0
+            for _ in 0..<1_000 {
+                uncounted.add(1_000, to: today)
+                Check.expectEqual(notice.notice(uncounted: uncounted, read: { reads += 1; return .notRegistered }), nil)
+            }
+            Check.expectEqual(reads, 0)
+            // Nor does the rule itself.
+            var asked = false
+            Check.expectEqual(HelperOffer.notice(uncounted: uncounted, helper: { asked = true; return .notRegistered }()), nil)
+            Check.expectEqual(asked, false)
+        }
+
+        Check.test("past 1 MB the notice reads the helper's status once, and again only when told to (#899)") {
+            let today = UncountedOwnNetwork.Total(network: "home", countingSince: Date(timeIntervalSince1970: 1_800_000_000))
+            var uncounted = UncountedOwnNetwork()
+            uncounted.add(UncountedOwnNetwork.noticeAt, to: today)
+            var helper = HelperService.Status.notRegistered
+            var reads = 0
+            let read = { () -> HelperService.Status in reads += 1; return helper }
+            var notice = HelperNoticeStatus()
+            for _ in 0..<1_000 {
+                Check.expectEqual(notice.notice(uncounted: uncounted, read: read), .allow)
+            }
+            Check.expectEqual(reads, 1)
+            // Registered and waiting for System Settings: said once read again
+            // (the popover opened, or the helper's state changed in the app).
+            helper = .waitingForApproval
+            Check.expectEqual(notice.notice(uncounted: uncounted, read: read), .allow)
+            notice.forget()
+            Check.expectEqual(notice.notice(uncounted: uncounted, read: read), .waitingForApproval)
+            Check.expectEqual(reads, 2)
+            // Switched on: gone, and not read again with each sample.
+            helper = .enabled
+            notice.forget()
+            for _ in 0..<1_000 {
+                Check.expectEqual(notice.notice(uncounted: uncounted, read: read), nil)
+            }
+            Check.expectEqual(reads, 3)
+            // Switched off again in System Settings: back at the next read.
+            helper = .notRegistered
+            notice.forget()
+            Check.expectEqual(notice.notice(uncounted: uncounted, read: read), .allow)
+            // Never where the daemon can't run.
+            var elsewhere = HelperNoticeStatus()
+            Check.expectEqual(elsewhere.notice(uncounted: uncounted, read: { .unavailable }), nil)
+            // A total that starts again clears it, without a read.
+            uncounted.add(0, to: .init(network: "home", countingSince: today.countingSince.addingTimeInterval(86_400)))
+            notice.forget()
+            let before = reads
+            Check.expectEqual(notice.notice(uncounted: uncounted, read: read), nil)
+            Check.expectEqual(reads, before)
+        }
+
         Check.test("a trickle doesn't raise the notice, however long it goes on (#848)") {
             let today = UncountedOwnNetwork.Total(network: "home", countingSince: Date(timeIntervalSince1970: 1_800_000_000))
             let trickle = sample("""

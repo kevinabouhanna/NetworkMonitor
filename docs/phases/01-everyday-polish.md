@@ -9,9 +9,15 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
 
 - **The helper's status read only when the popover's notice needs it** (#899, Now), a bug
   defragekb found in 1.35.1 beta 16, a follow-up to #848: with the helper allowed,
-  `backgroundtaskmanagementd` read NetworkMonitor's executable (14 MB) every four seconds.
-  Being fixed in #900.
-- **Background downloads named in the log keep their name** (#898, Now), a follow-up to #767
+  `backgroundtaskmanagementd` read NetworkMonitor's executable (14 MB) every four seconds,
+  because every nettop sample asked macOS for the helper's status for the notice "The total
+  may include your own network", which nearly always had nothing to say. On Kevin's Mac it
+  was every 10 seconds. Fixed: the status is read only once 1 MB went uncounted, then once,
+  and again only when the popover opens or the helper's state changes in the app.
+
+Done on 12 Dec 2026, merged for 1.35.1 beta 17, a bug defragekb found in beta 16:
+
+- **Background downloads named in the log keep their name** (#898), a follow-up to #767
   and #809 seen on 1.35.1 beta 16: 7.9 GB stayed under `nsurlsessiond` in one hour, though
   the log named the client `auto-asset-client`, because only
   `softwareupdated` was read as a bare name. Built: any label in the log is kept; the app or

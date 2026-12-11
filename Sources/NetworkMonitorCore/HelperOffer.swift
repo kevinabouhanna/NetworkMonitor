@@ -29,14 +29,51 @@ public enum HelperOffer: Equatable {
     }
 
     /// The popover's notice under the total, or nil: not enough went uncounted
-    /// in this total, the helper is on, or this copy can't run it.
-    public static func notice(uncounted: UncountedOwnNetwork, helper: HelperService.Status) -> HelperOffer? {
+    /// in this total, the helper is on, or this copy can't run it. `helper` is
+    /// read only past the threshold (#899).
+    public static func notice(uncounted: UncountedOwnNetwork,
+                              helper: @autoclosure () -> HelperService.Status) -> HelperOffer? {
         guard uncounted.isWorthSaying else { return nil }
-        switch helper {
+        switch helper() {
         case .notRegistered:      return .allow
         case .waitingForApproval: return .waitingForApproval
         case .enabled, .unavailable: return nil
         }
+    }
+}
+
+/// The helper's status as the popover's notice last read it (#899).
+///
+/// Each read asks macOS (`SMAppService.status`), and each time
+/// `backgroundtaskmanagementd` reads the app's executable and its signature
+/// again, 14 MB. Read with every sample, the three-second cache let that
+/// happen every four to ten seconds, all day, for a notice that nearly always
+/// had nothing to say.
+///
+/// So the notice reads it only past `UncountedOwnNetwork.noticeAt`, once, and
+/// again only when it could have changed where someone would see it: the
+/// popover opens, or the helper's state changes in the app (Allow Helper,
+/// switched on in System Settings while the app watched).
+public struct HelperNoticeStatus {
+    private var status: HelperService.Status?
+
+    public init() {}
+
+    /// The notice for `uncounted`, with the status as last read, or read now
+    /// if it's needed and hasn't been since `forget()`.
+    public mutating func notice(uncounted: UncountedOwnNetwork,
+                                read: () -> HelperService.Status) -> HelperOffer? {
+        HelperOffer.notice(uncounted: uncounted, helper: cached(read))
+    }
+
+    /// Read it again when it's next needed.
+    public mutating func forget() { status = nil }
+
+    private mutating func cached(_ read: () -> HelperService.Status) -> HelperService.Status {
+        if let status { return status }
+        let status = read()
+        self.status = status
+        return status
     }
 }
 
