@@ -215,11 +215,24 @@ public final class AppIdentityResolver {
                     parent: parent)
     }
 
+    /// Where a background download's bytes go once its close is matched to a
+    /// label in nsurlsessiond's log (#898): the row of the app or service
+    /// `resolve` (`backgroundOwner`) finds for it, otherwise a row of the
+    /// label's own (`BackgroundClient`), marked as the log's name for it.
+    /// Nil, so the bytes stay under `nsurlsessiond`, for nsurlsessiond's own
+    /// label and anything that isn't a label.
+    static func backgroundClient(label: String,
+                                 resolve: (String) -> AppIdentity? = { backgroundOwner(bundleID: $0) }) -> AppIdentity? {
+        guard BackgroundClient.isLabel(label), !BackgroundClient.daemonLabels.contains(label) else { return nil }
+        return resolve(label) ?? BackgroundClient.identity(label: label)
+    }
+
     /// A background task's log names its client by bundle ID (#767). An app
     /// resolves to the row its own traffic is in: the installed copy's when
     /// there are several. A service with no app (`softwareupdated`, say)
     /// resolves to its running program's row, found by name and checked by
-    /// its code signature. Anything else stays under `nsurlsessiond`.
+    /// its code signature. Anything else is nil: no app or service is it
+    /// (`backgroundClient` then gives the label a row of its own, #898).
     ///
     /// The log can spell a service of macOS's own by its bare name,
     /// `softwareupdated` (#809). A name alone is never trusted: only the
@@ -252,7 +265,9 @@ public final class AppIdentityResolver {
 
     /// The services of macOS's own nsurlsessiond's log names by their bare
     /// program name, as seen in real logs: `softwareupdated` for macOS's
-    /// updates and upgrades (#809). Another goes here once a log shows it.
+    /// updates and upgrades (#809). Another goes here once a log shows it is
+    /// a program's name; any other bare name, such as `auto-asset-client`,
+    /// is a label with a row of its own (#898).
     static let bareServiceNames: Set<String> = ["softwareupdated"]
 
     /// The program of macOS's own a bare service name stands for: named

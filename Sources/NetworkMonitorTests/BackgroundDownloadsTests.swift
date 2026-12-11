@@ -308,8 +308,9 @@ func runBackgroundDownloadsTests() {
             Check.expectNil(AppIdentityResolver.backgroundOwner(bundleID: "nosuchservice\(UInt32.random(in: 0...UInt32.max))"),
                             "a bare name with no program of Apple's")
 
-            // A bare name that isn't a known service of macOS's is an unknown
-            // owner, as before: still a candidate, and asked again later.
+            // A bare name that isn't a known service of macOS's is kept as
+            // the log's label (#898): never resolved as a service, but
+            // given a row of its own once matched.
             let other = BackgroundDownloads.CloseRecord.parse(pid: 512, time: midnight + 10, message: """
                 [C42 3F2A9C1E-7B44-4D0A-9E61-2C5B8D7A0F14 Hostname#4c1d2e3f:443 tcp, traffic class: 200, bundle id: someclitool, url hash: 5e8a1c08, attribution: developer] cancelled
                 \t[C42.1.1.1 8B0E6D52-1A3C-4F97-B2D8-6E4F1C9A3B71 192.168.1.20:61235<->IPv4#a7b8c9d0:443]
@@ -318,9 +319,81 @@ func runBackgroundDownloadsTests() {
                 \tbytes in/out: 1000/100, packets in/out: 10/2, rtt: 0.012s
                 """)
             Check.expectTrue(other != nil, "the close still parses")
-            Check.expectNil(other?.owner, "with no owner")
+            Check.expectEqual(other?.owner, "someclitool", "with its label")
+            Check.expectNil(AppIdentityResolver.backgroundOwner(bundleID: "someclitool"))
             Check.expectNil(AppIdentityResolver.backgroundOwner(bundleID: "launchd"),
                             "nor does a bare name of Apple's that isn't a download service")
+        }
+
+        Check.test("an asset download's bare label is kept, and only an unambiguous close names it (#898)") {
+            // The shape of the closes in #898, from this Mac's log on macOS
+            // 27.2: asked for as QUIC, run over TCP, the client spelled
+            // `auto-asset-client`. Addresses, IDs and hashes are made up; the
+            // bytes are the report's largest close. They're the log's count,
+            // which nothing moves: only nettop's measured bytes do.
+            let asset = BackgroundDownloads.CloseRecord.parse(pid: 37206, time: midnight + 600, message: """
+                [C184 E5A5D679-9CD0-49CD-BDD2-4EAA4217A364 Hostname#392ff483:443 quic-connection, no constrained, bundle id: auto-asset-client, url hash: fd5eade7, attribution: developer] cancelled
+                \t[C184.1.1.1 237B2115-5B3F-4319-A8A0-9B216E05F0AF 2001:db8::20.57288<->IPv6#3e8e78b1.443]
+                \tConnected Path: satisfied (Path is satisfied), viable, interface: en0[802.11], ipv4, ipv6, dns, uses wifi, LQM: moderate
+                \tPrivacy Stance: Not Eligible
+                \tDuration: 540.000s, DNS @0.002s took 0.006s, TCP @0.011s took 0.152s,  took 0.075s
+                \tbytes in/out: 3945227480/2045, packets in/out: 2700000/130000, rtt: 0.113s, retransmitted bytes: 0, out-of-order bytes: 0
+                """)
+            Check.expectEqual(asset?.owner, "auto-asset-client")
+            Check.expectEqual(asset?.key.transport, .tcp)
+            Check.expectEqual(asset?.key.localPort, 57288)
+
+            let unfamiliar = "nmclient-\(UInt32.random(in: 0...UInt32.max))"
+            Check.expectEqual(close(51_000, owner: unfamiliar, at: midnight)?.owner, unfamiliar,
+                              "any other bare label too")
+            Check.expectEqual(close(51_000, owner: "com.example.app", at: midnight)?.owner, "com.example.app")
+            Check.expectNil(close(51_000, owner: "<private>", at: midnight)?.owner, "a redacted label is none")
+            Check.expectNil(close(51_000, owner: nil, at: midnight)?.owner, "nor is a missing one")
+
+            // The match is as strict as ever: two labels for one socket name
+            // neither.
+            var tracker = BackgroundDownloads()
+            let slot = UsageHistory.AppSlot(hour: 1, session: 10, generation: 0)
+            _ = tracker.update([.init(sockets: [socket(51_000, counts: bytes), socket(51_001, counts: bytes)],
+                                      source: source)], slot: slot, now: midnight)
+            let ended = tracker.update([], slot: nil, now: midnight + 10)
+            guard ended.count == 2,
+                  let alone = ended.first(where: { $0.key.localPort == 51_000 }),
+                  let shared = ended.first(where: { $0.key.localPort == 51_001 }) else {
+                return Check.expectTrue(false, "both sockets should have ended")
+            }
+            let records = [close(51_000, owner: "auto-asset-client", at: midnight + 5),
+                           close(51_001, owner: "auto-asset-client", at: midnight + 5),
+                           close(51_001, owner: unfamiliar, at: midnight + 5)].compactMap { $0 }
+            Check.expectEqual(BackgroundDownloads.owner(for: alone, in: records), "auto-asset-client")
+            Check.expectNil(BackgroundDownloads.owner(for: shared, in: records), "ambiguous")
+            Check.expectNil(BackgroundDownloads.owner(for: alone, in: records + [close(51_000, owner: "<private>", at: midnight + 5)].compactMap { $0 }),
+                            "a redacted close for the same socket could be another client's")
+        }
+
+        Check.test("a label nothing is found for gets a row of its own, marked as the log's name (#898)") {
+            let unfamiliar = "nmclient-\(UInt32.random(in: 0...UInt32.max))"
+            for label in ["auto-asset-client", unfamiliar, "com.example.no-such-app-\(UUID().uuidString)"] {
+                // With the real lookups: nothing is found for any of them.
+                let client = AppIdentityResolver.backgroundClient(label: label)
+                Check.expectEqual(client?.key, BackgroundClient.keyPrefix + label)
+                Check.expectEqual(client?.displayName, label, "the log's spelling")
+                Check.expectNotNil(client, label)
+                Check.expectNil(client?.bundlePath)
+                Check.expectEqual(client?.isSystem, true, "beside nsurlsessiond, in the System group")
+                Check.expectEqual(client.flatMap { BackgroundClient.label(ofKey: $0.key) }, label)
+            }
+            // What the resolver finds wins, as before.
+            let app = AppIdentity(key: "/Applications/Example.app", displayName: "Example",
+                                  bundlePath: "/Applications/Example.app", isSystem: false)
+            Check.expectEqual(AppIdentityResolver.backgroundClient(label: "com.example.app", resolve: { _ in app }), app)
+            // nsurlsessiond's own labels, and what isn't a label, stay put.
+            for label in ["nsurlsessiond", "com.apple.nsurlsessiond", "<private>", "", "a b", "../x", "a..b"] {
+                Check.expectNil(AppIdentityResolver.backgroundClient(label: label, resolve: { _ in nil }), label)
+            }
+            // A label's key is never an app's, a program's or the VMs'.
+            Check.expectNil(BackgroundClient.label(ofKey: "/usr/libexec/nsurlsessiond"))
+            Check.expectNil(BackgroundClient.label(ofKey: VirtualMachines.key))
         }
 
         Check.test("the bare name resolves to Apple's own updater, running or not (#809)") {
@@ -487,6 +560,86 @@ func runBackgroundDownloadsTests() {
                               ByteCounts(bytesIn: 8_900, bytesOut: 89))
             Check.expectEqual(report.total, 9_090)
             Check.expectEqual(report.networks.map(\.id), ["home"])
+        }
+
+        Check.test("labels' bytes move to rows of their own, exactly what leaves nsurlsessiond (#898)") {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = TimeZone(secondsFromGMT: 0)!
+            let url = URL(fileURLWithPath: NSTemporaryDirectory())
+                .appendingPathComponent("background-labels-\(UUID()).sqlite")
+            defer {
+                for suffix in ["", "-wal", "-shm"] { try? FileManager.default.removeItem(atPath: url.path + suffix) }
+            }
+            // Resolved as with none running, as in #809's test.
+            guard let path = AppIdentityResolver.appleService(named: "softwareupdated", running: [])
+            else { return Check.expectTrue(false, "softwareupdated didn't resolve") }
+            let updater = AppIdentityResolver.identity(forExecutablePath: path, fallbackName: "softwareupdated")
+            let unfamiliar = "nmclient-\(UInt32.random(in: 0...UInt32.max))"
+            let history = UsageHistory(databaseURL: url, calendar: calendar)
+            let daemon = AppIdentity(key: source, displayName: "nsurlsessiond", bundlePath: nil, isSystem: true)
+            let hour = calendar.startOfDay(for: midnight) + 7_200
+            history.join(NetworkFingerprint(id: "home", kind: .wifi, gatewayMAC: "home", defaultLabel: "home",
+                                            isExpensive: false, isConstrained: false),
+                         label: "home", switched: false, now: hour)
+            history.recordInterface(bytesIn: 10_000, bytesOut: 1_000, now: hour)
+            guard let slot = history.recordAppSample([(daemon, 10_000, 1_000)], servers: [:], localBytesIn: 0,
+                                                     localBytesOut: 0, backgroundDownloads: nil, now: hour)
+            else { return Check.expectTrue(false, "no slot") }
+
+            // Four of the daemon's sockets, closed: two labels nothing is
+            // found for, Software Update's, and one two closes claim.
+            let measured: [Int: ByteCounts] = [
+                52_000: ByteCounts(bytesIn: 4_000, bytesOut: 40),
+                52_001: ByteCounts(bytesIn: 2_500, bytesOut: 25),
+                52_002: ByteCounts(bytesIn: 1_000, bytesOut: 10),
+                52_003: ByteCounts(bytesIn: 500, bytesOut: 5),
+            ]
+            var tracker = BackgroundDownloads()
+            _ = tracker.update([.init(sockets: measured.map { socket($0.key, counts: $0.value) }, source: source)],
+                               slot: slot, now: hour)
+            let ended = tracker.update([], slot: nil, now: hour + 10)
+            Check.expectEqual(ended.count, 4)
+            let records = [close(52_000, owner: "auto-asset-client", at: hour + 5),
+                           close(52_001, owner: unfamiliar, at: hour + 5),
+                           close(52_002, owner: "softwareupdated", at: hour + 5),
+                           close(52_003, owner: "auto-asset-client", at: hour + 5),
+                           close(52_003, owner: unfamiliar, at: hour + 5)].compactMap { $0 }
+            let matched = ended.compactMap { socket in
+                BackgroundDownloads.owner(for: socket, in: records).map { ($0, socket) }
+            }
+            Check.expectEqual(matched.map(\.1.key.localPort).sorted(), [52_000, 52_001, 52_002],
+                              "the ambiguous socket isn't matched")
+            history.recordBackgroundClients(matched, resolve: { label in
+                AppIdentityResolver.backgroundClient(label: label, resolve: {
+                    $0 == "softwareupdated" ? updater : AppIdentityResolver.backgroundOwner(bundleID: $0)
+                })
+            })
+
+            let report = history.report(for: HistoryPeriod(scale: .day, containing: hour, calendar: calendar))
+            func counts(_ key: String) -> ByteCounts? {
+                (report.apps + report.systemRows).first { $0.id == key }
+                    .map { ByteCounts(bytesIn: $0.bytesIn, bytesOut: $0.bytesOut) }
+            }
+            let asset = BackgroundClient.key(label: "auto-asset-client")
+            let other = BackgroundClient.key(label: unfamiliar)
+            Check.expectEqual(counts(asset), measured[52_000])
+            Check.expectEqual(counts(other), measured[52_001])
+            Check.expectEqual(counts(updater.key), measured[52_002], "Software Update's own row, as before")
+            Check.expectEqual(report.systemRows.first { $0.id == asset }?.displayName, "auto-asset-client")
+            // Exactly what the label rows and Software Update gained left
+            // nsurlsessiond; the ambiguous socket's bytes stay with it.
+            var moved = ByteCounts(bytesIn: 0, bytesOut: 0)
+            for key in [asset, other, updater.key] { if let gained = counts(key) { moved += gained } }
+            Check.expectEqual(moved, ByteCounts(bytesIn: 7_500, bytesOut: 75))
+            Check.expectEqual(counts(source), ByteCounts(bytesIn: 10_000 - moved.bytesIn, bytesOut: 1_000 - moved.bytesOut))
+            Check.expectEqual(report.total, 11_000, "the total is unchanged")
+            Check.expectEqual(report.networks.map(\.id), ["home"], "on its own network")
+            Check.expectEqual(report.bins.firstIndex { !$0.byKind.isEmpty }, 2, "in its own hour")
+
+            // The CSV says which lines are labels.
+            let csv = history.exportCSV(for: HistoryPeriod(scale: .day, containing: hour, calendar: calendar))
+            Check.expectTrue(csv.contains(",auto-asset-client (background download),4000,40,"), csv)
+            Check.expectTrue(csv.contains(",\(unfamiliar) (background download),2500,25,"), csv)
         }
 
         Check.test("a rolled-back sample cannot debit an earlier row in the same hour") {

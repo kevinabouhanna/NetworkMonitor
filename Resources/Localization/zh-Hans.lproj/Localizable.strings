@@ -1228,3 +1228,7 @@
 "uploaded" = "上传";
 "↑ %@ uploaded" = "↑ 已上传 %@";
 "↓ %@ downloaded" = "↓ 已下载 %@";
+
+/* BackgroundDownloads.swift: a background download's client, by the name macOS's log gives it (#898). */
+"Background download, as macOS's log names it" = "后台下载，名称来自 macOS 的日志";
+"%@ (background download)" = "%@（后台下载）";
