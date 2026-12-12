@@ -40,7 +40,7 @@ import subprocess
 import sys
 import xml.etree.ElementTree as ET
 
-VERSION = "2.16.2"
+VERSION = "2.16.3"
 CONFIGS = (".product-kit.json", ".docs-kit.json")
 
 
