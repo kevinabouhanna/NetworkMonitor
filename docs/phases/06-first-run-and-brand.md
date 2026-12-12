@@ -25,3 +25,8 @@ address.
   5. a second check of search and AI answers, a few weeks after the launch (#581).
 
 The name comes before the launch (phase 7): launching under the old name would waste the posts.
+
+- **A plain icon in the menu bar** (#904, Later), asked for by Hielkez: an option to show one
+  still icon in the menu bar instead of the speeds, for someone who opens the app only to see
+  which app uses their data; the popover opens from it as before. Today the choices are the
+  speeds in the menu bar, the Dock, or both. After the logo (#579), whose mark the icon would be.
