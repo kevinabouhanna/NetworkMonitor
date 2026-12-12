@@ -72,8 +72,16 @@ struct GeneralSettingsPane: View {
                 // Where the app shows (#69): one control with three choices,
                 // never neither. Takes effect at once.
                 ExplainedRow(L("Show NetworkMonitor in"),
-                             L("Menu bar: the live speeds in the menu bar, and a Dock icon only while a window is open. Dock: nothing in the menu bar; the Dock icon shows the speeds or the app's icon, and its menu has what the menu bar item's menu has. Both: the menu bar item, and a Dock icon all the time, showing the app's icon or the speeds.")) {
+                             L("Menu bar: the live speeds or the app's icon in the menu bar, and a Dock icon only while a window is open. Dock: nothing in the menu bar; the Dock icon shows the speeds or the app's icon, and its menu has what the menu bar item's menu has. Both: the menu bar item, and a Dock icon all the time, showing the app's icon or the speeds.")) {
                     SettingsSwitch(L("Show NetworkMonitor in"), selection: $placement.placement, options: AppPlacement.allCases) { $0.label }
+                }
+                // What the menu bar item shows (#904): only there while
+                // there's one, in Menu bar or Both, one choice for both.
+                if placement.placement.showsMenuBar {
+                    ExplainedRow(L("Menu bar"),
+                                 L("Speeds: the live speeds in the menu bar. Icon: NetworkMonitor's icon alone. Click it for the popover as before, and hold the pointer over it for the speeds. VoiceOver reads them either way.")) {
+                        SettingsSwitch(L("Menu bar"), selection: $placement.menuBarShows, options: MenuBarShows.allCases) { $0.label }
+                    }
                 }
                 // What the Dock icon shows (#523): only there while there's a
                 // Dock icon all the time, in Dock or Both, each with its own.
@@ -142,8 +150,9 @@ struct GeneralSettingsPane: View {
             // first (#688), your own behind Custom….
             Section {
                 // One order wherever the speeds show: the menu bar, and the
-                // Dock icon when it's the speeds (#772).
-                if placement.placement.showsMenuBar || placement.drawsSpeedsOnDock {
+                // Dock icon when it's the speeds (#772). Gone when neither
+                // shows them (#904).
+                if placement.showsSpeeds {
                     ExplainedRow(L("Speed on top"),
                                  L("Which speed is on the upper line wherever the speeds show: in the menu bar, and on the Dock icon when it shows them. Live and during a speed test. Each keeps its arrow and color, and VoiceOver reads them in that order.")) {
                         SettingsSwitch(L("Speed on top"), selection: $colors.uploadFirst, options: [false, true]) {

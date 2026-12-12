@@ -306,5 +306,109 @@ func runAppPlacementTests() {
             Check.expectEqual(Double(fromReadout.size.width), Double(direct.size.width))
             Check.expectEqual(Double(fromReadout.size.height), Double(direct.size.height))
         }
+
+        // What the menu bar item shows (#904): the speeds until someone
+        // chooses, saved only while it's the icon, and Speed on top only
+        // while the speeds show somewhere.
+        Check.test("the menu bar shows the speeds or the icon") {
+            let defaults = Check.defaults("menu-bar-shows")
+            let setting = AppPlacementSetting(defaults: defaults)
+            Check.expectEqual(setting.menuBarShows, .speeds, "everyone keeps the speeds until they choose")
+            Check.expectTrue(setting.drawsSpeedsInMenuBar)
+            Check.expectTrue(setting.showsSpeeds)
+
+            setting.menuBarShows = .icon
+            Check.expectFalse(setting.drawsSpeedsInMenuBar)
+            Check.expectFalse(setting.showsSpeeds, "no speeds anywhere: Speed on top has nothing to order")
+            Check.expectEqual(AppPlacementSetting(defaults: defaults).menuBarShows, .icon)
+
+            setting.placement = .both
+            setting.dockIcon = .speeds
+            Check.expectFalse(setting.drawsSpeedsInMenuBar)
+            Check.expectTrue(setting.showsSpeeds, "the Dock icon still shows them")
+
+            setting.placement = .dock
+            setting.menuBarShows = .speeds
+            Check.expectFalse(setting.drawsSpeedsInMenuBar, "Dock mode has no menu bar item")
+            Check.expectNil(defaults.object(forKey: AppPlacementSetting.menuBarShowsKey),
+                            "the default isn't saved, so a future default reaches everyone")
+            defaults.set("sideways", forKey: AppPlacementSetting.menuBarShowsKey)
+            Check.expectEqual(AppPlacementSetting(defaults: defaults).menuBarShows, .speeds)
+        }
+
+        // The icon (#904): the arrows, in one color AppKit draws like the
+        // icons beside it, unless a speed test or Block Everything colors it.
+        Check.test("the menu bar icon is the two arrows, 18 points wide") {
+            let plain = MenuBarIcon.plain.image
+            Check.expectEqual(Double(plain.size.width), 18)
+            Check.expectEqual(Double(plain.size.height), Double(MenuBarTitle.menuBarHeight),
+                              "as tall as the readout, so the item doesn't move")
+            Check.expectTrue(plain.isTemplate, "one color, following the bar and the highlight")
+            Check.expectFalse(MenuBarIcon.tinted(.blockingEverything).image.isTemplate,
+                              "a template would lose the red")
+            Check.expectEqual(MenuBarIcon.plain.image.accessibilityDescription, "NetworkMonitor")
+        }
+
+        // Each arrow in its direction's color, darkened on a light bar as the
+        // speeds are (#672).
+        Check.test("a colored icon draws each arrow in its direction's color, on light and dark") {
+            func pixel(_ image: NSImage, _ name: NSAppearance.Name, x: CGFloat, y: CGFloat) -> NSColor? {
+                guard let appearance = NSAppearance(named: name),
+                      let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(image.size.width) * 2,
+                                                    pixelsHigh: Int(image.size.height) * 2, bitsPerSample: 8,
+                                                    samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                                    colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)
+                else { return nil }
+                bitmap.size = image.size
+                NSGraphicsContext.saveGraphicsState()
+                NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: bitmap)
+                appearance.performAsCurrentDrawingAppearance {
+                    image.draw(in: NSRect(origin: .zero, size: image.size))
+                }
+                NSGraphicsContext.restoreGraphicsState()
+                // Points from the top, at 2x.
+                return bitmap.colorAt(x: Int(x * 2), y: Int(y * 2))?.usingColorSpace(.sRGB)
+            }
+            func near(_ a: NSColor?, _ b: NSColor) -> Bool {
+                guard let a, let b = b.usingColorSpace(.sRGB) else { return false }
+                return a.alphaComponent > 0.95
+                    && abs(a.redComponent - b.redComponent) < 0.03
+                    && abs(a.greenComponent - b.greenComponent) < 0.03
+                    && abs(a.blueComponent - b.blueComponent) < 0.03
+            }
+            // The arrows sit 2 points down in the 22-point picture: the down
+            // arrow's shaft is at x 5.5, y 8; the up arrow's at x 12.5, y 14.
+            for tints in [MenuBarTints.blockingEverything, MenuBarTints.test(clearOf: .live)] {
+                let image = MenuBarIcon.tinted(tints).image
+                for (name, dark) in [(NSAppearance.Name.darkAqua, true), (.aqua, false)] {
+                    let drawn = tints.onBar(dark: dark)
+                    let down = pixel(image, name, x: 5.5, y: 8)
+                    let up = pixel(image, name, x: 12.5, y: 14)
+                    Check.expectTrue(near(down, drawn.down),
+                                     "down arrow \(down.map(MenuBarColors.hex) ?? "none"), not \(MenuBarColors.hex(drawn.down)), dark \(dark)")
+                    Check.expectTrue(near(up, drawn.up),
+                                     "up arrow \(up.map(MenuBarColors.hex) ?? "none"), not \(MenuBarColors.hex(drawn.up)), dark \(dark)")
+                }
+                // And clear below the up arrow, which ends 18 points down.
+                Check.expectTrue((pixel(image, .darkAqua, x: 12.5, y: 18.5)?.alphaComponent ?? 1) < 0.05,
+                                 "nothing under the up arrow")
+            }
+        }
+
+        // The speeds as the icon's tooltip: on one line, in the order Speed
+        // on top sets, without the readout's padding.
+        Check.test("the icon's tooltip is the speeds, in the chosen order") {
+            let normal = SpeedReadout(down: MenuBarTitle.downLine(2_610_000), up: MenuBarTitle.upLine(117_000),
+                                      tints: .live)
+            let tip = MenuBarIcon.tooltip(normal)
+            let parts = tip.components(separatedBy: "   ")
+            Check.expectEqual(parts.count, 2, tip)
+            Check.expectTrue(parts[0].hasPrefix("↓ ") && parts[1].hasPrefix("↑ "), tip)
+            Check.expectFalse(parts.contains { $0.contains("  ") }, "no padding: \(tip)")
+            Check.expectTrue(parts[0].contains("MB/s") && parts[1].contains("KB/s"), tip)
+
+            let reversed = SpeedReadout(down: normal.down, up: normal.up, tints: .live, uploadFirst: true)
+            Check.expectEqual(MenuBarIcon.tooltip(reversed), parts.reversed().joined(separator: "   "))
+        }
     }
 }

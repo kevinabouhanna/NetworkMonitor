@@ -60,6 +60,7 @@
     { "en": "Speed colors", "text": "网速颜色", "note": "the section that colours the live speeds, in the menu bar and on the Dock icon (#517). The speeds are 网速, as in 实时网速" },
     { "en": "Menu bar", "text": "菜单栏", "everywhere": true, "note": "macOS's own name for it" },
     { "en": "Dock", "text": "程序坞", "everywhere": true, "note": "macOS's own name for it" },
+    { "en": "Icon", "text": "图标", "note": "what the menu bar item shows in Menu bar and Both modes, under Menu bar (菜单栏): Speeds (网速) or Icon (图标), NetworkMonitor's icon alone (#904)" },
     { "en": "Dock icon", "text": "程序坞图标", "note": "what the Dock icon shows in Dock and Both modes: Speeds (网速) or App icon (应用图标) (#523)" },
     { "en": "Appearance", "text": "外观", "note": "how the Dock icon looks while it shows the speeds: System (系统, as in Language's 系统（English）), Light (浅色) or Dark (深色), macOS's own words (#807)" },
 

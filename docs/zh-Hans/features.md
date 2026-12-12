@@ -14,6 +14,8 @@ NetworkMonitor 能做的一切，以及在哪里找到它们。
 
 VoiceOver 按屏幕上的顺序读出读数。默认会读成 <em>NetworkMonitor，下载 1.2 兆字节每秒，上传 30 千字节每秒</em>；显示测试结果时读作 <em>网速测试：下载 …</em>（#497）。
 
+<strong>只显示图标</strong>（#904）：把 <strong>设置 › 菜单栏</strong>（在“NetworkMonitor 显示在”下面）设为 <strong>图标</strong>，菜单栏中就显示 NetworkMonitor 的图标而不是网速：它的两个箭头，使用一种颜色，像旁边的图标一样跟随菜单栏。显示网速测试时它变为测试的颜色，<strong>全部阻止</strong> 打开时变为红色，与网速的颜色一样。将指针悬停在它上面可查看网速，单位为你选择的单位；VoiceOver 照常读出网速。默认为 <strong>网速</strong>。选择 <strong>菜单栏</strong> 或 <strong>两者</strong> 时才有这个选项。
+
 - <strong>点按</strong>它可打开弹出窗口。
 - <strong>右键点按</strong>（或按住 Control 键点按）它，可使用 <strong>测试网速</strong>、上一次的结果、<strong>全部阻止</strong>（#198）、<strong>暂停广告拦截</strong>（1 小时、直到明天，或每当连接此网络时），暂停期间则为 <strong>继续广告拦截</strong>（#600）、<strong>流量历史…</strong>（⌘Y）、<strong>连接…</strong>（⌘K）、<strong>广告与跟踪器…</strong>（⌘B）、<strong>网络…</strong>、<strong>设置…</strong>（⌘,）、<strong>关于 NetworkMonitor</strong>、<strong>检查更新…</strong>、<strong>卸载 NetworkMonitor…</strong> 和 <strong>退出</strong>。
 
@@ -118,7 +120,7 @@ VoiceOver 按屏幕上的顺序读出读数。默认会读成 <em>NetworkMonitor
 
 - <strong>语言</strong>：跟随系统，或为应用单独选择
 - <strong>登录时启动</strong>
-- <strong>NetworkMonitor 显示在</strong>：菜单栏、程序坞或两者；选择程序坞或两者时还有 <strong>程序坞图标</strong>：网速或应用图标；选择网速时还有它的 <strong>外观</strong>：系统、浅色或深色
+- <strong>NetworkMonitor 显示在</strong>：菜单栏、程序坞或两者；选择菜单栏或两者时还有 <strong>菜单栏</strong>：网速或图标；选择程序坞或两者时还有 <strong>程序坞图标</strong>：网速或应用图标；选择网速时还有它的 <strong>外观</strong>：系统、浅色或深色
 - <strong>更新</strong>（[如何更新](installing.md#更新)）：你的版本、上次检查的时间和 立即检查，<strong>自动检查更新</strong>、<strong>自动安装更新</strong> 和 <strong>获取测试版</strong>
 - <strong>速度显示单位</strong>：MB/s 或 Mbps，以及 <strong>网速刷新间隔</strong>：自动，或 1 到 5 秒（#808）
 - <strong>完成设置</strong>（#870）：网站名称、Wi-Fi 名称和后台辅助程序，各自在打开之前显示；全部打开后就会消失
