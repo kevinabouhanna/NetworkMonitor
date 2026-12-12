@@ -58,6 +58,28 @@ public enum DockIcon: String, CaseIterable, Identifiable {
     }
 }
 
+/// What the menu bar item shows, in Menu bar and Both modes (#904):
+/// **Settings › General › Menu bar**, there only while one of them is chosen.
+/// One choice for both modes, since it's the same item.
+public enum MenuBarShows: String, CaseIterable, Identifiable {
+    /// The live speeds, two lines. The default, and how the item always was.
+    case speeds
+    /// NetworkMonitor's icon alone: its two arrows, in one color that follows
+    /// the bar like the icons beside it. A speed test and Block Everything
+    /// still color it (`MenuBarIcon`), and the speeds are its tooltip and
+    /// what VoiceOver reads.
+    case icon
+
+    public var id: String { rawValue }
+
+    public var label: String {
+        switch self {
+        case .speeds: return L("Speeds")
+        case .icon:   return L("Icon")
+        }
+    }
+}
+
 /// How the Dock icon looks while it shows the speeds (#807): **Settings ›
 /// General › Appearance**, there only while **Dock icon** is **Speeds**. One
 /// choice for Dock and Both: it's how the icon looks, not what it shows.
@@ -151,6 +173,29 @@ public final class AppPlacementSetting: ObservableObject {
         }
     }
 
+    public static let menuBarShowsKey = "menuBarShows"
+
+    /// What the menu bar item shows (#904), in Menu bar and Both alike.
+    /// Saved only while it differs from Speeds, the default.
+    @Published public var menuBarShows: MenuBarShows {
+        didSet {
+            guard menuBarShows != oldValue else { return }
+            if menuBarShows == .speeds {
+                defaults.removeObject(forKey: Self.menuBarShowsKey)
+            } else {
+                defaults.set(menuBarShows.rawValue, forKey: Self.menuBarShowsKey)
+            }
+        }
+    }
+
+    /// The speeds in the menu bar: there's a menu bar item, and it's to show
+    /// them (#904).
+    public var drawsSpeedsInMenuBar: Bool { placement.showsMenuBar && menuBarShows == .speeds }
+
+    /// The speeds somewhere, in the menu bar or on the Dock icon: where
+    /// **Speed on top** has something to put on top (#772, #904).
+    public var showsSpeeds: Bool { drawsSpeedsInMenuBar || drawsSpeedsOnDock }
+
     public static let dockAppearanceKey = "dockAppearance"
 
     /// How the Dock icon looks while it shows the speeds (#807), in Dock and
@@ -178,6 +223,7 @@ public final class AppPlacementSetting: ObservableObject {
         dockIconInDock = stored(.dock)
         dockIconInBoth = stored(.both)
         dockAppearance = defaults.string(forKey: Self.dockAppearanceKey).flatMap(DockAppearance.init) ?? .system
+        menuBarShows = defaults.string(forKey: Self.menuBarShowsKey).flatMap(MenuBarShows.init) ?? .speeds
     }
 
     private func save(_ icon: DockIcon, for mode: AppPlacement) {
