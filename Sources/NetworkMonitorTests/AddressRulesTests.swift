@@ -197,16 +197,9 @@ func runAddressRulesTests() {
                         kind: .xmlhttprequest),
             ]
             _ = shipped.addresses.refuses(requests[1])
-            // The best of five rounds, as for the page rules: what a match
-            // costs, not what other work on the Mac took from it.
-            var each = Double.infinity
-            for _ in 0..<5 {
-                let start = DispatchTime.now().uptimeNanoseconds
-                let rounds = 700
-                for round in 0..<rounds { _ = shipped.addresses.refuses(requests[round % requests.count]) }
-                let took = Double(DispatchTime.now().uptimeNanoseconds - start) / 1_000_000_000
-                each = min(each, took / Double(rounds))
-            }
+            // What a match costs, not what other work on the Mac took from it
+            // (#725): the best of 20 rounds, in this thread's CPU time.
+            let each = Check.timeEach(calls: 200) { _ = shipped.addresses.refuses(requests[$0 % requests.count]) }
             let limit = ProcessInfo.processInfo.environment["GITHUB_ACTIONS"] == nil ? 0.000_050 : 0.000_500
             Check.expectTrue(each < limit, "\(Int(each * 1_000_000)) µs each")
             Check.expectTrue(shipped.addresses.refuses(requests[4]), "Google Analytics' collect is refused")

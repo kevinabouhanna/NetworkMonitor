@@ -178,6 +178,24 @@ public enum Check {
         if value == nil { fail(message, file, line) }
     }
 
+    // MARK: Timing
+
+    /// What one call of `body` costs, in seconds: the best of `rounds` rounds
+    /// of `calls` calls each, timed by this thread's own CPU time (#725). Wall
+    /// time counted what other processes took from a busy Mac, and even the
+    /// best of five long rounds could then run slow; short rounds give one
+    /// quiet moment more chances. `body` gets the call's number.
+    public static func timeEach(rounds: Int = 20, calls: Int, _ body: (Int) -> Void) -> Double {
+        var best = Double.infinity
+        for _ in 0..<rounds {
+            let start = clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID)
+            for call in 0..<calls { body(call) }
+            let took = Double(clock_gettime_nsec_np(CLOCK_THREAD_CPUTIME_ID) - start) / 1_000_000_000
+            best = min(best, took / Double(calls))
+        }
+        return best
+    }
+
     // MARK: Settings of a test's own
 
     nonisolated(unsafe) private static var suites: [String] = []

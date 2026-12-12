@@ -167,16 +167,10 @@ func runPageRulesTests() {
             guard let shipped else { return Check.expectTrue(false, "no \(url.path)") }
             let hosts = ["www.example.com", "news.bbc.co.uk", "www.youtube.com", "en.softonic.com", "a.b.c.d.example.org"]
             _ = shipped.forPage(on: hosts[0])
-            // The best of five rounds: what a lookup costs, not what other
-            // work on the Mac (CI runs jobs side by side) took from it.
-            var each = Double.infinity
-            for _ in 0..<5 {
-                let start = DispatchTime.now().uptimeNanoseconds
-                let rounds = 100
-                for round in 0..<rounds { _ = shipped.forPage(on: hosts[round % hosts.count]) }
-                let took = Double(DispatchTime.now().uptimeNanoseconds - start) / 1_000_000_000
-                each = min(each, took / Double(rounds))
-            }
+            // What a lookup costs, not what other work on the Mac (CI runs jobs
+            // side by side) took from it: the best of 20 rounds, in this
+            // thread's CPU time (#725).
+            let each = Check.timeEach(calls: 25) { _ = shipped.forPage(on: hosts[$0 % hosts.count]) }
             // On this Mac; a shared GitHub runner gets ten times the room.
             let limit = ProcessInfo.processInfo.environment["GITHUB_ACTIONS"] == nil ? 0.001 : 0.01
             Check.expectTrue(each < limit, "\(Int(each * 1_000_000)) µs each")
