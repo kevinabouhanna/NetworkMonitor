@@ -154,6 +154,8 @@ public final class MonitorViewModel: ObservableObject {
     /// Updating NetworkMonitor itself (#132).
     public let updates = UpdateController()
     private var firewallPolicy: AnyCancellable?
+    /// The menu bar drawn again when Block Everything turns on or off.
+    private var blockEverythingRedraw: AnyCancellable?
     private var filterDownloads: AnyCancellable?
     private var pendingFilterDownloads: [FilterDownload] = []
     private var enhancedProxyState: AnyCancellable?
@@ -475,6 +477,13 @@ public final class MonitorViewModel: ObservableObject {
         DispatchQueue.global(qos: .utility).async { SpeedTestRunner.removeLeftoverFolders() }
         speedTest.menuBarDidChange = { [weak self] in self?.menuBarRateDidChange.send() }
         menuBarColors.didChange = { [weak self] in self?.menuBarRateDidChange.send() }
+        // Red at once when Block Everything turns on (#198), and back when
+        // it's off, not with the next figure: with everything blocked the
+        // figures can stay at zero, and the icon has none (#904). After the
+        // change: `@Published` sends before it.
+        blockEverythingRedraw = firewall.$blocksEverything.dropFirst().removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.menuBarRateDidChange.send() }
 
         nettop.onSample = { [weak self] sample in
             self?.handleNettopSample(sample)
@@ -1131,6 +1140,14 @@ public final class MonitorViewModel: ObservableObject {
                             up: MenuBarTitle.upLine(upBytesPerSecond, unit: unit),
                             tints: firewall.blocksEverything ? .blockingEverything : menuBarColors.live,
                             uploadFirst: menuBarColors.uploadFirst)
+    }
+
+    /// The menu bar item's icon with **Menu bar: Icon** (#904): in the
+    /// speed test's colors while it has the menu bar, red while Block
+    /// Everything is on, as the speeds would be, and otherwise in one color.
+    public var menuBarIcon: MenuBarIcon {
+        if speedTest.menuBarReading != nil { return .tinted(menuBarColors.test) }
+        return firewall.blocksEverything ? .tinted(.blockingEverything) : .plain
     }
 
     /// The rates in words, in the order shown in the menu bar and on the

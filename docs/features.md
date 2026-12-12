@@ -34,6 +34,13 @@ VoiceOver reads it in the order shown. With the default order,
 it says *NetworkMonitor, Download 1.2 megabytes per
 second, upload 30 kilobytes per second*, or *Speed test: download …* while a test shows (#497).
 
+**Just the icon** (#904): set **Settings › Menu bar**, under Show NetworkMonitor in, to
+**Icon**, and the menu bar shows NetworkMonitor's icon instead of the speeds: its two arrows,
+in one color that follows the menu bar like the icons beside it. It turns the speed test's
+colors while a test shows, and red while **Block Everything** is on, as the speeds would.
+Hold the pointer over it for the speeds, in your unit; VoiceOver reads them as above.
+**Speeds** is the default. The choice is there with **Menu bar** or **Both**.
+
 - **Click** it for the popover.
 - **Right-click** (or Control-click) it for **Test Internet Speed**, the last result,
   **Block Everything** (#198), **Pause Ad Blocking** for an hour, until tomorrow or whenever
@@ -243,7 +250,7 @@ What a row means is behind an ⓘ beside it, which appears when you point at the
 
 - **Language**: the Mac's, or one chosen for the app
 - **Start at login**
-- **Show NetworkMonitor in** the Menu bar, the Dock or Both, and with the Dock or Both, **Dock icon**: Speeds or App icon, and with Speeds, its **Appearance**: System, Light or Dark
+- **Show NetworkMonitor in** the Menu bar, the Dock or Both; with the Menu bar or Both, **Menu bar**: Speeds or Icon; with the Dock or Both, **Dock icon**: Speeds or App icon, and with Speeds, its **Appearance**: System, Light or Dark
 - **Updates** ([how it updates](installing.md#update)): your version, when it last checked and Check Now, **Check for updates automatically**, **Install updates automatically** and **Get beta versions**
 - **Show speeds in** MB/s or Mbps, and **Refresh speeds every**: Auto, or 1 to 5 seconds (#808)
 - **Finish setting up** (#870): website names, Wi-Fi names and the background helper, each

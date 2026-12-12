@@ -74,6 +74,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     /// What the Dock icon shows in Dock and Both modes (#523), as last applied.
     private var dockIcon = AppPlacementSetting.shared.dockIcon
     private var placementObserver: AnyCancellable?
+    /// What the menu bar item shows, the speeds or the icon (#904), as last
+    /// applied.
+    private var menuBarShows = AppPlacementSetting.shared.menuBarShows
+    private var menuBarShowsObserver: AnyCancellable?
+    /// The icon the menu bar item shows, so a new picture is set only for
+    /// another (#904); nil while it shows the speeds.
+    private var iconShown: MenuBarIcon?
     /// The Dock icon that is the live speeds, with Dock icon: Speeds only.
     private var dockSpeedView: DockSpeedView?
     /// Redraws it when the Mac switches between light and dark.
@@ -277,6 +284,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         case .same:
             return
         case .draw:
+            // A tinted icon is a new picture too (#904).
+            iconShown = nil
             applyTitle()
         case .wait(let delay):
             // One look again when the second is up, however many came.
@@ -296,7 +305,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         // Hidden in Dock mode, so nothing to draw; `apply(_:)` draws it on the
         // way back.
         guard placement.showsMenuBar, let button = statusItem.button else { return }
-        button.image = model.menuBarImage
+        switch menuBarShows {
+        case .speeds:
+            iconShown = nil
+            button.image = model.menuBarImage
+            if button.toolTip != nil { button.toolTip = nil }
+        case .icon:
+            // A picture only when the icon changes (#904): a speed test or
+            // Block Everything coloring it. The figures go to its tooltip.
+            let icon = model.menuBarIcon
+            if icon != iconShown {
+                iconShown = icon
+                button.image = icon.image
+            }
+            let tip = MenuBarIcon.tooltip(model.readout)
+            if button.toolTip != tip { button.toolTip = tip }
+        }
         // The readout is a picture, so VoiceOver had nothing to read but
         // "image" (#424): the app's name, and the rates in words. It's also
         // what `make site-check` compares for the menu bar's picture.
@@ -1169,6 +1193,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             .dropFirst()
             .removeDuplicates { $0 == $1 }
             .sink { [weak self] placement, dockIcon in self?.apply(placement, dockIcon) }
+        // The speeds or the icon in the menu bar (#904), at once.
+        menuBarShowsObserver = setting.$menuBarShows
+            .dropFirst()
+            .removeDuplicates()
+            .sink { [weak self] shows in
+                self?.menuBarShows = shows
+                self?.applyTitle()
+            }
         // The Dock icon's square follows light and dark.
         appearanceObserver = NSApp.observe(\.effectiveAppearance) { [weak self] _, _ in
             DispatchQueue.main.async { self?.redrawDockIcon() }
