@@ -201,6 +201,10 @@ struct GeneralSettingsPane: View {
                 }
             } header: {
                 Text(L("Speed colors"))
+            } footer: {
+                // Where they show, which the menu bar's icon changes: Live
+                // keeps them (#904).
+                SettingsFootnote(speedColorsFootnote)
             }
 
             // What the popover shows, and the buttons' order (#802).
@@ -340,6 +344,19 @@ struct GeneralSettingsPane: View {
                 }
             }
         }
+    }
+
+    /// Where the speed colors show (#904): Live always, the menu bar only
+    /// while it shows the speeds, and the popover only where there's a menu
+    /// bar item. Kevin took them for unused once the menu bar showed the icon.
+    private var speedColorsFootnote: String {
+        guard placement.placement.showsMenuBar else {
+            return L("On the Dock icon when it shows the speeds, and in Live, in the main window.")
+        }
+        guard placement.drawsSpeedsInMenuBar else {
+            return L("In Live, in the popover and the main window, and on the Dock icon when it shows the speeds. The menu bar shows the icon, in the speed test's colors during a test.")
+        }
+        return L("In the menu bar, on the Dock icon when it shows the speeds, and in Live, in the popover and the main window.")
     }
 
     /// A colour well's binding. Whatever space the colour panel hands back, the

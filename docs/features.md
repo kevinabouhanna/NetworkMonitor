@@ -255,7 +255,7 @@ What a row means is behind an ⓘ beside it, which appears when you point at the
 - **Show speeds in** MB/s or Mbps, and **Refresh speeds every**: Auto, or 1 to 5 seconds (#808)
 - **Finish setting up** (#870): website names, Wi-Fi names and the background helper, each
   while it's still off; gone once everything is on
-- **Speed colors** (the readout's and the Dock icon's): six ready-made pairs, Custom… for your own Download and Upload, the speed test's colours, and **Speed on top**
+- **Speed colors** (the readout's, the Dock icon's and Live's, in the popover and the main window, so they stay with **Menu bar: Icon**, and a line under them says where they show): six ready-made pairs, Custom… for your own Download and Upload, the speed test's colours, and **Speed on top** while the speeds show in the menu bar or on the Dock icon
 - **Popover**: a tick to show or hide each of Live, Data, Connections, Ads blocked and
   Network, and the buttons' order: drag a row, or use its ↑ and ↓. Live stays on top, one
   view always shows, and so does Live or Network, which hold the speed test. The popover

@@ -642,6 +642,9 @@
 "Menu bar" = "菜单栏";
 "Speeds: the live speeds in the menu bar. Icon: NetworkMonitor's icon alone. Click it for the popover as before, and hold the pointer over it for the speeds. VoiceOver reads them either way." = "网速：在菜单栏中显示实时网速。图标：只显示 NetworkMonitor 的图标。点按它仍会打开弹出窗口，将指针悬停在它上面即可查看网速。无论选择哪种，VoiceOver 都会朗读网速。";
 "Icon" = "图标";
+"On the Dock icon when it shows the speeds, and in Live, in the main window." = "用于程序坞图标（显示网速时），以及主窗口中的“实时”。";
+"In Live, in the popover and the main window, and on the Dock icon when it shows the speeds. The menu bar shows the icon, in the speed test's colors during a test." = "用于弹出窗口和主窗口中的“实时”，以及程序坞图标（显示网速时）。菜单栏显示图标，网速测试期间使用测试的颜色。";
+"In the menu bar, on the Dock icon when it shows the speeds, and in Live, in the popover and the main window." = "用于菜单栏、程序坞图标（显示网速时），以及弹出窗口和主窗口中的“实时”。";
 "Dock" = "程序坞";
 "Dock icon" = "程序坞图标";
 "Speeds: the whole Dock icon shows the live speeds in the speed colors. App icon: NetworkMonitor's own icon, with no speeds. Dock and Both each keep their own choice: Speeds to begin with in Dock, App icon in Both." = "网速：整个程序坞图标以网速颜色显示实时网速。应用图标：NetworkMonitor 自己的图标，不显示网速。程序坞和两者各自保留自己的选择：程序坞一开始为网速，两者一开始为应用图标。";

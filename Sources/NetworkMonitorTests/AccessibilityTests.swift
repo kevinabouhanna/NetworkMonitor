@@ -530,6 +530,23 @@ func runAccessibilityTests() {
                 Check.expectFalse(dockIcon(menuBarOnly), "a Dock icon choice with Menu bar chosen")
                 Check.expectTrue(menuBar(menuBarOnly), "no Menu bar choice with Menu bar chosen")
             } }
+            // Switched while Settings is open, as Kevin did (#904).
+            if code == Localization.source { Check.test("Speed on top goes when the menu bar shows the icon") {
+                func speedOnTop(_ outline: [String]) -> Bool {
+                    outline.contains { $0.hasPrefix("AXRadioButton name=Upload ") }
+                }
+                let shows = AppPlacementSetting.shared.menuBarShows
+                AppPlacementSetting.shared.menuBarShows = .speeds
+                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                let speeds = outlineNow()
+                Check.expectTrue(speedOnTop(speeds), "no Speed on top with the speeds in the menu bar: \(speeds)")
+                AppPlacementSetting.shared.menuBarShows = .icon
+                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                let icon = outlineNow()
+                Check.expectFalse(speedOnTop(icon), "Speed on top with the icon and no speeds anywhere: \(icon)")
+                AppPlacementSetting.shared.menuBarShows = shows
+                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+            } }
             AppPlacementSetting.shared.placement = placement
             AppPlacementSetting.shared.dockIconInDock = iconInDock
             for section in MainSection.features {
