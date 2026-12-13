@@ -1,4 +1,5 @@
 import AppKit
+import BrowserBridge
 import FirewallPolicy
 import SwiftUI
 
@@ -11,8 +12,12 @@ extension AdsViewModel {
     /// How many rules Connections has, for the line under these (#592).
     var connectionRuleCount: Int { firewall.rules.count }
 
-    /// How many rules Rules lists: sites, apps and networks.
-    var ruleCount: Int { adRules.count + pausedNetworks.count }
+    /// How many rules Rules lists: sites, apps, networks, and what Block Ad
+    /// Manually hid in the browser (#298).
+    var ruleCount: Int { adRules.count + pausedNetworks.count + hideRules.count }
+
+    /// What Block Ad Manually hid in the browser extension (#298).
+    var hideRules: [HideRule] { firewall.hideRules }
 
     /// A rule's Show (#592): Overview for a site it blocks, the log for one
     /// it lets through or an app it leaves alone, searched for it.
@@ -116,6 +121,9 @@ struct AdsRulesPage: View {
     private var sections: [RuleSection] {
         let rules = model.adRules.filter(matches)
         let networks = model.pausedNetworks.filter { query.isEmpty || $0.name.localizedCaseInsensitiveContains(query) }
+        let hidden = model.hideRules.filter {
+            query.isEmpty || $0.site.localizedCaseInsensitiveContains(query) || $0.selector.localizedCaseInsensitiveContains(query)
+        }
         return [
             RuleSection(id: "block", title: L("Blocked"), note: L("Blocked even when no list has them."),
                         rows: rules.filter { $0.kind == .alwaysBlock }.map(row)),
@@ -126,6 +134,9 @@ struct AdsRulesPage: View {
                         rows: rules.filter(\.skipsApp).map(row)),
             RuleSection(id: "networks", title: L("Networks"), note: L("Ad blocking is off whenever the Mac is on these."),
                         rows: networks.map(row)),
+            RuleSection(id: "hidden", title: L("Hidden in the browser"),
+                        note: L("What you picked with Block Ad Manually, hidden by the browser extension."),
+                        rows: hidden.map(row)),
         ]
     }
 
@@ -168,6 +179,15 @@ struct AdsRulesPage: View {
                    { model.showRule(rule) }),
             removeTitle: L("Remove the rule for %@", title), removeHelp: L("Remove this rule"),
             remove: { model.remove(rule) })
+    }
+
+    private func row(_ rule: HideRule) -> RuleRowModel {
+        let detail = rule.blockHost.map { L("Hidden, and %@ blocked", $0) } ?? L("Hidden in its pages")
+        return RuleRowModel(
+            id: "hide:" + rule.id, icon: .symbol("eye.slash"), title: rule.site, detail: detail + " · " + rule.selector,
+            activity: nil, state: L("Hidden"), tone: .blocked, choices: [], show: nil,
+            removeTitle: L("Remove the rule for %@", rule.site), removeHelp: L("Show it on this site again"),
+            remove: { model.firewall.remove(rule) })
     }
 
     private func row(_ network: (id: String, name: String)) -> RuleRowModel {

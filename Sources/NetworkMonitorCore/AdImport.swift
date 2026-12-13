@@ -1,3 +1,4 @@
+import BrowserBridge
 import FirewallPolicy
 import Foundation
 
@@ -326,9 +327,10 @@ public struct AdImport: Identifiable, Equatable {
     /// Your rules as Adblock syntax, which uBlock Origin's My filters and
     /// AdGuard's User rules take, and this reads back. An app is named by its
     /// bundle ID where it has one.
-    public static func export(_ rules: [AdRule], bundleID: (String) -> String?) -> String {
+    public static func export(_ rules: [AdRule], hidden: [HideRule] = [], bundleID: (String) -> String?) -> String {
+        let count = rules.count + hidden.count
         var lines = ["! " + L("NetworkMonitor ad-blocking rules"),
-                     "! " + (rules.count == 1 ? L("1 rule") : L("%@ rules", String(rules.count)))]
+                     "! " + (count == 1 ? L("1 rule") : L("%@ rules", String(count)))]
         for rule in rules {
             let app = rule.appKey.map { "$app=" + (bundleID($0) ?? $0) }
             if rule.skipsApp, let app {
@@ -338,6 +340,11 @@ public struct AdImport: Identifiable, Equatable {
             }
             guard let site = rule.site else { continue }
             lines.append((rule.kind == .neverBlock ? "@@" : "") + "||\(site)^" + (app ?? ""))
+        }
+        // What Block Ad Manually hid in the browser (#298), and where its picture came from.
+        for rule in hidden {
+            lines.append(rule.text)
+            if let host = rule.blockHost { lines.append("||\(host)^") }
         }
         return lines.joined(separator: "\n") + "\n"
     }

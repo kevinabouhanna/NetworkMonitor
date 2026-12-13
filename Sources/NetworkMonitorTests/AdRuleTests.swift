@@ -1,3 +1,4 @@
+import BrowserBridge
 import FirewallPolicy
 import Foundation
 import NetworkMonitorCore
@@ -356,6 +357,14 @@ func runAdRuleTests() {
             let back = try! AdImport.read(Data(text.utf8), existing: [],
                                           findApp: { apps[$0] ?? ($0 == "/Applications/Slack.app" ? ($0, "Slack") : nil) })
             Check.expectEqual(back.rules, rules)
+        }
+
+        Check.test("what Block Ad Manually hid is exported as uBlock Origin writes it (#298)") {
+            let text = AdImport.export([AdRule(kind: .alwaysBlock, site: "taboola.com")],
+                                       hidden: [HideRule(site: "news.example", selector: "div.promo-unit", blockHost: "cdn.example")],
+                                       bundleID: { _ in nil })
+            Check.expectEqual(text.split(separator: "\n").dropFirst().map(String.init),
+                              ["! 2 rules", "||taboola.com^", "news.example##div.promo-unit", "||cdn.example^"])
         }
     }
 }

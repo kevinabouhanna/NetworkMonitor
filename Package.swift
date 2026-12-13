@@ -26,7 +26,7 @@ let package = Package(
         .target(
             name: "NetworkMonitorCore",
             dependencies: ["LowDataMode", "ServerDirectory", "FilterProtocol", "FirewallPolicy", "PacketUsage",
-                           .product(name: "Sparkle", package: "Sparkle")],
+                           "BrowserBridge", .product(name: "Sparkle", package: "Sparkle")],
             path: "Sources/NetworkMonitorCore"
         ),
         .executableTarget(
@@ -54,6 +54,22 @@ let package = Package(
         .target(
             name: "LowDataMode",
             path: "Sources/LowDataMode"
+        ),
+        // What the browser extension (#257) and the app say to each other (#298), through the
+        // native messaging host Chrome starts: the messages, Chrome's framing, where the app
+        // listens, and each browser's folder for the host's manifest. Pure Foundation, for the
+        // host, the app and the tests.
+        .target(
+            name: "BrowserBridge",
+            path: "Sources/BrowserBridge"
+        ),
+        // The native messaging host (#298), in the bundle's Contents/Helpers: Chrome starts it
+        // for the extension, and it passes messages between the two and the app. Small, and
+        // nothing of the app's: Chrome starts one per browser, for as long as it runs.
+        .executableTarget(
+            name: "NetworkMonitorBrowserHost",
+            dependencies: ["BrowserBridge"],
+            path: "Sources/NetworkMonitorBrowserHost"
         ),
         .executableTarget(
             name: "NetworkMonitorHelper",
@@ -161,7 +177,7 @@ let package = Package(
             name: "NetworkMonitorTests",
             dependencies: ["NetworkMonitorCore", "HostsFile", "LowDataMode", "ServerDirectory", "FilterProtocol", "PacketUsage",
                            "FirewallPolicy", "HandshakeName", "SiteCertificates", "PageRewriter", "SecureBridge",
-                           .product(name: "Sparkle", package: "Sparkle")],
+                           "BrowserBridge", .product(name: "Sparkle", package: "Sparkle")],
             path: "Sources/NetworkMonitorTests"
         ),
     ]

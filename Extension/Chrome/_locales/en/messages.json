@@ -267,5 +267,29 @@
   "undo": {
     "message": "Undo",
     "description": "Takes the rule away again"
+  },
+  "openAds": {
+    "message": "Open Ads and Trackers",
+    "description": "The toolbar menu's row, opening the app's window"
+  },
+  "pausedTitle": {
+    "message": "Paused",
+    "description": "While ad blocking is paused in the app"
+  },
+  "pausedText": {
+    "message": "Ad blocking is paused in NetworkMonitor, on every site.",
+    "description": "Under it"
+  },
+  "appClosed": {
+    "message": "NetworkMonitor isn't open. Your changes reach it when it opens.",
+    "description": "When the app is on this Mac, not open"
+  },
+  "openApp": {
+    "message": "Open NetworkMonitor",
+    "description": "A button beside it"
+  },
+  "rulesAreTheApps": {
+    "message": "Your rules are NetworkMonitor's.",
+    "description": "The footer, while the app is linked"
   }
 }

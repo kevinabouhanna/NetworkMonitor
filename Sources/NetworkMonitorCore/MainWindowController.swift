@@ -150,7 +150,8 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
                 view = AnyView(AdsSettingsPane(ads: adsModel, connections: connectionsModel, filter: model.filter,
                                                firewall: model.firewall, enhanced: model.enhanced,
                                                blocklists: model.blocklists,
-                                               listBlocks: model.listBlocks, onOpenAds: { go(.ads) },
+                                               listBlocks: model.listBlocks,
+                                               browserExtension: model.browserExtension, onOpenAds: { go(.ads) },
                                                onShowRules: { go(.ads); adsModel.tab = .rules }))
             case .live:
                 // How the popover shows the speed test, which runs in Live

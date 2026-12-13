@@ -1,5 +1,6 @@
 // The toolbar menu (#295, #296): what was blocked on this page, by list, a switch for this site,
-// Block Ad Manually, and this site's rules.
+// Block Ad Manually, and this site's rules. With NetworkMonitor on the Mac (#298): a way to its
+// Ads and Trackers, whether it's open, and whether it has paused ad blocking.
 import { blockedOnPage } from "../lib/count.js";
 import { canRunOn } from "../lib/site.js";
 
@@ -39,7 +40,9 @@ async function show() {
   tab = await page();
   const host = tab?.url && canRunOn(tab.url) ? new URL(tab.url).hostname : null;
   state = await chrome.runtime.sendMessage({ type: "state", host });
-  $("lists").textContent = listsLine(state.lists);
+  $("lists").textContent = state.app === "open" ? `${listsLine(state.lists)} ${t("rulesAreTheApps")}` : listsLine(state.lists);
+  $("closed").hidden = state.app !== "closed";
+  $("openAds").hidden = state.app !== "open";
 
   if (!host) {
     $("switch").hidden = true;
@@ -54,15 +57,18 @@ async function show() {
   const toggle = $("switch");
   toggle.setAttribute("aria-checked", String(state.on));
   toggle.setAttribute("aria-label", t("blockOn", state.site));
-  $("blocking").hidden = !state.on;
-  $("off").hidden = state.on;
+  // Paused in the app: the switch says this site's rule, and nothing blocks anywhere.
+  toggle.disabled = state.paused;
+  $("paused").hidden = !state.paused;
+  $("blocking").hidden = !state.on || state.paused;
+  $("off").hidden = state.on || state.paused;
   $("offText").textContent = t("alwaysAllowedText", state.site);
-  $("blockAd").hidden = !state.on;
+  $("blockAd").hidden = !state.on || state.paused;
   const ruleCount = state.rules.hidden.length + (state.rules.allowed ? 1 : 0);
   $("rulesCount").textContent = ruleCount ? String(ruleCount) : "";
   $("rulesRow").setAttribute("aria-label", ruleCount ? t("siteRulesCount", ruleCount) : t("siteRules"));
 
-  if (state.on) {
+  if (state.on && !state.paused) {
     try {
       const { rulesMatchedInfo } = await chrome.declarativeNetRequest.getMatchedRules({ tabId: tab.id });
       const count = blockedOnPage(rulesMatchedInfo, state.lists?.ranges);
@@ -84,6 +90,16 @@ $("switch").onclick = async () => {
   await chrome.runtime.sendMessage({ type: "setBlocking", site: state.site, on });
   await chrome.tabs.reload(tab.id);
   show();
+};
+
+$("openAds").onclick = async () => {
+  await chrome.runtime.sendMessage({ type: "openApp", what: "ads" });
+  window.close();
+};
+
+$("openApp").onclick = async () => {
+  await chrome.runtime.sendMessage({ type: "openApp", what: "app" });
+  window.close();
 };
 
 $("blockAd").onclick = async () => {

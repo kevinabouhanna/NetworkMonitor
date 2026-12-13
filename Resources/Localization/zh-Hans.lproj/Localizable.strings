@@ -1241,3 +1241,30 @@
 /* SettingsView.swift: the link at the end of an ⓘ's explanation, to its page in the docs (#230); for VoiceOver, with the row's name. */
 "Learn more" = "了解更多";
 "Learn more about %@" = "进一步了解“%@”";
+
+/* BrowserExtensionSettings.swift: the browser extension's section in Settings › Ads and Trackers (#298): each browser built on Chrome on this Mac, and whether the extension is in it. */
+"Browser extension" = "浏览器扩展";
+"Added" = "已添加";
+"Add to %@…" = "添加到 %@…";
+"How to add the extension to %@" = "如何将扩展添加到 %@";
+"Not added yet" = "尚未添加";
+"In %@ of %@ browsers" = "已添加到 %@ 个浏览器，共 %@ 个";
+"It blocks inside pages in these browsers, with the same rules and the same pause as the app, and Enhanced ad blocking leaves them alone. What it blocks shows in the Log." = "它在这些浏览器的网页中拦截广告，使用与应用相同的规则和相同的暂停，增强型广告拦截则不再处理这些浏览器。它拦截的内容会显示在日志中。";
+"NetworkMonitor's extension for Chrome and browsers built on it. It removes ads inside pages, as Enhanced ad blocking does, without opening secure connections: the browser does it itself, with EasyList and EasyPrivacy, your rules, and what you hide with Block Ad Manually. Your rules are the app's: a change in either is in both. Technically: a Manifest V3 extension with declarativeNetRequest, talking to the app through native messaging." = "NetworkMonitor 为 Chrome 及基于它的浏览器提供的扩展。它像增强型广告拦截一样移除网页中的广告，但不打开安全连接：由浏览器自己完成，使用 EasyList 和 EasyPrivacy、你的规则，以及你用“手动拦截广告”隐藏的内容。你的规则与应用共用：在任一处更改，两处都会更改。技术上：这是一个使用 declarativeNetRequest 的 Manifest V3 扩展，通过原生消息传递与应用通信。";
+
+/* AdsSettingsPane.swift: under Your rules, when some were made with the browser extension's Block Ad Manually (#298). */
+"%@, %@ made with Block Ad Manually" = "%@，其中 %@ 条由“手动拦截广告”创建";
+
+/* EnhancedBlockingSettings.swift: added to Enhanced ad blocking's footnote, naming the browsers the extension blocks in (#298). */
+"Off in %@: the browser extension blocks there." = "在 %@ 中不启用：由浏览器扩展在那里拦截。";
+
+/* AdsRules.swift: Ads and Trackers › Rules, what Block Ad Manually hid in the browser (#298). */
+"Hidden in the browser" = "在浏览器中隐藏";
+"What you picked with Block Ad Manually, hidden by the browser extension." = "你用“手动拦截广告”选中的内容，由浏览器扩展隐藏。";
+"Hidden, and %@ blocked" = "已隐藏，并拦截 %@";
+"Hidden in its pages" = "在其网页中隐藏";
+"Hidden" = "已隐藏";
+"Show it on this site again" = "在此网站上重新显示";
+
+/* AdsViewModel.swift: the browser extension's lists, as the Ads and Trackers window names them (#298). */
+"EasyList and EasyPrivacy, in the browser" = "EasyList 和 EasyPrivacy（浏览器中）";

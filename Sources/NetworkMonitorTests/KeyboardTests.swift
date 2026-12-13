@@ -1,4 +1,5 @@
 import AppKit
+import BrowserBridge
 import FirewallPolicy
 import SwiftUI
 import NetworkMonitorCore
@@ -285,11 +286,14 @@ func runKeyboardTests() {
         Check.test("the main window › connections and ads › rules: each stop named, once, every control reached") {
             let rule = FirewallRule(subject: .company, key: "Meta", title: "Meta", action: .block)
             let adRule = AdRule(kind: .alwaysBlock, site: "tracker.example")
+            let hidden = HideRule(site: "news.example", selector: "div.promo-unit")
             model.firewall.add(rule)
             model.firewall.add(adRule)
+            model.firewall.add(hidden)
             defer {
                 model.firewall.remove(rule)
                 model.firewall.remove(adRule)
+                model.firewall.remove(hidden)
                 connections.showsRules = false
                 main.ads.select(.overview)
             }

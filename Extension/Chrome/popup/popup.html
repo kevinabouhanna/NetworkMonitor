@@ -32,6 +32,14 @@
     <section id="cant" hidden>
       <div class="detail" data-i18n="cantRunHere"></div>
     </section>
+    <section id="paused" hidden>
+      <div class="figure small" data-i18n="pausedTitle"></div>
+      <div class="detail" data-i18n="pausedText"></div>
+    </section>
+    <section id="closed" class="notice" hidden>
+      <div class="detail" data-i18n="appClosed"></div>
+      <button class="plain" id="openApp" data-i18n="openApp"></button>
+    </section>
     <nav id="rows">
       <hr>
       <button class="menu" id="blockAd">
@@ -43,6 +51,10 @@
         <span class="grow" data-i18n="siteRules"></span>
         <span class="detail number" id="rulesCount"></span>
         <svg class="chevron" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3.5 2 6.5 5l-3 3"/></svg>
+      </button>
+      <button class="menu" id="openAds" hidden>
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/><rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/></svg>
+        <span data-i18n="openAds"></span>
       </button>
     </nav>
   </div>

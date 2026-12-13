@@ -24,6 +24,9 @@ HELPER_PRODUCT="NetworkMonitorHelper"
 HELPER_NAME="com.kevinabouhanna.NetworkMonitor.helper"
 FILTER_PRODUCT="NetworkMonitorFilter"
 FILTER_NAME="com.kevinabouhanna.NetworkMonitor.Filter"
+# The browser extension's native messaging host (#298).
+BRIDGE_PRODUCT="NetworkMonitorBrowserHost"
+BRIDGE_NAME="com.kevinabouhanna.NetworkMonitor.BrowserHost"
 BUILD_DIR=".build/release"
 APP="build/${APP_NAME}.app"
 PLIST_SRC="Resources/Info.plist"
@@ -88,7 +91,7 @@ if [ "$UNIVERSAL" -eq 1 ]; then
   mkdir -p "$BUILD_DIR"
   # The app and the privileged helper it carries, each made universal: the
   # helper is installed from inside the bundle, on whatever Mac runs it.
-  for product in "$APP_NAME" "$HELPER_PRODUCT" "$FILTER_PRODUCT"; do
+  for product in "$APP_NAME" "$HELPER_PRODUCT" "$FILTER_PRODUCT" "$BRIDGE_PRODUCT"; do
     slices=()
     for arch in arm64 x86_64; do
       flags=(-c release --product "$product" --triple "${arch}-apple-macosx13.0"
@@ -102,11 +105,13 @@ else
   ./Scripts/swiftpm.sh build -c release --product "$APP_NAME"
   ./Scripts/swiftpm.sh build -c release --product "$HELPER_PRODUCT"
   ./Scripts/swiftpm.sh build -c release --product "$FILTER_PRODUCT"
+  ./Scripts/swiftpm.sh build -c release --product "$BRIDGE_PRODUCT"
 fi
 
 BINARY="${BUILD_DIR}/${APP_NAME}"
 HELPER_BINARY="${BUILD_DIR}/${HELPER_PRODUCT}"
-for built in "$BINARY" "$HELPER_BINARY"; do
+BRIDGE_BINARY="${BUILD_DIR}/${BRIDGE_PRODUCT}"
+for built in "$BINARY" "$HELPER_BINARY" "$BRIDGE_BINARY"; do
   if [ ! -f "$built" ]; then
     echo "error: expected binary at ${built}" >&2
     exit 1
@@ -165,6 +170,11 @@ mkdir -p "${APP}/Contents/Library/LaunchServices"
 cp "$HELPER_BINARY" "${APP}/Contents/Library/LaunchServices/${HELPER_NAME}"
 cp Scripts/helper-setup.sh "${APP}/Contents/Resources/helper-setup.sh"
 chmod 755 "${APP}/Contents/Resources/helper-setup.sh"
+# The browser extension's host (#298), which a browser starts: the app writes
+# its path into each browser's NativeMessagingHosts folder.
+mkdir -p "${APP}/Contents/Helpers"
+cp "$BRIDGE_BINARY" "${APP}/Contents/Helpers/${BRIDGE_PRODUCT}"
+BRIDGE_PATH="${APP}/Contents/Helpers/${BRIDGE_PRODUCT}"
 
 echo "==> Signing"
 # Inside out, without `--deep`: the nested helper first, under its own
@@ -241,6 +251,7 @@ case "$SIGN_KIND" in
     # The hardened runtime is on for all of them. Spawning /usr/bin/nettop
     # needs no exception: it's a separate signed process, not injected code.
     sign_developer_id --identifier "$HELPER_NAME" "$HELPER_PATH"
+    sign_developer_id --identifier "$BRIDGE_NAME" "$BRIDGE_PATH"
     sign_developer_id --entitlements "$ENTITLEMENTS" "$APP"
     echo "    signed with the Developer ID: notarize with Scripts/notarize.sh"
     ;;
@@ -253,6 +264,8 @@ case "$SIGN_KIND" in
     sign_sparkle codesign --force ${SIGN_KEYCHAIN_ARGS[@]+"${SIGN_KEYCHAIN_ARGS[@]}"} --sign "$SIGN_IDENTITY"
     codesign --force ${SIGN_KEYCHAIN_ARGS[@]+"${SIGN_KEYCHAIN_ARGS[@]}"} --sign "$SIGN_IDENTITY" \
              --identifier "$HELPER_NAME" "$HELPER_PATH"
+    codesign --force ${SIGN_KEYCHAIN_ARGS[@]+"${SIGN_KEYCHAIN_ARGS[@]}"} --sign "$SIGN_IDENTITY" \
+             --identifier "$BRIDGE_NAME" "$BRIDGE_PATH"
     codesign --force ${SIGN_KEYCHAIN_ARGS[@]+"${SIGN_KEYCHAIN_ARGS[@]}"} --sign "$SIGN_IDENTITY" "$APP"
     echo "    signed with NetworkMonitor's own certificate (${SIGN_IDENTITY:0:8}…)"
     ;;
@@ -262,6 +275,7 @@ case "$SIGN_KIND" in
     # macOS, so permissions don't carry over.
     sign_sparkle codesign --force --sign -
     codesign --force --sign - --identifier "$HELPER_NAME" "$HELPER_PATH"
+    codesign --force --sign - --identifier "$BRIDGE_NAME" "$BRIDGE_PATH"
     codesign --force --sign - "$APP"
     echo "    ad-hoc signed: no certificate found (see Scripts/signing.sh)."
     ;;

@@ -267,5 +267,29 @@
   "undo": {
     "message": "撤销",
     "description": "Takes the rule away again"
+  },
+  "openAds": {
+    "message": "打开广告与跟踪器",
+    "description": "The toolbar menu's row, opening the app's window"
+  },
+  "pausedTitle": {
+    "message": "已暂停",
+    "description": "While ad blocking is paused in the app"
+  },
+  "pausedText": {
+    "message": "NetworkMonitor 中的广告拦截已暂停，适用于所有网站。",
+    "description": "Under it"
+  },
+  "appClosed": {
+    "message": "NetworkMonitor 未打开。你的更改会在它打开时同步过去。",
+    "description": "When the app is on this Mac, not open"
+  },
+  "openApp": {
+    "message": "打开 NetworkMonitor",
+    "description": "A button beside it"
+  },
+  "rulesAreTheApps": {
+    "message": "你的规则与 NetworkMonitor 共用。",
+    "description": "The footer, while the app is linked"
   }
 }

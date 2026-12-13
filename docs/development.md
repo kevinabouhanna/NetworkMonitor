@@ -271,14 +271,17 @@ inside pages, where the app's filter sees only a site's name (#295).
   as it starts loading, then, as `content.js` reports each class and id the page has, the
   rules for every site that name them, as uBlock Origin Lite does. Chrome adds them as the
   person's own stylesheet, which the page can't undo.
-- **The site switch** is an allowing rule for that site and everything under it, numbered
-  from 1,000,000, apart from the lists'.
+- **Your rules** (`lib/rules.js`) are `{allow, block, hide}`, as the app keeps them: the site
+  switch is Always Allow, a picked ad's picture is Block, and what Block Ad Manually hides is a
+  rule of its own. Chrome is given them all again on each change, numbered from 1,000,000,
+  apart from the lists': blocks at priority 50, a site always allowed at 100, and while the app
+  pauses ad blocking, everything allowed at 200.
 - **Block Ad Manually** (#296) is `picker/picker.js`, put in the page's top frame from the
   toolbar menu or the right-click menu (`content.js` remembers what was right-clicked), in the
   extension's own world, so the page can't call it. It names what was picked by its id, its
   classes or what it shows, with its parents' when that alone names too much, and saves
-  `site##selector` with your rules in `ownRules`; when chosen, a rule blocking where the ad's
-  picture comes from goes with it, numbered as the switch's are. Its panel is a shadow root of
+  `site##selector` with your rules; when chosen, where the ad's picture comes from is blocked
+  with it. Its panel is a shadow root of
   its own, so the page's styles can't reach it, and draws its icon inline: a page could tell
   the extension is there from an image of its that loads.
 - **YouTube's ads** (#297): `youtube.js` takes `adPlacements`, `adSlots` and `playerAds` out of
@@ -292,14 +295,31 @@ inside pages, where the app's filter sees only a site's name (#295).
   with the glossary's words.
 - **The ID** is fixed by `key` in `manifest.json` (`eehpffelcmeeaoghjlmodcpmgpbmoile`), so a
   copy loaded from this folder is the one the app's native messaging host allows (#298).
+- **The app** (#298): `Sources/NetworkMonitorBrowserHost` is the native messaging host, in the
+  bundle's `Contents/Helpers`, Foundation only. At launch the app writes its manifest into the
+  `NativeMessagingHosts` folder of each browser built on Chrome that this Mac has run
+  (`ChromiumBrowser.all`), allowing only the extension's ID. The browser starts the host when
+  the extension connects; it passes Chrome's framing (a length, then JSON) on to the app's
+  socket, `~/Library/Application Support/NetworkMonitor/browser.sock` (mode 0600), one JSON
+  object a line, and adds which browser it runs for, its parent. `Sources/BrowserBridge` holds
+  the messages: `hello` (the first time, with the extension's own rules), `changes`, `blocked`
+  and `open` from the extension; `sync` (the rules and the pause) from the app; `app` from the
+  host when the app isn't open. Then the host keeps `changes` in `browser-pending.jsonl`,
+  which the app reads at launch and at each hello, and opens the app for `open`.
+  `BrowserExtensionBridge` is the app's side: the rules for every app go out, changes come in
+  as `AdRule`s and `HideRule`s, a browser whose extension is connected, or was in
+  the last hour, is in `EnhancedBlocking.extensionApps`, and what was blocked goes into the Ads log and counts.
+  `NM_BROWSER_BRIDGE_FOLDER` moves the socket and the file, for the tests.
 
 To try it, open `chrome://extensions`, turn on **Developer mode**, and **Load unpacked**
 `Extension/Chrome`.
 
 `make extension-test` runs its tests, from `Extension/` (its `package.json` holds only the test
-tools, pinned): the converter and hiding under Node's test runner, then the extension in
+tools, pinned): the converter, hiding and your rules under Node's test runner, then the extension in
 Playwright's Chromium, headless, with test lists and pages from a server on a port the system
-picks. It needs Node and that Chromium (`npx --prefix Extension playwright install chromium`).
+picks. `bridge.test.mjs` builds the host from this checkout, puts its manifest in the test
+profile's own `NativeMessagingHosts`, and stands in for the app on a socket in a folder of its
+own. It needs Node and that Chromium (`npx --prefix Extension playwright install chromium`).
 CI runs it when `Extension/` changed, and a change to only the extension and text skips the
 app's build and suite.
 

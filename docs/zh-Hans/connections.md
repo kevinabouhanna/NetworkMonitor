@@ -116,6 +116,20 @@
 - <strong>关闭时</strong> 会再请你输入一次密码，以撤销对证书的信任，证书、它的密钥和各网站的证书都会从系统钥匙串中删除：什么都不会留下。
 - <strong>代价：</strong> 它打开的每个网页都会在这台 Mac 上解密再重新加密，因此浏览时会多用一些 CPU 和电量。
 
+### 浏览器扩展
+
+NetworkMonitor 为 Chrome 及基于它的浏览器（Edge、Brave、Arc、Vivaldi、Opera）提供的扩展，同样会移除网页中的广告，但不打开安全连接：由浏览器自己完成（#257）。
+
+- <strong>它拦截什么。</strong> EasyList 和 EasyPrivacy 指定的请求、它们在每个网页中隐藏的内容，以及播放器自身数据中的 YouTube 广告（#295、#297）。它每周下载一次列表。
+- <strong>手动拦截广告。</strong> 右键点按广告，或在扩展的菜单中选择它，然后点按广告：从此它在该网站上被隐藏，它的图片来源也可以一并拦截（#296）。
+- <strong>与应用共用一套规则</strong>（#298）。Mac 上装有 NetworkMonitor 时，你的规则就是应用的规则：对所有应用设置的网站 <strong>始终允许</strong> 和 <strong>阻止</strong>，以及你用“手动拦截广告”隐藏的内容，后者列在 <strong>规则</strong> 的 <strong>在浏览器中隐藏</strong> 下。在扩展菜单中的更改会同步到应用，在应用中的更改会同步到每个装有该扩展的浏览器。在应用中 <strong>暂停</strong> 也会暂停扩展，在关闭了广告拦截的网络上，扩展同样关闭。只针对某个应用的规则只留在应用中。
+- <strong>它拦截的内容</strong> 显示在 <strong>日志</strong> 中，归在浏览器下，来源为 <strong>EasyList 和 EasyPrivacy（浏览器中）</strong> 或 <strong>你的规则</strong>，并计入当天的次数。
+- <strong>增强型广告拦截不再处理这些浏览器</strong>，只要扩展装在其中，因为扩展会在那里拦截：它的脚注会列出这些浏览器。移除扩展后，增强型广告拦截会在一小时内重新处理该浏览器。
+- <strong>设置 › 广告与跟踪器</strong> 列出 Mac 上每个基于 Chrome 的浏览器，显示 <strong>已添加</strong> 或 <strong>添加到 …</strong>。扩展的菜单中有 <strong>打开广告与跟踪器</strong>；NetworkMonitor 未打开时会提示，并提供 <strong>打开 NetworkMonitor</strong>，你的更改会等应用打开后同步。
+- <strong>没有 NetworkMonitor 时</strong>，扩展会独立工作，使用它自己的规则。
+- <strong>它如何与应用通信。</strong> 应用把一个小助手程序的位置写入每个浏览器的 `NativeMessagingHosts` 文件夹，只允许该扩展使用；浏览器启动它，它通过应用文件夹中一个只有你能打开的套接字把消息传给应用。没有任何内容离开你的 Mac。技术上：一个使用 `declarativeNetRequest` 的 Manifest V3 扩展，加上原生消息传递。
+- <strong>获取方式。</strong> 它即将上架 Chrome 网上应用店。在此之前，可以在 `chrome://extensions` 中打开 <strong>开发者模式</strong>，从源代码的 `Extension/Chrome` 载入。
+
 ### 广告与跟踪器部分
 
 它是主窗口中的一个部分（#251、#436），可以从弹出窗口“已拦截”下方的 <strong>打开广告与跟踪器</strong>、弹出窗口齿轮图标旁边的四个方块、右键菜单中的 <strong>广告与跟踪器…</strong>、边栏，或者在任一窗口打开时按 ⌘B 打开。顶部是 <strong>概览 | 日志</strong>，工具栏中的搜索（⌘F）对两者都有效。

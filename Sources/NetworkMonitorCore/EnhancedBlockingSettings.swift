@@ -1,4 +1,5 @@
 import AppKit
+import BrowserBridge
 import FirewallPolicy
 import SwiftUI
 import UniformTypeIdentifiers
@@ -62,7 +63,11 @@ struct EnhancedBlockingSection: View {
         case .needsApproval:
             return L("Also removes ads inside pages and videos, once macOS trusts its certificate.")
         case .on:
-            return L("On. Banking, health, government and payment sites, and sites you Always Allow in Your rules, are never opened.")
+            let on = L("On. Banking, health, government and payment sites, and sites you Always Allow in Your rules, are never opened.")
+            // The browsers the extension blocks in are left to it (#298).
+            let browsers = firewall.enhancedBlocking.extensionApps.compactMap { ChromiumBrowser.named($0)?.name }.sorted()
+            guard let names = AdsReport.listed(browsers) else { return on }
+            return on + " " + L("Off in %@: the browser extension blocks there.", names)
         }
     }
 

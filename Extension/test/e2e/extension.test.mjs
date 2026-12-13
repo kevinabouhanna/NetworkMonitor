@@ -181,7 +181,7 @@ test("Chrome's own pages say the extension can't block there", async () => {
 
 const tabOf = (page) => worker.evaluate(async (url) => (await chrome.tabs.query({ url })).at(-1).id, page.url());
 const panel = (page, id) => page.locator(`nm-block-ad #${id}`);
-const ownRules = () => worker.evaluate(async () => (await chrome.storage.local.get("ownRules")).ownRules || []);
+const ownRules = () => worker.evaluate(async () => (await chrome.storage.local.get("rules")).rules?.hide || []);
 
 async function pick(page, selector) {
   const box = await page.locator(selector).boundingBox();

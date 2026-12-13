@@ -125,6 +125,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         // can't start is found and repaired off the main thread, and until
         // then the model's verbs fail fast instead of waiting on it (#243).
         offerHelperUpdateIfNeeded()
+        // The browser extension's toolbar menu: Open Ads and Trackers (#298).
+        model.browserExtension.onOpen = { [weak self] what in
+            if what == "ads" { self?.showAds() } else { NSApp.activate(ignoringOtherApps: true) }
+        }
         model.start()
         askController = AskController(filter: model.filter, firewall: model.firewall)
         showUpdatesGently()
