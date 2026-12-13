@@ -209,34 +209,35 @@ document.addEventListener('click', function (e) {
 <strong>请在应用内卸载，而不是把它拖到废纸篓。</strong> 原因请参阅<a href="../../../zh/docs/installing/#%E5%8D%B8%E8%BD%BD">安装</a>。</li>
 </ul>
 <div class="markdown-heading"><h2 id="实现方式" class="heading-element">实现方式</h2><a id="实现方式" class="anchor" aria-label="Permalink: 实现方式" href="#实现方式"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
-<div class="highlight highlight-source-mermaid"><pre><span class="pl-k">sequenceDiagram</span>
-    <span class="pl-k">participant</span> <span class="pl-ent">Mac</span> <span class="pl-k">as</span> <span class="pl-ent">macOS 网络</span>
-    <span class="pl-k">participant</span> <span class="pl-ent">W</span> <span class="pl-k">as</span> <span class="pl-ent">NetworkIdentityWatcher</span>
-    <span class="pl-k">participant</span> <span class="pl-ent">VM</span> <span class="pl-k">as</span> <span class="pl-ent">MonitorViewModel</span>
-    <span class="pl-k">participant</span> <span class="pl-ent">M</span> <span class="pl-k">as</span> <span class="pl-ent">MeteringController</span>
-    <span class="pl-k">participant</span> <span class="pl-ent">S</span> <span class="pl-k">as</span> <span class="pl-ent">Suppressors</span>
-    <span class="pl-k">participant</span> <span class="pl-ent">J</span> <span class="pl-k">as</span> <span class="pl-ent">Journal (suppression.json)</span>
-    <span class="pl-k">participant</span> <span class="pl-ent">H</span> <span class="pl-k">as</span> <span class="pl-ent">Root 辅助程序</span>
-    <span class="pl-k">participant</span> <span class="pl-ent">F</span> <span class="pl-k">as</span> <span class="pl-ent">内容过滤器</span>
+<pre lang="mermaid"><code>sequenceDiagram
+    participant Mac as macOS 网络
+    participant W as NetworkIdentityWatcher
+    participant VM as MonitorViewModel
+    participant M as MeteringController
+    participant S as Suppressors
+    participant J as Journal (suppression.json)
+    participant H as Root 辅助程序
+    participant F as 内容过滤器
 
-    <span class="pl-ent">Mac</span><span class="pl-k">-&gt;&gt;</span><span class="pl-ent">W</span><span class="pl-k">:</span> <span class="pl-s">路径变化（去抖 2 秒）</span>
-    <span class="pl-ent">W</span><span class="pl-k">-&gt;&gt;</span><span class="pl-ent">VM</span><span class="pl-k">:</span> <span class="pl-s">指纹 + 信号</span>
-    <span class="pl-ent">VM</span><span class="pl-k">-&gt;&gt;</span><span class="pl-ent">M</span><span class="pl-k">:</span> <span class="pl-s">网络已变化</span>
-    <span class="pl-ent">M</span><span class="pl-k">-&gt;&gt;</span><span class="pl-ent">M</span><span class="pl-k">:</span> <span class="pl-s">MeteredHeuristic 判定（先看“这是热点”，屏蔽自己设置的低数据模式标记）</span>
-    <span class="pl-ent">M</span><span class="pl-k">--&gt;&gt;</span><span class="pl-ent">VM</span><span class="pl-k">:</span> <span class="pl-s">判定结果</span>
-    <span class="pl-ent">VM</span><span class="pl-k">-&gt;&gt;</span><span class="pl-ent">F</span><span class="pl-k">:</span> <span class="pl-s">规则，以及是否在热点上且热点模式已打开（通过 XPC）</span>
-    <span class="pl-k">alt</span> <span class="pl-s">开关打开且按流量计费</span>
-        <span class="pl-ent">M</span><span class="pl-k">-&gt;&gt;</span><span class="pl-ent">S</span><span class="pl-k">:</span> <span class="pl-s">apply</span>
-        <span class="pl-ent">S</span><span class="pl-k">-&gt;&gt;</span><span class="pl-ent">J</span><span class="pl-k">:</span> <span class="pl-s">先记录每个原有值</span>
-        <span class="pl-ent">S</span><span class="pl-k">-&gt;&gt;</span><span class="pl-ent">S</span><span class="pl-k">:</span> <span class="pl-s">偏好设置、配置文件、更新文件夹</span>
-        <span class="pl-ent">S</span><span class="pl-k">-&gt;&gt;</span><span class="pl-ent">H</span><span class="pl-k">:</span> <span class="pl-s">suppress、constrain（通过 XPC）</span>
-        <span class="pl-k">Note left of </span><span class="pl-ent">F</span><span class="pl-k">:</span> <span class="pl-s">打开网站名称时，阻止每个应用的更新程序</span>
-    <span class="pl-k">else</span> <span class="pl-s">不再按流量计费，或开关关闭</span>
-        <span class="pl-ent">M</span><span class="pl-k">-&gt;&gt;</span><span class="pl-ent">S</span><span class="pl-k">:</span> <span class="pl-s">revert</span>
-        <span class="pl-ent">S</span><span class="pl-k">-&gt;&gt;</span><span class="pl-ent">S</span><span class="pl-k">:</span> <span class="pl-s">恢复每个仍保持 NetworkMonitor 所写内容的值</span>
-        <span class="pl-ent">S</span><span class="pl-k">-&gt;&gt;</span><span class="pl-ent">H</span><span class="pl-k">:</span> <span class="pl-s">restore、unconstrain（通过 XPC）</span>
-        <span class="pl-ent">S</span><span class="pl-k">-&gt;&gt;</span><span class="pl-ent">J</span><span class="pl-k">:</span> <span class="pl-s">清除记录</span>
-    <span class="pl-k">end</span></pre></div>
+    Mac-&gt;&gt;W: 路径变化（去抖 2 秒）
+    W-&gt;&gt;VM: 指纹 + 信号
+    VM-&gt;&gt;M: 网络已变化
+    M-&gt;&gt;M: MeteredHeuristic 判定（先看“这是热点”，屏蔽自己设置的低数据模式标记）
+    M--&gt;&gt;VM: 判定结果
+    VM-&gt;&gt;F: 规则，以及是否在热点上且热点模式已打开（通过 XPC）
+    alt 开关打开且按流量计费
+        M-&gt;&gt;S: apply
+        S-&gt;&gt;J: 先记录每个原有值
+        S-&gt;&gt;S: 偏好设置、配置文件、更新文件夹
+        S-&gt;&gt;H: suppress、constrain（通过 XPC）
+        Note left of F: 打开网站名称时，阻止每个应用的更新程序
+    else 不再按流量计费，或开关关闭
+        M-&gt;&gt;S: revert
+        S-&gt;&gt;S: 恢复每个仍保持 NetworkMonitor 所写内容的值
+        S-&gt;&gt;H: restore、unconstrain（通过 XPC）
+        S-&gt;&gt;J: 清除记录
+    end
+</code></pre>
 <p><strong>决策和执行是分开的。</strong> <code>MeteringController</code> 负责决定；<code>UpdateSuppressor</code> 协议（<code>discover</code>、<code>apply</code>、<code>revert</code>）的五个实现负责执行：</p>
 <table>
 <thead>
@@ -329,6 +330,7 @@ document.addEventListener('click', function (e) {
 </tbody>
 </table>
 <p>守护进程还会回答一个不属于指令、也不改变任何东西的问题：<code>udpUsage</code>，即每个 UDP 套接字在你自己的网络中传输了多少字节（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/753">#753</a>）。它同样不带参数。在应用询问期间，它运行 <code>/usr/sbin/tcpdump</code>，使用编译在程序中的过滤条件，只匹配两个私有地址之间的 UDP，并按套接字累加大小；地址和内容不会离开它，互联网流量不会到达它。它在最后一次询问的两分钟后停止，并且会在守护进程退出之前停止。</p>
+<p><strong>不打开热点模式时</strong>（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/848">#848</a>）。这项统计本身就值得拥有，能让总量更准确，所以在热点模式关闭时，“网络”页面有一个 <strong>后台辅助程序</strong> 部分：辅助程序未打开时显示 <strong>允许辅助程序…</strong>，macOS 等你打开它时显示 <strong>打开系统设置</strong>，打开后显示 <strong>已打开</strong>。它和热点模式的 <strong>允许…</strong> 是同一次注册、同一次批准，之后再打开热点模式也不会再询问。只有守护进程会统计这类流量，所以这个部分，以及弹出窗口中“总量可能包含你自己网络中的流量”的提示（<a href="../../../zh/docs/accuracy-and-battery/#%E7%BB%9F%E8%AE%A1%E7%9A%84%E6%98%AF%E4%BA%92%E8%81%94%E7%BD%91%E6%B5%81%E9%87%8F%E4%B8%8D%E6%98%AF%E4%BD%A0%E8%87%AA%E5%B7%B1%E7%9A%84%E7%BD%91%E7%BB%9C">统计准确性与耗电量</a>），只出现在能运行它的副本中：放在“应用程序”文件夹中的正式版本。</p>
 <p><strong>应用内的启动守护进程</strong>（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/131">#131</a>）。应用通过 <code>SMAppService</code> 注册它（<code>Contents/Library/LaunchDaemons/com.kevinabouhanna.NetworkMonitor.daemon.plist</code>），macOS 会在“登录项”中的 NetworkMonitor 下列出它，你打开它后，launchd 会在应用第一次请求时启动它。它通过 XPC 响应，只响应由该团队（GRQKG7M8CL）签名的 NetworkMonitor，而应用也只与由该团队签名的辅助程序通信。每个指令都用它自己运行同一个二进制文件，所以每个指令的行为和在 <code>sudo</code> 下完全一样；它在空闲时退出，所以响应的总是更新后的应用所带的辅助程序。应用中的程序一旦更换，<code>udpUsage</code> 的询问就不再推迟退出。第一次启动时，它会：</p>
 <ul>
 <li>删除旧的 sudoers 规则（如果有）；</li>
@@ -364,7 +366,7 @@ document.addEventListener('click', function (e) {
 <strong>厂商替换了 Android 网络共享功能的手机</strong> 可能不会表明自己是热点，还可能使用一个谁也猜不到的子网。为它打开 <strong>这是热点</strong>，只需一次。</li>
 </ul>
 
-    <p class="page-source">本页来自 <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/zh-Hans/hotspot-mode.md">GitHub 上的文档</a>，版本 <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/af4b0c8f0deb0ea98676ff01c97a06b101f129b2"><code>af4b0c8</code></a>。想提出修改，请<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">提交问题</a>。</p>
+    <p class="page-source">本页来自 <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/zh-Hans/hotspot-mode.md">GitHub 上的文档</a>，版本 <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/44e621c44fb666bd24679959eb24a07605802f07"><code>44e621c</code></a>。想提出修改，请<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">提交问题</a>。</p>
   </main>
 </div>
 <script>

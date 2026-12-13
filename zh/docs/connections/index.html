@@ -387,7 +387,7 @@ document.addEventListener('click', function (e) {
 <li>
 <strong>出错时保证能用。</strong> 解析服务器在 2.5 秒内没有应答的查询会像以前一样发送到网络的 DNS 服务器；连续三次后，一分钟内所有查询都会这样发送。通过 TCP 的查询很少见，会原样发送到网络的服务器。</li>
 <li>
-<strong>它会自我检查。</strong> 打开时，或者在已打开的状态下启动应用时，应用会查询一个哪里都不存在的名称：只要有应答，即使是“没有这个名称”，就说明查询正常。如果尝试三次都没有应答，而路由器有应答，它会自行关闭，并在开关下方说明原因。</li>
+<strong>它会自我检查。</strong> 打开时，或者在已打开的状态下启动应用时，应用会查询一个哪里都不存在的名称：只要有应答，即使是“没有这个名称”，就说明查询正常。如果尝试三次都没有应答，而互联网有应答（按数字地址连接一个公共解析服务器，不需要查询名称，也不需要“本地网络”权限，<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/871">#871</a>；见<a href="../../../zh/docs/privacy/">隐私</a>），它会自行关闭，并在开关下方说明原因。</li>
 <li>
 <strong>更新时会先关闭再打开</strong>，在替换扩展的前后进行，与过滤器一起（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/278">#278</a>）。</li>
 <li>自行加密域名查询的应用（例如开启了安全 DNS 的 Chrome）不受影响；ECH 从不受影响。</li>
@@ -395,7 +395,7 @@ document.addEventListener('click', function (e) {
 <div class="markdown-heading"><h2 id="占用多少资源" class="heading-element">占用多少资源</h2><a id="占用多少资源" class="anchor" aria-label="Permalink: 占用多少资源" href="#占用多少资源"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <p>几乎察觉不到。记录使用的是 <code>nettop</code> 本来就会报告的行，测得没有额外的 CPU 占用。记录的保留时长与流量历史相同（“流量历史”的设置中的 <strong>历史记录保留</strong>），并会随它一起清除。为服务器命名的数据让下载大小增加约 5.5 MB。</p>
 
-    <p class="page-source">本页来自 <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/zh-Hans/connections.md">GitHub 上的文档</a>，版本 <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/af4b0c8f0deb0ea98676ff01c97a06b101f129b2"><code>af4b0c8</code></a>。想提出修改，请<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">提交问题</a>。</p>
+    <p class="page-source">本页来自 <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/zh-Hans/connections.md">GitHub 上的文档</a>，版本 <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/44e621c44fb666bd24679959eb24a07605802f07"><code>44e621c</code></a>。想提出修改，请<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">提交问题</a>。</p>
   </main>
 </div>
 <script>

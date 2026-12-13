@@ -23,6 +23,8 @@ AXWindow (AXStandardWindow) title="流量历史" 1300
       AXStaticText value="今天" h24
       AXStaticText value="# ‹unit›" h16
       AXStaticText value="已使用" h16
+      AXStaticText value="·" h16
+      AXStaticText value="↓ 已下载 # ‹unit› · ↑ 已上传 # ‹unit›" h16
       AXScrollArea description="应用"
         data: AXButton AXOpaqueProviderGroup(AXOpaqueProviderList) AXStaticText
       data: AXButton AXGroup AXStaticText AXUnknown

@@ -69,7 +69,8 @@ and nothing else, writes nothing to disk, and stops two minutes after the app la
 <strong>Which app asked for a background download</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/767">#767</a>): when a download macOS's download
 service (<code>nsurlsessiond</code>) did for an app ends, the app reads that service's own
 connection-closed lines in macOS's log, for the few seconds around it, to learn the
-app's name. Only those lines, only then, and nothing is kept but the name on the row.</li>
+app's name. Only those lines, only then, and nothing is kept but the name on the row:
+the app's, or the client's name as the log gives it when no app is found for it (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/898">#898</a>).</li>
 <li>
 <strong>The default gateway's hardware address</strong>, to tell one network from another (see
 <a href="../../docs/features/#a-total-per-connection">how it tells networks apart</a>). It comes from
@@ -144,6 +145,13 @@ that this Mac asked; nothing else. Once on each network you join, never on a hot
 metered connection or in Low Data Mode, and the answer is kept in memory only. Its country
 and provider come from the country data already in the app. Off to begin with. This Mac's
 own address on the network is read from the Mac and sends nothing.</p>
+</li>
+<li>
+<p><strong>Whether the internet answers, only to check itself</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/871">#871</a>): while <strong>Encrypt lookups</strong>
+checks names still resolve with it on, and for two minutes after an update replaces the
+content filter, the app opens a connection to a public resolver by its number (1.1.1.1,
+9.9.9.9, 8.8.8.8 or 223.5.5.5, port 443) and closes it at once. Nothing is sent over it. It
+replaces pinging the router, which macOS counts as using the local network.</p>
 </li>
 </ul>
 <p>There is no analytics, no telemetry, no crash reporting and no account.</p>
@@ -235,7 +243,8 @@ for the password again and deletes the certificate and its key. See
 <li>
 <strong>Nothing else, normally.</strong> No Local Network, no Accessibility, no Full Disk Access.</li>
 <li>
-<strong>A helper, once, if you choose it.</strong> Switching on Hotspot mode offers a small helper,
+<strong>A helper, once, if you choose it.</strong> Switching on Hotspot mode offers a small helper, and
+so does <strong>Allow Helper…</strong> on the Network page with Hotspot mode off (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/848">#848</a>),
 which macOS lists under NetworkMonitor in System Settings › General › Login Items &amp;
 Extensions for you to switch on (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/131">#131</a>), which macOS may confirm with your password or
 Touch ID. It answers only NetworkMonitor, checked by its
@@ -250,7 +259,7 @@ password instead.</li>
 <p>App Store apps must be sandboxed, and a sandboxed app can't run <code>nettop</code>, which is the
 only way macOS offers to see network use per app.</p>
 
-    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/privacy.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/af4b0c8f0deb0ea98676ff01c97a06b101f129b2"><code>af4b0c8</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
+    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/privacy.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/44e621c44fb666bd24679959eb24a07605802f07"><code>44e621c</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
   </main>
 </div>
 <script>

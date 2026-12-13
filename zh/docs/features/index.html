@@ -49,8 +49,9 @@ document.addEventListener('click', function (e) {
 <div class="markdown-heading"><h2 id="菜单栏读数" class="heading-element">菜单栏读数</h2><a id="菜单栏读数" class="anchor" aria-label="Permalink: 菜单栏读数" href="#菜单栏读数"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <p>菜单栏始终显示两行。默认情况下，绿色的 <strong>↓ 下载</strong> 在上，浅灰色的 <strong>↑ 上传</strong> 在下，单位为 <strong>MB/s</strong> 或 <strong>Mbps</strong>（<strong>设置 › 速度显示单位</strong>）。Mbps 与宽带套餐的标称速度一致；MB/s 与流量总计一致。数据量始终以 MB 和 GB 显示，与流量套餐的计算方式相同。你可以在 <strong>设置 › 网速颜色</strong> 中选择其他颜色：六组现成的配色（绿色为默认，另有青绿色、蓝色、金色、粉色和紫色），每组在深色和浅色菜单栏上都清晰可读；也可以点按 <strong>自定义…</strong> 选择你自己的颜色。该设置区的 <strong>上方的速度</strong> 选项可让你选择下载或上传显示在上方一行，菜单栏和程序坞图标都适用，显示网速测试时也一样。</p>
 <p>读数<strong>跟随菜单栏</strong>：在浅色菜单栏上（例如使用浅色墙纸时），每种颜色会以相同色调加深显示，以保持清晰可读；更换墙纸时会自动切换。在深色菜单栏上，颜色按所选的显示。</p>
-<p>读数<strong>宽度固定</strong>，所以数字变化时，菜单栏中它旁边的项目不会跳来跳去。它每秒最多更新两次，使用电池和低电量模式时更新得更少（请参阅<a href="../../../zh/docs/accuracy-and-battery/#%E7%94%B5%E6%B1%A0">电池</a>）。网速测试进行时，读数会以青色显示测试结果；如果你选的颜色接近青色，则改用另一组颜色，这样测试结果永远不会被误认为实时速度。</p>
+<p>读数<strong>宽度固定</strong>，所以数字变化时，菜单栏中它旁边的项目不会跳来跳去。它每秒最多更新两次，使用电池和低电量模式时更新得更少（请参阅<a href="../../../zh/docs/accuracy-and-battery/#%E7%94%B5%E6%B1%A0">电池</a>），每个数值会稍作平滑。想让读数更稳定，可以在 <strong>设置 › 网速刷新间隔</strong> 中另设一个间隔，从 1 到 5 秒，以 0.1 秒为单位（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/808">#808</a>）：这时每个数值都是这段时间内的平均网速，包括短暂的突发流量，程序坞图标也和菜单栏同时变化，用的是同一个数值，弹出窗口和主窗口的 <strong>实时</strong> 也一样。滑块最左端的 <strong>自动</strong> 是默认选项。网速测试进行时，读数会以青色显示测试结果；如果你选的颜色接近青色，则改用另一组颜色，这样测试结果永远不会被误认为实时速度。</p>
 <p>VoiceOver 按屏幕上的顺序读出读数。默认会读成 <em>NetworkMonitor，下载 1.2 兆字节每秒，上传 30 千字节每秒</em>；显示测试结果时读作 <em>网速测试：下载 …</em>（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/497">#497</a>）。</p>
+<p><strong>只显示图标</strong>（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/904">#904</a>）：把 <strong>设置 › 菜单栏</strong>（在“NetworkMonitor 显示在”下面）设为 <strong>图标</strong>，菜单栏中就显示 NetworkMonitor 的图标而不是网速：它的两个箭头，使用一种颜色，像旁边的图标一样跟随菜单栏。显示网速测试时它变为测试的颜色，<strong>全部阻止</strong> 打开时变为红色，与网速的颜色一样。将指针悬停在它上面可查看网速，单位为你选择的单位；VoiceOver 照常读出网速。默认为 <strong>网速</strong>。选择 <strong>菜单栏</strong> 或 <strong>两者</strong> 时才有这个选项。</p>
 <ul>
 <li>
 <strong>点按</strong>它可打开弹出窗口。</li>
@@ -67,7 +68,7 @@ document.addEventListener('click', function (e) {
 <p><strong>程序坞</strong>：菜单栏中不显示任何内容。它下面会出现 <strong>程序坞图标</strong> 选项（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/523">#523</a>）：</p>
 <ul>
 <li>
-<strong>网速</strong>（程序坞的默认选项）：整个程序坞图标显示实时网速，默认下载在上、上传在下，画法与应用图标相同：同样的形状和光照，深色模式下接近黑色，浅色模式下接近白色。它下面的 <strong>外观</strong> 选项决定用哪一种（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/807">#807</a>）：<strong>系统</strong>（默认）随 Mac 的外观切换；<strong>浅色</strong> 或 <strong>深色</strong> 则无论 Mac 设为哪种外观都保持不变。更改会立即生效，即使两个网速都为零也一样，程序坞和两者共用这一个选择。每个网速是应用图标中的箭头加上保留三位有效数字的数值（如 12.3），尽可能大，单位在数值下方，使用网速颜色（浅色模式下颜色会加深，以便看清）。与读数同步更新，每秒最多一次，顺序由 <strong>上方的速度</strong> 决定。</li>
+<strong>网速</strong>（程序坞的默认选项）：整个程序坞图标显示实时网速，默认下载在上、上传在下，画法与应用图标相同：同样的形状和光照，深色模式下接近黑色，浅色模式下接近白色。它下面的 <strong>外观</strong> 选项决定用哪一种（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/807">#807</a>）：<strong>系统</strong>（默认）随 Mac 的外观切换；<strong>浅色</strong> 或 <strong>深色</strong> 则无论 Mac 设为哪种外观都保持不变。更改会立即生效，即使两个网速都为零也一样，程序坞和两者共用这一个选择。每个网速是应用图标中的箭头加上保留三位有效数字的数值（如 12.3），尽可能大，单位在数值下方，使用网速颜色（浅色模式下颜色会加深，以便看清）。与读数同步更新，每秒最多一次，顺序由 <strong>上方的速度</strong> 决定。<strong>网速刷新间隔</strong> 设为秒数时，它和读数同时变化。</li>
 <li>
 <strong>应用图标</strong>：NetworkMonitor 自己的图标，不显示网速。</li>
 </ul>
@@ -90,6 +91,8 @@ document.addEventListener('click', function (e) {
 <strong>数据</strong> 列出用掉流量的 <strong>应用</strong> 或 <strong>网络</strong>，从多到少排列，每一项都有一个表示占比的条形。应用之间互相超过时，列表会实时重新排序；圆点表示此刻正在传输数据的应用。
 <ul>
 <li>
+<strong>下载和上传</strong>（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/883">#883</a>）：这个时间段的 ↓ 下载量和 ↑ 上传量显示在 <strong>应用 | 网络</strong> 旁边（把指针移到切换按钮上可以看到有多少项）。每一行的条形末端较淡的部分是上传的量，数字后面的 <em>↑ 37.3 MB</em> 写出上传了多少。</li>
+<li>
 <strong>辅助进程归入所属应用</strong>：Chrome 的十几个辅助进程合并为一行 <em>Google Chrome</em>；Safari、“邮件”或其他应用通过 macOS 的 WebKit 加载的网页，归该应用所有（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/761">#761</a>）。</li>
 <li>
 <strong>同一应用的多个副本合为一行</strong>：你已安装的应用，由其开发者签名的构建版本算作该应用；它的其他副本合为单独一行 <em>Home Control（其他副本）</em>。Xcode 模拟器里的 iPhone 或 iPad 应用无论重装多少次，都只有一行 <em>Home Control（模拟器）</em>。</li>
@@ -97,6 +100,8 @@ document.addEventListener('click', function (e) {
 <strong>命令显示在启动它们的应用下方。</strong>展开 iTerm2 或 VS Code，可以看到它启动的 <code>node</code>、<code>git</code> 或 <code>curl</code>，每个都有自己的数字。超过四个时会合并为 <em>其他（n）</em>。</li>
 <li>
 <strong>系统</strong>：macOS 自己的守护进程合并为底部的一行。好奇的话可以展开它。</li>
+<li>
+<strong>虚拟机</strong>：你 Mac 上的虚拟机（UTM、lume、Tart 等）使用的互联网流量，所有虚拟机合为一行，与各应用一起按大小排序，图标是一台电脑，旁边的 ⓘ 说明它是怎样统计的（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/856">#856</a>）。它只来自没有计入任何应用的字节，所以总量不变。</li>
 </ul>
 </li>
 <li>
@@ -196,16 +201,16 @@ document.addEventListener('click', function (e) {
 <strong>语言</strong>：跟随系统，或为应用单独选择</li>
 <li><strong>登录时启动</strong></li>
 <li>
-<strong>NetworkMonitor 显示在</strong>：菜单栏、程序坞或两者；选择程序坞或两者时还有 <strong>程序坞图标</strong>：网速或应用图标；选择网速时还有它的 <strong>外观</strong>：系统、浅色或深色</li>
+<strong>NetworkMonitor 显示在</strong>：菜单栏、程序坞或两者；选择菜单栏或两者时还有 <strong>菜单栏</strong>：网速或图标；选择程序坞或两者时还有 <strong>程序坞图标</strong>：网速或应用图标；选择网速时还有它的 <strong>外观</strong>：系统、浅色或深色</li>
 <li>
 <strong>更新</strong>（<a href="../../../zh/docs/installing/#%E6%9B%B4%E6%96%B0">如何更新</a>）：你的版本、上次检查的时间和 立即检查，<strong>自动检查更新</strong>、<strong>自动安装更新</strong> 和 <strong>获取测试版</strong>
 </li>
 <li>
-<strong>速度显示单位</strong>：MB/s 或 Mbps</li>
+<strong>速度显示单位</strong>：MB/s 或 Mbps，以及 <strong>网速刷新间隔</strong>：自动，或 1 到 5 秒（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/808">#808</a>）</li>
 <li>
-<strong>Wi-Fi 名称</strong>（打开之前显示）</li>
+<strong>完成设置</strong>（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/870">#870</a>）：网站名称、Wi-Fi 名称和后台辅助程序，各自在打开之前显示；全部打开后就会消失</li>
 <li>
-<strong>网速颜色</strong>（菜单栏读数和程序坞图标的颜色）：六组现成的配色、用于自选下载和上传颜色的“自定义…”、网速测试的颜色，以及 <strong>上方的速度</strong>
+<strong>网速颜色</strong>（菜单栏读数、程序坞图标以及弹出窗口和主窗口中“实时”的颜色，所以选择 <strong>菜单栏：图标</strong> 时它们仍然保留，下方有一行说明它们用在哪里）：六组现成的配色、用于自选下载和上传颜色的“自定义…”、网速测试的颜色，以及菜单栏或程序坞图标显示网速时的 <strong>上方的速度</strong>
 </li>
 <li>
 <strong>弹出窗口</strong>：每个视图（实时、数据、连接、已拦截和网络）都有一个勾选框用于显示或隐藏，按钮的顺序可以拖移某一行或使用它的 ↑ 和 ↓ 来调整。“实时”始终在最上方，至少显示一个视图，并且“实时”和“网络”（网速测试所在的位置）至少显示一个。弹出窗口打开时显示“实时”；隐藏“实时”时，显示第一个已显示的视图。<strong>全部显示，并恢复原来的顺序</strong> 可以恢复原样（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/802">#802</a>）。</li>
@@ -224,10 +229,10 @@ document.addEventListener('click', function (e) {
 <strong>默认在登录时启动</strong>，只设置一次。在“设置”中关闭后，它就会保持关闭。</li>
 <li>
 <strong>退出后就保持退出。</strong>退出只会在本次登录期间结束它，不会关闭“登录时启动”；而关闭“登录时启动”也不会退出正在运行的应用。</li>
-<li>支持自动隐藏菜单栏：菜单栏隐藏时弹出窗口仍保持打开，主窗口仍保持在最前面。</li>
+<li>支持自动隐藏菜单栏：弹出窗口打开时菜单栏保持显示，就像 macOS 自带的菜单（如无线局域网和声音）一样，弹出窗口关闭后再自动隐藏。主窗口仍保持在最前面。</li>
 </ul>
 
-    <p class="page-source">本页来自 <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/zh-Hans/features.md">GitHub 上的文档</a>，版本 <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/af4b0c8f0deb0ea98676ff01c97a06b101f129b2"><code>af4b0c8</code></a>。想提出修改，请<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">提交问题</a>。</p>
+    <p class="page-source">本页来自 <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/zh-Hans/features.md">GitHub 上的文档</a>，版本 <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/44e621c44fb666bd24679959eb24a07605802f07"><code>44e621c</code></a>。想提出修改，请<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">提交问题</a>。</p>
   </main>
 </div>
 <script>

@@ -63,7 +63,7 @@ document.addEventListener('click', function (e) {
 <li>
 <strong>已安装应用的更新设置</strong>，仅在你打开<a href="../../../zh/docs/hotspot-mode/">热点模式</a>时读取，用于了解它能暂停什么，以及之后如何恢复。</li>
 <li>
-<strong>后台下载是哪个应用发起的</strong>（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/767">#767</a>）：macOS 的下载服务（<code>nsurlsessiond</code>）为某个应用完成的下载结束时，应用会读取 macOS 日志中该服务前后几秒的“连接已关闭”记录，以得知该应用的名称。只读这些记录，只在那时读取，除了行上的名称外什么都不保留。</li>
+<strong>后台下载是哪个应用发起的</strong>（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/767">#767</a>）：macOS 的下载服务（<code>nsurlsessiond</code>）为某个应用完成的下载结束时，应用会读取 macOS 日志中该服务前后几秒的“连接已关闭”记录，以得知该应用的名称。只读这些记录，只在那时读取，除了行上的名称外什么都不保留：应用的名称，或者在找不到对应应用时，日志中写的客户端名称（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/898">#898</a>）。</li>
 </ul>
 <p><code>nettop</code> 以 <code>-n</code> 参数运行，所以它从不查询主机名。查询主机名本身就会产生流量。</p>
 <div class="markdown-heading"><h2 id="它会发送什么" class="heading-element">它会发送什么</h2><a id="它会发送什么" class="anchor" aria-label="Permalink: 它会发送什么" href="#它会发送什么"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
@@ -89,6 +89,9 @@ document.addEventListener('click', function (e) {
 </li>
 <li>
 <p><strong>你的互联网地址，只在你打开之后</strong>（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/803">#803</a>）：在弹出窗口的“网络”视图中点按 <strong>显示</strong>（它会先说明询问什么、向谁询问），或在“网络”的设置中打开 <strong>查询互联网地址</strong>。在路由器后面，只有外部服务才能告诉你网站看到的地址，所以应用会询问 Cloudflare 位于 <code>one.one.one.one</code>（1.1.1.1）的 trace：不需要账户、密钥，也不使用 Cookie。Cloudflare 和每个网站一样会知道这个地址，以及这台 Mac 询问过；仅此而已。每加入一个网络询问一次，使用热点、按流量计费的连接或低数据模式时从不询问，答案只保存在内存中。它的国家或地区和网络服务商来自应用中已有的国家或地区数据。默认关闭。这台 Mac 在网络上的地址从 Mac 本身读取，不会发送任何内容。</p>
+</li>
+<li>
+<p><strong>互联网是否有应答，只用于自我检查</strong>（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/871">#871</a>）：在 <strong>加密域名查询</strong> 打开后检查名称是否仍能解析时，以及更新替换内容过滤器后的两分钟内，应用会按数字地址连接一个公共解析服务器（1.1.1.1、9.9.9.9、8.8.8.8 或 223.5.5.5，端口 443），然后立即关闭连接，不会通过它发送任何内容。它取代了 ping 路由器，因为 macOS 会把 ping 路由器算作使用本地网络。</p>
 </li>
 </ul>
 <p>没有分析，没有遥测，没有崩溃报告，也不需要账户。</p>
@@ -148,12 +151,12 @@ document.addEventListener('click', function (e) {
 <li>
 <strong>通常不需要其他权限。</strong>不需要本地网络、辅助功能或完全磁盘访问权限。</li>
 <li>
-<strong>辅助程序，仅需一次，并且只在你选择时。</strong>打开热点模式时会提供一个小型辅助程序，macOS 会在“系统设置 › 通用 › 登录项与扩展”中 NetworkMonitor 名下列出它，等你打开（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/131">#131</a>），macOS 可能会要求你用密码或触控 ID 确认。它只响应 NetworkMonitor（通过开发者的签名验证），只能做固定的几件事，其他什么都做不了；请参阅<a href="../../../zh/docs/hotspot-mode/#%E8%BE%85%E5%8A%A9%E7%A8%8B%E5%BA%8F">热点模式</a>。同一次批准也包括统计你自己网络中的 UDP 流量（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/753">#753</a>）。不打开它，除了需要它的部分，其他一切照常工作。从源代码构建、没有 Developer ID 的版本则会改为要求输入密码。</li>
+<strong>辅助程序，仅需一次，并且只在你选择时。</strong>打开热点模式时会提供一个小型辅助程序，热点模式关闭时“网络”页面上的 <strong>允许辅助程序…</strong> 也会提供它（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/848">#848</a>），macOS 会在“系统设置 › 通用 › 登录项与扩展”中 NetworkMonitor 名下列出它，等你打开（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/131">#131</a>），macOS 可能会要求你用密码或触控 ID 确认。它只响应 NetworkMonitor（通过开发者的签名验证），只能做固定的几件事，其他什么都做不了；请参阅<a href="../../../zh/docs/hotspot-mode/#%E8%BE%85%E5%8A%A9%E7%A8%8B%E5%BA%8F">热点模式</a>。同一次批准也包括统计你自己网络中的 UDP 流量（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/753">#753</a>）。不打开它，除了需要它的部分，其他一切照常工作。从源代码构建、没有 Developer ID 的版本则会改为要求输入密码。</li>
 </ul>
 <div class="markdown-heading"><h2 id="为什么它不在-app-store-中" class="heading-element">为什么它不在 App Store 中</h2><a id="为什么它不在-app-store-中" class="anchor" aria-label="Permalink: 为什么它不在 App Store 中" href="#为什么它不在-app-store-中"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <p>App Store 中的应用必须在沙盒中运行，而沙盒中的应用无法运行 <code>nettop</code>，这是 macOS 提供的查看每个应用网络使用情况的唯一方式。</p>
 
-    <p class="page-source">本页来自 <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/zh-Hans/privacy.md">GitHub 上的文档</a>，版本 <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/af4b0c8f0deb0ea98676ff01c97a06b101f129b2"><code>af4b0c8</code></a>。想提出修改，请<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">提交问题</a>。</p>
+    <p class="page-source">本页来自 <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/zh-Hans/privacy.md">GitHub 上的文档</a>，版本 <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/44e621c44fb666bd24679959eb24a07605802f07"><code>44e621c</code></a>。想提出修改，请<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">提交问题</a>。</p>
   </main>
 </div>
 <script>

@@ -70,6 +70,11 @@ shows days, a year shows months. Click a bar to open it.</li>
 colour whatever else is in the period. The legend under the chart gives each type's
 total, so no figure is readable only by hovering.</li>
 <li>
+<strong>Downloads above the line, uploads below it</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/883">#883</a>): each bar's download stands on
+the line and its upload hangs under it, in the same colours, paler, on one scale, so a
+backup or a video call stands out. The legend gives the period's upload too, and
+pointing at a bar gives its download and upload as well as its total.</li>
+<li>
 <strong>All, Wi-Fi or Hotspot</strong>, at the end of the row under the toolbar, narrows everything to that
 kind of network: the chart, the totals and the lists. It opens on <strong>Hotspot</strong> while
 you're on one, and on <strong>All</strong> otherwise. Ethernet and Other are under All, and on the
@@ -79,8 +84,13 @@ Networks list.</li>
 used both Wi-Fi and a hotspot shows how much went over each. Splits too small to see
 are left out; the Networks list has the exact figures.</li>
 <li>
-<strong>The heading</strong> names the period, then gives what was used, with what went over
-metered connections and the daily average as one quieter line. The daily average
+<strong>Each row's upload</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/883">#883</a>): its bar ends in a paler part for what went up, and
+<em>↑ 37.3 MB</em> after its figure says how much, on Apps, Networks and Sessions alike. The
+lists are still sorted by the whole figure.</li>
+<li>
+<strong>The heading</strong> names the period, then gives what was used, with what was downloaded
+and uploaded, what went over metered connections and the daily average as one quieter
+line. The daily average
 divides by the days elapsed so far, not by the length of the month. Metered is shown
 under All, and only when something went over a metered connection.</li>
 <li>
@@ -136,7 +146,13 @@ over a day would be inventing data.</p>
 photo library) are done by macOS for it, so at first they count under macOS's download
 service, <code>nsurlsessiond</code> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/767">#767</a>). Once such a download ends, Usage History looks up which
 app asked for it, in macOS's own log of that service, and moves its bytes to that app, in
-the hour and network they were used. What can't be matched for certain stays under
+the hour and network they were used. macOS's own updates move the same way, to Software
+Update, once its program is confirmed to be Apple's own (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/809">#809</a>). When the log names a client
+that no app or program of macOS's own is found for, such as <code>auto-asset-client</code>, the bytes
+go to a row with that name in the System group, marked <em>Background download, as macOS's log
+names it</em>, since it's the log's name, not an app NetworkMonitor found; the CSV adds
+<em>(background download)</em> to it (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/898">#898</a>). What can't be matched
+for certain (two closes for one connection, or a name the log hides) stays under
 <code>nsurlsessiond</code>. The move is Usage History's only: the popover's totals for today, and the
 servers in Connections, stay under the service.</p>
 <div class="markdown-heading"><h2 id="sessions" class="heading-element">Sessions</h2><a id="sessions" class="anchor" aria-label="Permalink: Sessions" href="#sessions"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
@@ -198,7 +214,8 @@ spreadsheet can total it any way it likes, but couldn't split a daily figure apa
 <li>
 <code>Hour</code> is <code>yyyy-MM-dd HH:mm</code> in your time zone.</li>
 <li>Without an app filter, each hour also has a <em>Not attributed to an app</em> line for the
-rest of the internet total, so the file adds up to what the window shows.</li>
+rest of the internet total, so the file adds up to what the window shows. What virtual
+machines on your Mac used is a line of its own, <em>Virtual machines</em>, and not in it (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/856">#856</a>).</li>
 <li>
 <code>Update That Got Through</code> is filled on the app's line in the hour an update was first
 seen, such as <em>Slack updated to 4.41, 120 MB</em> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/96">#96</a>). When the app has no line in that
@@ -322,7 +339,7 @@ name (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/128">#128
 if they're missing.</li>
 </ul>
 
-    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/usage-history.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/af4b0c8f0deb0ea98676ff01c97a06b101f129b2"><code>af4b0c8</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
+    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/usage-history.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/44e621c44fb666bd24679959eb24a07605802f07"><code>44e621c</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
   </main>
 </div>
 <script>
