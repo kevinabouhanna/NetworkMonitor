@@ -8,29 +8,56 @@
 </head>
 <body>
 <main hidden>
-  <header>
-    <img src="../icons/icon-32.png" width="28" height="28" alt="">
-    <div class="titles">
-      <div class="title" data-i18n="blockOnThisSite"></div>
-      <div class="detail" id="site"></div>
-    </div>
-    <button id="switch" role="switch" aria-checked="true"><span></span></button>
-  </header>
-  <hr>
-  <section id="blocking">
-    <div class="figure" id="count"></div>
-    <div class="detail" id="breakdown"></div>
-  </section>
-  <section id="off" hidden>
-    <div class="row">
-      <div class="figure small" data-i18n="notBlockingHere"></div>
-      <span class="tag allowed" data-i18n="alwaysAllowedTag"></span>
-    </div>
-    <div class="detail" id="offText"></div>
-  </section>
-  <section id="cant" hidden>
-    <div class="detail" data-i18n="cantRunHere"></div>
-  </section>
+  <div id="home">
+    <header>
+      <img src="../icons/icon-32.png" width="28" height="28" alt="">
+      <div class="titles">
+        <div class="title" data-i18n="blockOnThisSite"></div>
+        <div class="detail" id="site"></div>
+      </div>
+      <button id="switch" role="switch" aria-checked="true"><span></span></button>
+    </header>
+    <hr>
+    <section id="blocking">
+      <div class="figure" id="count"></div>
+      <div class="detail" id="breakdown"></div>
+    </section>
+    <section id="off" hidden>
+      <div class="row">
+        <div class="figure small" data-i18n="notBlockingHere"></div>
+        <span class="tag allowed" data-i18n="alwaysAllowedTag"></span>
+      </div>
+      <div class="detail" id="offText"></div>
+    </section>
+    <section id="cant" hidden>
+      <div class="detail" data-i18n="cantRunHere"></div>
+    </section>
+    <nav id="rows">
+      <hr>
+      <button class="menu" id="blockAd">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="2" stroke-dasharray="2.5 2"/><path d="M8 6.5v3M6.5 8h3"/></svg>
+        <span data-i18n="blockAdManuallyMenu"></span>
+      </button>
+      <button class="menu" id="rulesRow">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3 4h10M3 8h10M3 12h6"/></svg>
+        <span class="grow" data-i18n="siteRules"></span>
+        <span class="detail number" id="rulesCount"></span>
+        <svg class="chevron" width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M3.5 2 6.5 5l-3 3"/></svg>
+      </button>
+    </nav>
+  </div>
+  <div id="rulesView" hidden>
+    <header>
+      <button class="back" id="back"><svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><path d="M6.5 2 3.5 5l3 3"/></svg></button>
+      <div class="titles">
+        <div class="title" data-i18n="siteRules"></div>
+        <div class="detail" id="rulesSite"></div>
+      </div>
+    </header>
+    <hr>
+    <ul id="rulesList"></ul>
+    <div class="detail empty" id="rulesEmpty" data-i18n="siteRulesEmpty" hidden></div>
+  </div>
   <hr>
   <footer class="detail" id="lists"></footer>
 </main>
