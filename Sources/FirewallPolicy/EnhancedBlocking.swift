@@ -27,15 +27,22 @@ public struct EnhancedBlocking: Codable, Equatable {
     /// The SHA-256 of the root the person approved (#685), so the filter
     /// knows to try it at once rather than at its next retry.
     public var trustedRoot: String?
+    /// Browsers with NetworkMonitor's extension (#298), by signing
+    /// identifier: left alone, their helpers too, as the extension blocks
+    /// inside their pages itself. The app keeps it as the extension says
+    /// hello from each.
+    public var extensionApps: Set<String>
 
     public init(isOn: Bool = false, addedApps: Set<String> = [], removedApps: Set<String> = [],
-                excludedSites: Set<String> = [], pinnedApps: Set<String> = [], trustedRoot: String? = nil) {
+                excludedSites: Set<String> = [], pinnedApps: Set<String> = [], trustedRoot: String? = nil,
+                extensionApps: Set<String> = []) {
         self.isOn = isOn
         self.addedApps = addedApps
         self.removedApps = removedApps
         self.excludedSites = Set(excludedSites.compactMap(SiteName.normalized))
         self.pinnedApps = pinnedApps
         self.trustedRoot = trustedRoot
+        self.extensionApps = extensionApps
     }
 
     /// Settings saved by another version read with what they have: a field
@@ -47,7 +54,8 @@ public struct EnhancedBlocking: Codable, Equatable {
                   removedApps: try container.decodeIfPresent(Set<String>.self, forKey: .removedApps) ?? [],
                   excludedSites: try container.decodeIfPresent(Set<String>.self, forKey: .excludedSites) ?? [],
                   pinnedApps: try container.decodeIfPresent(Set<String>.self, forKey: .pinnedApps) ?? [],
-                  trustedRoot: try container.decodeIfPresent(String.self, forKey: .trustedRoot))
+                  trustedRoot: try container.decodeIfPresent(String.self, forKey: .trustedRoot),
+                  extensionApps: try container.decodeIfPresent(Set<String>.self, forKey: .extensionApps) ?? [])
     }
 
     // MARK: The apps it reaches, as Settings shows them (#685)
@@ -133,6 +141,8 @@ public struct EnhancedBlocking: Codable, Equatable {
         case excluded
         case pinned
         case noName
+        /// NetworkMonitor's browser extension blocks inside its pages (#298).
+        case browserExtension
     }
 
     /// For a new connection made for `app` (its signing identifier) to
@@ -144,6 +154,7 @@ public struct EnhancedBlocking: Codable, Equatable {
     public func decide(app: String?, host: String?, port: Int, isUDP: Bool) -> Decision {
         guard isOn else { return .leave(.off) }
         guard let app, Self.matches(app, in: apps) else { return .leave(.notAnAppItReaches) }
+        if Self.matches(app, in: extensionApps) { return .leave(.browserExtension) }
         guard port == 443 else { return .leave(.notWeb) }
         if Self.matches(app, in: pinnedApps) { return .leave(.pinned) }
         // An address, or no name: there's no certificate to show for it.

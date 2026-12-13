@@ -1,4 +1,5 @@
 import AppKit
+import BrowserBridge
 import FirewallPolicy
 import SwiftUI
 import NetworkMonitorCore
@@ -122,6 +123,8 @@ func runAccessibilityTests() {
                            AdRule(kind: .neverBlock, site: nil, appKey: "/Applications/Bank.app", appTitle: "Bank")]
             for rule in made { model.firewall.add(rule) }
             model.firewall.add(madeAds)
+            // What Block Ad Manually hid in the browser (#298).
+            model.firewall.add(HideRule(site: "news.example", selector: "div.promo-unit", blockHost: "cdn.example"))
             connections.showsRules = true
             checkMain("Connections › Rules")
             connections.showsRules = false

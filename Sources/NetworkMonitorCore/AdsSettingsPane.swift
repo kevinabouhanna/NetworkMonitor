@@ -15,6 +15,8 @@ struct AdsSettingsPane: View {
     @ObservedObject var enhanced: EnhancedBlockingController
     @ObservedObject var blocklists: BlocklistUpdater
     @ObservedObject var listBlocks: ListBlockCount
+    /// The browser extension (#298).
+    @ObservedObject var browserExtension: BrowserExtensionBridge
     let onOpenAds: () -> Void
     /// Ads and Trackers, on Rules (#592).
     var onShowRules: () -> Void = {}
@@ -59,6 +61,8 @@ struct AdsSettingsPane: View {
                     }
                     // Inside pages too, by opening them (#685, #256).
                     EnhancedBlockingSection(enhanced: enhanced, firewall: firewall)
+                    // Inside pages in Chrome, with the app's rules (#298).
+                    BrowserExtensionSection(bridge: browserExtension)
                     // Bringing rules over from uBlock Origin or AdGuard, and
                     // saving yours (#253).
                     Section {
@@ -69,12 +73,12 @@ struct AdsSettingsPane: View {
                                 Button(L("Import…")) { ads.beginImport() }
                                     .help(L("Bring rules over from uBlock Origin, AdGuard, or a list of rules"))
                                 Button(L("Export…"), action: exportRules)
-                                    .disabled(ads.adRules.isEmpty)
+                                    .disabled(ads.adRules.isEmpty && firewall.hideRules.isEmpty)
                                     .help(L("Save your rules in the format uBlock Origin and AdGuard read"))
                             }
                         } label: {
                             Text(L("Your rules"))
-                            Text(ads.ruleCount == 1 ? L("1 rule") : L("%@ rules", String(ads.ruleCount)))
+                            Text(rulesSummary)
                         }
                     }
             }
@@ -107,6 +111,14 @@ struct AdsSettingsPane: View {
         let text = ads.exportText()
         guard panel.runModal() == .OK, let url = panel.url else { return }
         try? Data(text.utf8).write(to: url, options: .atomic)
+    }
+
+    /// "12 rules, 3 made with Block Ad Manually".
+    private var rulesSummary: String {
+        let count = ads.ruleCount == 1 ? L("1 rule") : L("%@ rules", String(ads.ruleCount))
+        let hidden = firewall.hideRules.count
+        guard hidden > 0 else { return count }
+        return L("%@, %@ made with Block Ad Manually", count, String(hidden))
     }
 
     private var status: String {

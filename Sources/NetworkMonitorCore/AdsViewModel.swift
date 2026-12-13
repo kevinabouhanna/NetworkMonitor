@@ -146,9 +146,14 @@ public struct AdsReport: Equatable {
         return names.count > shown ? L("%@ and %@ more", head, String(names.count - shown)) : head
     }
 
+    /// The browser extension's lists (#298), `browser-lists`: always on while
+    /// it blocks.
+    public static let browserListPrefix = "browser-"
+
     /// A list's name as people read it.
     public static func title(ofList id: String) -> String {
         if id == BlockReason.ownList { return L("Your Rules") }
+        if id.hasPrefix(browserListPrefix) { return L("EasyList and EasyPrivacy, in the browser") }
         return BlocklistTopic(rawValue: id)?.shownTitle ?? ListLibrary.title(of: id) ?? id
     }
 }
@@ -457,7 +462,7 @@ public final class AdsViewModel: ObservableObject {
 
     /// Your rules as Adblock syntax.
     public func exportText() -> String {
-        AdImport.export(adRules) { Bundle(path: $0)?.bundleIdentifier }
+        AdImport.export(adRules, hidden: hideRules) { Bundle(path: $0)?.bundleIdentifier }
     }
 
     /// An app named by a rule: a path, a bundle ID, or a name in
@@ -533,7 +538,7 @@ public final class AdsViewModel: ObservableObject {
     /// one switched off since keeps its earlier blocks in the period's count,
     /// and the header's breakdown marks it off. Your own rules are always on.
     public func isListOn(_ id: String) -> Bool {
-        if id == BlockReason.ownList { return true }
+        if id == BlockReason.ownList || id.hasPrefix(AdsReport.browserListPrefix) { return true }
         if let topic = BlocklistTopic(rawValue: id) { return isShippedOn(topic) }
         return library.isEnabled(id)
     }

@@ -1,3 +1,4 @@
+import BrowserBridge
 import Combine
 import FirewallPolicy
 import Foundation
@@ -27,6 +28,12 @@ public final class FirewallRules: ObservableObject {
     /// Your own ad-blocking rules (#253), newest first.
     @Published public private(set) var adRules: [AdRule]
     public static let adRulesKey = "adRules"
+
+    /// What you hid with Block Ad Manually in the browser extension (#296,
+    /// #298), newest first: kept here with your other rules, so the Ads
+    /// window lists them and every browser with the extension gets them.
+    @Published public private(set) var hideRules: [HideRule]
+    public static let hideRulesKey = "browserHideRules"
 
     public static let listsPausedKey = "blocklistsPausedUntil"
 
@@ -69,6 +76,8 @@ public final class FirewallRules: ObservableObject {
         blocksEverything = defaults.bool(forKey: Self.blocksEverythingKey)
         adRules = defaults.data(forKey: Self.adRulesKey)
             .flatMap { try? JSONDecoder().decode([AdRule].self, from: $0) } ?? []
+        hideRules = defaults.data(forKey: Self.hideRulesKey)
+            .flatMap { try? JSONDecoder().decode([HideRule].self, from: $0) } ?? []
         listsPausedUntil = (defaults.object(forKey: Self.listsPausedKey) as? Date).flatMap { $0 > Date() ? $0 : nil }
         listsPausedNetworks = defaults.dictionary(forKey: Self.listsPausedNetworksKey) as? [String: String] ?? [:]
         enhancedBlocking = defaults.data(forKey: Self.enhancedBlockingKey)
@@ -203,6 +212,24 @@ public final class FirewallRules: ObservableObject {
     private func saveAdRules(_ updated: [AdRule]) {
         adRules = updated
         defaults.set(try? JSONEncoder().encode(updated), forKey: Self.adRulesKey)
+    }
+
+    // MARK: Block Ad Manually's rules (#298)
+
+    /// Adds what the extension hid, once: the same site and selector again
+    /// changes nothing.
+    public func add(_ rule: HideRule) {
+        guard !rule.site.isEmpty, !rule.selector.isEmpty, !hideRules.contains(where: { $0.id == rule.id }) else { return }
+        saveHideRules([rule] + hideRules)
+    }
+
+    public func remove(_ rule: HideRule) {
+        saveHideRules(hideRules.filter { $0.id != rule.id })
+    }
+
+    private func saveHideRules(_ updated: [HideRule]) {
+        hideRules = updated
+        defaults.set(try? JSONEncoder().encode(updated), forKey: Self.hideRulesKey)
     }
 
     /// The rule for every app on a row. Rules for one app, made by answering

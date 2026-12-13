@@ -1,4 +1,5 @@
 import AppKit
+import BrowserBridge
 import Combine
 import FilterProtocol
 import FirewallPolicy
@@ -118,6 +119,13 @@ public final class MonitorViewModel: ObservableObject {
         firewall: firewall, configureProxy: { [weak self] in self?.enhancedProxy.apply(isOn: true) })
     /// Each decision the filter reported, for the Ads window's log (#252).
     public let adsLog = AdsLog()
+    /// NetworkMonitor's browser extension (#298): your rules and the pause
+    /// sent to it, and what it blocked, for the log and the counts.
+    public private(set) lazy var browserExtension = BrowserExtensionBridge(firewall: firewall, isPaused: { [weak self] in
+        guard let self else { return false }
+        return self.firewall.listsState(on: self.currentNetwork) != .blocking
+    })
+    private var browserExtensionNetwork: AnyCancellable?
     #if DEBUG
     /// For DesignShots' pictures (#437): the connection the popover names,
     /// without a network watcher. Debug builds only.
@@ -378,6 +386,11 @@ public final class MonitorViewModel: ObservableObject {
         }
         filter.resume()
         lookups.resume()
+        browserExtension.onBlocked = { [weak self] items, browser in self?.recordBrowserBlocks(items, browser: browser) }
+        browserExtension.start()
+        // Ad blocking may be off on the new network (#253).
+        browserExtensionNetwork = $networkID.removeDuplicates().dropFirst()
+            .sink { [weak self] _ in DispatchQueue.main.async { self?.browserExtension.broadcast() } }
         // Enhanced ad blocking's proxy, configured while its switch is on
         // (#685), and again after the filter is replaced by an update (#702).
         enhancedProxyState = firewall.$enhancedBlocking
@@ -764,6 +777,30 @@ public final class MonitorViewModel: ObservableObject {
             return (flow.time, identity?.key, identity?.displayName ?? L("Process %@", String(flow.pid)), identity?.bundlePath,
                     FirewallPolicy.serverAddress(flow.address), flow.port, name, flow.blockedBy, listed)
         })
+    }
+
+    /// What the browser extension blocked inside pages (#298), as the filter's
+    /// blocks are kept: in the log, in what each list blocked, and in today's
+    /// count. Filed under the browser, by the site asked for.
+    func recordBrowserBlocks(_ items: [BlockedItem], browser: BrowserInfo?) {
+        guard !items.isEmpty else { return }
+        let identity = browser.map { AppIdentityResolver.identity(forExecutablePath: $0.path, fallbackName: "") }
+        let blocks = items.map { item -> (time: Date, list: String, name: String) in
+            (Date(timeIntervalSince1970: item.time / 1000), Self.browserList(item.list), item.host)
+        }
+        listBlocks.add(blocks.count)
+        adsLog.append(blocks.map { block in
+            (block.time, identity?.key, identity?.displayName ?? L("Browser extension"), identity?.bundlePath,
+             "", 443, block.name, BlockReason.listPrefix + block.list, [block.list])
+        })
+        if let identity, let history = store.history {
+            history.recordListBlocks(blocks.map { (identity, $0.name, $0.list) })
+        }
+    }
+
+    /// The extension's lists, as the Ads window names them; your own rules are yours.
+    static func browserList(_ list: String) -> String {
+        list == "own" ? BlockReason.ownList : AdsReport.browserListPrefix + list
     }
 
     /// The app a connection the filter reported belongs to, keyed as nettop's

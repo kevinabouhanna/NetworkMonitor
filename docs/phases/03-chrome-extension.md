@@ -8,10 +8,8 @@ and YouTube's ads. Kevin wants this to be NetworkMonitor, not uBlock Origin (#25
 
 ## The plan
 
-**A NetworkMonitor extension for Chrome** (#257), in steps, the rest of them:
-
-1. one set of rules with the app, so the Ads window shows both (#298);
-2. published on the Chrome Web Store, with Kevin's developer account (#299).
+**A NetworkMonitor extension for Chrome** (#257), in steps, the rest of it: published on the
+Chrome Web Store, with Kevin's developer account (#299).
 
 Done, on 13 Dec 2026, in `Extension/Chrome`, loaded by hand until the store listing (#299), as
 the design Kevin approved shows. Its tests run it in real Chromium (`make extension-test`):
@@ -21,6 +19,11 @@ the design Kevin approved shows. Its tests run it in real Chromium (`make extens
   that can match them, and the toolbar menu's switch turns it off for a site.
 - **Block Ad Manually** (#296): from the toolbar menu or the right-click menu, with Wider and
   Narrower, a preview, blocking where the ad's picture comes from, Undo, and This site's rules
-  to take one away. The app gets them with #298.
+  to take one away.
 - **YouTube's ads** (#297): the ad slots the app's Enhanced ad blocking renames (#741) are taken
   out of the player's data inside the page, except where the site switch is off.
+- **One set of rules with the app** (#298): through a native messaging host in the app's
+  bundle, Always Allow and Block for every app, and what Block Ad Manually hid, are the same in
+  the app and every browser with the extension; the app's pause pauses it; what it blocks is in
+  the Ads window's Log; Settings › Ads and Trackers lists each browser; Enhanced ad blocking
+  leaves those browsers to it.

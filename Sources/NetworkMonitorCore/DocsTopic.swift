@@ -27,6 +27,7 @@ public enum DocsTopic: String, CaseIterable {
     case adsAndTrackers
     case adsSection
     case enhancedAdBlocking
+    case browserExtension
     case encryptedLookups
     case blocking
     case hotspots
@@ -41,7 +42,7 @@ public enum DocsTopic: String, CaseIterable {
         case .settings, .menuBarReadout, .dock, .perConnectionTotal: return "features"
         case .install, .updates: return "installing"
         case .internetAddress: return "privacy"
-        case .adsAndTrackers, .adsSection, .enhancedAdBlocking, .encryptedLookups, .blocking:
+        case .adsAndTrackers, .adsSection, .enhancedAdBlocking, .browserExtension, .encryptedLookups, .blocking:
             return "connections"
         case .hotspots, .hotspotPauses, .hotspotGaps: return "hotspot-mode"
         case .proxiesAndVPNs, .ownNetwork: return "accuracy-and-battery"
@@ -61,6 +62,7 @@ public enum DocsTopic: String, CaseIterable {
         case .adsAndTrackers:     return ["en": "ads-and-trackers", "zh-Hans": "广告和跟踪器"]
         case .adsSection:         return ["en": "the-ads-and-trackers-section", "zh-Hans": "广告与跟踪器部分"]
         case .enhancedAdBlocking: return ["en": "enhanced-ad-blocking", "zh-Hans": "增强型广告拦截"]
+        case .browserExtension:   return ["en": "the-browser-extension", "zh-Hans": "浏览器扩展"]
         case .encryptedLookups:   return ["en": "encrypted-lookups", "zh-Hans": "加密域名查询"]
         case .blocking:           return ["en": "blocking", "zh-Hans": "阻止"]
         case .hotspots:           return ["en": "what-counts-as-a-hotspot", "zh-Hans": "什么算作热点"]

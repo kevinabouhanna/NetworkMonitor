@@ -304,6 +304,40 @@ you switch it on.
 - **What it costs:** every page it opens is decrypted and encrypted again on this Mac, so it
   uses some more CPU and battery while you browse.
 
+### The browser extension
+
+NetworkMonitor's extension for Chrome and the browsers built on it (Edge, Brave, Arc, Vivaldi,
+Opera) removes ads inside pages too, without opening secure connections: the browser does it
+itself (#257).
+
+- **What it blocks.** Requests EasyList and EasyPrivacy name, what they hide in each page, and
+  YouTube's ads in the player's own data (#295, #297). It downloads the lists once a week.
+- **Block Ad Manually.** Right-click an ad, or choose it in the extension's menu, and click
+  the ad: it's hidden on that site from then on, and where its picture comes from can be
+  blocked too (#296).
+- **One set of rules with the app** (#298). With NetworkMonitor on the Mac, your rules are the
+  app's: **Always Allow** and **Block** on a site for every app, and what you hid with Block Ad
+  Manually, listed in **Rules** under **Hidden in the browser**. A change in the extension's
+  menu is in the app, and one in the app is in every browser with the extension. **Pause** in
+  the app pauses the extension too, and a network where ad blocking is off is off there as well.
+  Rules for one app stay in the app.
+- **What it blocked** shows in the **Log**, under the browser, from **EasyList and EasyPrivacy,
+  in the browser** or **Your Rules**, and counts in the day's number.
+- **Enhanced ad blocking leaves those browsers alone** while the extension is in them, since it
+  blocks there: its footnote names them. Take the extension away and Enhanced ad blocking
+  reaches the browser again within the hour.
+- **Settings › Ads and Trackers** lists each browser built on Chrome on the Mac, with **Added**
+  or **Add to …**. The extension's menu has **Open Ads and Trackers**; when NetworkMonitor isn't
+  open it says so, with **Open NetworkMonitor**, and what you change waits for the app.
+- **Without NetworkMonitor** the extension works on its own, with its own rules.
+- **How it talks to the app.** The app puts a small helper's address in each browser's
+  `NativeMessagingHosts` folder, for the extension only; the browser starts it, and it passes
+  messages to the app over a socket in the app's folder that only you can open. Nothing leaves
+  your Mac. Technically: a Manifest V3 extension with `declarativeNetRequest`, and native
+  messaging.
+- **Getting it.** It's coming to the Chrome Web Store. Until then, it can be loaded from
+  `Extension/Chrome` in the source, in `chrome://extensions` with **Developer mode** on.
+
 ### The Ads and Trackers section
 
 A section of the main window (#251, #436), from **Open Ads and Trackers** under Ads blocked
