@@ -135,7 +135,11 @@
     },
     "masks": [
       {
-        "pattern": "#\\s?(bytes|[KMGT]?B/s|[KMGT]bps|bps|[KMGT]?B)(?![A-Za-z])",
+        "pattern": "#\\s?((kilo|mega|giga|tera|peta)?(byte|bit)s?|[KMGT]?B/s|[KMGT]bps|bps|[KMGT]?B)(?![A-Za-z])",
+        "as": "# ‹unit›"
+      },
+      {
+        "pattern": "#\\s?(千|兆|吉|太|拍)?(字节|比特)",
         "as": "# ‹unit›"
       }
     ],

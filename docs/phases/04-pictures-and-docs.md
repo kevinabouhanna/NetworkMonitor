@@ -25,4 +25,5 @@ twice (#644).
 
 Done: **every picture shows the current app** (#499, closed 13 Nov 2026). The pictures are
 retaken automatically, in a VM, whenever the window they show changes (#561); the last false
-alarms in `site-check` (#526) are tooling, a step of #606.
+alarms and gaps in `site-check` (#526, done 13 Dec 2026: the menu bar and the popover read on
+macOS 27, and spoken speeds are masked) were tooling, a step of #606.

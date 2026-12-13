@@ -15,7 +15,8 @@ builds, checks and releases the app stays in order.
   step) are its steps. First among them: CI fails a change that keeps the app busy while it's
   idle, since nothing caught beta 1's battery drain (#723); the window tests fail while the screen is locked, so
   nothing can be pushed while Kevin is away (#626); then the pictures the VM gets wrong, for
-  1.31.0 and again for 1.33.0 and 1.34.0 (#650); and a Secure bridge test that failed
+  1.31.0 and again for 1.33.0 and 1.34.0 (#650, done 13 Dec 2026: taken on this Mac's screen
+  from 1.35.1, where the VM's causes don't apply); and a Secure bridge test that failed
   1.34.0 beta 3's release once on GitHub's runner (#790). It stays open on purpose, so this phase stays open with it.
 
 Done: **"Last checked" only when GitHub answered** (#853), 29 Nov 2026, on `main`: Settings ›
