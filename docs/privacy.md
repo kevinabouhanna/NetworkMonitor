@@ -172,6 +172,22 @@ it every server your Mac talks to. The data is
   Developer ID, asks for your
   password instead.
 
+## The browser extension
+
+NetworkMonitor's extension for Chrome and the browsers built on it
+([The browser extension](connections.md#the-browser-extension)) collects nothing.
+
+- **What it downloads:** EasyList and EasyPrivacy, from `easylist.to`, once a week. The request
+  is the same for everyone, with no account or identifier.
+- **What it reads:** the classes and ids in a page, inside the browser, to choose what to hide.
+  Chrome blocks requests itself, from the rules the extension gives it; the extension learns
+  only which requests Chrome refused, to list them in NetworkMonitor's log.
+- **What it sends:** nothing beyond your computer. With NetworkMonitor for Mac installed, it
+  talks to the app through a small helper the app puts on the Mac, and a socket only you can
+  open: your rules, the pause, and the sites it blocked, with the page each was on.
+- **What it stores:** the lists' rules, your rules, and when the lists were last downloaded, in
+  the browser's storage for extensions. Removing the extension removes them.
+
 ## Why it isn't in the App Store
 
 App Store apps must be sandboxed, and a sandboxed app can't run `nettop`, which is the

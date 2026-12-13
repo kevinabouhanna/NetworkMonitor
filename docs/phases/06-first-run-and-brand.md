@@ -1,6 +1,6 @@
 # Phase 6: First run, name and logo
 
-**Milestone:** Phase 6: First run, name and logo · **Status:** Later
+**Milestone:** Phase 6: First run, name and logo · **Status:** Now
 
 **Goal:** a first-time user understands every permission the app asks for, and the app has a
 name people remember and can search for, a logo that stands out, and a website at its own
@@ -17,7 +17,8 @@ address.
   3. a welcome checklist with every permission, and Finish setting up in Settings (#870, done: 1.35.1 beta 10);
   4. permission fixes: the login item from Applications, Local Network, one name, and
      uninstall removing the DNS proxy (#871, done: 1.35.1 beta 11).
-- **Branding** (#582), in order:
+- **Branding** (#582), Now since the Chrome extension's last step waits on Kevin's developer
+  account (13 Dec 2026), in order:
   1. a first check of what AI assistants say about the app today (#583);
   2. a distinctive name (#578), since "NetworkMonitor" is too generic to search for;
   3. a stronger logo, with the name (#579);

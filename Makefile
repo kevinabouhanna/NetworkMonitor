@@ -1,4 +1,4 @@
-.PHONY: all build test hooks design-shots review app universal dmg run install install-only update helper helper-no-daemon metering-report uninstall icon geodata public-suffixes dmg-background site-check asset-check translation-check docs-check plan-check extension-test docs-site docs-anchors translation-review site-shots site-trees site-audit clean
+.PHONY: all build test hooks design-shots review app universal dmg run install install-only update helper helper-no-daemon metering-report uninstall icon geodata public-suffixes dmg-background site-check asset-check translation-check docs-check plan-check extension-test extension-zip extension-shots docs-site docs-anchors translation-review site-shots site-trees site-audit clean
 
 all: test app
 
@@ -173,6 +173,16 @@ plan-check:
 extension-test:
 	@cd Extension && npm ci --prefer-offline --no-audit --no-fund --silent
 	@cd Extension && npm test --silent && npm run e2e --silent
+	@./Scripts/tests/extension-package-test.sh
+
+# The extension for the Chrome Web Store (#299): build/NetworkMonitor-Chrome-<version>.zip.
+extension-zip:
+	@./Scripts/extension-package.sh
+
+# The store's pictures, retaken from the extension in Playwright's Chromium (#299).
+extension-shots:
+	@cd Extension && npm ci --prefer-offline --no-audit --no-fund --silent
+	@cd Extension && node store/shots.mjs
 
 # The website's docs pages, built from docs/ into a gh-pages checkout (SITE):
 # with each release, in its site pull request. Rendered by GitHub, so gh must

@@ -64,6 +64,8 @@ make run     # build build/NetworkMonitor.app and open it
 | `make site-audit` | Checks the installed app's windows, with real data, for what VoiceOver can't name |
 | `make design-shots KEYBOARD=1` | Tours every window with Tab, with made-up rows in its lists: each stop and what VoiceOver says there ([Tests](#tests)) |
 | `make extension-test` | The browser extension's tests, in Node and in Playwright's Chromium ([The browser extension](#the-browser-extension)) |
+| `make extension-zip` | The browser extension for the Chrome Web Store, `build/NetworkMonitor-Chrome-<version>.zip` ([Publishing the extension](#publishing-the-extension)) |
+| `make extension-shots` | The Chrome Web Store's pictures, retaken from the extension ([Publishing the extension](#publishing-the-extension)) |
 | `make hooks` | Points git at `Scripts/hooks`, so `pre-push` runs the tests |
 | `make clean` | Removes `.build` and `build` |
 
@@ -322,6 +324,30 @@ profile's own `NativeMessagingHosts`, and stands in for the app on a socket in a
 own. It needs Node and that Chromium (`npx --prefix Extension playwright install chromium`).
 CI runs it when `Extension/` changed, and a change to only the extension and text skips the
 app's build and suite.
+
+### Publishing the extension
+
+The Chrome Web Store (#299) needs Kevin's developer account (a one-time fee); everything else
+is ready in `Extension/store/`:
+
+- `listing.md`: the Store listing tab's text, in English and Chinese, its category and links.
+- `privacy.md`: the Privacy tab's answers, with the reason for each permission. A new
+  permission gets its reason there in the same pull request. The privacy policy is
+  [docs/privacy.md#the-browser-extension](privacy.md#the-browser-extension).
+- `screenshots/` (1280×800, English and Chinese) and `promo-440x280.png`, retaken with
+  `make extension-shots`: the extension itself on a made-up page served from this Mac.
+- `make extension-zip` makes the upload, `build/NetworkMonitor-Chrome-<version>.zip`, without
+  `key`; the same folder makes the same zip.
+
+The first time: upload the zip without publishing, then in the dashboard's **Package** tab,
+**View public key**, and put it on one line in `manifest.json`'s `key`, in place of the one
+there now. A copy loaded from `Extension/Chrome` is then the store's extension, with its ID:
+that ID replaces the one in `BrowserBridge.extensionIDs`, so the app's host allows it, and the
+**Add to …** buttons in Settings open its store page instead of the docs. Then fill in the
+listing and privacy tabs and submit it for review.
+
+Each version after: raise `version` in `manifest.json`, `make extension-zip`, upload it in
+the dashboard, and submit it; each version is reviewed.
 
 ## CI
 
