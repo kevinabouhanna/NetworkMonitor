@@ -279,7 +279,8 @@ The pre-push hook (`make hooks`) runs the quick tier: `make test` without the wi
 `main` for every pull request that changes code; `NETMON_WINDOWS=all git push` runs them
 there too. A push of only deletions, or of tags on commits of `main`, runs nothing: CI checked
 those commits before they merged, and the Release workflow tests a tag again. A tag on any
-other commit runs the tests (#875).
+other commit runs the tests (#875). Neither does a push of only the website's branches, cut
+from `gh-pages`: they have no app to test, and `asset-check` runs on their pull request (#910).
 
 How it runs here:
 - One run at a time, in one kept worktree in `~/Library/Caches/networkmonitor-dev/ci` whose
