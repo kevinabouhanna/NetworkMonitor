@@ -1,4 +1,4 @@
-.PHONY: all build test hooks design-shots review app universal dmg run install install-only update helper helper-no-daemon metering-report uninstall icon geodata public-suffixes dmg-background site-check asset-check translation-check docs-check plan-check docs-site docs-anchors translation-review site-shots site-trees site-audit clean
+.PHONY: all build test hooks design-shots review app universal dmg run install install-only update helper helper-no-daemon metering-report uninstall icon geodata public-suffixes dmg-background site-check asset-check translation-check docs-check plan-check extension-test docs-site docs-anchors translation-review site-shots site-trees site-audit clean
 
 all: test app
 
@@ -165,6 +165,14 @@ docs-check:
 plan-check:
 	@if gh auth status --hostname github.com --active >/dev/null 2>&1; then python3 -I Scripts/docs-kit plan check $${CI_PR:+--pr}; \
 	else echo "plan-check: skipped, because gh isn't signed in to GitHub here, so the plan can't be read"; fi
+
+# The browser extension (#257, Extension/Chrome): its list converter and hiding under Node's test
+# runner, then the extension itself in Playwright's Chromium, headless, against a server on this
+# Mac (#295). Needs Node and Playwright's Chromium (`npx --prefix Extension playwright install
+# chromium`). CI runs it when Extension/ changed (docs/development.md#the-browser-extension).
+extension-test:
+	@cd Extension && npm ci --prefer-offline --no-audit --no-fund --silent
+	@cd Extension && npm test --silent && npm run e2e --silent
 
 # The website's docs pages, built from docs/ into a gh-pages checkout (SITE):
 # with each release, in its site pull request. Rendered by GitHub, so gh must

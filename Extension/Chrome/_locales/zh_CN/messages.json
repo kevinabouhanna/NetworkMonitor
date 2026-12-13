@@ -1,0 +1,129 @@
+{
+  "name": {
+    "message": "NetworkMonitor",
+    "description": "The extension's name"
+  },
+  "description": {
+    "message": "拦截网页中的广告和跟踪器，使用 NetworkMonitor 所用的列表。",
+    "description": "The extension's description in Chrome"
+  },
+  "actionTitle": {
+    "message": "NetworkMonitor",
+    "description": "The toolbar button's tooltip"
+  },
+  "blockOnThisSite": {
+    "message": "在此网站上拦截",
+    "description": "The toolbar menu's switch"
+  },
+  "blockOn": {
+    "message": "在 $SITE$ 上拦截",
+    "description": "The switch, for VoiceOver",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "blockedCount": {
+    "message": "已拦截 $COUNT$ 次",
+    "description": "What was blocked on this page",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "blocking": {
+    "message": "正在拦截",
+    "description": "When Chrome won't say how many"
+  },
+  "onThisPage": {
+    "message": "此页面上",
+    "description": "Under the count"
+  },
+  "oneAd": {
+    "message": "广告 1 次",
+    "description": "By list: EasyList"
+  },
+  "manyAds": {
+    "message": "广告 $COUNT$ 次",
+    "description": "By list: EasyList",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "oneTracker": {
+    "message": "跟踪器 1 次",
+    "description": "By list: EasyPrivacy"
+  },
+  "manyTrackers": {
+    "message": "跟踪器 $COUNT$ 次",
+    "description": "By list: EasyPrivacy",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "listSeparator": {
+    "message": "，",
+    "description": "Between ads and trackers"
+  },
+  "notBlockingHere": {
+    "message": "此网站上不拦截",
+    "description": "With the switch off"
+  },
+  "alwaysAllowedTag": {
+    "message": "始终允许",
+    "description": "A tag beside it"
+  },
+  "alwaysAllowedText": {
+    "message": "在你的规则中，$SITE$ 始终允许。打开开关即可在这里重新拦截。",
+    "description": "Under it",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "cantRunHere": {
+    "message": "Chrome 不允许扩展程序在此页面上拦截。",
+    "description": "On Chrome's own pages and its store"
+  },
+  "listsGetting": {
+    "message": "正在获取列表…",
+    "description": "Before the first download"
+  },
+  "listsToday": {
+    "message": "列表今天已更新。",
+    "description": "The footer"
+  },
+  "listsYesterday": {
+    "message": "列表昨天已更新。",
+    "description": "The footer"
+  },
+  "listsDaysAgo": {
+    "message": "列表于 $DAYS$ 天前更新。",
+    "description": "The footer",
+    "placeholders": {
+      "days": {
+        "content": "$1"
+      }
+    }
+  },
+  "listsRetrying": {
+    "message": "上次更新失败，一小时后重试。",
+    "description": "After it"
+  },
+  "listsFailed": {
+    "message": "无法获取列表（$REASON$）。一小时后重试。",
+    "description": "When the first download fails",
+    "placeholders": {
+      "reason": {
+        "content": "$1"
+      }
+    }
+  }
+}

@@ -1,0 +1,42 @@
+/* The toolbar menu (#295), as the design shows it: the Mac's own look, colour only with words. */
+:root {
+  color-scheme: light dark;
+  --text: #1d1d1f; --secondary: #6e6e73; --line: #e5e5ea; --ground: #ffffff;
+  --accent: #0a66d8; --off: #d1d1d6; --allowed-text: #1f7a35; --allowed-ground: #e3f5e8;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --text: #f5f5f7; --secondary: #a1a1a6; --line: #3a3a3c; --ground: #1e1e1e;
+    --accent: #3b8cf0; --off: #48484a; --allowed-text: #6fdc8c; --allowed-ground: #1d3a25;
+  }
+}
+body {
+  margin: 0; width: 320px; background: var(--ground); color: var(--text);
+  font: 13px/1.35 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+}
+header { display: flex; align-items: center; gap: 10px; padding: 12px 16px; }
+.titles { flex-grow: 1; min-width: 0; }
+.title { font-weight: 600; }
+.detail { font-size: 12px; color: var(--secondary); overflow-wrap: anywhere; }
+header .detail { font-size: 11px; }
+hr { margin: 0; border: 0; height: 1px; background: var(--line); }
+section { padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; }
+.figure { font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.figure.small { font-size: 17px; }
+.row { display: flex; align-items: center; gap: 8px; }
+.tag { font-size: 9px; font-weight: 700; border-radius: 8px; padding: 2px 7px; }
+.tag.allowed { color: var(--allowed-text); background: var(--allowed-ground); }
+footer { padding: 10px 16px; font-size: 11px; }
+[hidden] { display: none !important; }
+
+#switch {
+  flex-shrink: 0; width: 38px; height: 22px; border: 0; padding: 0; border-radius: 11px;
+  background: var(--off); position: relative; cursor: pointer;
+}
+#switch[aria-checked="true"] { background: var(--accent); }
+#switch span {
+  position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 9px;
+  background: #ffffff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); transition: left 0.15s;
+}
+#switch[aria-checked="true"] span { left: 18px; }
+#switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }

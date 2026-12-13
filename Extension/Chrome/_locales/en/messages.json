@@ -1,0 +1,129 @@
+{
+  "name": {
+    "message": "NetworkMonitor",
+    "description": "The extension's name"
+  },
+  "description": {
+    "message": "Blocks ads and trackers inside pages, with the lists NetworkMonitor uses.",
+    "description": "The extension's description in Chrome"
+  },
+  "actionTitle": {
+    "message": "NetworkMonitor",
+    "description": "The toolbar button's tooltip"
+  },
+  "blockOnThisSite": {
+    "message": "Block on this site",
+    "description": "The toolbar menu's switch"
+  },
+  "blockOn": {
+    "message": "Block on $SITE$",
+    "description": "The switch, for VoiceOver",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "blockedCount": {
+    "message": "$COUNT$ blocked",
+    "description": "What was blocked on this page",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "blocking": {
+    "message": "Blocking",
+    "description": "When Chrome won't say how many"
+  },
+  "onThisPage": {
+    "message": "on this page",
+    "description": "Under the count"
+  },
+  "oneAd": {
+    "message": "1 ad",
+    "description": "By list: EasyList"
+  },
+  "manyAds": {
+    "message": "$COUNT$ ads",
+    "description": "By list: EasyList",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "oneTracker": {
+    "message": "1 tracker",
+    "description": "By list: EasyPrivacy"
+  },
+  "manyTrackers": {
+    "message": "$COUNT$ trackers",
+    "description": "By list: EasyPrivacy",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "listSeparator": {
+    "message": ", ",
+    "description": "Between ads and trackers"
+  },
+  "notBlockingHere": {
+    "message": "Not blocking here",
+    "description": "With the switch off"
+  },
+  "alwaysAllowedTag": {
+    "message": "ALWAYS ALLOWED",
+    "description": "A tag beside it"
+  },
+  "alwaysAllowedText": {
+    "message": "$SITE$ is always allowed in your rules. Switch it on to block here again.",
+    "description": "Under it",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "cantRunHere": {
+    "message": "Chrome doesn't let extensions block on this page.",
+    "description": "On Chrome's own pages and its store"
+  },
+  "listsGetting": {
+    "message": "Getting the lists…",
+    "description": "Before the first download"
+  },
+  "listsToday": {
+    "message": "Lists updated today.",
+    "description": "The footer"
+  },
+  "listsYesterday": {
+    "message": "Lists updated yesterday.",
+    "description": "The footer"
+  },
+  "listsDaysAgo": {
+    "message": "Lists updated $DAYS$ days ago.",
+    "description": "The footer",
+    "placeholders": {
+      "days": {
+        "content": "$1"
+      }
+    }
+  },
+  "listsRetrying": {
+    "message": "The last update failed; trying again in an hour.",
+    "description": "After it"
+  },
+  "listsFailed": {
+    "message": "Couldn't get the lists ($REASON$). Trying again in an hour.",
+    "description": "When the first download fails",
+    "placeholders": {
+      "reason": {
+        "content": "$1"
+      }
+    }
+  }
+}
