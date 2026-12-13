@@ -239,6 +239,10 @@ func runAccessibilityTests() {
                                  "VO-Space can't press \(name)")
                 RunLoop.main.run(until: Date().addingTimeInterval(0.6))
                 Check.expectTrue(popoverShown(), "VO-Space didn't open each list's share")
+                // Its Learn more, a link VoiceOver names for what it's about (#230).
+                let link = "AXLink: " + L("Learn more about %@", name)
+                let shown = AccessibilityAudit.readingOrderOwnWindow(titled: window.title)
+                Check.expectTrue(shown.contains(link), "no \(link) in the open ⓘ: \(shown.suffix(8))")
                 _ = AccessibilityAudit.pressOwnWindow(titled: window.title, named: name)
                 RunLoop.main.run(until: Date().addingTimeInterval(0.6))
             }
@@ -373,6 +377,12 @@ func runAccessibilityTests() {
                              L("Get beta versions")] {
                     Check.expectTrue(names.contains(name), "Settings has no \(name) in \(names)")
                 }
+            }
+            // The row reads its explanation, and its ⓘ is hidden from
+            // VoiceOver, so the docs link is an action on its switch (#230).
+            Check.test("a Settings row offers Learn more to VoiceOver\(language)") {
+                let actions = AccessibilityAudit.actionsOwnWindow(titled: window.title, named: L("Start at login"))
+                Check.expectTrue(actions.contains(L("Learn more")), "Start at login offers \(actions)")
             }
             // One slider, named, its value in words (#808).
             Check.test("Settings' Refresh speeds every slider is named\(language)") {

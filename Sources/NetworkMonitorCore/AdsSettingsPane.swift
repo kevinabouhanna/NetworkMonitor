@@ -42,14 +42,14 @@ struct AdsSettingsPane: View {
                     }
                 }
                     Section {
-                        ExplainedRow(L("Block ads and trackers"), Self.listsExplanation) {
+                        ExplainedRow(L("Block ads and trackers"), Self.listsExplanation, docs: .adsAndTrackers) {
                             Toggle(L("Block ads and trackers"), isOn: Binding(
                                 get: { !firewall.lists.isEmpty },
                                 set: { connections.setLists($0 ? Set(BlocklistTopic.allCases) : []) }))
                                 .toggleStyle(.switch)
                                 .labelsHidden()
                         }
-                        ExplainedRow(L("Update the lists weekly"), Self.updatesExplanation) {
+                        ExplainedRow(L("Update the lists weekly"), Self.updatesExplanation, docs: .adsAndTrackers) {
                             Toggle(L("Update the lists weekly"), isOn: $blocklists.isEnabled)
                                 .toggleStyle(.switch)
                                 .labelsHidden()

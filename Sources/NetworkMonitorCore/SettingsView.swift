@@ -63,7 +63,7 @@ struct GeneralSettingsPane: View {
             // Each row's explanation is behind an ⓘ beside it (#189).
             Section {
                 ExplainedRow(L("Start at login"),
-                             L("Opens NetworkMonitor automatically when you log in. Quitting still quits it — it won't reopen until your next login.")) {
+                             L("Opens NetworkMonitor automatically when you log in. Quitting still quits it — it won't reopen until your next login."), docs: .install) {
                     Toggle(L("Start at login"), isOn: $state.launchAtLogin)
                         .toggleStyle(.switch)
                         .labelsHidden()
@@ -72,14 +72,14 @@ struct GeneralSettingsPane: View {
                 // Where the app shows (#69): one control with three choices,
                 // never neither. Takes effect at once.
                 ExplainedRow(L("Show NetworkMonitor in"),
-                             L("Menu bar: the live speeds or the app's icon in the menu bar, and a Dock icon only while a window is open. Dock: nothing in the menu bar; the Dock icon shows the speeds or the app's icon, and its menu has what the menu bar item's menu has. Both: the menu bar item, and a Dock icon all the time, showing the app's icon or the speeds.")) {
+                             L("Menu bar: the live speeds or the app's icon in the menu bar, and a Dock icon only while a window is open. Dock: nothing in the menu bar; the Dock icon shows the speeds or the app's icon, and its menu has what the menu bar item's menu has. Both: the menu bar item, and a Dock icon all the time, showing the app's icon or the speeds."), docs: .dock) {
                     SettingsSwitch(L("Show NetworkMonitor in"), selection: $placement.placement, options: AppPlacement.allCases) { $0.label }
                 }
                 // What the menu bar item shows (#904): only there while
                 // there's one, in Menu bar or Both, one choice for both.
                 if placement.placement.showsMenuBar {
                     ExplainedRow(L("Menu bar"),
-                                 L("Speeds: the live speeds in the menu bar. Icon: NetworkMonitor's icon alone. Click it for the popover as before, and hold the pointer over it for the speeds. VoiceOver reads them either way.")) {
+                                 L("Speeds: the live speeds in the menu bar. Icon: NetworkMonitor's icon alone. Click it for the popover as before, and hold the pointer over it for the speeds. VoiceOver reads them either way."), docs: .menuBarReadout) {
                         SettingsSwitch(L("Menu bar"), selection: $placement.menuBarShows, options: MenuBarShows.allCases) { $0.label }
                     }
                 }
@@ -87,7 +87,7 @@ struct GeneralSettingsPane: View {
                 // Dock icon all the time, in Dock or Both, each with its own.
                 if placement.placement.showsDock {
                     ExplainedRow(L("Dock icon"),
-                                 L("Speeds: the whole Dock icon shows the live speeds in the speed colors. App icon: NetworkMonitor's own icon, with no speeds. Dock and Both each keep their own choice: Speeds to begin with in Dock, App icon in Both.")) {
+                                 L("Speeds: the whole Dock icon shows the live speeds in the speed colors. App icon: NetworkMonitor's own icon, with no speeds. Dock and Both each keep their own choice: Speeds to begin with in Dock, App icon in Both."), docs: .dock) {
                         SettingsSwitch(L("Dock icon"), selection: $placement.dockIcon, options: DockIcon.allCases) { $0.label }
                     }
                 }
@@ -95,7 +95,7 @@ struct GeneralSettingsPane: View {
                 // one choice for Dock and Both.
                 if placement.drawsSpeedsOnDock {
                     ExplainedRow(L("Appearance"),
-                                 L("System: the Dock icon follows your Mac's appearance, and changes when it does. Light or Dark: it stays that way whatever the Mac is set to. One choice for Dock and Both.")) {
+                                 L("System: the Dock icon follows your Mac's appearance, and changes when it does. Light or Dark: it stays that way whatever the Mac is set to. One choice for Dock and Both."), docs: .dock) {
                         SettingsSwitch(L("Appearance"), selection: $placement.dockAppearance, options: DockAppearance.allCases) { $0.label }
                     }
                 }
@@ -110,7 +110,7 @@ struct GeneralSettingsPane: View {
                 // like every other control here. A segmented Picker sized to fit
                 // keeps its label, and stopped short of the edge (#51).
                 ExplainedRow(L("Show speeds in"),
-                             L("In the menu bar or on the Dock icon, and in the speed test. Data you've used is always counted in MB and GB, the way data plans are sold.")) {
+                             L("In the menu bar or on the Dock icon, and in the speed test. Data you've used is always counted in MB and GB, the way data plans are sold."), docs: .menuBarReadout) {
                     SettingsSwitch(L("Show speeds in"), selection: $speedTest.unit, options: SpeedUnit.allCases) { $0.label }
                 }
                 // One interval for the live speeds (#808): Auto at the left,
@@ -120,7 +120,7 @@ struct GeneralSettingsPane: View {
                 // moved it less than half of one, and it stayed put); its
                 // steps show as a fine dotted scale under the track.
                 ExplainedRow(L("Refresh speeds every"),
-                             L("How often the live speeds change: in the menu bar, on the Dock icon, and in Live, in the popover and in the main window. Auto: as often as the Mac's power allows, each figure smoothed a little. 1 to 5 seconds: each figure is the average speed over that time, short bursts included, and the menu bar and the Dock icon change together. Totals are the same either way.")) {
+                             L("How often the live speeds change: in the menu bar, on the Dock icon, and in Live, in the popover and in the main window. Auto: as often as the Mac's power allows, each figure smoothed a little. 1 to 5 seconds: each figure is the average speed over that time, short bursts included, and the menu bar and the Dock icon change together. Totals are the same either way."), docs: .menuBarReadout) {
                     HStack(spacing: 8) {
                         Slider(value: $speedRefresh.position,
                                in: 0...Double(SpeedRefresh.lastPosition), step: 1) {
@@ -154,7 +154,7 @@ struct GeneralSettingsPane: View {
                 // shows them (#904).
                 if placement.showsSpeeds {
                     ExplainedRow(L("Speed on top"),
-                                 L("Which speed is on the upper line wherever the speeds show: in the menu bar, and on the Dock icon when it shows them. Live and during a speed test. Each keeps its arrow and color, and VoiceOver reads them in that order.")) {
+                                 L("Which speed is on the upper line wherever the speeds show: in the menu bar, and on the Dock icon when it shows them. Live and during a speed test. Each keeps its arrow and color, and VoiceOver reads them in that order."), docs: .menuBarReadout) {
                         SettingsSwitch(L("Speed on top"), selection: $colors.uploadFirst, options: [false, true]) {
                             $0 ? L("Upload") : L("Download")
                         }
@@ -174,11 +174,11 @@ struct GeneralSettingsPane: View {
                 }
                 if custom {
                     // How the bar's light or dark changes them (#672), behind an ⓘ.
-                    ExplainedRow(L("Download"), L("Drawn as picked on a dark menu bar. On a light one, as over a light wallpaper, it's drawn darker, in the same hue, so it stays readable.")) {
+                    ExplainedRow(L("Download"), L("Drawn as picked on a dark menu bar. On a light one, as over a light wallpaper, it's drawn darker, in the same hue, so it stays readable."), docs: .menuBarReadout) {
                         ColorPicker(L("Download"), selection: binding(\.download), supportsOpacity: false)
                             .labelsHidden()
                     }
-                    ExplainedRow(L("Upload"), L("Drawn as picked on a dark menu bar. On a light one, as over a light wallpaper, it's drawn darker, in the same hue, so it stays readable.")) {
+                    ExplainedRow(L("Upload"), L("Drawn as picked on a dark menu bar. On a light one, as over a light wallpaper, it's drawn darker, in the same hue, so it stays readable."), docs: .menuBarReadout) {
                         ColorPicker(L("Upload"), selection: binding(\.upload), supportsOpacity: false)
                             .labelsHidden()
                     }
@@ -188,7 +188,7 @@ struct GeneralSettingsPane: View {
                     .onAppear { state.customColorsShown = true }
                 }
                 ExplainedRow(L("During a speed test"),
-                             L("A speed test shows its figures in its own colors, kept clear of these, so they're never taken for live rates.")) {
+                             L("A speed test shows its figures in its own colors, kept clear of these, so they're never taken for live rates."), docs: .menuBarReadout) {
                     // In the menu bar's order (#772).
                     let rows = [("↓", colors.test.down), ("↑", colors.test.up)]
                     HStack(spacing: 6) {
@@ -218,7 +218,7 @@ struct GeneralSettingsPane: View {
 
             Section {
                 ExplainedRow(L("Counting since"),
-                             L("What this connection has used, per app, all the time. The totals start over when you join a different network, and at midnight. History keeps every hour of it.")) {
+                             L("What this connection has used, per app, all the time. The totals start over when you join a different network, and at midnight. History keeps every hour of it."), docs: .perConnectionTotal) {
                     Text(model.countingSince, format: .dateTime.hour().minute())
                         .monospacedDigit()
                 }
@@ -314,12 +314,12 @@ struct GeneralSettingsPane: View {
                 Text(updates.status)
             }
             ExplainedRow(L("Check for updates automatically"),
-                         L("Once a day, NetworkMonitor asks GitHub whether there's a newer version. Never on a hotspot.")) {
+                         L("Once a day, NetworkMonitor asks GitHub whether there's a newer version. Never on a hotspot."), docs: .updates) {
                 Toggle(L("Check for updates automatically"), isOn: $updates.checksAutomatically)
                     .toggleStyle(.switch)
                     .labelsHidden()
             }
-            ExplainedRow(L("Install updates automatically"), UpdateCopy.installsInfo) {
+            ExplainedRow(L("Install updates automatically"), UpdateCopy.installsInfo, docs: .updates) {
                 Toggle(L("Install updates automatically"), isOn: $updates.installsAutomatically)
                     .toggleStyle(.switch)
                     .labelsHidden()
@@ -328,7 +328,7 @@ struct GeneralSettingsPane: View {
             }
             // Betas (#585): new versions before everyone else.
             ExplainedRow(L("Get beta versions"),
-                         L("Beta versions come to you before everyone else, to try new things early. They may have problems. Switched off, you keep a beta until the next version comes out.")) {
+                         L("Beta versions come to you before everyone else, to try new things early. They may have problems. Switched off, you keep a beta until the next version comes out."), docs: .updates) {
                 Toggle(L("Get beta versions"), isOn: $updates.getsBetas)
                     .toggleStyle(.switch)
                     .labelsHidden()
@@ -496,7 +496,7 @@ struct SpeedTestStylePane: View {
             if part != .speedTest {
             Section {
                 ExplainedRow(L("Look up the internet address"),
-                             L("Asks Cloudflare's 1.1.1.1 for the address websites see, once on each network you join, and never on a hotspot, a metered connection or in Low Data Mode. It learns that address, as every website does, and nothing else. The country and provider come from the data already in the app.")) {
+                             L("Asks Cloudflare's 1.1.1.1 for the address websites see, once on each network you join, and never on a hotspot, a metered connection or in Low Data Mode. It learns that address, as every website does, and nothing else. The country and provider come from the data already in the app."), docs: .internetAddress) {
                     Toggle(L("Look up the internet address"), isOn: $addresses.isEnabled)
                         .toggleStyle(.switch)
                         .labelsHidden()
@@ -945,7 +945,7 @@ struct PausedAppRow: View {
             VStack(alignment: .leading, spacing: 1) {
                 HStack(spacing: 5) {
                     Text(item.label)
-                    RowInfoButton(help: Self.effect(of: item), state: info) {
+                    RowInfoButton(help: Self.effect(of: item), state: info, docs: .hotspotPauses, about: item.label) {
                         if item.isGroup {
                             Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 4) {
                                 ForEach(item.members) { member in
@@ -983,6 +983,7 @@ struct PausedAppRow: View {
         .toggleStyle(.switch)
         .controlSize(.small)
         .accessibilityHint(Self.effect(of: item))
+        .docsAction(.hotspotPauses)
         .contentShape(Rectangle())
         .onHover { info.isHovering = $0 }
     }
@@ -1025,7 +1026,7 @@ struct UncoveredAppRow: View {
             HStack(spacing: 5) {
                 Text(name)
                 if !isActionable {
-                    RowInfoButton(help: reason, state: info) { Text(reason) }
+                    RowInfoButton(help: reason, state: info, docs: .hotspotGaps, about: name) { Text(reason) }
                 }
             }
             if isActionable { SettingsRowDetail(reason) }
@@ -1037,6 +1038,7 @@ struct UncoveredAppRow: View {
         .onHover { info.isHovering = $0 }
         .accessibilityElement(children: .combine)
         .accessibilityHint(isActionable ? "" : reason)
+        .docsAction(.hotspotGaps)
     }
 }
 
@@ -1050,10 +1052,18 @@ struct UncoveredAppRow: View {
 /// no one can see leaves whoever moves with the keyboard lost. A button takes
 /// focus only from the keyboard, never from a click (#452), so the pointer
 /// sees no change.
+///
+/// With a docs topic, the popover ends with *Learn more*, which opens the docs
+/// page that explains it, in the app's language (#230). The tooltip can't
+/// hold a link, so it's in the popover only. VoiceOver reads it as *Learn more
+/// about* `about`, a link.
 struct RowInfoButton<Content: View>: View {
     let help: String
     @ObservedObject var state: RowInfoState
     var accessibilityLabel: String? = nil
+    var docs: DocsTopic? = nil
+    /// What the link is about, for VoiceOver: the row's name.
+    var about: String? = nil
     @ViewBuilder let content: Content
     /// A property wrapper, not a macro like `@State`, so it builds with
     /// Command Line Tools; mirrored into `state`, which decides what shows.
@@ -1074,17 +1084,35 @@ struct RowInfoButton<Content: View>: View {
         .accessibilityValue(accessibilityLabel == nil ? help : "")
         .accessibilityHidden(accessibilityLabel == nil && !state.hasFocus)
         .popover(isPresented: $state.showsInfo, arrowEdge: .bottom) {
-            content
-                .font(.system(size: 12))
-                .frame(maxWidth: 420, alignment: .leading)
-                .fixedSize(horizontal: false, vertical: true)
-                .padding(12)
+            VStack(alignment: .leading, spacing: 8) {
+                content
+                if let docs { DocsLink(topic: docs, about: about, state: state) }
+            }
+            .font(.system(size: 12))
+            .frame(maxWidth: 420, alignment: .leading)
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(12)
         }
     }
 }
 
-/// A row whose explanation is behind an ⓘ beside its label, rather than a
-/// paragraph under the section (#189).
+/// An ⓘ's *Learn more* (#230): the docs page at its heading, in the browser.
+/// The popover closes as it opens, so the ⓘ isn't left open behind it.
+struct DocsLink: View {
+    let topic: DocsTopic
+    let about: String?
+    @ObservedObject var state: RowInfoState
+
+    var body: some View {
+        Link(L("Learn more"), destination: topic.url())
+            .environment(\.openURL, OpenURLAction { _ in
+                state.showsInfo = false
+                return .systemAction
+            })
+            .accessibilityLabel(about.map { L("Learn more about %@", $0) } ?? L("Learn more"))
+    }
+}
+
 /// Which language the app is in (#433): the Mac's, or one chosen for this app.
 /// The same setting as the app's entry in System Settings › General › Language &
 /// Region › Applications, so the two never disagree. Each language is named in
@@ -1094,7 +1122,7 @@ struct LanguageRow: View {
 
     var body: some View {
         ExplainedRow(L("Language"),
-                     L("The language NetworkMonitor's windows, menus and VoiceOver are in. Same as the Mac follows System Settings › General › Language & Region.")) {
+                     L("The language NetworkMonitor's windows, menus and VoiceOver are in. Same as the Mac follows System Settings › General › Language & Region."), docs: .settings) {
             Picker(L("Language"), selection: Binding(
                 get: { localization.choice ?? "" },
                 set: { localization.choose($0.isEmpty ? nil : $0) })) {
@@ -1110,16 +1138,21 @@ struct LanguageRow: View {
     }
 }
 
+/// A row whose explanation is behind an ⓘ beside its label, rather than a
+/// paragraph under the section (#189). Every one names the docs topic its
+/// *Learn more* opens (#230), so a new row can't be added without one.
 struct ExplainedRow<Control: View>: View {
     let title: String
     let explanation: String
+    let docs: DocsTopic
     @ViewBuilder let control: Control
     /// Not `@State`; see `SettingsPaneState`.
     @StateObject private var info = RowInfoState()
 
-    init(_ title: String, _ explanation: String, @ViewBuilder control: () -> Control) {
+    init(_ title: String, _ explanation: String, docs: DocsTopic, @ViewBuilder control: () -> Control) {
         self.title = title
         self.explanation = explanation
+        self.docs = docs
         self.control = control()
     }
 
@@ -1129,12 +1162,22 @@ struct ExplainedRow<Control: View>: View {
         } label: {
             HStack(spacing: 5) {
                 Text(title)
-                RowInfoButton(help: explanation, state: info) { Text(explanation) }
+                RowInfoButton(help: explanation, state: info, docs: docs, about: title) { Text(explanation) }
             }
         }
         .contentShape(Rectangle())
         .onHover { info.isHovering = $0 }
         .accessibilityHint(explanation)
+        .docsAction(docs)
+    }
+}
+
+extension View {
+    /// *Learn more* as an action VoiceOver offers (VO-Command-Space) on a row
+    /// that reads its explanation itself, rather than from its ⓘ (#230): that
+    /// ⓘ is hidden from VoiceOver unless Tab lands on it.
+    func docsAction(_ topic: DocsTopic) -> some View {
+        accessibilityAction(named: L("Learn more")) { NSWorkspace.shared.open(topic.url()) }
     }
 }
 

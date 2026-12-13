@@ -12,7 +12,7 @@ struct EnhancedBlockingSection: View {
 
     var body: some View {
         Section {
-            ExplainedRow(L("Enhanced ad blocking"), Self.explanation) {
+            ExplainedRow(L("Enhanced ad blocking"), Self.explanation, docs: .enhancedAdBlocking) {
                 Toggle(L("Enhanced ad blocking"), isOn: Binding(get: { enhanced.isOn }, set: { enhanced.setOn($0) }))
                     .toggleStyle(.switch)
                     .labelsHidden()

@@ -246,7 +246,9 @@ each row from edge to edge, its control at the right.
 
 **Settings** (⌘,), at the bottom of the sidebar, holds what applies to the whole app.
 What a row means is behind an ⓘ beside it, which appears when you point at the row (#185,
-#189).
+#189). Click it and the explanation ends with **Learn more**, which opens the part of these
+docs that covers it, in the app's language (#230). So do the ⓘs in the other sections'
+settings, Ads and Trackers' lists and rules, and Connections' rules.
 
 - **Language**: the Mac's, or one chosen for the app
 - **Start at login**

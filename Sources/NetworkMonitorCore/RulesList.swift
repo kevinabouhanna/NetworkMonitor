@@ -205,6 +205,8 @@ struct AddRuleBar<Trailing: View>: View {
     let knownApps: [AdsViewModel.RuleApp]
     let error: String?
     let explanation: String
+    /// Where the ⓘ's *Learn more* goes (#230).
+    let docs: DocsTopic
     let onApp: (AdsViewModel.RuleApp?) -> Void
     let onBlock: () -> Void
     let onAllow: () -> Void
@@ -238,7 +240,7 @@ struct AddRuleBar<Trailing: View>: View {
                     .accessibilityLabel(L("Block the site"))
                 Button(L("Always Allow"), action: onAllow)
                     .accessibilityLabel(L("Always allow the site"))
-                RowInfoButton(help: explanation, state: info) { Text(explanation) }
+                RowInfoButton(help: explanation, state: info, docs: docs, about: L("Rules")) { Text(explanation) }
                 Spacer(minLength: 0)
                 trailing
             }

@@ -781,7 +781,7 @@ struct NetworkView: View {
                 Form {
                     Section {
                         if model.connection.kind != .offline {
-                            ExplainedRow(L("This is a hotspot"), hotspotExplanation) {
+                            ExplainedRow(L("This is a hotspot"), hotspotExplanation, docs: .hotspots) {
                                 Toggle(L("This is a hotspot"),
                                        isOn: Binding(get: { metering.verdict.isMetered }, set: metering.setHotspot))
                                     .toggleStyle(.switch)
@@ -793,7 +793,7 @@ struct NetworkView: View {
                         if let standby = metering.standbyHotspot {
                             // A hotspot's connected, so "doesn't look like one"
                             // would read as the app having missed it (#355).
-                            ExplainedRow(L("Right now"), standby.explanation(inUse: metering.connection)) {
+                            ExplainedRow(L("Right now"), standby.explanation(inUse: metering.connection), docs: .hotspots) {
                                 Label(standby.rightNow(inUse: metering.connection),
                                       systemImage: "exclamationmark.triangle.fill")
                                     .foregroundStyle(.orange)
@@ -810,7 +810,7 @@ struct NetworkView: View {
                         // A proxy or VPN carrying every app's traffic (#356):
                         // said, so its row being small isn't a mystery.
                         if let carrier = model.tunnelCarrierName {
-                            ExplainedRow(L("Traffic through %@", carrier), tunnelExplanation(carrier)) {
+                            ExplainedRow(L("Traffic through %@", carrier), tunnelExplanation(carrier), docs: .proxiesAndVPNs) {
                                 Text(L("Counted for each app")).foregroundStyle(.secondary)
                             }
                         }
@@ -910,7 +910,7 @@ struct BackgroundHelperPane: View {
     var body: some View {
         Form {
             Section {
-                ExplainedRow(L("Leave your own network out of the total"), Self.explanation) {
+                ExplainedRow(L("Leave your own network out of the total"), Self.explanation, docs: .ownNetwork) {
                     control
                 }
                 // Its own message, not the Hotspots section's (#848).

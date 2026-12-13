@@ -1,6 +1,6 @@
 # Phase 3: The Chrome extension
 
-**Milestone:** Phase 3: The Chrome extension · **Status:** Next
+**Milestone:** Phase 3: The Chrome extension · **Status:** Now
 
 **Goal:** in Chrome (and Edge, Brave, Arc, Vivaldi), NetworkMonitor's own extension removes
 what no app can reach from outside the page: in-page ads, pop-ups, the empty boxes ads leave,
