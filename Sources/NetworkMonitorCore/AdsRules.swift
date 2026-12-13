@@ -53,7 +53,7 @@ struct AdsRulesPage: View {
                 .padding(.bottom, 4)
             Divider()
             AddRuleBar(site: $model.newSite, app: model.newSiteApp, knownApps: model.knownApps,
-                       error: model.ruleError, explanation: Self.explanation,
+                       error: model.ruleError, explanation: Self.explanation, docs: .adsSection,
                        onApp: { model.newSiteApp = $0 },
                        onBlock: { model.addSite(.alwaysBlock) }, onAllow: { model.addSite(.neverBlock) },
                        onEdit: { model.clearRuleError() }) {

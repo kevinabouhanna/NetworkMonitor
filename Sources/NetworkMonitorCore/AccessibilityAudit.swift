@@ -203,6 +203,24 @@ public enum AccessibilityAudit {
         } ?? false
     }
 
+    /// The actions VoiceOver offers on the first control named `name`, as
+    /// VO-Command-Space lists them: a custom one by its name (#230).
+    public static func actionsOwnWindow(titled title: String, named name: String) -> [String] {
+        onOwnWindow(titled: title) { window -> [String] in
+            func find(_ e: AXUIElement) -> AXUIElement? {
+                if Self.name(of: e) == name, controls.contains(string(e, kAXRoleAttribute) ?? "") { return e }
+                for child in children(e) { if let found = find(child) { return found } }
+                return nil
+            }
+            var names: CFArray?
+            guard let control = find(window), AXUIElementCopyActionNames(control, &names) == .success else { return [] }
+            // A custom action reads "Name:<its name>\nTarget:…\nSelector:…".
+            return (names as? [String] ?? []).map { action in
+                action.hasPrefix("Name:") ? String(action.dropFirst(5).prefix { $0 != "\n" }) : action
+            }
+        } ?? []
+    }
+
     static func onOwnWindow<T>(titled title: String, _ body: (AXUIElement) -> T) -> T? {
         precondition(Thread.isMainThread, "read this process's windows on the main thread (#488)")
         let app = AXUIElementCreateApplication(getpid())

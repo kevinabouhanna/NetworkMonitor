@@ -78,7 +78,7 @@ struct ConnectionsSettingsPane: View {
     /// sends the Mac's lookups on encrypted, to a resolver picked here.
     private var lookupsSection: some View {
         Section {
-            ExplainedRow(L("Encrypt lookups"), Self.lookupsExplanation) {
+            ExplainedRow(L("Encrypt lookups"), Self.lookupsExplanation, docs: .encryptedLookups) {
                 Toggle(L("Encrypt lookups"), isOn: Binding(get: { lookups.isOn }, set: { lookups.setOn($0) }))
                     .toggleStyle(.switch)
                     .labelsHidden()

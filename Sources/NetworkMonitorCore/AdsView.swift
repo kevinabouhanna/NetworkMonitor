@@ -177,7 +177,8 @@ struct AdsView: View {
                 Text(L("%@ blocked", (model.chosenCount ?? model.report.total).formatted()))
                     .font(.system(size: 22, weight: .semibold))
                     .monospacedDigit()
-                RowInfoButton(help: breakdownHelp, state: info, accessibilityLabel: L("Blocked by each list")) {
+                RowInfoButton(help: breakdownHelp, state: info, accessibilityLabel: L("Blocked by each list"),
+                              docs: .adsSection, about: L("Blocked by each list")) {
                     breakdown
                 }
                 .accessibilityValue(breakdownLines.joined(separator: L(", ")))
@@ -1053,7 +1054,8 @@ struct AdsListsView: View {
                     Text(on ? L("Block most ads, and rarely break a site.")
                             : L("Off: the lists you choose under Advanced are used instead."))
                         .font(.system(size: 11)).foregroundStyle(.tertiary)
-                    RowInfoButton(help: Self.recommendedExplanation, state: recommendedInfo) {
+                    RowInfoButton(help: Self.recommendedExplanation, state: recommendedInfo,
+                                  docs: .adsSection, about: L("Recommended")) {
                         Text(Self.recommendedExplanation)
                     }
                 }
@@ -1112,7 +1114,9 @@ struct AdsListsView: View {
                     .frame(minWidth: 300)
                     .onSubmit { model.addList() }
                 Button(L("Add List")) { model.addList() }
-                RowInfoButton(help: Self.explanation, state: info) { Text(Self.explanation) }
+                RowInfoButton(help: Self.explanation, state: info, docs: .adsSection, about: L("Add List")) {
+                    Text(Self.explanation)
+                }
                 Spacer(minLength: 0)
             }
             if let error = model.listError {

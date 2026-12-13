@@ -129,7 +129,7 @@ struct ConnectionsRulesView: View {
             Divider()
             // In every build, as Ads and Trackers' add bar is (#638).
             AddRuleBar(site: $form.site, app: form.app, knownApps: model.ruleApps, error: form.error,
-                       explanation: Self.explanation, onApp: { form.app = $0 },
+                       explanation: Self.explanation, docs: .blocking, onApp: { form.app = $0 },
                        onBlock: { add(.block) }, onAllow: { add(.allow) }, onEdit: { form.error = nil }) {
                 EmptyView()
             }

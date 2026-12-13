@@ -1237,3 +1237,7 @@
 /* BackgroundDownloads.swift: a background download's client, by the name macOS's log gives it (#898). */
 "Background download, as macOS's log names it" = "后台下载，名称来自 macOS 的日志";
 "%@ (background download)" = "%@（后台下载）";
+
+/* SettingsView.swift: the link at the end of an ⓘ's explanation, to its page in the docs (#230); for VoiceOver, with the row's name. */
+"Learn more" = "了解更多";
+"Learn more about %@" = "进一步了解“%@”";

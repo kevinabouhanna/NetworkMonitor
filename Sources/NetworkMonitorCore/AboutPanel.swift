@@ -19,7 +19,7 @@ public enum AboutPanel {
         }
         line(L("Live network speed in your menu bar, and which app used your data."))
         line("")
-        line(L("Website"), link: "https://kevinabouhanna.github.io/NetworkMonitor/")
+        line(L("Website"), link: Website.url.absoluteString)
         line(L("What's new"), link: "https://github.com/kevinabouhanna/NetworkMonitor/releases/latest")
         line(L("Source code"), link: "https://github.com/kevinabouhanna/NetworkMonitor")
         line("")
