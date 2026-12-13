@@ -1,23 +1,23 @@
 AXPopover 348x532
   AXGroup (AXHostingView) h504
-    AXButton description="Live, download # kilobytes per second, upload # kilobytes per second" help="The speeds right now, and which apps are using the network" h40
+    AXButton description="Live, download # ‹unit› per second, upload # ‹unit› per second" help="The speeds right now, and which apps are using the network" h40
     AXButton description="Open Live (⌘L)" identifier="square.grid.#x#" help="Open Live (⌘L)" 28x28
     AXButton description="Settings" identifier="gearshape" help="Settings (⌘,)" 28x28
     AXButton description="Data, Today, # ‹unit›" help="Data your apps used, on every network · Today" h44
     AXButton description="Connections, Today, #" help="Connections: each app talking to a server counts once · Today" h44
     AXButton description="Ads blocked, Today, #" help="Ads, trackers and malware sites blocked · Today" h44
-    AXButton description="Network, Ethernet" help="What the Mac is connected to, and whether it's a hotspot" 72x44
+    AXButton description="Network, Wi-Fi" help="What the Mac is connected to, and whether it's a hotspot" 72x44
     AXStaticText value="#" h12
     AXStaticText value="#" h12
     AXStaticText value="#" h40
     AXStaticText value="#" h12
     AXStaticText value="#" h12
-    AXStaticText value="KB/s down" h12
+    AXStaticText value="MB/s down" h12
     AXStaticText value="Download" h12
     AXStaticText value="# ‹unit›" h16
     AXStaticText value="Upload" h12
     AXStaticText value="# ‹unit›" h16
-    AXStaticText value="Ethernet · used # ‹unit› · ‹time›" h12
+    AXStaticText value="Wi-Fi · used # ‹unit› · ‹time›" h12
     AXStaticText value="Ping" help="Round trip to the test server on a quiet line. Under # ms is great; over # ms is noticeable in calls and games." h12
     AXStaticText value="Jitter" help="How much ping varies from one moment to the next. Under # ms is good; more makes calls choppy." h12
     AXStaticText value="# ms" help="Round trip to the test server on a quiet line. Under # ms is great; over # ms is noticeable in calls and games." h16
@@ -26,6 +26,5 @@ AXPopover 348x532
     AXStaticText value="Ping while uploading" help="Ping measured while the test fills the line. A big rise over the quiet-line ping means calls and games lag whenever something downloads or uploads." h12
     AXStaticText value="# ms" help="Ping measured while the test fills the line. A big rise over the quiet-line ping means calls and games lag whenever something downloads or uploads." h16
     AXStaticText value="# ms" help="Ping measured while the test fills the line. A big rise over the quiet-line ping means calls and games lag whenever something downloads or uploads." h16
-    AXStaticText value="ValidUpdater, nsurlsessiond and # more used # ‹unit› during the test — figures may read low" h28
     AXButton description="Back" 48x20
     AXButton description="Test Again" 76x20

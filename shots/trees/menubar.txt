@@ -1,1 +1,1 @@
-AXMenuBarItem (AXMenuExtra) description="NetworkMonitor" value="Download # ‹unit›, upload # ‹unit›" 84x24
+AXMenuBarItem (AXMenuExtra) description="NetworkMonitor" value="Download # ‹unit› per second, upload # ‹unit› per second" 84x24

@@ -1,6 +1,6 @@
 AXPopover 348
   AXGroup (AXHostingView)
-    AXButton description="实时，下载 # 字节每秒，上传 # 字节每秒" help="现在的网速，以及哪些应用正在使用网络" h40
+    AXButton description="实时，下载 # ‹unit›每秒，上传 # ‹unit›每秒" help="现在的网速，以及哪些应用正在使用网络" h40
     AXButton description="打开流量历史（⌘Y）" identifier="square.grid.#x#" help="打开流量历史（⌘Y）" 28x28
     AXButton description="设置" identifier="gearshape" help="设置（⌘,）" 28x28
     AXButton description="数据，今天，# ‹unit›" help="你的应用在所有网络上使用的数据量 · 今天" h44
@@ -10,6 +10,6 @@ AXPopover 348
     AXTabGroup description="分组方式" 100x24
       AXRadioButton (AXTabButton) description="应用" 12x16
       AXRadioButton (AXTabButton) description="网络" 12x16
-    AXStaticText value="# 个应用" h12
+    AXUnknown description="已下载 # ‹unit›，已上传 # ‹unit›" h12
     data: AXButton AXButton(AXDecrementArrow) AXButton(AXDecrementPage) AXButton(AXIncrementArrow) AXButton(AXIncrementPage) AXScrollArea AXScrollBar AXStaticText AXValueIndicator
     AXButton description="打开流量历史" 296x28
