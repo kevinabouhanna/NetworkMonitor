@@ -38,6 +38,7 @@
 - 🏠 **Internet only.** AirPlay, Time Machine and other home-network traffic don't count.
 - 📱 **Hotspot mode** pauses app updates on a mobile hotspot, and resumes them when you leave.
 - 🗓️ **Usage History** by day, week, month or year, per app and per network.
+- 🧩 **A widget, Data Today,** for the desktop or Notification Center: today's data hour by hour, the top apps and the last seven days.
 - 🚀 **Speed test** on demand, using the one built into macOS.
 - 🔋 **Light on battery:** about 1% of one CPU core, less in Low Power Mode.
 - 🔒 **Private:** no telemetry, no account. Its own network access is a monthly download of country and network data, a weekly one of the ad and malware lists while they're on, and a daily update check, all from GitHub, and all can be switched off.

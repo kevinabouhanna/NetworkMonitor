@@ -27,6 +27,8 @@ FILTER_NAME="com.kevinabouhanna.NetworkMonitor.Filter"
 # The browser extension's native messaging host (#298).
 BRIDGE_PRODUCT="NetworkMonitorBrowserHost"
 BRIDGE_NAME="com.kevinabouhanna.NetworkMonitor.BrowserHost"
+# The widgets (#108): a WidgetKit extension in Contents/PlugIns.
+WIDGETS_PRODUCT="NetworkMonitorWidgets"
 BUILD_DIR=".build/release"
 APP="build/${APP_NAME}.app"
 PLIST_SRC="Resources/Info.plist"
@@ -91,7 +93,7 @@ if [ "$UNIVERSAL" -eq 1 ]; then
   mkdir -p "$BUILD_DIR"
   # The app and the privileged helper it carries, each made universal: the
   # helper is installed from inside the bundle, on whatever Mac runs it.
-  for product in "$APP_NAME" "$HELPER_PRODUCT" "$FILTER_PRODUCT" "$BRIDGE_PRODUCT"; do
+  for product in "$APP_NAME" "$HELPER_PRODUCT" "$FILTER_PRODUCT" "$BRIDGE_PRODUCT" "$WIDGETS_PRODUCT"; do
     slices=()
     for arch in arm64 x86_64; do
       flags=(-c release --product "$product" --triple "${arch}-apple-macosx13.0"
@@ -106,12 +108,14 @@ else
   ./Scripts/swiftpm.sh build -c release --product "$HELPER_PRODUCT"
   ./Scripts/swiftpm.sh build -c release --product "$FILTER_PRODUCT"
   ./Scripts/swiftpm.sh build -c release --product "$BRIDGE_PRODUCT"
+  ./Scripts/swiftpm.sh build -c release --product "$WIDGETS_PRODUCT"
 fi
 
 BINARY="${BUILD_DIR}/${APP_NAME}"
 HELPER_BINARY="${BUILD_DIR}/${HELPER_PRODUCT}"
 BRIDGE_BINARY="${BUILD_DIR}/${BRIDGE_PRODUCT}"
-for built in "$BINARY" "$HELPER_BINARY" "$BRIDGE_BINARY"; do
+WIDGETS_BINARY="${BUILD_DIR}/${WIDGETS_PRODUCT}"
+for built in "$BINARY" "$HELPER_BINARY" "$BRIDGE_BINARY" "$WIDGETS_BINARY"; do
   if [ ! -f "$built" ]; then
     echo "error: expected binary at ${built}" >&2
     exit 1
@@ -175,6 +179,27 @@ chmod 755 "${APP}/Contents/Resources/helper-setup.sh"
 mkdir -p "${APP}/Contents/Helpers"
 cp "$BRIDGE_BINARY" "${APP}/Contents/Helpers/${BRIDGE_PRODUCT}"
 BRIDGE_PATH="${APP}/Contents/Helpers/${BRIDGE_PRODUCT}"
+# The widgets (#108), with the app's tables so they read in its languages, and
+# the SDK keys Xcode would write, which macOS reads to tell which WidgetKit the
+# extension was built against.
+WIDGETS_PATH="${APP}/Contents/PlugIns/${WIDGETS_PRODUCT}.appex"
+mkdir -p "${WIDGETS_PATH}/Contents/MacOS" "${WIDGETS_PATH}/Contents/Resources"
+cp "$WIDGETS_BINARY" "${WIDGETS_PATH}/Contents/MacOS/${WIDGETS_PRODUCT}"
+cp Resources/Widgets/Info.plist "${WIDGETS_PATH}/Contents/Info.plist"
+SDK_VERSION="$(xcrun --sdk macosx --show-sdk-version)"
+SDK_BUILD="$(xcrun --sdk macosx --show-sdk-build-version)"
+/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString ${MARKETING_VERSION}" \
+                        -c "Set :CFBundleVersion ${BUILD_NUMBER}" \
+                        -c "Add :DTPlatformName string macosx" \
+                        -c "Add :DTPlatformVersion string ${SDK_VERSION}" \
+                        -c "Add :DTSDKName string macosx${SDK_VERSION}" \
+                        -c "Add :DTSDKBuild string ${SDK_BUILD}" \
+                        "${WIDGETS_PATH}/Contents/Info.plist"
+for lproj in Resources/Localization/*.lproj; do
+  mkdir -p "${WIDGETS_PATH}/Contents/Resources/$(basename "$lproj")"
+  cp "${lproj}/Localizable.strings" "${WIDGETS_PATH}/Contents/Resources/$(basename "$lproj")/"
+done
+WIDGETS_ENTITLEMENTS="Resources/Widgets/NetworkMonitorWidgets.entitlements"
 
 echo "==> Signing"
 # Inside out, without `--deep`: the nested helper first, under its own
@@ -252,6 +277,7 @@ case "$SIGN_KIND" in
     # needs no exception: it's a separate signed process, not injected code.
     sign_developer_id --identifier "$HELPER_NAME" "$HELPER_PATH"
     sign_developer_id --identifier "$BRIDGE_NAME" "$BRIDGE_PATH"
+    sign_developer_id --entitlements "$WIDGETS_ENTITLEMENTS" "$WIDGETS_PATH"
     sign_developer_id --entitlements "$ENTITLEMENTS" "$APP"
     echo "    signed with the Developer ID: notarize with Scripts/notarize.sh"
     ;;
@@ -266,6 +292,8 @@ case "$SIGN_KIND" in
              --identifier "$HELPER_NAME" "$HELPER_PATH"
     codesign --force ${SIGN_KEYCHAIN_ARGS[@]+"${SIGN_KEYCHAIN_ARGS[@]}"} --sign "$SIGN_IDENTITY" \
              --identifier "$BRIDGE_NAME" "$BRIDGE_PATH"
+    codesign --force ${SIGN_KEYCHAIN_ARGS[@]+"${SIGN_KEYCHAIN_ARGS[@]}"} --sign "$SIGN_IDENTITY" \
+             --entitlements "$WIDGETS_ENTITLEMENTS" "$WIDGETS_PATH"
     codesign --force ${SIGN_KEYCHAIN_ARGS[@]+"${SIGN_KEYCHAIN_ARGS[@]}"} --sign "$SIGN_IDENTITY" "$APP"
     echo "    signed with NetworkMonitor's own certificate (${SIGN_IDENTITY:0:8}…)"
     ;;
@@ -276,6 +304,7 @@ case "$SIGN_KIND" in
     sign_sparkle codesign --force --sign -
     codesign --force --sign - --identifier "$HELPER_NAME" "$HELPER_PATH"
     codesign --force --sign - --identifier "$BRIDGE_NAME" "$BRIDGE_PATH"
+    codesign --force --sign - --entitlements "$WIDGETS_ENTITLEMENTS" "$WIDGETS_PATH"
     codesign --force --sign - "$APP"
     echo "    ad-hoc signed: no certificate found (see Scripts/signing.sh)."
     ;;

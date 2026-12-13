@@ -178,6 +178,12 @@ public final class HistoryViewModel: ObservableObject {
         show(HistoryPeriod(scale: scale, containing: now, calendar: calendar), filter: filter)
     }
 
+    /// A click on the Data Today widget (#108): a day, or today narrowed to one
+    /// of its apps. Every network, as the widget counts them.
+    public func showFromWidget(day: Date, app: String?) {
+        show(HistoryPeriod(scale: .day, containing: day, calendar: calendar), filter: HistoryFilter(appKey: app))
+    }
+
     public var isCurrent: Bool { period.contains(now) }
 
     public var canStepForward: Bool { period.end <= now }

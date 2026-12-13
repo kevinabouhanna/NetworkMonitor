@@ -194,6 +194,26 @@ public struct HistoryReport {
     }
 }
 
+/// Reads for `UsageHistory.read`, on the history's queue: the same figures as
+/// its reports, without writing first, which only the main thread may do.
+public struct HistoryReader {
+    let database: SQLiteDatabase?
+    public let calendar: Calendar
+
+    /// What `UsageHistory.report(for:filter:)` gives.
+    public func report(for period: HistoryPeriod, filter: HistoryFilter = HistoryFilter()) -> HistoryReport {
+        guard let database else { return .empty(period, filter, calendar: calendar) }
+        return UsageHistory.query(database, period: period, filter: filter, calendar: calendar)
+    }
+
+    /// The internet total of a span of whole hours: what a report of it would
+    /// give as its total, without the apps and networks.
+    public func total(_ span: DateInterval) -> Int64 {
+        guard let database else { return 0 }
+        return UsageHistory.queryTotal(database, span)
+    }
+}
+
 // MARK: - Store
 
 /// A durable, hourly record of internet usage per app, per visit to a network.
@@ -1050,6 +1070,26 @@ public final class UsageHistory {
     /// Whether the database opened: without it, every report is empty.
     public var isOpen: Bool { database != nil }
 
+    /// Several reads in one go, off the main thread, after writing what's
+    /// pending: the widget's figures (#108) need a day, an hour and a few
+    /// totals, and the menu bar shouldn't wait for any of them. `work` runs on
+    /// the history's queue; its result comes back on the main thread.
+    public func read<T>(_ work: @escaping (HistoryReader) -> T, completion: @escaping (T) -> Void) {
+        flush()
+        let reader = HistoryReader(database: database, calendar: calendar)
+        queue.async {
+            let result = work(reader)
+            DispatchQueue.main.async { completion(result) }
+        }
+    }
+
+    /// The same, synchronously. For tests.
+    public func readNow<T>(_ work: (HistoryReader) -> T) -> T {
+        flush()
+        let reader = HistoryReader(database: database, calendar: calendar)
+        return queue.sync { work(reader) }
+    }
+
     /// What the lists blocked in a span (#250), by app, name and list, most
     /// first. Synchronous, after writing what's pending.
     public func listBlocks(from start: Date, to end: Date) -> [ListBlock] {
@@ -1336,8 +1376,28 @@ public final class UsageHistory {
         return (terms.joined(separator: " AND "), values)
     }
 
-    private static func query(_ database: SQLiteDatabase, period: HistoryPeriod,
-                              filter: HistoryFilter, calendar: Calendar) -> HistoryReport {
+    /// A span's internet total, clamped hour by hour exactly as `query`
+    /// clamps it.
+    static func queryTotal(_ database: SQLiteDatabase, _ span: DateInterval) -> Int64 {
+        do {
+            let statement = try database.prepare("""
+                SELECT SUM(MAX(MIN(t.iface_in, MAX(t.iface_in - t.local_in, t.app_in)), 0)
+                         + MAX(MIN(t.iface_out, MAX(t.iface_out - t.local_out, t.app_out)), 0))
+                FROM traffic t
+                JOIN sessions s ON s.id = t.session_id
+                WHERE t.hour >= ?1 AND t.hour < ?2
+                """)
+            statement.bind([.int(Int64(span.start.timeIntervalSince1970)),
+                            .int(Int64(span.end.timeIntervalSince1970))])
+            guard try statement.step() else { return 0 }
+            return statement.int64(0)
+        } catch {
+            return 0
+        }
+    }
+
+    static func query(_ database: SQLiteDatabase, period: HistoryPeriod,
+                      filter: HistoryFilter, calendar: Calendar) -> HistoryReport {
         let range: [SQLiteStatement.Value] = [.int(Int64(period.start.timeIntervalSince1970)),
                                               .int(Int64(period.end.timeIntervalSince1970))]
         do {

@@ -143,6 +143,40 @@ a data cap cares about.
   everything on macOS 27 before 1.9.7.
 - **A name you give it** under Networks wins over all of these.
 
+## The Data Today widget
+
+Today's Usage History on the desktop or in Notification Center (#108). Add it from the
+widget gallery: Control-click the desktop and choose **Edit Widgets…**, then find
+**Data Today** under NetworkMonitor. It counts every network, as the popover's Today does.
+
+- **Small:** today's figure, downloaded and uploaded, today's hours as bars, and the
+  busiest hour with the app behind most of it.
+- **Medium:** the same figure, how today compares with a usual day of the same name by
+  this time, and the three apps that used the most today.
+- **Large:** the figure and the comparison, today's hours with the busiest one named, the
+  last seven days as one bar each, and what ad blocking stopped today (or that it's off).
+
+A click opens Usage History on today. In the medium and large sizes, an app opens today
+narrowed to it, a day opens that day, and the ad blocking line opens Ads and Trackers.
+
+**How current it is.** macOS rations how often a widget redraws, so NetworkMonitor
+takes the figures each quarter of an hour and at midnight, and the widget says when:
+*Updated 14:30*. When no new figures have come for half an hour, because the app quit
+or the Mac slept, they turn grey and the widget says *No new figures since …*. There's no
+live speed on it: the menu bar has that.
+
+- **The comparison** needs four weeks of history: it's today against the same weekday's
+  average over the last four, up to the same time. Within a fifth either way it reads
+  *About the same as a usual Monday*.
+- **On the first day,** the hours before NetworkMonitor started counting are dots, and
+  the small size says *Counting since 09:40*. In the early hours it gives yesterday's
+  total instead of the busiest hour.
+- **Nothing is read or written for it until a widget is out.** The app checks once a
+  minute until there's one, then every half hour.
+- The widget runs in a sandbox of its own and can read only the figures the app writes
+  for it, in `~/Library/Application Support/NetworkMonitor/Widgets`.
+- Desktop widgets need macOS 14. On macOS 13 the widget is in Notification Center only.
+
 ## CSV format
 
 ```

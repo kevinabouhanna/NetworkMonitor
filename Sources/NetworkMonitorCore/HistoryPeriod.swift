@@ -64,6 +64,13 @@ public struct HistoryPeriod: Equatable {
             ?? DateInterval(start: calendar.startOfDay(for: date), duration: 86_400)
     }
 
+    /// Any span, binned by `scale`: one hour of a day for the widget's busiest
+    /// hour, or the last seven days (#108).
+    public init(scale: HistoryScale, interval: DateInterval) {
+        self.scale = scale
+        self.interval = interval
+    }
+
     public var start: Date { interval.start }
     public var end: Date { interval.end }
 

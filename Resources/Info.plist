@@ -48,5 +48,18 @@
 	<false/>
 	<key>NSSupportsSuddenTermination</key>
 	<false/>
+	<!-- The Data Today widget's links (#108): networkmonitor://usage-history
+	     and networkmonitor://ads open a window, and do nothing else. -->
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.kevinabouhanna.NetworkMonitor.widget</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>networkmonitor</string>
+			</array>
+		</dict>
+	</array>
 </dict>
 </plist>

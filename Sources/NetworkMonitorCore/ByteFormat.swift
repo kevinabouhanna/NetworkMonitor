@@ -1,3 +1,4 @@
+import DataTodayWidget
 import Foundation
 
 /// Single source of truth for every byte value the app displays.
@@ -31,30 +32,16 @@ public enum SpeedUnit: String, CaseIterable, Identifiable {
 /// Byte-based everywhere except speeds shown in bits; see `SpeedUnit`.
 public enum ByteFormat {
 
-    private static let units = ["B", "KB", "MB", "GB", "TB", "PB"]
-
-    /// Splits a byte count into (scaled value, unit label) using 1024-based steps.
+    /// Splits a byte count into (scaled value, unit label) using 1024-based
+    /// steps. The widget (#108) shares it: `DataAmount`.
     static func scale(_ bytes: Double) -> (value: Double, unit: String) {
-        let magnitude = abs(bytes)
-        guard magnitude >= 1024 else { return (bytes, units[0]) }
-
-        var value = bytes
-        var index = 0
-        // Guard on `units.count - 1` so absurd inputs saturate at PB instead of
-        // running off the end of the table.
-        while abs(value) >= 1024, index < units.count - 1 {
-            value /= 1024
-            index += 1
-        }
-        return (value, units[index])
+        DataAmount.scale(bytes)
     }
 
     /// A cumulative total, e.g. `489.3 MB`. Raw bytes get no decimal — "263 B"
     /// reads better than "263.0 B" and the extra digit carries no information.
     public static func bytes(_ count: Int64) -> String {
-        let (value, unit) = scale(Double(count))
-        if unit == "B" { return "\(Int64(value)) \(unit)" }
-        return String(format: "%.1f %@", value, unit)
+        DataAmount.text(count)
     }
 
     /// A transfer rate, e.g. `128 KB/s`.

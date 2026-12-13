@@ -79,11 +79,14 @@
       "keys": {
         "scan": [
           "Sources/NetworkMonitorCore/*.swift",
-          "Sources/NetworkMonitor/*.swift"
+          "Sources/NetworkMonitor/*.swift",
+          "Sources/DataTodayWidget/*.swift",
+          "Sources/NetworkMonitorWidgets/*.swift"
         ],
         "except": [
           "**/Localization.swift",
-          "**/AccessibilityAudit.swift"
+          "**/AccessibilityAudit.swift",
+          "**/WidgetText.swift"
         ],
         "call": "L"
       }

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<!--
+  The widgets' extension (#108). macOS runs every widget in a sandbox. This one
+  may read one folder, where the app writes the figures it shows,
+  ~/Library/Application Support/NetworkMonitor/Widgets, and nothing else: no
+  network, no other files. A temporary exception, which needs no provisioning
+  profile, so the widget works with any signature, not only the Developer ID.
+-->
+<dict>
+    <key>com.apple.security.app-sandbox</key>
+    <true/>
+    <key>com.apple.security.temporary-exception.files.home-relative-path.read-only</key>
+    <array>
+        <string>/Library/Application Support/NetworkMonitor/Widgets/</string>
+    </array>
+</dict>
+</plist>
