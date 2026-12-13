@@ -70,7 +70,8 @@ open it, and drag <strong>NetworkMonitor</strong> into <strong>Applications</str
 open its window; everything starts from the readout. To have it in the Dock
 instead, or in both, choose in <strong>Settings › Show NetworkMonitor in</strong>. It
 registers itself to start at login, which you can turn off in <strong>Settings</strong>.</p>
-<p>The first time, a welcome window offers three things, all optional (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/134">#134</a>):</p>
+<p>The first time, a welcome window lists everything NetworkMonitor can do with your OK, all
+optional (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/134">#134</a>, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/870">#870</a>):</p>
 <ul>
 <li>
 <strong>See which websites your apps visit</strong>: a content filter that names the servers in
@@ -80,12 +81,40 @@ registers itself to start at login, which you can turn off in <strong>Settings</
 permission, and it's used for nothing else. Without it, networks are named like
 <em>Wi-Fi · 3f2a</em>.</li>
 <li>
+<strong>Start at login</strong>: a switch, on to begin with, so the numbers keep counting after a
+restart.</li>
+<li>
+<strong>Leave your own network out of the total</strong>: the background helper, only in a copy that can
+run it. It also pauses macOS's own updates on a hotspot. <strong>Allow Helper…</strong> opens System
+Settings, where you switch it on once.</li>
+<li>
 <strong>Install updates automatically</strong>: new versions install by themselves
 (<a href="#update">below</a>). Off, you're told about each one (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/710">#710</a>).</li>
 </ul>
-<p>None is asked for again on its own. Skip one, and it's where it's used: website names have a
-<strong>Turn On…</strong> in Connections' settings, Wi-Fi names one in Settings, and the update switch is
-in Settings.</p>
+<p>It's marked as seen only when you close it, with <strong>Done</strong> or its close button: quit while it's
+open, and it's back next time. None is asked for again on its own. Whatever you skip stays in
+<strong>Settings › General</strong>, under <strong>Finish setting up</strong>, which lists what's still off and goes away
+once everything is on; website names also have a <strong>Turn On…</strong> in Connections' settings, and the
+helper is on the Network page.</p>
+<p>A feature you switch on that needs one of these says so where you use it, until it can work
+(<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/868">#868</a>): an orange notice with what isn't happening and the one button that fixes it. Ad
+blocking, Block Everything and your rules in Connections say when the content filter isn't
+running, with <strong>Turn On…</strong>, or <strong>Open System Settings</strong> while macOS waits for you there.
+Hotspot mode says, under <strong>This is a hotspot</strong> in the menu bar, when macOS's own updates
+aren't paused because the background helper isn't allowed, with <strong>Allow Helper…</strong>. Usage History
+says when Wi-Fi networks show by a code because Location isn't allowed; that one is only an
+offer, so its ✕ closes it for good.</p>
+<p>Where macOS asks, the row and the notice say what happened (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/869">#869</a>):</p>
+<ul>
+<li>
+<strong>Don't Allow</strong>: <em>macOS wasn't allowed to turn it on. Try again, and choose Allow.</em>, with
+<strong>Try Again</strong>, for website names and for <strong>Encrypt lookups</strong>.</li>
+<li>
+<strong>Waiting for you in System Settings</strong>: the steps stay, with <strong>Open System Settings</strong> and
+<strong>Cancel</strong>. Cancel stops waiting, and it stays off until you turn it on again.</li>
+<li>
+<strong>It didn't turn on</strong> for another reason: macOS's own reason shows under the row.</li>
+</ul>
 <div class="markdown-heading"><h2 id="update" class="heading-element">Update</h2><a id="update" class="anchor" aria-label="Permalink: Update" href="#update"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <p>From 1.15 on, NetworkMonitor updates itself with Sparkle (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/132">#132</a>). <strong>Settings › Updates</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/710">#710</a>)
 shows your version and when it last looked for a newer one, and a sentence under its switches
@@ -130,8 +159,9 @@ reinstalls, with the tests first so a bad pull can't replace a working copy.</p>
 <div class="markdown-heading"><h2 id="uninstall" class="heading-element">Uninstall</h2><a id="uninstall" class="anchor" aria-label="Permalink: Uninstall" href="#uninstall"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <p>Right-click the menu bar readout and choose <strong>Uninstall NetworkMonitor…</strong>, or click it at the bottom of Settings. In order, it:</p>
 <ol>
-<li>removes the content filter, if you turned on website names: its settings at once, and
-the extension itself, which macOS may finish at the next restart;</li>
+<li>removes the content filter, if you turned on website names: its settings, and those of
+<strong>Encrypt lookups</strong> and <strong>Enhanced ad blocking</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/871">#871</a>), at once, and the extension itself,
+which macOS may finish at the next restart;</li>
 <li>removes the helper, if it was installed, which first puts back what it changed (a
 helper from a build without a Developer ID asks for your password). If that fails or
 you cancel, nothing else is touched;</li>
@@ -149,13 +179,14 @@ trashed it, drag it back, open it, and uninstall from the menu.</p>
 <code>brew uninstall --cask networkmonitor</code>, which only removes what's left.</p>
 <p>From a source checkout, <code>Scripts/uninstall.sh</code> does the same.</p>
 <div class="markdown-heading"><h2 id="what-the-helper-looks-like-to-macos" class="heading-element">What the helper looks like to macOS</h2><a id="what-the-helper-looks-like-to-macos" class="anchor" aria-label="Permalink: What the helper looks like to macOS" href="#what-the-helper-looks-like-to-macos"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
-<p>If you switch Hotspot mode on, the app registers a small helper, and macOS lists it under
+<p>If you switch Hotspot mode on, or choose <strong>Allow Helper…</strong> on the Network page (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/848">#848</a>), the
+app registers a small helper, and macOS lists it under
 NetworkMonitor in <strong>System Settings › General › Login Items &amp; Extensions</strong>, under <strong>Allow
 in the Background</strong>, for you to switch on (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/131">#131</a>). Its hourly self-heal job is listed under
 NetworkMonitor too. See <a href="../../docs/hotspot-mode/#the-helper">Hotspot mode</a> for exactly what it can
 do.</p>
 
-    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/installing.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/af4b0c8f0deb0ea98676ff01c97a06b101f129b2"><code>af4b0c8</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
+    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/installing.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/44e621c44fb666bd24679959eb24a07605802f07"><code>44e621c</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
   </main>
 </div>
 <script>

@@ -81,7 +81,15 @@ completed either. So the big total is the one to trust; the rows tell you where 
 the processes alive when it samples, every 1 to 10 seconds depending on the power
 profile. A socket that opens and closes in between still reaches its process's row, but a
 process that starts and ends in between may never be named. Its bytes are still in the
-total, and in History and the CSV they're under <em>Not attributed to an app</em>.</p>
+total, so the rows add up to a little less: the popover and History show no line for the rest,
+and only the CSV lists it, as <em>Not attributed to an app</em>.</p>
+<p><strong>With iCloud Private Relay on, the content filter counts what apps download.</strong> Private
+Relay carries Safari's traffic through Apple's servers, where <code>nettop</code> can't tell which app it
+belongs to. With the content filter on, what it saw each app receive goes to that app's row,
+taken only from bytes no app was credited with, so the total stays the same (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/821">#821</a>). What apps
+send over Private Relay can't be counted this way, since macOS's own count of it is wrong, so
+it stays in the total with no app's row (<em>Not attributed to an app</em> in the CSV), as do
+downloads while the content filter is off.</p>
 <div class="markdown-heading"><h2 id="internet-not-your-own-network" class="heading-element">Internet, not your own network</h2><a id="internet-not-your-own-network" class="anchor" aria-label="Permalink: Internet, not your own network" href="#internet-not-your-own-network"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <p>Mirroring your screen to an Apple TV, Time Machine to a NAS, a Plex stream from your own
 server: they cross your Wi-Fi but cost no internet data, so they're left out. AirPlay through
@@ -92,11 +100,25 @@ read, is internet. Under-reporting is the one error the app can't afford, so amb
 as internet. <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/architecture.md#internet-not-your-own-network">Architecture</a> has the details,
 including why multicast is never subtracted and why the total is clamped between the app
 rows and the kernel's count.</p>
+<p>A connection that opens and closes between two of <code>nettop</code>'s samples leaves no address to
+check, only bytes in its app's row (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/855">#855</a>). Those are placed as the app's other connections
+were over the last half minute: what went to a virtual machine on your Mac, or over AirDrop,
+is left out of its row, the rest stays internet, and the total keeps them all. And only what crossed an interface the
+total counts comes off it: traffic to a virtual machine on your Mac, or AirDrop's, was never
+in the total.</p>
 <p>Some UDP apps talk to several peers through one socket, so <code>nettop</code> may omit the remote
 address (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/753">#753</a>). When <a href="../../docs/hotspot-mode/#the-helper">the helper</a> is enabled, NetworkMonitor
 leaves out the traffic it confirmed stayed on your own network, even if the same socket also
 uses the internet. Traffic it can't classify still counts, and so do the first moments after
 such traffic begins.</p>
+<p>Without the helper, all of it counts as internet. So once at least 1 MB of such traffic in the
+current total went uncounted for want of the helper, the popover says under the total
+<strong>The total may include your own network</strong>, with an <strong>Allow Helper</strong> button (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/848">#848</a>). Not all of
+it need be your own network's, since a call can reach the internet the same way, hence <em>may</em>.
+The line goes once the helper is on (what was counted before stays in that total), and starts
+again with the total or on another network. With Hotspot mode off,
+the Network page offers the helper too, in a section of its own
+(<a href="../../docs/hotspot-mode/#the-helper">the helper</a>).</p>
 <div class="markdown-heading"><h2 id="through-a-proxy-or-a-vpn" class="heading-element">Through a proxy or a VPN</h2><a id="through-a-proxy-or-a-vpn" class="anchor" aria-label="Permalink: Through a proxy or a VPN" href="#through-a-proxy-or-a-vpn"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <p>A proxy such as Clash Verge (Mihomo) or sing-box, in its TUN mode or set as the system's
 proxy, carries every app's traffic, and so does a VPN. macOS then sees one app on the
@@ -110,6 +132,50 @@ interface, which counts every byte once.</p>
 starts a second or two after the proxy starts carrying traffic, and stops two minutes after
 it goes quiet; meanwhile a second copy of <code>nettop</code> runs, about as much CPU again as the first.
 The servers in Usage History stay the proxy's for its share.</p>
+<p>A VPN app such as Shadowrocket carries the traffic in its own tunnel, and there macOS shows
+each app's connections through the tunnel as well as the tunnel's own. So those bytes come off
+the VPN: counted once, as the app's (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/838">#838</a>). The two sides don't always arrive at the same
+moment. The VPN may take an upload at once and send it on over the next few seconds, or get a
+download a moment before the app reads it. NetworkMonitor matches them for up to ten seconds,
+including a connection too short for macOS to list, so the VPN's own share can show a second
+or two late. Shadowrocket is recognised whether it's
+installed as the Mac app or as the iPad app.</p>
+<div class="markdown-heading"><h2 id="virtual-machines-and-containers" class="heading-element">Virtual machines and containers</h2><a id="virtual-machines-and-containers" class="anchor" aria-label="Permalink: Virtual machines and containers" href="#virtual-machines-and-containers"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>A virtual machine on your Mac (another macOS, Linux or Windows running inside it, with UTM, Parallels,
+lume or Tart) reaches the internet through your Mac's Wi-Fi or Ethernet, but not through your
+Mac's apps (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/738">#738</a>). Measured with a 200 MB download inside a VM on macOS's shared networking:</p>
+<ul>
+<li>
+<strong>The total and the menu bar's speed include it, once.</strong> They come from your Mac's own
+network interface. The VM's side of it (<code>vmenet</code>, <code>bridge</code>) is left out on purpose, as it
+would count every byte again.</li>
+<li>
+<strong>It has a row of its own, <em>Virtual machines</em></strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/856">#856</a>). Nothing on your Mac made those
+connections, so no app's row has them: in that hour, the apps had 31 of 423 MB. Each
+running VM has its own network connection to your Mac (<code>vmenet</code>), and the row is what
+those carried while your Mac's Wi-Fi or Ethernet carried as much, every second. A copy
+between your Mac and a VM, or between two VMs, crosses the VM's connection but not your
+Wi-Fi or Ethernet, so it isn't in the row. And it's never more than the bytes no app was
+counted for, so the total doesn't change and the rows still add up to it or less. All
+the VMs share the one row: macOS doesn't say which program each connection belongs to.
+A copy between your Mac and a VM while something else no app was counted for crosses your
+Wi-Fi (a call, say) can still put some of that here.</li>
+<li>
+<strong>Connections doesn't list its servers,</strong> and <strong>blocking doesn't reach it:</strong> the content
+filter, the ad and tracker lists, Enhanced ad blocking and your rules only see connections
+your Mac's own apps make. Ads inside the VM play, and aren't counted in Ads blocked. To block
+them there, use a blocker inside the VM.</li>
+</ul>
+<p>Some VMs and containers make their connections through a program on your Mac instead, and
+then show under it like any app, in Connections too, and can be blocked as it: Docker Desktop
+(as Docker), UTM with <em>Emulated VLAN</em>, and possibly Parallels' <em>Shared Network</em>. These weren't
+measured.</p>
+<p><strong>Copying files between your Mac and a VM is your own Mac's traffic, not internet,</strong> and
+counts as neither (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/855">#855</a>). It crosses the VM's side of the network, which the total leaves
+out, so nothing comes off the total for it, and it doesn't go to the VM program's row (lume,
+UTM…), even when the copy is over before macOS lists its connection. Replayed from the
+measurements: 150 MB from a VM to the Mac had put 110 MB in <code>lume</code>'s row and taken 40 MB
+off Today's total; now it adds nothing to either.</p>
 <div class="markdown-heading"><h2 id="why-it-wont-match-activity-monitor" class="heading-element">Why it won't match Activity Monitor</h2><a id="why-it-wont-match-activity-monitor" class="anchor" aria-label="Permalink: Why it won't match Activity Monitor" href="#why-it-wont-match-activity-monitor"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <p>Activity Monitor's Network tab counts bytes since each process <strong>started</strong>, often days ago.
 NetworkMonitor reports what it saw today, this week or this month, from the period's start,
@@ -151,6 +217,9 @@ says which mode is in force.</p>
 </tr>
 </tbody>
 </table>
+<p>With <strong>Settings › Refresh speeds every</strong> set to a number of seconds (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/808">#808</a>), the readout
+updates at that interval instead, in every mode, and each figure is the average over it;
+the rest of the table stays as it is.</p>
 <p>"Nobody can see the menu bar" means the display is asleep, the screen is locked, or another
 user's session is in front. Then the readout isn't drawn at all, and it catches up the moment
 someone can see it.</p>
@@ -197,7 +266,7 @@ runs, on every network and on battery.</p>
 <p><a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/development.md#measuring-power">Development</a> shows how to measure a profile without
 unplugging.</p>
 
-    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/accuracy-and-battery.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/af4b0c8f0deb0ea98676ff01c97a06b101f129b2"><code>af4b0c8</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
+    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/accuracy-and-battery.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/44e621c44fb666bd24679959eb24a07605802f07"><code>44e621c</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
   </main>
 </div>
 <script>

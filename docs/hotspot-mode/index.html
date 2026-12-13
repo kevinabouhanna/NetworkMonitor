@@ -464,6 +464,14 @@ While the app asks, it runs <code>/usr/sbin/tcpdump</code> with a compiled-in fi
 private addresses, and adds up the sizes per socket; addresses, contents and internet traffic
 never leave it or reach it. It stops two minutes after the last question, and before the
 daemon quits. <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/architecture.md#udp-sockets-with-no-peer-address">Architecture</a> has how it's used.</p>
+<p><strong>Without Hotspot mode</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/848">#848</a>). That count is worth having on its own, for an accurate
+total, so with Hotspot mode off the Network page has a <strong>Background helper</strong> section: <strong>Allow
+Helper…</strong> while it's off, <strong>Open System Settings</strong> while macOS waits for you to switch it on,
+and <strong>On</strong> once it is. It's the same registration and the same approval as Hotspot mode's
+<strong>Allow…</strong>, and switching Hotspot mode on later asks nothing more. Only the daemon counts this
+traffic, so the section, and the popover's notice that the total may include your own network
+(<a href="../../docs/accuracy-and-battery/#internet-not-your-own-network">Accuracy and battery</a>), are only in
+copies that can run it: a release, in Applications.</p>
 <p><strong>A launch daemon inside the app</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/131">#131</a>). The app registers it with <code>SMAppService</code>
 (<code>Contents/Library/LaunchDaemons/com.kevinabouhanna.NetworkMonitor.daemon.plist</code>), macOS
 lists it under NetworkMonitor in Login Items, and once you switch it on launchd starts it on
@@ -558,7 +566,7 @@ NetworkMonitor's file, and keep updating.</li>
 may use a subnet nobody can guess. Switch on <strong>This is a hotspot</strong> for it, once.</li>
 </ul>
 
-    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/hotspot-mode.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/af4b0c8f0deb0ea98676ff01c97a06b101f129b2"><code>af4b0c8</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
+    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/hotspot-mode.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/44e621c44fb666bd24679959eb24a07605802f07"><code>44e621c</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
   </main>
 </div>
 <script>

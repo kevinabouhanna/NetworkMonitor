@@ -23,6 +23,8 @@ AXWindow (AXStandardWindow) title="Usage History" 1300
       AXStaticText value="Today" h24
       AXStaticText value="# ‹unit›" h16
       AXStaticText value="used" h16
+      AXStaticText value="·" h16
+      AXStaticText value="↓ # ‹unit› downloaded · ↑ # ‹unit› uploaded" h16
       AXScrollArea description="Apps"
         data: AXButton AXOpaqueProviderGroup(AXOpaqueProviderList) AXStaticText
       data: AXButton AXGroup AXStaticText AXUnknown

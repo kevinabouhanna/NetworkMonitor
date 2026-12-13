@@ -60,12 +60,23 @@ drawn darker in the same hue so it stays readable, and it switches by itself whe
 wallpaper changes. On a dark menu bar the colours are drawn as picked.</p>
 <p>The readout keeps a <strong>fixed width</strong>, so nothing beside it in the menu bar jumps around as
 the numbers change. It updates up to twice a second, less often on battery and in Low Power
-Mode (see <a href="../../docs/accuracy-and-battery/#battery">battery</a>). While a speed test runs, the readout
+Mode (see <a href="../../docs/accuracy-and-battery/#battery">battery</a>), each figure smoothed a little. For a
+steadier readout, <strong>Settings › Refresh speeds every</strong> sets an interval of its own instead,
+from 1 to 5 seconds in tenths (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/808">#808</a>): each figure is then the average speed over that time,
+short bursts included, and the Dock icon changes with the menu bar, from the same figure, as
+does <strong>Live</strong> in the popover and the main window. <strong>Auto</strong>, at the slider's left end, is the
+default. While a speed test runs, the readout
 shows it in cyan, or in another pair of colours if yours come close to cyan, so a test never
 looks like the live rates.</p>
 <p>VoiceOver reads it in the order shown. With the default order,
 it says <em>NetworkMonitor, Download 1.2 megabytes per
 second, upload 30 kilobytes per second</em>, or <em>Speed test: download …</em> while a test shows (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/497">#497</a>).</p>
+<p><strong>Just the icon</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/904">#904</a>): set <strong>Settings › Menu bar</strong>, under Show NetworkMonitor in, to
+<strong>Icon</strong>, and the menu bar shows NetworkMonitor's icon instead of the speeds: its two arrows,
+in one color that follows the menu bar like the icons beside it. It turns the speed test's
+colors while a test shows, and red while <strong>Block Everything</strong> is on, as the speeds would.
+Hold the pointer over it for the speeds, in your unit; VoiceOver reads them as above.
+<strong>Speeds</strong> is the default. The choice is there with <strong>Menu bar</strong> or <strong>Both</strong>.</p>
 <ul>
 <li>
 <strong>Click</strong> it for the popover.</li>
@@ -95,7 +106,8 @@ Mac is set to. It changes at once, even with both speeds at zero, and Dock and B
 share it. Each speed is the icon's arrow and
 its figure to three significant figures (12.3), as large as fits, with its unit under
 it, in the speed colors (on light, drawn darker so they read). It updates as the
-readout would, at most once a second, in the order <strong>Speed on top</strong> sets.</li>
+readout would, at most once a second, in the order <strong>Speed on top</strong> sets. With
+<strong>Refresh speeds every</strong> set to a number of seconds, it changes with the readout.</li>
 <li>
 <strong>App icon</strong>: NetworkMonitor's own icon, with no speeds.</li>
 </ul>
@@ -136,6 +148,10 @@ bar for its share. The apps re-sort live as they overtake each other, and a dot 
 apps moving data right now.
 <ul>
 <li>
+<strong>Downloads and uploads</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/883">#883</a>): the period's ↓ download and ↑ upload sit beside
+<strong>Apps | Networks</strong> (point at the switch for how many there are). Each row's bar ends
+in a paler part for what it uploaded, and <em>↑ 37.3 MB</em> after its figure says how much.</li>
+<li>
 <strong>Helpers fold into their app</strong>: Chrome's dozen helper processes are one <em>Google
 Chrome</em> row, and the pages Safari, Mail or another app loads through macOS's WebKit are
 that app's (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/761">#761</a>).</li>
@@ -151,6 +167,11 @@ become <em>Other (n)</em>.</li>
 <li>
 <strong>System</strong>: macOS's own daemons collapse into one row at the bottom. Open it when
 you're curious.</li>
+<li>
+<strong>Virtual machines</strong>: what VMs on your Mac (UTM, lume, Tart…) used of the
+internet, one row for all of them, sorted among the apps, with a computer for its icon
+and an ⓘ that says how it's counted (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/856">#856</a>). It comes only from bytes no app was counted
+for, so the total doesn't change.</li>
 </ul>
 </li>
 <li>
@@ -314,17 +335,17 @@ What a row means is behind an ⓘ beside it, which appears when you point at the
 <strong>Language</strong>: the Mac's, or one chosen for the app</li>
 <li><strong>Start at login</strong></li>
 <li>
-<strong>Show NetworkMonitor in</strong> the Menu bar, the Dock or Both, and with the Dock or Both, <strong>Dock icon</strong>: Speeds or App icon, and with Speeds, its <strong>Appearance</strong>: System, Light or Dark</li>
+<strong>Show NetworkMonitor in</strong> the Menu bar, the Dock or Both; with the Menu bar or Both, <strong>Menu bar</strong>: Speeds or Icon; with the Dock or Both, <strong>Dock icon</strong>: Speeds or App icon, and with Speeds, its <strong>Appearance</strong>: System, Light or Dark</li>
 <li>
 <strong>Updates</strong> (<a href="../../docs/installing/#update">how it updates</a>): your version, when it last checked and Check Now, <strong>Check for updates automatically</strong>, <strong>Install updates automatically</strong> and <strong>Get beta versions</strong>
 </li>
 <li>
-<strong>Show speeds in</strong> MB/s or Mbps</li>
+<strong>Show speeds in</strong> MB/s or Mbps, and <strong>Refresh speeds every</strong>: Auto, or 1 to 5 seconds (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/808">#808</a>)</li>
 <li>
-<strong>Wi-Fi names</strong>, until they're on</li>
+<strong>Finish setting up</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/870">#870</a>): website names, Wi-Fi names and the background helper, each
+while it's still off; gone once everything is on</li>
 <li>
-<strong>Speed colors</strong> (the readout's and the Dock icon's): six ready-made pairs, Custom… for your own Download and Upload, the speed test's colours, and <strong>Speed on top</strong>
-</li>
+<strong>Speed colors</strong> (the readout's, the Dock icon's and Live's, in the popover and the main window, so they stay with <strong>Menu bar: Icon</strong>, and a line under them says where they show): six ready-made pairs, Custom… for your own Download and Upload, the speed test's colours, and <strong>Speed on top</strong> while the speeds show in the menu bar or on the Dock icon</li>
 <li>
 <strong>Popover</strong>: a tick to show or hide each of Live, Data, Connections, Ads blocked and
 Network, and the buttons' order: drag a row, or use its ↑ and ↓. Live stays on top, one
@@ -352,11 +373,12 @@ choose the Dock or both.</li>
 <li>
 <strong>Quit stays quit.</strong> Quitting ends it for the session without turning off Start at
 login, and turning that off doesn't quit the running app.</li>
-<li>Works with the menu bar set to hide automatically: the popover stays open while the bar
-hides, and the main window stays in front.</li>
+<li>Works with the menu bar set to hide automatically: while the popover is open the bar stays
+shown, as it does for macOS's own menus such as Wi-Fi and Sound, and it hides again once the
+popover closes. The main window stays in front.</li>
 </ul>
 
-    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/features.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/af4b0c8f0deb0ea98676ff01c97a06b101f129b2"><code>af4b0c8</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
+    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/features.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/44e621c44fb666bd24679959eb24a07605802f07"><code>44e621c</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
   </main>
 </div>
 <script>
