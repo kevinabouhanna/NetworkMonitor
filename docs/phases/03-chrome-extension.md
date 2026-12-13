@@ -1,6 +1,6 @@
 # Phase 3: The Chrome extension
 
-**Milestone:** Phase 3: The Chrome extension · **Status:** Now
+**Milestone:** Phase 3: The Chrome extension · **Status:** Later
 
 **Goal:** in Chrome (and Edge, Brave, Arc, Vivaldi), NetworkMonitor's own extension removes
 what no app can reach from outside the page: in-page ads, pop-ups, the empty boxes ads leave,
@@ -8,11 +8,14 @@ and YouTube's ads. Kevin wants this to be NetworkMonitor, not uBlock Origin (#25
 
 ## The plan
 
-**A NetworkMonitor extension for Chrome** (#257), in steps, the rest of it: published on the
-Chrome Web Store, with Kevin's developer account (#299).
+**Published on the Chrome Web Store** (#299), once Kevin has a developer account (a one-time
+fee): it waits on him, in Later. Everything else is ready: the listing in both languages, the
+privacy answers, the pictures, and the zip (`Extension/store/`, `make extension-zip`;
+`docs/development.md#publishing-the-extension`).
 
-Done, on 13 Dec 2026, in `Extension/Chrome`, loaded by hand until the store listing (#299), as
-the design Kevin approved shows. Its tests run it in real Chromium (`make extension-test`):
+Done, on 13 Dec 2026: **a NetworkMonitor extension for Chrome** (#257), in `Extension/Chrome`,
+loaded by hand until the store listing, as the design Kevin approved shows. Its tests run it in
+real Chromium (`make extension-test`):
 
 - **Blocking and hiding from EasyList and EasyPrivacy** (#295): the lists are downloaded weekly
   as data, 29,000 of their rules go to Chrome's own engine, pages are told only the hiding rules

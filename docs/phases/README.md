@@ -10,13 +10,13 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 | Order | Plan | Phase |
 |---|---|---|
 | 3 | #606 Keep the tooling and the plan in order | [Phase 5: Releases people check first](05-releases.md) |
-| 6 | #257 A NetworkMonitor extension for Chrome: in-page ads, pop-ups and YouTube ads, with the app's lists and rules | [Phase 3: The Chrome extension](03-chrome-extension.md) |
+| 8 | #582 Branding | [Phase 6: First run, name and logo](06-first-run-and-brand.md) |
 
 ## Later
 
 | Order | Plan | Phase |
 |---|---|---|
-| 8 | #582 Branding | [Phase 6: First run, name and logo](06-first-run-and-brand.md) |
+| 6 | #299 Chrome extension: publish to the Chrome Web Store | [Phase 3: The Chrome extension](03-chrome-extension.md) |
 | 9 | #539 Short videos of features on their docs pages | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
 | 10 | #458 Remake the launch video (brag.mp4) for the redesign, in English and Chinese | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
 | 10.5 | #755 A roadmap for users in the README and on the website, written from the plan | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
