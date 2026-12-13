@@ -1,4 +1,5 @@
-// The toolbar menu (#295): what was blocked on this page, by list, and a switch for this site.
+// The toolbar menu (#295, #296): what was blocked on this page, by list, a switch for this site,
+// Block Ad Manually, and this site's rules.
 import { blockedOnPage } from "../lib/count.js";
 import { canRunOn } from "../lib/site.js";
 
@@ -6,6 +7,7 @@ const t = (key, ...subs) => chrome.i18n.getMessage(key, subs.map(String));
 const $ = (id) => document.getElementById(id);
 
 for (const element of document.querySelectorAll("[data-i18n]")) element.textContent = t(element.dataset.i18n);
+$("back").setAttribute("aria-label", t("back"));
 
 /** The page the menu is about: the active tab, or for the tests the one named in `?tab=`. */
 async function page() {
@@ -31,16 +33,19 @@ function breakdownLine(count) {
   return `${t("onThisPage")} · ${ads}${t("listSeparator")}${trackers}`;
 }
 
+let tab, state;
+
 async function show() {
-  const tab = await page();
+  tab = await page();
   const host = tab?.url && canRunOn(tab.url) ? new URL(tab.url).hostname : null;
-  const state = await chrome.runtime.sendMessage({ type: "state", host });
+  state = await chrome.runtime.sendMessage({ type: "state", host });
   $("lists").textContent = listsLine(state.lists);
 
   if (!host) {
     $("switch").hidden = true;
     $("site").textContent = "";
     $("blocking").hidden = true;
+    $("rows").hidden = true;
     $("cant").hidden = false;
     document.querySelector("main").hidden = false;
     return;
@@ -52,6 +57,10 @@ async function show() {
   $("blocking").hidden = !state.on;
   $("off").hidden = state.on;
   $("offText").textContent = t("alwaysAllowedText", state.site);
+  $("blockAd").hidden = !state.on;
+  const ruleCount = state.rules.hidden.length + (state.rules.allowed ? 1 : 0);
+  $("rulesCount").textContent = ruleCount ? String(ruleCount) : "";
+  $("rulesRow").setAttribute("aria-label", ruleCount ? t("siteRulesCount", ruleCount) : t("siteRules"));
 
   if (state.on) {
     try {
@@ -65,14 +74,79 @@ async function show() {
       $("breakdown").textContent = t("onThisPage");
     }
   }
-  toggle.onclick = async () => {
-    const on = toggle.getAttribute("aria-checked") !== "true";
-    toggle.setAttribute("aria-checked", String(on));
-    await chrome.runtime.sendMessage({ type: "setBlocking", site: state.site, on });
-    await chrome.tabs.reload(tab.id);
-    show();
-  };
+  if (!$("rulesView").hidden) showRules();
   document.querySelector("main").hidden = false;
 }
+
+$("switch").onclick = async () => {
+  const on = $("switch").getAttribute("aria-checked") !== "true";
+  $("switch").setAttribute("aria-checked", String(on));
+  await chrome.runtime.sendMessage({ type: "setBlocking", site: state.site, on });
+  await chrome.tabs.reload(tab.id);
+  show();
+};
+
+$("blockAd").onclick = async () => {
+  await chrome.runtime.sendMessage({ type: "startPicker", tabId: tab.id });
+  window.close();
+};
+
+// MARK: This site's rules.
+
+function ruleItem(what, detail, label, remove) {
+  const item = document.createElement("li");
+  item.className = "rule";
+  const text = document.createElement("div");
+  text.className = "what";
+  text.append(what);
+  if (detail) {
+    const more = document.createElement("div");
+    more.className = "detail";
+    more.textContent = detail;
+    text.append(more);
+  }
+  const button = document.createElement("button");
+  button.textContent = t("remove");
+  button.setAttribute("aria-label", label);
+  button.onclick = async () => {
+    await remove();
+    await chrome.tabs.reload(tab.id);
+    await show();
+    (document.querySelector("#rulesList button") || $("back")).focus();
+  };
+  item.append(text, button);
+  return item;
+}
+
+function showRules() {
+  $("home").hidden = true;
+  $("rulesView").hidden = false;
+  $("rulesSite").textContent = state.site;
+  const items = [];
+  if (state.rules.allowed) {
+    const what = document.createElement("span");
+    what.textContent = t("alwaysAllowedRule");
+    items.push(ruleItem(what, null, t("removeAlwaysAllowed", state.site),
+      () => chrome.runtime.sendMessage({ type: "setBlocking", site: state.site, on: true })));
+  }
+  for (const rule of state.rules.hidden) {
+    const what = document.createElement("code");
+    what.textContent = `${rule.site}##${rule.selector}`;
+    items.push(ruleItem(what, rule.blockHost ? t("alsoBlocks", rule.blockHost) : null, t("removeRule", what.textContent),
+      () => chrome.runtime.sendMessage({ type: "removeOwnRule", id: rule.id })));
+  }
+  $("rulesList").replaceChildren(...items);
+  $("rulesEmpty").hidden = items.length > 0;
+}
+
+$("rulesRow").onclick = () => {
+  showRules();
+  $("back").focus();
+};
+$("back").onclick = () => {
+  $("rulesView").hidden = true;
+  $("home").hidden = false;
+  $("rulesRow").focus();
+};
 
 show();

@@ -273,6 +273,21 @@ inside pages, where the app's filter sees only a site's name (#295).
   person's own stylesheet, which the page can't undo.
 - **The site switch** is an allowing rule for that site and everything under it, numbered
   from 1,000,000, apart from the lists'.
+- **Block Ad Manually** (#296) is `picker/picker.js`, put in the page's top frame from the
+  toolbar menu or the right-click menu (`content.js` remembers what was right-clicked), in the
+  extension's own world, so the page can't call it. It names what was picked by its id, its
+  classes or what it shows, with its parents' when that alone names too much, and saves
+  `site##selector` with your rules in `ownRules`; when chosen, a rule blocking where the ad's
+  picture comes from goes with it, numbered as the switch's are. Its panel is a shadow root of
+  its own, so the page's styles can't reach it, and draws its icon inline: a page could tell
+  the extension is there from an image of its that loads.
+- **YouTube's ads** (#297): `youtube.js` takes `adPlacements`, `adSlots` and `playerAds` out of
+  the player's data wherever it reads it (`ytInitialPlayerResponse`, `JSON.parse`, a fetch's
+  `.json()`, a JSON reply to `XMLHttpRequest`), as the app's Enhanced ad blocking renames them
+  (`Sources/PageRewriter/AdSlots.swift`, #741). It runs in the page's own world from the moment
+  it starts loading, wrapping rather than replacing what it changes, and the worker registers
+  it only where blocking is on, so the site switch covers it. Its test serves a stand-in
+  `www.youtube.com` over HTTPS with a certificate made for the run.
 - **Words** are Chrome's own `_locales/<code>/messages.json`, in every language the app has,
   with the glossary's words.
 - **The ID** is fixed by `key` in `manifest.json` (`eehpffelcmeeaoghjlmodcpmgpbmoile`), so a

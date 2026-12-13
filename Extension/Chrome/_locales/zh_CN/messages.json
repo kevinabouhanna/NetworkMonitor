@@ -125,5 +125,147 @@
         "content": "$1"
       }
     }
+  },
+  "blockAdManually": {
+    "message": "手动拦截广告",
+    "description": "The feature, its panel and the right-click menu"
+  },
+  "blockAdManuallyMenu": {
+    "message": "手动拦截广告…",
+    "description": "The toolbar menu's row"
+  },
+  "siteRules": {
+    "message": "此网站的规则",
+    "description": "The toolbar menu's row and its view"
+  },
+  "siteRulesCount": {
+    "message": "此网站的规则，$COUNT$ 条",
+    "description": "The row, for VoiceOver",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteRulesEmpty": {
+    "message": "此网站还没有你自己的规则。",
+    "description": "The view, empty"
+  },
+  "alwaysAllowedRule": {
+    "message": "始终允许",
+    "description": "A rule in the view"
+  },
+  "removeAlwaysAllowed": {
+    "message": "移除 $SITE$ 的“始终允许”",
+    "description": "Its button, for VoiceOver",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "removeRule": {
+    "message": "移除 $RULE$",
+    "description": "A rule's button, for VoiceOver",
+    "placeholders": {
+      "rule": {
+        "content": "$1"
+      }
+    }
+  },
+  "alsoBlocks": {
+    "message": "同时拦截 $HOST$",
+    "description": "Under a rule that blocks where its picture comes from",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "remove": {
+    "message": "移除",
+    "description": "A rule's button"
+  },
+  "back": {
+    "message": "返回",
+    "description": "Back to the menu"
+  },
+  "pickerPrompt": {
+    "message": "点按要隐藏的广告。按 Esc 取消。",
+    "description": "Before picking"
+  },
+  "pickerChosen": {
+    "message": "已框出这个$WHAT$（此页面上共 $COUNT$ 个）。“扩大范围”会包括它外面的框，“缩小范围”只取它的一部分。",
+    "description": "After picking; WHAT is a kind below",
+    "placeholders": {
+      "what": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "kindBox": {
+    "message": "区块",
+    "description": "What was picked"
+  },
+  "kindPicture": {
+    "message": "图片",
+    "description": "What was picked"
+  },
+  "kindFrame": {
+    "message": "框架",
+    "description": "What was picked"
+  },
+  "kindVideo": {
+    "message": "视频",
+    "description": "What was picked"
+  },
+  "kindLink": {
+    "message": "链接",
+    "description": "What was picked"
+  },
+  "narrower": {
+    "message": "缩小范围",
+    "description": "Moves the outline in"
+  },
+  "wider": {
+    "message": "扩大范围",
+    "description": "Moves the outline out"
+  },
+  "previewHidden": {
+    "message": "预览隐藏后的效果",
+    "description": "A switch"
+  },
+  "alsoBlock": {
+    "message": "同时拦截 $HOST$（它的图片来自那里），这样根本不会下载",
+    "description": "A checkbox; HOST is shown in bold",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "cancel": {
+    "message": "取消",
+    "description": "Closes the panel"
+  },
+  "hideIt": {
+    "message": "隐藏",
+    "description": "Saves the rule"
+  },
+  "hiddenOn": {
+    "message": "已在 $SITE$ 上隐藏",
+    "description": "After Hide It",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "undo": {
+    "message": "撤销",
+    "description": "Takes the rule away again"
   }
 }

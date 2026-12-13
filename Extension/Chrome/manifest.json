@@ -13,7 +13,7 @@
     "default_icon": { "16": "icons/icon-16.png", "32": "icons/icon-32.png" }
   },
   "background": { "service_worker": "background.js", "type": "module" },
-  "permissions": ["declarativeNetRequest", "storage", "alarms", "scripting", "activeTab"],
+  "permissions": ["declarativeNetRequest", "storage", "alarms", "scripting", "activeTab", "contextMenus"],
   "host_permissions": ["<all_urls>"],
   "content_scripts": [
     { "matches": ["<all_urls>"], "js": ["content.js"], "run_at": "document_start", "all_frames": true }

@@ -43,5 +43,9 @@
     }
   });
   observer.observe(document, { childList: true, subtree: true, attributes: true, attributeFilter: ["id", "class"] });
+
+  // What was right-clicked, for Block Ad Manually from the right-click menu (#296): its picker
+  // runs in this script's world, and starts with it.
+  document.addEventListener("contextmenu", (event) => { globalThis.nmLastContextTarget = event.target; }, true);
   if (document.documentElement) lookUnder(document.documentElement);
 })();

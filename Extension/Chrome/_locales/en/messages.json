@@ -125,5 +125,147 @@
         "content": "$1"
       }
     }
+  },
+  "blockAdManually": {
+    "message": "Block Ad Manually",
+    "description": "The feature, its panel and the right-click menu"
+  },
+  "blockAdManuallyMenu": {
+    "message": "Block Ad Manually…",
+    "description": "The toolbar menu's row"
+  },
+  "siteRules": {
+    "message": "This site's rules",
+    "description": "The toolbar menu's row and its view"
+  },
+  "siteRulesCount": {
+    "message": "This site's rules, $COUNT$",
+    "description": "The row, for VoiceOver",
+    "placeholders": {
+      "count": {
+        "content": "$1"
+      }
+    }
+  },
+  "siteRulesEmpty": {
+    "message": "No rules of your own for this site yet.",
+    "description": "The view, empty"
+  },
+  "alwaysAllowedRule": {
+    "message": "Always allowed",
+    "description": "A rule in the view"
+  },
+  "removeAlwaysAllowed": {
+    "message": "Remove Always Allow on $SITE$",
+    "description": "Its button, for VoiceOver",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "removeRule": {
+    "message": "Remove $RULE$",
+    "description": "A rule's button, for VoiceOver",
+    "placeholders": {
+      "rule": {
+        "content": "$1"
+      }
+    }
+  },
+  "alsoBlocks": {
+    "message": "Also blocks $HOST$",
+    "description": "Under a rule that blocks where its picture comes from",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "remove": {
+    "message": "Remove",
+    "description": "A rule's button"
+  },
+  "back": {
+    "message": "Back",
+    "description": "Back to the menu"
+  },
+  "pickerPrompt": {
+    "message": "Click the ad to hide. Escape cancels.",
+    "description": "Before picking"
+  },
+  "pickerChosen": {
+    "message": "The outlined $WHAT$, $COUNT$ on this page. Wider takes in the box around it; Narrower, a part of it.",
+    "description": "After picking; WHAT is a kind below",
+    "placeholders": {
+      "what": {
+        "content": "$1"
+      },
+      "count": {
+        "content": "$2"
+      }
+    }
+  },
+  "kindBox": {
+    "message": "box",
+    "description": "What was picked"
+  },
+  "kindPicture": {
+    "message": "picture",
+    "description": "What was picked"
+  },
+  "kindFrame": {
+    "message": "frame",
+    "description": "What was picked"
+  },
+  "kindVideo": {
+    "message": "video",
+    "description": "What was picked"
+  },
+  "kindLink": {
+    "message": "link",
+    "description": "What was picked"
+  },
+  "narrower": {
+    "message": "Narrower",
+    "description": "Moves the outline in"
+  },
+  "wider": {
+    "message": "Wider",
+    "description": "Moves the outline out"
+  },
+  "previewHidden": {
+    "message": "Preview it hidden",
+    "description": "A switch"
+  },
+  "alsoBlock": {
+    "message": "Also block $HOST$, where its picture comes from, so it isn't downloaded at all",
+    "description": "A checkbox; HOST is shown in bold",
+    "placeholders": {
+      "host": {
+        "content": "$1"
+      }
+    }
+  },
+  "cancel": {
+    "message": "Cancel",
+    "description": "Closes the panel"
+  },
+  "hideIt": {
+    "message": "Hide It",
+    "description": "Saves the rule"
+  },
+  "hiddenOn": {
+    "message": "Hidden on $SITE$",
+    "description": "After Hide It",
+    "placeholders": {
+      "site": {
+        "content": "$1"
+      }
+    }
+  },
+  "undo": {
+    "message": "Undo",
+    "description": "Takes the rule away again"
   }
 }
