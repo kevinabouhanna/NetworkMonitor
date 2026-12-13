@@ -24,20 +24,32 @@ set -euo pipefail
 # A tag on a commit of main carries no new code: CI checked it before it
 # merged, and the Release workflow builds and tests it again (#875). A tag on
 # any other commit (one never merged) runs the tests like a branch.
+#
+# The website's branches, cut from gh-pages (an orphan branch, so nothing of
+# main's descends from it), have no app to test, nor a Makefile to test it
+# with, and gh-pages takes them only past asset-check (#426, #910). Without
+# origin/gh-pages here, the check fails and the push runs the tests.
 carries_commits=false
 deletions=0
 tags=0
+sites=0
 while read -r _ local_sha remote_ref _; do
   if [[ "$local_sha" =~ ^0+$ ]]; then
     deletions=$((deletions + 1))
   elif [[ "$remote_ref" == refs/tags/* ]] \
     && git merge-base --is-ancestor "$local_sha^{commit}" origin/main 2>/dev/null; then
     tags=$((tags + 1))
+  elif git merge-base --is-ancestor origin/gh-pages "$local_sha" 2>/dev/null; then
+    sites=$((sites + 1))
   else
     carries_commits=true
   fi
 done
 
+if [[ "$carries_commits" == false && "$sites" -gt 0 ]]; then
+  echo "==> pre-push: only the website's branches, from gh-pages: no app to test, skipping the test suite (asset-check runs on the pull request)"
+  exit 0
+fi
 if [[ "$carries_commits" == false && "$deletions" -gt 0 && "$tags" -eq 0 ]]; then
   echo "==> pre-push: only deleting, skipping the test suite"
   exit 0
