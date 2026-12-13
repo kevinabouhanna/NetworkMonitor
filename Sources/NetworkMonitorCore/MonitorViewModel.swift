@@ -108,6 +108,15 @@ public final class MonitorViewModel: ObservableObject {
     /// The ad, tracker and malware lists (#176), and what they blocked today.
     public let blocklists = BlocklistUpdater()
     public let listBlocks = ListBlockCount()
+    /// The Data Today widget's figures (#108), kept while a widget is out.
+    public private(set) lazy var dataToday = DataTodayFeed(
+        history: { [weak self] in self?.store.history },
+        blocked: { [weak self] in
+            guard let self, !self.firewall.lists.isEmpty else { return nil }
+            self.listBlocks.add(0)
+            return Int64(self.listBlocks.today)
+        },
+        icon: { [weak self] row in self?.icon(for: row) ?? NSImage() })
     /// Lists downloaded on this Mac (#254).
     public let listLibrary = ListLibrary()
     /// Encrypted lookups (#291).
@@ -759,7 +768,10 @@ public final class MonitorViewModel: ObservableObject {
             self.saveCounter += 1
             if self.saveCounter >= Int(15 / max(self.sampleInterval, 0.1)) {
                 self.saveCounter = 0
-                if !self.uninstalled { self.store.save() }
+                if !self.uninstalled {
+                    self.store.save()
+                    self.dataToday.tick()
+                }
             }
         }
     }

@@ -1,6 +1,6 @@
 # Phase 6: First run, name and logo
 
-**Milestone:** Phase 6: First run, name and logo · **Status:** Now
+**Milestone:** Phase 6: First run, name and logo · **Status:** Later
 
 **Goal:** a first-time user understands every permission the app asks for, and the app has a
 name people remember and can search for, a logo that stands out, and a website at its own

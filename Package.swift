@@ -26,12 +26,12 @@ let package = Package(
         .target(
             name: "NetworkMonitorCore",
             dependencies: ["LowDataMode", "ServerDirectory", "FilterProtocol", "FirewallPolicy", "PacketUsage",
-                           "BrowserBridge", .product(name: "Sparkle", package: "Sparkle")],
+                           "BrowserBridge", "DataTodayWidget", .product(name: "Sparkle", package: "Sparkle")],
             path: "Sources/NetworkMonitorCore"
         ),
         .executableTarget(
             name: "NetworkMonitor",
-            dependencies: ["NetworkMonitorCore"],
+            dependencies: ["NetworkMonitorCore", "DataTodayWidget"],
             path: "Sources/NetworkMonitor",
             // Sparkle.framework sits in Contents/Frameworks (bundle.sh).
             linkerSettings: [.unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
@@ -140,6 +140,35 @@ let package = Package(
             path: "Sources/NetworkMonitorFilter",
             linkerSettings: [.linkedFramework("NetworkExtension")]
         ),
+        // The Data Today widget (#108): the figures the app writes for it, how
+        // they read, and its three sizes. Shared by the app, which writes the
+        // figures, the extension, which shows them, and the tests. Only what an
+        // app extension may use.
+        .target(
+            name: "DataTodayWidget",
+            path: "Sources/DataTodayWidget",
+            swiftSettings: [.unsafeFlags(["-application-extension"])],
+            linkerSettings: [.linkedFramework("WidgetKit")]
+        ),
+        // The widgets (#108): a WidgetKit extension, sandboxed, that reads the
+        // figures the app writes for it. bundle.sh puts it in Contents/PlugIns.
+        .executableTarget(
+            name: "NetworkMonitorWidgets",
+            dependencies: ["DataTodayWidget"],
+            path: "Sources/NetworkMonitorWidgets",
+            // As Xcode builds an app extension: only the API extensions may
+            // use, and NSExtensionMain as the entry point, which starts the
+            // extension and finds the widget bundle marked @main.
+            swiftSettings: [.unsafeFlags(["-application-extension"])],
+            linkerSettings: [
+                .linkedFramework("WidgetKit"),
+                .linkedFramework("SwiftUI"),
+                // `main`, which NSExtensionMain calls, is kept from dead stripping.
+                .unsafeFlags(["-Xlinker", "-application_extension",
+                              "-Xlinker", "-e", "-Xlinker", "_NSExtensionMain",
+                              "-Xlinker", "-u", "-Xlinker", "_main"]),
+            ]
+        ),
         // Converts DB-IP's CSVs into Resources/Geo. Run by Scripts/geodata.sh;
         // never part of the app.
         .executableTarget(
@@ -167,7 +196,7 @@ let package = Package(
         // never part of the app.
         .executableTarget(
             name: "DesignShots",
-            dependencies: ["NetworkMonitorCore", "FirewallPolicy", "ServerDirectory"],
+            dependencies: ["NetworkMonitorCore", "FirewallPolicy", "ServerDirectory", "DataTodayWidget"],
             path: "Sources/DesignShots"
         ),
         // An executable, not a .testTarget: neither XCTest nor swift-testing is
@@ -177,7 +206,7 @@ let package = Package(
             name: "NetworkMonitorTests",
             dependencies: ["NetworkMonitorCore", "HostsFile", "LowDataMode", "ServerDirectory", "FilterProtocol", "PacketUsage",
                            "FirewallPolicy", "HandshakeName", "SiteCertificates", "PageRewriter", "SecureBridge",
-                           "BrowserBridge", .product(name: "Sparkle", package: "Sparkle")],
+                           "BrowserBridge", "DataTodayWidget", .product(name: "Sparkle", package: "Sparkle")],
             path: "Sources/NetworkMonitorTests"
         ),
     ]

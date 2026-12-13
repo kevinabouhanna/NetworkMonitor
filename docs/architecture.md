@@ -716,6 +716,26 @@ protocol's last character (`tcp6`, `udp6`, `quic6`), an IPv4-mapped peer
 content filter (#128). Without it, a server is its address, and a network that hosts
 other companies is marked as a host rather than taken for the company behind the traffic.
 
+## The Data Today widget
+
+The widget (#108) is a WidgetKit extension, `Contents/PlugIns/NetworkMonitorWidgets.appex`,
+built by SwiftPM like the rest: `Sources/NetworkMonitorWidgets` is its entry point, linked
+as Xcode links an extension (`-application-extension`, and `_NSExtensionMain` as its entry),
+and `Sources/DataTodayWidget` holds what it draws, shared with the app and the tests.
+`bundle.sh` gives it its Info.plist, the SDK keys Xcode would write, and the app's
+language tables, and signs it before the app.
+
+macOS runs it in a sandbox, so it reads nothing of the app's but one folder:
+`DataTodayFeed`, in the app, reads today from `UsageHistory` (the same SQL as the Day
+view, on the history's queue) and writes `today.json` and the top apps' icons there,
+then asks WidgetKit for a new timeline. It does so at each quarter hour and at midnight,
+and only while a widget is out, which it asks WidgetKit once a minute until one is, then
+every half hour. The widget's timeline has an entry for now, one for when the figures
+go stale (half an hour after they were taken), and one for midnight, when a new day
+starts empty. `DataTodayContent` turns the figures into what each size says, pure and
+tested; `DataTodayView` draws it. A click opens a `networkmonitor://` link, which the
+app takes only in the forms `WidgetLink` writes.
+
 ## When something goes wrong
 
 Each part fails on its own, and says so where you'd look, rather than taking the rest
@@ -761,6 +781,7 @@ down with it.
 | `~/Library/Application Support/NetworkMonitor/history.sqlite` | Usage History, and the servers each app talked to |
 | `~/Library/Application Support/NetworkMonitor/suppression.json` | Hotspot mode's undo journal |
 | `~/Library/Application Support/NetworkMonitor/Geo/` | The country and network data downloaded since the app's own (#121) |
+| `~/Library/Application Support/NetworkMonitor/Widgets/` | The Data Today widget's figures and app icons (#108), written only while a widget is out |
 | `/Library/Application Support/NetworkMonitor/` | The helper's own records (root) |
 | `/Library/PrivilegedHelperTools/com.kevinabouhanna.NetworkMonitor.helper` | The helper |
 

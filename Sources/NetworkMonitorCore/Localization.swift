@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import DataTodayWidget
 import Foundation
 import SwiftUI
 
@@ -194,30 +195,8 @@ public final class Localization: ObservableObject {
     /// Replaces `%@`, `%n$@` and `%%`. Only `%@`: callers format numbers
     /// themselves, so a table can't ask for a type the caller didn't pass.
     public static func fill(_ text: String, _ arguments: [String]) -> String {
-        var result = ""
-        var next = 0
-        var rest = Substring(text)
-        while let percent = rest.firstIndex(of: "%") {
-            result += rest[..<percent]
-            let after = rest[rest.index(after: percent)...]
-            if after.hasPrefix("%") {
-                result += "%"
-                rest = after.dropFirst()
-            } else if after.hasPrefix("@") {
-                result += next < arguments.count ? arguments[next] : ""
-                next += 1
-                rest = after.dropFirst()
-            } else if let dollar = after.firstIndex(of: "$"),
-                      let position = Int(after[..<dollar]),
-                      after[after.index(after: dollar)...].hasPrefix("@") {
-                result += position >= 1 && position <= arguments.count ? arguments[position - 1] : ""
-                rest = after[after.index(dollar, offsetBy: 2)...]
-            } else {
-                result += "%"
-                rest = after
-            }
-        }
-        return result + rest
+        // One rule for the app and its widget (#108).
+        WidgetText.fill(text, arguments)
     }
 
     /// The placeholders in `text`, to check a translation has the ones its

@@ -114,11 +114,13 @@ struct SourceText {
 
     static func load(_ root: URL) -> SourceText {
         var result = SourceText()
-        for folder in ["Sources/NetworkMonitorCore", "Sources/NetworkMonitor"] {
+        for folder in ["Sources/NetworkMonitorCore", "Sources/NetworkMonitor", "Sources/DataTodayWidget",
+                       "Sources/NetworkMonitorWidgets"] {
             let dir = root.appendingPathComponent(folder)
             let files = ((try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? [])
                 .filter { $0.hasSuffix(".swift") }.sorted()
-            for file in files where file != "Localization.swift" && file != "AccessibilityAudit.swift" {
+            for file in files where file != "Localization.swift" && file != "AccessibilityAudit.swift"
+                && file != "WidgetText.swift" {
                 guard let text = try? String(contentsOf: dir.appendingPathComponent(file), encoding: .utf8)
                 else { continue }
                 for (number, line) in text.components(separatedBy: "\n").enumerated() {

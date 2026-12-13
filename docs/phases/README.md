@@ -10,18 +10,18 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 | Order | Plan | Phase |
 |---|---|---|
 | 3 | #606 Keep the tooling and the plan in order | [Phase 5: Releases people check first](05-releases.md) |
-| 8 | #582 Branding | [Phase 6: First run, name and logo](06-first-run-and-brand.md) |
+| 5 | #108 Data Today: a widget with today's data, hour by hour | [Phase 8: Your data outside the app](08-data-outside-the-app.md) |
 
 ## Later
 
 | Order | Plan | Phase |
 |---|---|---|
 | 6 | #299 Chrome extension: publish to the Chrome Web Store | [Phase 3: The Chrome extension](03-chrome-extension.md) |
+| 8 | #582 Branding | [Phase 6: First run, name and logo](06-first-run-and-brand.md) |
 | 9 | #539 Short videos of features on their docs pages | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
 | 10 | #458 Remake the launch video (brag.mp4) for the redesign, in English and Chinese | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
 | 10.5 | #755 A roadmap for users in the README and on the website, written from the plan | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
 | 11 | #577 Launch NetworkMonitor publicly | [Phase 7: The launch](07-launch.md) |
-| 12 | #108 Idea: widgets for today's data and speed | [Phase 8: Your data outside the app](08-data-outside-the-app.md) |
 | 13 | #77 Idea: a networkmonitor command for Terminal | [Phase 8: Your data outside the app](08-data-outside-the-app.md) |
 | 14 | #308 Idea: ask an AI about what the network is doing | [Phase 8: Your data outside the app](08-data-outside-the-app.md) |
 | 15 | #820 Research: NetworkMonitor on the router, with ad blocking for the whole network | [Phase 8: Your data outside the app](08-data-outside-the-app.md) |

@@ -1268,3 +1268,32 @@
 
 /* AdsViewModel.swift: the browser extension's lists, as the Ads and Trackers window names them (#298). */
 "EasyList and EasyPrivacy, in the browser" = "EasyList 和 EasyPrivacy（浏览器中）";
+
+/* DataTodayKind.swift: the Data Today widget's name and description in the widget gallery (#108). */
+"Data Today" = "今天的流量";
+"Today’s data hour by hour, the apps that used the most, and the last seven days." = "按小时显示今天的流量、用得最多的应用和最近 7 天。";
+
+/* DataTodayContent.swift: the Data Today widget (#108). Its title, when the figures were taken, and what it says when they're old. */
+"Data today" = "今天的流量";
+"Updated %@" = "%@ 更新";
+"No new figures since %@" = "%@ 之后没有新数据";
+"Today’s figures appear here while NetworkMonitor is running." = "NetworkMonitor 运行时，这里显示今天的数据。";
+
+/* DataTodayContent.swift: the widget's busiest hour (a time) and the app behind most of it, and its line over the chart: the hour, how much, the app. */
+"Busiest %@ · %@" = "高峰 %1$@ · %2$@";
+"Busiest %@" = "高峰 %@";
+"%@ · %@, mostly %@" = "%1$@ · %2$@，主要是 %3$@";
+
+/* DataTodayContent.swift: the small widget's last line on the first day (a time), and in the early hours (yesterday's total). */
+"Counting since %@" = "从 %@ 开始统计";
+"Yesterday %@" = "昨天 %@";
+
+/* DataTodayContent.swift: today against the same weekday over the last four weeks, by this time. The first %@ is an amount, the weekday comes last in English. */
+"About the same as a usual %@" = "和平常的%@差不多";
+"%@ more than a usual %@ by now" = "比平常的%2$@到这时多 %1$@";
+"%@ less than a usual %@ by now" = "比平常的%2$@到这时少 %1$@";
+
+/* DataTodayContent.swift: the medium widget's list of apps, the large one's last seven days, and its ad blocking line. */
+"Most used today" = "今天用得最多";
+"Last 7 days" = "最近 7 天";
+"Ads and trackers: %@ blocked today" = "广告和跟踪器：今天已拦截 %@ 次";

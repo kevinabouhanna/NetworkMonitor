@@ -111,6 +111,7 @@ Everything stays on your Mac:
 | Usage History, by hour, app and network, including the address of each server an app talked to | `~/Library/Application Support/NetworkMonitor/history.sqlite` |
 | How to undo what Hotspot mode changed | `~/Library/Application Support/NetworkMonitor/suppression.json` |
 | The country and network data downloaded since the app's own (#121) | `~/Library/Application Support/NetworkMonitor/Geo/` |
+| Today's figures for the Data Today widget, and the icons of today's top apps, while a widget is out (#108) | `~/Library/Application Support/NetworkMonitor/Widgets/` |
 | The content filter's copy of your rules and of that data | its own container, which macOS removes with it |
 | The helper's own undo records (only with the helper) | `/Library/Application Support/NetworkMonitor/` |
 | Your settings | the app's preferences (`com.kevinabouhanna.NetworkMonitor`) |

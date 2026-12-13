@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import DataTodayWidget
 import NetworkMonitorCore
 import SwiftUI
 
@@ -1064,6 +1065,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     /// the popover, Usage History… in the right-click menu, its row in
     /// Settings, and ⌘Y while a window is open.
     @objc private func showHistory() { show(section: .history) }
+
+    /// A click on the Data Today widget (#108) opens a `networkmonitor:` link.
+    /// Anything else with that scheme is left alone.
+    func application(_ application: NSApplication, open urls: [URL]) {
+        for url in urls {
+            switch WidgetLink(url) {
+            case .today(let app):
+                historyModel.showFromWidget(day: Date(), app: app)
+                showHistory()
+            case .day(let day):
+                historyModel.showFromWidget(day: day, app: nil)
+                showHistory()
+            case .ads:
+                adsModel.showPresent(.day)
+                showAds()
+            case nil:
+                continue
+            }
+        }
+    }
 
     /// Live, in the main window (#812): from ⊞ on the popover's Live, and ⌘L
     /// while a window is open.

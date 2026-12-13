@@ -50,6 +50,7 @@ NetworkMonitor 只测量传输了多少数据，从不查看数据的内容。�
 | 流量历史，按小时、应用和网络记录，包括应用通信过的每个服务器的地址 | `~/Library/Application Support/NetworkMonitor/history.sqlite` |
 | 如何撤销热点模式所做的更改 | `~/Library/Application Support/NetworkMonitor/suppression.json` |
 | 应用自带数据之后下载的国家或地区和网络数据（#121） | `~/Library/Application Support/NetworkMonitor/Geo/` |
+| “今天的流量”小组件使用的今天的数据，以及今天用得最多的应用的图标，仅在放出小组件时（#108） | `~/Library/Application Support/NetworkMonitor/Widgets/` |
 | 内容过滤器保存的你的规则和上述数据的副本 | 它自己的容器，macOS 移除内容过滤器时会一并移除 |
 | 辅助程序自己的撤销记录（仅在使用辅助程序时） | `/Library/Application Support/NetworkMonitor/` |
 | 你的设置 | 应用的偏好设置（`com.kevinabouhanna.NetworkMonitor`） |

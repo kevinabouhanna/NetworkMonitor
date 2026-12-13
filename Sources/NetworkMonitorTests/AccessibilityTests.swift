@@ -1,5 +1,6 @@
 import AppKit
 import BrowserBridge
+import DataTodayWidget
 import FirewallPolicy
 import SwiftUI
 import NetworkMonitorCore
@@ -772,6 +773,27 @@ func runAccessibilityTests() {
             check(popover, "The popover › blocked by apps, this week\(language)")
             (glance.period, glance.dataGrouping, glance.connectionsGrouping, glance.adsGrouping) = saved
             model.popoverSection = .today
+
+            // The Data Today widget (#108), each size, with figures and
+            // without: VoiceOver reads it in the desktop's widget too.
+            WidgetText.shared.useTables(in: Check.repositoryRoot().appendingPathComponent("Resources/Localization"))
+            let now = Date()
+            var figures = DataTodayKind.sample(now: now)
+            figures.language = code
+            let sizes: [(DataTodayContent.Size, CGSize)] = [(.small, CGSize(width: 170, height: 170)),
+                                                           (.medium, CGSize(width: 364, height: 170)),
+                                                           (.large, CGSize(width: 364, height: 382))]
+            for (shown, name) in [(figures as DataTodayFigures?, "with figures"), (nil, "before any figures")] {
+                for (size, frame) in sizes {
+                    let window = NSWindow(contentRect: NSRect(origin: .zero, size: frame),
+                                          styleMask: [.titled], backing: .buffered, defer: false)
+                    window.title = "Data Today \(size) \(name)\(language)"  // untranslated: the test's window
+                    window.contentView = NSHostingView(rootView: DataTodayView(
+                        DataTodayContent(shown.map { var f = $0; f.language = code; return f }, now: now),
+                        size: size).padding(14))
+                    check(window, "The Data Today widget, \(size), \(name)\(language)")
+                }
+            }
         }
         Localization.shared.showForThisRun(Localization.source)
     }

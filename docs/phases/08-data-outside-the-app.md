@@ -1,15 +1,18 @@
 # Phase 8: Your data outside the app
 
-**Milestone:** Phase 8: Your data outside the app · **Status:** Later
+**Milestone:** Phase 8: Your data outside the app · **Status:** Now
 
 **Goal:** NetworkMonitor's numbers where people already are: on the desktop, in Terminal, or
-asked in plain words, or for the whole network from the router. All four are ideas: each starts by deciding who it's for and what it
-should do, before anything is built.
+asked in plain words, or for the whole network from the router. The widget is being built; the
+other three are ideas, each starting by deciding who it's for and what it should do.
 
 ## The plans
 
-- **Widgets for today's data and speed** (#108): first, whether a widget can be built without
-  Xcode, and whether minutes-old numbers are worth showing.
+- **Data Today, a widget with today's data** (#108), being built: today's figure, its hours as
+  bars and the busiest one; the medium size adds the top apps and a usual day by this time, the
+  large one the last seven days and ads blocked. Of the two designs Kevin asked for, the day hour
+  by hour; totals only, no speed, since a widget's numbers are minutes old. Built with SwiftPM,
+  without Xcode.
 - **A `networkmonitor` command for Terminal** (#77): who it's for, which command first, and
   whether it only reads or can block too.
 - **Ask an AI about what the network is doing** (#308): for Kevin with his own agent (an MCP
