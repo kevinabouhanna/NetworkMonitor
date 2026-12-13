@@ -502,21 +502,50 @@ func runAccessibilityTests() {
                 AppPlacementSetting.shared.dockIconInDock = .speeds
                 RunLoop.main.run(until: Date().addingTimeInterval(0.4))
             } }
-            if code == Localization.source { Check.test("Dock icon is there only while Dock or Both is chosen") {
+            if code == Localization.source { Check.test("Dock icon is there with Dock or Both, Menu bar with Menu bar or Both") {
                 RunLoop.main.run(until: Date().addingTimeInterval(0.4))
-                // Its two choices, as the segments the outline lists.
-                func choices(_ outline: [String]) -> [String] {
-                    outline.filter { $0.hasPrefix("AXRadioButton name=Speeds ") || $0.hasPrefix("AXRadioButton name=App icon ") }
+                // Each row by the choice only it has, as the segments the
+                // outline lists: App icon for Dock icon, Icon for Menu bar
+                // (#904). Both rows offer Speeds.
+                func dockIcon(_ outline: [String]) -> Bool {
+                    outline.contains { $0.hasPrefix("AXRadioButton name=App icon ") }
+                }
+                func menuBar(_ outline: [String]) -> Bool {
+                    outline.contains { $0.hasPrefix("AXRadioButton name=Icon ") }
+                }
+                func speeds(_ outline: [String]) -> Int {
+                    outline.filter { $0.hasPrefix("AXRadioButton name=Speeds ") }.count
                 }
                 let shown = outlineNow()
-                Check.expectEqual(choices(shown).count, 2, "no Dock icon choice with Dock chosen: \(shown)")
+                Check.expectTrue(dockIcon(shown), "no Dock icon choice with Dock chosen: \(shown)")
+                Check.expectFalse(menuBar(shown), "a Menu bar choice with Dock chosen, which has no menu bar item")
                 AppPlacementSetting.shared.placement = .both
                 RunLoop.main.run(until: Date().addingTimeInterval(0.4))
                 let both = outlineNow()
-                Check.expectEqual(choices(both).count, 2, "no Dock icon choice with Both chosen: \(both)")
+                Check.expectTrue(dockIcon(both) && menuBar(both), "both choices with Both chosen: \(both)")
+                Check.expectEqual(speeds(both), 2, "each row with its own Speeds")
                 AppPlacementSetting.shared.placement = .menuBar
                 RunLoop.main.run(until: Date().addingTimeInterval(0.4))
-                Check.expectEqual(choices(outlineNow()), [], "a Dock icon choice with Menu bar chosen")
+                let menuBarOnly = outlineNow()
+                Check.expectFalse(dockIcon(menuBarOnly), "a Dock icon choice with Menu bar chosen")
+                Check.expectTrue(menuBar(menuBarOnly), "no Menu bar choice with Menu bar chosen")
+            } }
+            // Switched while Settings is open, as Kevin did (#904).
+            if code == Localization.source { Check.test("Speed on top goes when the menu bar shows the icon") {
+                func speedOnTop(_ outline: [String]) -> Bool {
+                    outline.contains { $0.hasPrefix("AXRadioButton name=Upload ") }
+                }
+                let shows = AppPlacementSetting.shared.menuBarShows
+                AppPlacementSetting.shared.menuBarShows = .speeds
+                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                let speeds = outlineNow()
+                Check.expectTrue(speedOnTop(speeds), "no Speed on top with the speeds in the menu bar: \(speeds)")
+                AppPlacementSetting.shared.menuBarShows = .icon
+                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                let icon = outlineNow()
+                Check.expectFalse(speedOnTop(icon), "Speed on top with the icon and no speeds anywhere: \(icon)")
+                AppPlacementSetting.shared.menuBarShows = shows
+                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
             } }
             AppPlacementSetting.shared.placement = placement
             AppPlacementSetting.shared.dockIconInDock = iconInDock

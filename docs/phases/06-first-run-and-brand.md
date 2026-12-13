@@ -26,7 +26,11 @@ address.
 
 The name comes before the launch (phase 7): launching under the old name would waste the posts.
 
-- **A plain icon in the menu bar** (#904, Later), asked for by Hielkez: an option to show one
+- **A plain icon in the menu bar** (#904, done: 1.35.1 beta 18), asked for by Hielkez: one
   still icon in the menu bar instead of the speeds, for someone who opens the app only to see
-  which app uses their data; the popover opens from it as before. Today the choices are the
-  speeds in the menu bar, the Dock, or both. After the logo (#579), whose mark the icon would be.
+  which app uses their data; the popover opens from it as before. Kevin chose the design on
+  12 Dec 2026: **Settings › Menu bar: Speeds | Icon**, the app icon's two arrows in one color,
+  the speed test's colors and Block Everything's red kept, the speeds as its tooltip and for
+  VoiceOver. Trying it, Kevin took the speed colors for unused with the icon: they still color
+  Live, so a line under them now says where they show (beta 19). When the logo changes
+  (#579), the icon follows its mark.
