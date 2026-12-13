@@ -10,6 +10,6 @@ AXPopover 348
     AXTabGroup description="Group by" 124x24
       AXRadioButton (AXTabButton) description="Apps" 12x16
       AXRadioButton (AXTabButton) description="Networks" 12x16
-    AXStaticText value="# apps" h12
+    AXUnknown description="# ‹unit› downloaded, # ‹unit› uploaded" h12
     data: AXButton AXButton(AXDecrementArrow) AXButton(AXDecrementPage) AXButton(AXIncrementArrow) AXButton(AXIncrementPage) AXScrollArea AXScrollBar AXStaticText AXValueIndicator
     AXButton description="Open Usage History" 296x28
