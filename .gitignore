@@ -20,3 +20,6 @@ DerivedData/
 
 # Claude Code worktrees, one per session (#342)
 /.claude/worktrees/
+
+# The browser extension's test tools (#295): npm ci puts them back
+/Extension/node_modules/

@@ -47,14 +47,30 @@ nm_text_only_files() {
   [[ "$any" == true ]]
 }
 
+# Whether the names on stdin leave the app alone (#295): text, as above, or the browser
+# extension's (Extension/), which the app isn't built from and which has tests of its own.
+nm_app_untouched_files() {
+  local f any=false others=()
+  while IFS= read -r f; do
+    [[ -n "$f" ]] || continue
+    any=true
+    [[ "$f" == Extension/* ]] || others+=("$f")
+  done
+  [[ "$any" == true ]] || return 1
+  (( ${#others[@]} == 0 )) || printf '%s\n' "${others[@]}" | nm_text_only_files
+}
+
 # This run's changes against the branch it merges into: the pull request's own, whether or not
 # that branch is merged in. Without renames, so a file moved out of Sources/ or Resources/ into
 # docs/ names its old place too, and runs everything.
-nm_text_only() {
+nm_changed_files() {
   local base
   base="$(git merge-base "origin/${CI_BASE:-main}" HEAD 2>/dev/null)" || return 1
-  git diff --name-only --no-renames "$base" HEAD | nm_text_only_files
+  git diff --name-only --no-renames "$base" HEAD
 }
+nm_app_untouched() { nm_changed_files | nm_app_untouched_files; }
+# Not `grep -q`: it would stop reading, and git's broken pipe would fail the line.
+nm_extension_changed() { nm_changed_files | grep '^Extension/' >/dev/null; }
 
 ci_job_build_and_test() {
   # The pull request's description can say a change is English only (#434).
@@ -64,10 +80,12 @@ ci_job_build_and_test() {
   # The plan's pages agree with the issues and the board (#605): this Mac's gh can read the
   # board; GitHub's runners can't, so ci.yml leaves it out.
   make plan-check
-  # Text only (#875): the checks above and the pictures' below, and no Swift build or suite,
-  # which take eight minutes and can't change with a page of text.
-  if nm_text_only; then
-    echo "build-and-test: only text changed (docs, plan, release notes): no build or test suite"
+  # The browser extension's own tests (#295), when it changed: Node and Playwright's Chromium.
+  if nm_extension_changed; then make extension-test; fi
+  # Text only (#875), or the extension: the checks above and the pictures' below, and no Swift
+  # build or suite, which take eight minutes and can't change with a page of text.
+  if nm_app_untouched; then
+    echo "build-and-test: only text or the browser extension changed: no build or test suite"
     GITHUB_BASE_REF=main GITHUB_HEAD_REF="$CI_HEAD" make asset-check SITE="$nm_site"
     return 0
   fi
@@ -83,8 +101,8 @@ ci_job_build_and_test() {
 }
 
 ci_job_universal() {
-  if nm_text_only; then
-    echo "universal: only text changed (docs, plan, release notes): nothing to build (#875)"
+  if nm_app_untouched; then
+    echo "universal: only text or the browser extension changed: nothing to build (#875, #295)"
     return 0
   fi
   make universal

@@ -26,6 +26,16 @@ fail() { echo "ci-conf-test: FAIL: $*" >&2; exit 1; }
     "Resources/Localization/zh-Hans.lproj/Localizable.strings" $'docs/installing.md\nSources/NetworkMonitor/AppDelegate.swift' \
     $'Resources/Geo/README.md\ndocs/geo.md' ""; do
     if printf '%s\n' "$code" | nm_text_only_files; then fail "'$code' should run the whole suite"; fi
+    if printf '%s\n' "$code" | nm_app_untouched_files; then fail "'$code' should touch the app"; fi
   done
+  # The browser extension (#295) leaves the app alone, but it isn't text.
+  for extension in "Extension/Chrome/manifest.json" $'Extension/test/e2e/extension.test.mjs\ndocs/ads.md' \
+    $'docs/PLAN.md\nREADME.md'; do
+    printf '%s\n' "$extension" | nm_app_untouched_files || fail "'$extension' should leave the app alone"
+  done
+  if printf '%s\n' "Extension/Chrome/manifest.json" | nm_text_only_files; then fail "the extension isn't text"; fi
+  if printf '%s\n' $'Extension/package.json\nSources/NetworkMonitorCore/AdsView.swift' | nm_app_untouched_files; then
+    fail "the extension with the app's code should run the whole suite"
+  fi
 )
 echo "ci-conf-test: .claude/ci.conf.sh defines build-and-test and universal"

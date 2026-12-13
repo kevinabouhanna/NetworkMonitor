@@ -1,0 +1,13 @@
+{
+  "name": "networkmonitor-extension-tests",
+  "private": true,
+  "description": "Tests for NetworkMonitor's browser extension (#257). The extension itself is Chrome/, and has no dependencies.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/unit/",
+    "e2e": "node --test --test-concurrency=1 test/e2e/"
+  },
+  "devDependencies": {
+    "playwright": "1.64.1"
+  }
+}

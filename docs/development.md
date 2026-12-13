@@ -63,6 +63,7 @@ make run     # build build/NetworkMonitor.app and open it
 | `make translation-review FROM=vX.Y.Z` | The text added or changed since that release in each language, as a table for its native reviewer ([Adding a language](#adding-a-language)) |
 | `make site-audit` | Checks the installed app's windows, with real data, for what VoiceOver can't name |
 | `make design-shots KEYBOARD=1` | Tours every window with Tab, with made-up rows in its lists: each stop and what VoiceOver says there ([Tests](#tests)) |
+| `make extension-test` | The browser extension's tests, in Node and in Playwright's Chromium ([The browser extension](#the-browser-extension)) |
 | `make hooks` | Points git at `Scripts/hooks`, so `pre-push` runs the tests |
 | `make clean` | Removes `.build` and `build` |
 
@@ -251,6 +252,41 @@ even in dark mode. The file name has no version, so
 - `Scripts/appcast.sh` and `Scripts/ed25519-sign.swift` sign a release's disk image with the
   update key and write its appcast (#132). `Scripts/geodata.sh` and `GeoDataBuilder package`
   convert and sign a month of country data (#121).
+
+## The browser extension
+
+`Extension/Chrome` is NetworkMonitor's extension for Chrome and the browsers built on it
+(#257), exactly as it ships: no build step and no dependencies. It blocks ads and trackers
+inside pages, where the app's filter sees only a site's name (#295).
+
+- **The lists are data, downloaded at run time.** `background.js` gets EasyList and EasyPrivacy
+  once a week, `lib/convert.js` turns them into rules for Chrome's own engine
+  (`declarativeNetRequest`), and the extension never reads a page's traffic itself. Chrome
+  takes 30,000 such rules; the converter keeps 29,000, leaving room for your own, in this
+  order: exceptions, rules about a path, then whole sites with options, then plain whole
+  sites (the app's filter blocks those by name anyway). Rules are numbered by list, so the
+  toolbar menu can say what each one blocked. A rule with an option Chrome can't do
+  (`$popup`, `$csp=`, `$redirect=`) is left out rather than run without it.
+- **Hiding goes only where it can match.** `lib/hiding.js` sends a page its own site's rules
+  as it starts loading, then, as `content.js` reports each class and id the page has, the
+  rules for every site that name them, as uBlock Origin Lite does. Chrome adds them as the
+  person's own stylesheet, which the page can't undo.
+- **The site switch** is an allowing rule for that site and everything under it, numbered
+  from 1,000,000, apart from the lists'.
+- **Words** are Chrome's own `_locales/<code>/messages.json`, in every language the app has,
+  with the glossary's words.
+- **The ID** is fixed by `key` in `manifest.json` (`eehpffelcmeeaoghjlmodcpmgpbmoile`), so a
+  copy loaded from this folder is the one the app's native messaging host allows (#298).
+
+To try it, open `chrome://extensions`, turn on **Developer mode**, and **Load unpacked**
+`Extension/Chrome`.
+
+`make extension-test` runs its tests, from `Extension/` (its `package.json` holds only the test
+tools, pinned): the converter and hiding under Node's test runner, then the extension in
+Playwright's Chromium, headless, with test lists and pages from a server on a port the system
+picks. It needs Node and that Chromium (`npx --prefix Extension playwright install chromium`).
+CI runs it when `Extension/` changed, and a change to only the extension and text skips the
+app's build and suite.
 
 ## CI
 

@@ -1,0 +1,38 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>NetworkMonitor</title>
+<link rel="stylesheet" href="popup.css">
+<script type="module" src="popup.js"></script>
+</head>
+<body>
+<main hidden>
+  <header>
+    <img src="../icons/icon-32.png" width="28" height="28" alt="">
+    <div class="titles">
+      <div class="title" data-i18n="blockOnThisSite"></div>
+      <div class="detail" id="site"></div>
+    </div>
+    <button id="switch" role="switch" aria-checked="true"><span></span></button>
+  </header>
+  <hr>
+  <section id="blocking">
+    <div class="figure" id="count"></div>
+    <div class="detail" id="breakdown"></div>
+  </section>
+  <section id="off" hidden>
+    <div class="row">
+      <div class="figure small" data-i18n="notBlockingHere"></div>
+      <span class="tag allowed" data-i18n="alwaysAllowedTag"></span>
+    </div>
+    <div class="detail" id="offText"></div>
+  </section>
+  <section id="cant" hidden>
+    <div class="detail" data-i18n="cantRunHere"></div>
+  </section>
+  <hr>
+  <footer class="detail" id="lists"></footer>
+</main>
+</body>
+</html>
