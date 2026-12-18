@@ -22,6 +22,13 @@ AXWindow (AXStandardWindow) title="广告与跟踪器设置" 1300
         AXStaticText value="增强型广告拦截" h16
         AXCheckBox (AXToggle) description="增强型广告拦截" help="NetworkMonitor 在这台 Mac 上打开浏览器的安全连接，移除网页里的广告，再把它们传下去。没有任何内容离开你的 Mac。它需要一个仅为这台 Mac 生成的证书：其密钥永远不会离开这台 Mac，关闭此功能时两者都会被移除。银行、医疗、政府和支付网站，以及你设为“始终允许”的网站，永远不会被打开。原理：透明代理和在这台 Mac 上生成的根证书（HTTPS 过滤）。" 56x24
         AXStaticText value="还会移除 Safari 和其他浏览器中网页和视频里的广告。在你打开之前保持关闭。" h16
+        AXStaticText value="浏览器扩展" h16
+        AXStaticText value="尚未添加" help="NetworkMonitor 为 Chrome 及基于它的浏览器提供的扩展。它像增强型广告拦截一样移除网页中的广告，但不打开安全连接：由浏览器自己完成，使用 EasyList 和 EasyPrivacy、你的规则，以及你用“手动拦截广告”隐藏的内容。你的规则与应用共用：在任一处更改，两处都会更改。技术上：这是一个使用 declarativeNetRequest 的 Manifest V# 扩展，通过原生消息传递与应用通信。" h16
+        AXStaticText value="Google Chrome" h16
+        AXButton description="添加到 Google Chrome…" help="如何将扩展添加到 Google Chrome" 172x24
+        AXStaticText value="Opera" h16
+        AXButton description="添加到 Opera…" help="如何将扩展添加到 Opera" 116x24
+        AXStaticText value="它在这些浏览器的网页中拦截广告，使用与应用相同的规则和相同的暂停，增强型广告拦截则不再处理这些浏览器。它拦截的内容会显示在日志中。" h16
         AXStaticText value="你的规则" h16
         AXButton description="显示规则…" help="你的规则，在“广告与跟踪器”中，以及每条做了什么" 88x24
         AXButton description="导入…" help="从 uBlock Origin、AdGuard 或规则列表导入规则" 60x24

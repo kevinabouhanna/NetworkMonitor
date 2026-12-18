@@ -209,35 +209,34 @@ document.addEventListener('click', function (e) {
 <strong>请在应用内卸载，而不是把它拖到废纸篓。</strong> 原因请参阅<a href="../../../zh/docs/installing/#%E5%8D%B8%E8%BD%BD">安装</a>。</li>
 </ul>
 <div class="markdown-heading"><h2 id="实现方式" class="heading-element">实现方式</h2><a id="实现方式" class="anchor" aria-label="Permalink: 实现方式" href="#实现方式"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
-<pre lang="mermaid"><code>sequenceDiagram
-    participant Mac as macOS 网络
-    participant W as NetworkIdentityWatcher
-    participant VM as MonitorViewModel
-    participant M as MeteringController
-    participant S as Suppressors
-    participant J as Journal (suppression.json)
-    participant H as Root 辅助程序
-    participant F as 内容过滤器
+<div class="highlight highlight-source-mermaid"><pre><span class="pl-k">sequenceDiagram</span>
+    <span class="pl-k">participant</span> <span class="pl-ent">Mac</span> <span class="pl-k">as</span> <span class="pl-ent">macOS 网络</span>
+    <span class="pl-k">participant</span> <span class="pl-ent">W</span> <span class="pl-k">as</span> <span class="pl-ent">NetworkIdentityWatcher</span>
+    <span class="pl-k">participant</span> <span class="pl-ent">VM</span> <span class="pl-k">as</span> <span class="pl-ent">MonitorViewModel</span>
+    <span class="pl-k">participant</span> <span class="pl-ent">M</span> <span class="pl-k">as</span> <span class="pl-ent">MeteringController</span>
+    <span class="pl-k">participant</span> <span class="pl-ent">S</span> <span class="pl-k">as</span> <span class="pl-ent">Suppressors</span>
+    <span class="pl-k">participant</span> <span class="pl-ent">J</span> <span class="pl-k">as</span> <span class="pl-ent">Journal (suppression.json)</span>
+    <span class="pl-k">participant</span> <span class="pl-ent">H</span> <span class="pl-k">as</span> <span class="pl-ent">Root 辅助程序</span>
+    <span class="pl-k">participant</span> <span class="pl-ent">F</span> <span class="pl-k">as</span> <span class="pl-ent">内容过滤器</span>
 
-    Mac-&gt;&gt;W: 路径变化（去抖 2 秒）
-    W-&gt;&gt;VM: 指纹 + 信号
-    VM-&gt;&gt;M: 网络已变化
-    M-&gt;&gt;M: MeteredHeuristic 判定（先看“这是热点”，屏蔽自己设置的低数据模式标记）
-    M--&gt;&gt;VM: 判定结果
-    VM-&gt;&gt;F: 规则，以及是否在热点上且热点模式已打开（通过 XPC）
-    alt 开关打开且按流量计费
-        M-&gt;&gt;S: apply
-        S-&gt;&gt;J: 先记录每个原有值
-        S-&gt;&gt;S: 偏好设置、配置文件、更新文件夹
-        S-&gt;&gt;H: suppress、constrain（通过 XPC）
-        Note left of F: 打开网站名称时，阻止每个应用的更新程序
-    else 不再按流量计费，或开关关闭
-        M-&gt;&gt;S: revert
-        S-&gt;&gt;S: 恢复每个仍保持 NetworkMonitor 所写内容的值
-        S-&gt;&gt;H: restore、unconstrain（通过 XPC）
-        S-&gt;&gt;J: 清除记录
-    end
-</code></pre>
+    <span class="pl-ent">Mac</span><span class="pl-k">-&gt;&gt;</span><span class="pl-ent">W</span><span class="pl-k">:</span> <span class="pl-s">路径变化（去抖 2 秒）</span>
+    <span class="pl-ent">W</span><span class="pl-k">-&gt;&gt;</span><span class="pl-ent">VM</span><span class="pl-k">:</span> <span class="pl-s">指纹 + 信号</span>
+    <span class="pl-ent">VM</span><span class="pl-k">-&gt;&gt;</span><span class="pl-ent">M</span><span class="pl-k">:</span> <span class="pl-s">网络已变化</span>
+    <span class="pl-ent">M</span><span class="pl-k">-&gt;&gt;</span><span class="pl-ent">M</span><span class="pl-k">:</span> <span class="pl-s">MeteredHeuristic 判定（先看“这是热点”，屏蔽自己设置的低数据模式标记）</span>
+    <span class="pl-ent">M</span><span class="pl-k">--&gt;&gt;</span><span class="pl-ent">VM</span><span class="pl-k">:</span> <span class="pl-s">判定结果</span>
+    <span class="pl-ent">VM</span><span class="pl-k">-&gt;&gt;</span><span class="pl-ent">F</span><span class="pl-k">:</span> <span class="pl-s">规则，以及是否在热点上且热点模式已打开（通过 XPC）</span>
+    <span class="pl-k">alt</span> <span class="pl-s">开关打开且按流量计费</span>
+        <span class="pl-ent">M</span><span class="pl-k">-&gt;&gt;</span><span class="pl-ent">S</span><span class="pl-k">:</span> <span class="pl-s">apply</span>
+        <span class="pl-ent">S</span><span class="pl-k">-&gt;&gt;</span><span class="pl-ent">J</span><span class="pl-k">:</span> <span class="pl-s">先记录每个原有值</span>
+        <span class="pl-ent">S</span><span class="pl-k">-&gt;&gt;</span><span class="pl-ent">S</span><span class="pl-k">:</span> <span class="pl-s">偏好设置、配置文件、更新文件夹</span>
+        <span class="pl-ent">S</span><span class="pl-k">-&gt;&gt;</span><span class="pl-ent">H</span><span class="pl-k">:</span> <span class="pl-s">suppress、constrain（通过 XPC）</span>
+        <span class="pl-k">Note left of </span><span class="pl-ent">F</span><span class="pl-k">:</span> <span class="pl-s">打开网站名称时，阻止每个应用的更新程序</span>
+    <span class="pl-k">else</span> <span class="pl-s">不再按流量计费，或开关关闭</span>
+        <span class="pl-ent">M</span><span class="pl-k">-&gt;&gt;</span><span class="pl-ent">S</span><span class="pl-k">:</span> <span class="pl-s">revert</span>
+        <span class="pl-ent">S</span><span class="pl-k">-&gt;&gt;</span><span class="pl-ent">S</span><span class="pl-k">:</span> <span class="pl-s">恢复每个仍保持 NetworkMonitor 所写内容的值</span>
+        <span class="pl-ent">S</span><span class="pl-k">-&gt;&gt;</span><span class="pl-ent">H</span><span class="pl-k">:</span> <span class="pl-s">restore、unconstrain（通过 XPC）</span>
+        <span class="pl-ent">S</span><span class="pl-k">-&gt;&gt;</span><span class="pl-ent">J</span><span class="pl-k">:</span> <span class="pl-s">清除记录</span>
+    <span class="pl-k">end</span></pre></div>
 <p><strong>决策和执行是分开的。</strong> <code>MeteringController</code> 负责决定；<code>UpdateSuppressor</code> 协议（<code>discover</code>、<code>apply</code>、<code>revert</code>）的五个实现负责执行：</p>
 <table>
 <thead>
@@ -366,7 +365,7 @@ document.addEventListener('click', function (e) {
 <strong>厂商替换了 Android 网络共享功能的手机</strong> 可能不会表明自己是热点，还可能使用一个谁也猜不到的子网。为它打开 <strong>这是热点</strong>，只需一次。</li>
 </ul>
 
-    <p class="page-source">本页来自 <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/zh-Hans/hotspot-mode.md">GitHub 上的文档</a>，版本 <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/44e621c44fb666bd24679959eb24a07605802f07"><code>44e621c</code></a>。想提出修改，请<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">提交问题</a>。</p>
+    <p class="page-source">本页来自 <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/zh-Hans/hotspot-mode.md">GitHub 上的文档</a>，版本 <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/409b5ac5383bc597580fc9ce2a3de4d1f6c3114f"><code>409b5ac</code></a>。想提出修改，请<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">提交问题</a>。</p>
   </main>
 </div>
 <script>

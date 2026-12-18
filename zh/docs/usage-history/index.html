@@ -117,6 +117,28 @@ document.addEventListener('click', function (e) {
 <strong>无法区分的网络</strong>，用于应用无法归到某个网络的流量，例如 1.9.7 之前在 macOS 27 上的所有流量。</li>
 <li>你在“网络”下 <strong>为它取的名称</strong> 优先于以上所有名称。</li>
 </ul>
+<div class="markdown-heading"><h2 id="今天的流量小组件" class="heading-element">“今天的流量”小组件</h2><a id="今天的流量小组件" class="anchor" aria-label="Permalink: “今天的流量”小组件" href="#今天的流量小组件"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>把今天的流量历史放在桌面或通知中心（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/108">#108</a>）。从小组件库添加它：按住 Control 键点按桌面，选择 <strong>编辑小组件…</strong>，然后在 NetworkMonitor 下找到 <strong>今天的流量</strong>。它统计所有网络，和弹出窗口的“今天”一样。</p>
+<ul>
+<li>
+<strong>小号：</strong>今天的总量、下载和上传、按小时显示的条形，以及最忙的那个小时和其中用得最多的应用。</li>
+<li>
+<strong>中号：</strong>同样的总量、今天和平常同一个星期几到这时相比如何，以及今天用得最多的三个应用。</li>
+<li>
+<strong>大号：</strong>总量和比较、标出最忙那个小时的今天各小时、最近 7 天每天一个条形，以及今天广告拦截拦下了多少（或者它已关闭）。</li>
+</ul>
+<p>点按小组件会打开今天的流量历史。在中号和大号中，点按一个应用会打开只显示它的今天，点按某一天会打开那一天，点按广告拦截那一行会打开“广告与跟踪器”。</p>
+<p><strong>它有多新。</strong>macOS 会限制小组件重绘的次数，所以 NetworkMonitor 每 15 分钟和午夜时读取一次数据，小组件会显示读取的时间：<em>14:30 更新</em>。如果半小时都没有新数据（因为应用已退出或 Mac 进入了睡眠），数字会变灰，小组件会显示 <em>… 之后没有新数据</em>。小组件上没有实时网速，实时网速在菜单栏中。</p>
+<ul>
+<li>
+<strong>比较</strong>需要四周的历史：它把今天和最近四个同一星期几到同一时刻的平均值相比。上下相差不到五分之一时，显示 <em>和平常的星期一差不多</em>。</li>
+<li>
+<strong>第一天</strong>，NetworkMonitor 开始统计之前的小时显示为圆点，小号会显示 <em>从 09:40 开始统计</em>。凌晨时，它显示昨天的总量，而不是最忙的小时。</li>
+<li>
+<strong>在放出小组件之前，不会为它读取或写入任何内容。</strong>应用每分钟检查一次，直到有了小组件，之后每半小时检查一次。</li>
+<li>小组件在它自己的沙盒中运行，只能读取应用为它写下的数据，位于 <code>~/Library/Application Support/NetworkMonitor/Widgets</code>。</li>
+<li>桌面小组件需要 macOS 14。在 macOS 13 上，小组件只在通知中心中。</li>
+</ul>
 <div class="markdown-heading"><h2 id="csv-格式" class="heading-element">CSV 格式</h2><a id="csv-格式" class="anchor" aria-label="Permalink: CSV 格式" href="#csv-格式"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <pre><code>小时,网络,网络类型,按流量计费,应用,下载（字节）,上传（字节）,未能暂停的更新
 </code></pre>
@@ -211,7 +233,7 @@ document.addEventListener('click', function (e) {
 <li>表结构版本（<code>user_version</code>）仍然是 1。之后新增的两列，即服务器名称（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/128">#128</a>）和被阻止的连接（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/114">#114</a>），会在打开旧文件时补上（如果缺少）。</li>
 </ul>
 
-    <p class="page-source">本页来自 <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/zh-Hans/usage-history.md">GitHub 上的文档</a>，版本 <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/44e621c44fb666bd24679959eb24a07605802f07"><code>44e621c</code></a>。想提出修改，请<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">提交问题</a>。</p>
+    <p class="page-source">本页来自 <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/zh-Hans/usage-history.md">GitHub 上的文档</a>，版本 <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/409b5ac5383bc597580fc9ce2a3de4d1f6c3114f"><code>409b5ac</code></a>。想提出修改，请<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">提交问题</a>。</p>
   </main>
 </div>
 <script>

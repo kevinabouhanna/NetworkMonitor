@@ -205,6 +205,44 @@ everything on macOS 27 before 1.9.7.</li>
 <li>
 <strong>A name you give it</strong> under Networks wins over all of these.</li>
 </ul>
+<div class="markdown-heading"><h2 id="the-data-today-widget" class="heading-element">The Data Today widget</h2><a id="the-data-today-widget" class="anchor" aria-label="Permalink: The Data Today widget" href="#the-data-today-widget"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>Today's Usage History on the desktop or in Notification Center (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/108">#108</a>). Add it from the
+widget gallery: Control-click the desktop and choose <strong>Edit Widgets…</strong>, then find
+<strong>Data Today</strong> under NetworkMonitor. It counts every network, as the popover's Today does.</p>
+<ul>
+<li>
+<strong>Small:</strong> today's figure, downloaded and uploaded, today's hours as bars, and the
+busiest hour with the app behind most of it.</li>
+<li>
+<strong>Medium:</strong> the same figure, how today compares with a usual day of the same name by
+this time, and the three apps that used the most today.</li>
+<li>
+<strong>Large:</strong> the figure and the comparison, today's hours with the busiest one named, the
+last seven days as one bar each, and what ad blocking stopped today (or that it's off).</li>
+</ul>
+<p>A click opens Usage History on today. In the medium and large sizes, an app opens today
+narrowed to it, a day opens that day, and the ad blocking line opens Ads and Trackers.</p>
+<p><strong>How current it is.</strong> macOS rations how often a widget redraws, so NetworkMonitor
+takes the figures each quarter of an hour and at midnight, and the widget says when:
+<em>Updated 14:30</em>. When no new figures have come for half an hour, because the app quit
+or the Mac slept, they turn grey and the widget says <em>No new figures since …</em>. There's no
+live speed on it: the menu bar has that.</p>
+<ul>
+<li>
+<strong>The comparison</strong> needs four weeks of history: it's today against the same weekday's
+average over the last four, up to the same time. Within a fifth either way it reads
+<em>About the same as a usual Monday</em>.</li>
+<li>
+<strong>On the first day,</strong> the hours before NetworkMonitor started counting are dots, and
+the small size says <em>Counting since 09:40</em>. In the early hours it gives yesterday's
+total instead of the busiest hour.</li>
+<li>
+<strong>Nothing is read or written for it until a widget is out.</strong> The app checks once a
+minute until there's one, then every half hour.</li>
+<li>The widget runs in a sandbox of its own and can read only the figures the app writes
+for it, in <code>~/Library/Application Support/NetworkMonitor/Widgets</code>.</li>
+<li>Desktop widgets need macOS 14. On macOS 13 the widget is in Notification Center only.</li>
+</ul>
 <div class="markdown-heading"><h2 id="csv-format" class="heading-element">CSV format</h2><a id="csv-format" class="anchor" aria-label="Permalink: CSV format" href="#csv-format"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <pre><code>Hour,Network,Network Type,Metered,App,Downloaded (bytes),Uploaded (bytes),Update That Got Through
 </code></pre>
@@ -339,7 +377,7 @@ name (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/128">#128
 if they're missing.</li>
 </ul>
 
-    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/usage-history.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/44e621c44fb666bd24679959eb24a07605802f07"><code>44e621c</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
+    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/usage-history.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/409b5ac5383bc597580fc9ce2a3de4d1f6c3114f"><code>409b5ac</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
   </main>
 </div>
 <script>
