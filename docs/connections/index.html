@@ -432,6 +432,48 @@ keychain: nothing is left.</li>
 <strong>What it costs:</strong> every page it opens is decrypted and encrypted again on this Mac, so it
 uses some more CPU and battery while you browse.</li>
 </ul>
+<div class="markdown-heading"><h3 id="the-browser-extension" class="heading-element">The browser extension</h3><a id="the-browser-extension" class="anchor" aria-label="Permalink: The browser extension" href="#the-browser-extension"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>NetworkMonitor's extension for Chrome and the browsers built on it (Edge, Brave, Arc, Vivaldi,
+Opera) removes ads inside pages too, without opening secure connections: the browser does it
+itself (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/257">#257</a>).</p>
+<ul>
+<li>
+<strong>What it blocks.</strong> Requests EasyList and EasyPrivacy name, what they hide in each page, and
+YouTube's ads in the player's own data (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/295">#295</a>, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/297">#297</a>). It downloads the lists once a week.</li>
+<li>
+<strong>Block Ad Manually.</strong> Right-click an ad, or choose it in the extension's menu, and click
+the ad: it's hidden on that site from then on, and where its picture comes from can be
+blocked too (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/296">#296</a>).</li>
+<li>
+<strong>One set of rules with the app</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/298">#298</a>). With NetworkMonitor on the Mac, your rules are the
+app's: <strong>Always Allow</strong> and <strong>Block</strong> on a site for every app, and what you hid with Block Ad
+Manually, listed in <strong>Rules</strong> under <strong>Hidden in the browser</strong>. A change in the extension's
+menu is in the app, and one in the app is in every browser with the extension. <strong>Pause</strong> in
+the app pauses the extension too, and a network where ad blocking is off is off there as well.
+Rules for one app stay in the app.</li>
+<li>
+<strong>What it blocked</strong> shows in the <strong>Log</strong>, under the browser, from <strong>EasyList and EasyPrivacy,
+in the browser</strong> or <strong>Your Rules</strong>, and counts in the day's number.</li>
+<li>
+<strong>Enhanced ad blocking leaves those browsers alone</strong> while the extension is in them, since it
+blocks there: its footnote names them. Take the extension away and Enhanced ad blocking
+reaches the browser again within the hour.</li>
+<li>
+<strong>Settings › Ads and Trackers</strong> lists each browser built on Chrome on the Mac, with <strong>Added</strong>
+or <strong>Add to …</strong>. The extension's menu has <strong>Open Ads and Trackers</strong>; when NetworkMonitor isn't
+open it says so, with <strong>Open NetworkMonitor</strong>, and what you change waits for the app.</li>
+<li>
+<strong>Without NetworkMonitor</strong> the extension works on its own, with its own rules.</li>
+<li>
+<strong>How it talks to the app.</strong> The app puts a small helper's address in each browser's
+<code>NativeMessagingHosts</code> folder, for the extension only; the browser starts it, and it passes
+messages to the app over a socket in the app's folder that only you can open. Nothing leaves
+your Mac. Technically: a Manifest V3 extension with <code>declarativeNetRequest</code>, and native
+messaging.</li>
+<li>
+<strong>Getting it.</strong> It's coming to the Chrome Web Store. Until then, it can be loaded from
+<code>Extension/Chrome</code> in the source, in <code>chrome://extensions</code> with <strong>Developer mode</strong> on.</li>
+</ul>
 <div class="markdown-heading"><h3 id="the-ads-and-trackers-section" class="heading-element">The Ads and Trackers section</h3><a id="the-ads-and-trackers-section" class="anchor" aria-label="Permalink: The Ads and Trackers section" href="#the-ads-and-trackers-section"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <p>A section of the main window (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/251">#251</a>, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/436">#436</a>), from <strong>Open Ads and Trackers</strong> under Ads blocked
 in the popover, the four squares beside the popover's gear, <strong>Ads and Trackers…</strong> in the
@@ -717,7 +759,7 @@ touched.</li>
 CPU. The record is kept as long as Usage History (<strong>Keep history for</strong> in Usage History's
 settings) and cleared with it. The data that names servers adds about 5.5 MB to the download.</p>
 
-    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/connections.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/44e621c44fb666bd24679959eb24a07605802f07"><code>44e621c</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
+    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/connections.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/409b5ac5383bc597580fc9ce2a3de4d1f6c3114f"><code>409b5ac</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
   </main>
 </div>
 <script>

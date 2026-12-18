@@ -184,6 +184,10 @@ every result, with the tester's IP address, as open data.</p>
 <td><code>~/Library/Application Support/NetworkMonitor/Geo/</code></td>
 </tr>
 <tr>
+<td>Today's figures for the Data Today widget, and the icons of today's top apps, while a widget is out (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/108">#108</a>)</td>
+<td><code>~/Library/Application Support/NetworkMonitor/Widgets/</code></td>
+</tr>
+<tr>
 <td>The content filter's copy of your rules and of that data</td>
 <td>its own container, which macOS removes with it</td>
 </tr>
@@ -255,11 +259,30 @@ everything except the parts that need it keeps working. A build from source, wit
 Developer ID, asks for your
 password instead.</li>
 </ul>
+<div class="markdown-heading"><h2 id="the-browser-extension" class="heading-element">The browser extension</h2><a id="the-browser-extension" class="anchor" aria-label="Permalink: The browser extension" href="#the-browser-extension"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>NetworkMonitor's extension for Chrome and the browsers built on it
+(<a href="../../docs/connections/#the-browser-extension">The browser extension</a>) collects nothing.</p>
+<ul>
+<li>
+<strong>What it downloads:</strong> EasyList and EasyPrivacy, from <code>easylist.to</code>, once a week. The request
+is the same for everyone, with no account or identifier.</li>
+<li>
+<strong>What it reads:</strong> the classes and ids in a page, inside the browser, to choose what to hide.
+Chrome blocks requests itself, from the rules the extension gives it; the extension learns
+only which requests Chrome refused, to list them in NetworkMonitor's log.</li>
+<li>
+<strong>What it sends:</strong> nothing beyond your computer. With NetworkMonitor for Mac installed, it
+talks to the app through a small helper the app puts on the Mac, and a socket only you can
+open: your rules, the pause, and the sites it blocked, with the page each was on.</li>
+<li>
+<strong>What it stores:</strong> the lists' rules, your rules, and when the lists were last downloaded, in
+the browser's storage for extensions. Removing the extension removes them.</li>
+</ul>
 <div class="markdown-heading"><h2 id="why-it-isnt-in-the-app-store" class="heading-element">Why it isn't in the App Store</h2><a id="why-it-isnt-in-the-app-store" class="anchor" aria-label="Permalink: Why it isn't in the App Store" href="#why-it-isnt-in-the-app-store"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <p>App Store apps must be sandboxed, and a sandboxed app can't run <code>nettop</code>, which is the
 only way macOS offers to see network use per app.</p>
 
-    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/privacy.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/44e621c44fb666bd24679959eb24a07605802f07"><code>44e621c</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
+    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/privacy.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/409b5ac5383bc597580fc9ce2a3de4d1f6c3114f"><code>409b5ac</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
   </main>
 </div>
 <script>

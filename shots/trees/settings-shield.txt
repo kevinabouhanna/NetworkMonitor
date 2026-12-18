@@ -22,6 +22,13 @@ AXWindow (AXStandardWindow) title="Ads and Trackers Settings" 1300
         AXStaticText value="Enhanced ad blocking" h16
         AXCheckBox (AXToggle) description="Enhanced ad blocking" help="NetworkMonitor opens your browsers' secure connections on this Mac, removes the ads inside their pages, and passes them on. Nothing leaves your Mac. It needs a certificate it makes for this Mac only: its key never leaves the Mac, and both are removed when you switch this off. Banking, health, government and payment sites, and sites you Always Allow, are never opened. How: a transparent proxy and a root certificate made on this Mac (HTTPS filtering)." 56x24
         AXStaticText value="Also removes ads inside pages and videos, in Safari and other browsers. Off until you switch it on." h16
+        AXStaticText value="Browser extension" h16
+        AXStaticText value="Not added yet" help="NetworkMonitor's extension for Chrome and browsers built on it. It removes ads inside pages, as Enhanced ad blocking does, without opening secure connections: the browser does it itself, with EasyList and EasyPrivacy, your rules, and what you hide with Block Ad Manually. Your rules are the app's: a change in either is in both. Technically: a Manifest V# extension with declarativeNetRequest, talking to the app through native messaging." h16
+        AXStaticText value="Google Chrome" h16
+        AXButton description="Add to Google Chrome…" help="How to add the extension to Google Chrome" 172x24
+        AXStaticText value="Opera" h16
+        AXButton description="Add to Opera…" help="How to add the extension to Opera" 116x24
+        AXStaticText value="It blocks inside pages in these browsers, with the same rules and the same pause as the app, and Enhanced ad blocking leaves them alone. What it blocks shows in the Log." h16
         AXStaticText value="Your rules" h16
         AXButton description="Show Rules…" help="Your rules, in Ads and Trackers, with what each did" 104x24
         AXButton description="Import…" help="Bring rules over from uBlock Origin, AdGuard, or a list of rules" 76x24

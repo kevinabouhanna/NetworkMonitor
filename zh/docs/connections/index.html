@@ -244,6 +244,28 @@ document.addEventListener('click', function (e) {
 <li>
 <strong>代价：</strong> 它打开的每个网页都会在这台 Mac 上解密再重新加密，因此浏览时会多用一些 CPU 和电量。</li>
 </ul>
+<div class="markdown-heading"><h3 id="浏览器扩展" class="heading-element">浏览器扩展</h3><a id="浏览器扩展" class="anchor" aria-label="Permalink: 浏览器扩展" href="#浏览器扩展"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>NetworkMonitor 为 Chrome 及基于它的浏览器（Edge、Brave、Arc、Vivaldi、Opera）提供的扩展，同样会移除网页中的广告，但不打开安全连接：由浏览器自己完成（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/257">#257</a>）。</p>
+<ul>
+<li>
+<strong>它拦截什么。</strong> EasyList 和 EasyPrivacy 指定的请求、它们在每个网页中隐藏的内容，以及播放器自身数据中的 YouTube 广告（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/295">#295</a>、<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/297">#297</a>）。它每周下载一次列表。</li>
+<li>
+<strong>手动拦截广告。</strong> 右键点按广告，或在扩展的菜单中选择它，然后点按广告：从此它在该网站上被隐藏，它的图片来源也可以一并拦截（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/296">#296</a>）。</li>
+<li>
+<strong>与应用共用一套规则</strong>（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/298">#298</a>）。Mac 上装有 NetworkMonitor 时，你的规则就是应用的规则：对所有应用设置的网站 <strong>始终允许</strong> 和 <strong>阻止</strong>，以及你用“手动拦截广告”隐藏的内容，后者列在 <strong>规则</strong> 的 <strong>在浏览器中隐藏</strong> 下。在扩展菜单中的更改会同步到应用，在应用中的更改会同步到每个装有该扩展的浏览器。在应用中 <strong>暂停</strong> 也会暂停扩展，在关闭了广告拦截的网络上，扩展同样关闭。只针对某个应用的规则只留在应用中。</li>
+<li>
+<strong>它拦截的内容</strong> 显示在 <strong>日志</strong> 中，归在浏览器下，来源为 <strong>EasyList 和 EasyPrivacy（浏览器中）</strong> 或 <strong>你的规则</strong>，并计入当天的次数。</li>
+<li>
+<strong>增强型广告拦截不再处理这些浏览器</strong>，只要扩展装在其中，因为扩展会在那里拦截：它的脚注会列出这些浏览器。移除扩展后，增强型广告拦截会在一小时内重新处理该浏览器。</li>
+<li>
+<strong>设置 › 广告与跟踪器</strong> 列出 Mac 上每个基于 Chrome 的浏览器，显示 <strong>已添加</strong> 或 <strong>添加到 …</strong>。扩展的菜单中有 <strong>打开广告与跟踪器</strong>；NetworkMonitor 未打开时会提示，并提供 <strong>打开 NetworkMonitor</strong>，你的更改会等应用打开后同步。</li>
+<li>
+<strong>没有 NetworkMonitor 时</strong>，扩展会独立工作，使用它自己的规则。</li>
+<li>
+<strong>它如何与应用通信。</strong> 应用把一个小助手程序的位置写入每个浏览器的 <code>NativeMessagingHosts</code> 文件夹，只允许该扩展使用；浏览器启动它，它通过应用文件夹中一个只有你能打开的套接字把消息传给应用。没有任何内容离开你的 Mac。技术上：一个使用 <code>declarativeNetRequest</code> 的 Manifest V3 扩展，加上原生消息传递。</li>
+<li>
+<strong>获取方式。</strong> 它即将上架 Chrome 网上应用店。在此之前，可以在 <code>chrome://extensions</code> 中打开 <strong>开发者模式</strong>，从源代码的 <code>Extension/Chrome</code> 载入。</li>
+</ul>
 <div class="markdown-heading"><h3 id="广告与跟踪器部分" class="heading-element">广告与跟踪器部分</h3><a id="广告与跟踪器部分" class="anchor" aria-label="Permalink: 广告与跟踪器部分" href="#广告与跟踪器部分"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <p>它是主窗口中的一个部分（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/251">#251</a>、<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/436">#436</a>），可以从弹出窗口“已拦截”下方的 <strong>打开广告与跟踪器</strong>、弹出窗口齿轮图标旁边的四个方块、右键菜单中的 <strong>广告与跟踪器…</strong>、边栏，或者在任一窗口打开时按 ⌘B 打开。顶部是 <strong>概览 | 日志</strong>，工具栏中的搜索（⌘F）对两者都有效。</p>
 <p><strong>概览：</strong></p>
@@ -395,7 +417,7 @@ document.addEventListener('click', function (e) {
 <div class="markdown-heading"><h2 id="占用多少资源" class="heading-element">占用多少资源</h2><a id="占用多少资源" class="anchor" aria-label="Permalink: 占用多少资源" href="#占用多少资源"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <p>几乎察觉不到。记录使用的是 <code>nettop</code> 本来就会报告的行，测得没有额外的 CPU 占用。记录的保留时长与流量历史相同（“流量历史”的设置中的 <strong>历史记录保留</strong>），并会随它一起清除。为服务器命名的数据让下载大小增加约 5.5 MB。</p>
 
-    <p class="page-source">本页来自 <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/zh-Hans/connections.md">GitHub 上的文档</a>，版本 <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/44e621c44fb666bd24679959eb24a07605802f07"><code>44e621c</code></a>。想提出修改，请<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">提交问题</a>。</p>
+    <p class="page-source">本页来自 <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/zh-Hans/connections.md">GitHub 上的文档</a>，版本 <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/409b5ac5383bc597580fc9ce2a3de4d1f6c3114f"><code>409b5ac</code></a>。想提出修改，请<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">提交问题</a>。</p>
   </main>
 </div>
 <script>
