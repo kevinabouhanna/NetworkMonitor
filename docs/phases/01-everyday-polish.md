@@ -1,13 +1,19 @@
 # Phase 1: Everyday polish
 
-**Milestone:** Phase 1: Everyday polish · **Status:** Done
+**Milestone:** Phase 1: Everyday polish · **Status:** Now
 
 **Goal:** what people touch every day feels finished: the popover never jumps, the main
 window's three lists behave the same, and the VoiceOver and keyboard work of 1.29 is checked.
 
 ## The plans
 
-Nothing left: every item of the phase is done, the last of them in 1.35.1 beta 17.
+- **A click on the menu bar keeps the popover open** (#924, Now), a bug defragekb found in
+  1.35.1 on macOS 27.2.1, a regression of #233: macOS activated the app 1.1 seconds after the
+  click, past the second the main window was kept off screen for (#234), and the activation
+  was taken for ⌘-Tab, so the popover closed and the main window came over the app in front.
+  On this Mac the activation took a second too. Built: an activation up to five seconds after
+  the popover asked is still its own, so the popover stays and the main window stays behind;
+  if the popover closed first, focus goes back to the app it opened over.
 
 Done on 12 Dec 2026, in 1.35.1 beta 17, bugs defragekb found in beta 16:
 
