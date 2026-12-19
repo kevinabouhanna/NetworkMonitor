@@ -64,9 +64,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     /// The app the popover opened over while Settings was open behind it, to
     /// hand focus back to when the popover is dismissed; see `closePopover`.
     private var appUnderPopover: NSRunningApplication?
-    /// Set while the app activates for the popover, so `appDidBecomeActive`
-    /// can tell that apart from ⌘-Tab or the Dock.
-    private var activatingForPopover = false
+    /// The popover's request to activate the app, from `activateForPopover`
+    /// until macOS answers it, so `appDidBecomeActive` can tell the answer
+    /// apart from ⌘-Tab or the Dock (#233, #924).
+    private var popoverActivation: ActivationRequest?
+    private struct ActivationRequest {
+        let asked = Date()
+        /// When the popover closed, if it did before the answer came.
+        var closed: Date?
+        /// The windows it took off screen, each with the window that was in
+        /// front of it.
+        let windows: [(window: NSWindow, inFront: Int)]
+        /// The app it was asked over, for focus to go back to if the popover
+        /// closes before the answer comes.
+        let over: NSRunningApplication?
+    }
     /// Set while `closePopover` closes it, so `popoverShouldClose` can tell
     /// that apart from Esc.
     private var closingPopover = false
@@ -533,16 +545,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     /// after the popover opened, though it had already been put back below
     /// Chrome. So the windows stay off screen until `appDidBecomeActive` says
     /// it has happened, and come back then.
+    ///
+    /// The answer can take longer than the second they stay off screen for:
+    /// 1.1 seconds on macOS 27.2.1 (#924). Taken then for ⌘-Tab, it closed the
+    /// popover and brought the main window forward. So the request stays out
+    /// past that second, and `PopoverActivation` says what a late answer means.
     private func activateForPopover() {
         guard !NSApp.isActive else { return }
-        activatingForPopover = true
-        parkWindows()
+        let request = ActivationRequest(windows: parkWindows(),
+                                        over: NSWorkspace.shared.frontmostApplication)
+        popoverActivation = request
         NSApp.activate(ignoringOtherApps: true)
-        // macOS can turn the activation down, and then nothing else would put
-        // the windows back.
+        // macOS can be slow to answer, or turn the activation down, and then
+        // nothing else would put the windows back.
         DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
-            guard let self, self.activatingForPopover else { return }
-            self.activatingForPopover = false
+            guard let self, self.popoverActivation?.asked == request.asked else { return }
             self.unparkWindows()
         }
     }
@@ -565,18 +582,25 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     /// Activating the app brings its main window forward, and Settings is made
     /// main for it whatever it says: AppKit ignored `canBecomeMain` returning
     /// false. Off screen at that moment, a window is left alone.
-    private func parkWindows() {
+    @discardableResult
+    private func parkWindows() -> [(window: NSWindow, inFront: Int)] {
         let placed = openWindows.compactMap { window -> (window: NSWindow, inFront: Int)? in
             WindowStack.window(inFrontOf: window.windowNumber).map { (window, $0) }
         }
         placed.forEach { $0.window.orderOut(nil) }
         parkedWindows += placed
+        return placed
     }
 
     /// Puts each parked window back below the window that was in front of it.
     private func unparkWindows() {
         let placed = parkedWindows
         parkedWindows = []
+        place(placed)
+    }
+
+    /// Each window below the window that was in front of it.
+    private func place(_ placed: [(window: NSWindow, inFront: Int)]) {
         // A window that was behind the other of ours goes back after it, so
         // there's something to go below.
         let ours = Set(placed.map { $0.window.windowNumber })
@@ -595,6 +619,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     /// Off when the popover closes because one of them is coming forward:
     /// parked, it vanished and came back before it came forward (#399).
     private func closePopover(returningFocus: Bool = false, parking: Bool = true) {
+        // One of the app's windows is coming forward: an answer still to come
+        // is for it now.
+        if !parking { popoverActivation = nil }
         let returnTo = returningFocus && NSApp.isActive ? appUnderPopover : nil
         appUnderPopover = nil
         closingPopover = true
@@ -642,6 +669,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         }
         stopWatchingMenuBar()
         anchorWindow?.orderOut(nil)
+        // Closed before macOS answered its activation (#924): the windows come
+        // back now, and the answer, if it comes, isn't taken for someone
+        // choosing the app. Active, `keepingWindowsInPlace` puts them back.
+        if popoverActivation != nil {
+            popoverActivation?.closed = Date()
+            if !NSApp.isActive { unparkWindows() }
+        }
     }
 
     // MARK: Auto-hidden menu bar
@@ -719,10 +753,23 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     /// since keeping it in place when the popover opened left it neither key
     /// nor main.
     @objc private func appDidBecomeActive() {
-        guard !activatingForPopover else {
-            activatingForPopover = false
+        if let request = popoverActivation {
+            popoverActivation = nil
+            let now = Date()
+            let meaning = PopoverActivation.meaning(asked: now.timeIntervalSince(request.asked),
+                                                    closed: request.closed.map { now.timeIntervalSince($0) })
+            if meaning != .chosen {
+                // Still off screen, or put back after a second, and then the
+                // answer brought them forward (#924).
+                if parkedWindows.isEmpty {
+                    place(request.windows.filter { $0.window.isVisible })
+                } else {
+                    unparkWindows()
+                }
+                if meaning == .forClosedPopover { request.over?.activate(options: []) }
+                return
+            }
             unparkWindows()
-            return
         }
         // Uninstall's alert activates the app too, and keeps the keyboard.
         guard let window = openWindows.first, NSApp.modalWindow == nil else { return }

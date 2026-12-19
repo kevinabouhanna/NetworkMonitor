@@ -9,8 +9,15 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 
 | Order | Plan | Phase |
 |---|---|---|
+| 1 | #924 Menu bar click raises the main window and dismisses the popover | [Phase 1: Everyday polish](01-everyday-polish.md) |
 | 3 | #606 Keep the tooling and the plan in order | [Phase 5: Releases people check first](05-releases.md) |
 | 9 | #539 Short videos of features on their docs pages | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
+
+## Next
+
+| Order | Plan | Phase |
+|---|---|---|
+| 2 | #923 Feature Request: Display Daily, Session and Lifetime Data Usage in Menu Bar | [Phase 8: Your data outside the app](08-data-outside-the-app.md) |
 
 ## Later
 
@@ -27,5 +34,4 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 
 ## Done
 
-[Phase 1: Everyday polish](01-everyday-polish.md) ·
 [Phase 2: Ad blocking that holds up](02-ad-blocking.md)
