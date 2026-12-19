@@ -9,7 +9,8 @@ import Foundation
 //   BlocklistBuilder pages <output directory>
 //   BlocklistBuilder package <built directory> <output directory>
 //
-// `build` writes each topic's table, a VERSION (the date, UTC) and SOURCES.md.
+// `build` writes each topic's table, a VERSION (the date, UTC) and SOURCES.md,
+// keeping SOURCES.md's part for the rules inside pages, which is `pages`'s (#927).
 // A list that comes back far smaller than it should is refused rather than
 // published: a bad download would otherwise unblock everything it held. "Far
 // smaller" is under a fixed floor, or with `--previous`, under half the names
@@ -43,6 +44,18 @@ func download(_ url: URL) -> String {
     case .success(let text): return text
     case .failure(let error): fail("\(url): \(error)")
     }
+}
+
+/// Where SOURCES.md's part for the rules inside pages (#681) starts. `build`
+/// writes the lists' table and keeps this part as it is: written from scratch,
+/// the weekly refresh dropped the EasyList credit and failed its tests (#927).
+let pagesPartStart = "The rules for inside pages"
+
+/// `directory`'s SOURCES.md from `pagesPartStart` on, if it has that part.
+func pagesPart(in directory: URL) -> String? {
+    guard let text = try? String(contentsOf: directory.appendingPathComponent("SOURCES.md"), encoding: .utf8),
+          let start = text.range(of: pagesPartStart) else { return nil }
+    return String(text[start.lowerBound...])
 }
 
 func today() -> String {
@@ -93,6 +106,7 @@ case "build":
         sources += "| \(topic.title) | [\(topic.source)](\(topic.sourceURL)) | \(topic.licence) | \(table.count) |\n"
         print("\(topic.rawValue): \(table.count) names")
     }
+    if let kept = pagesPart(in: output) { sources += "\n" + kept }
     try Data((version + "\n").utf8).write(to: output.appendingPathComponent(Blocklists.versionFile), options: .atomic)
     try Data(sources.utf8).write(to: output.appendingPathComponent("SOURCES.md"), options: .atomic)
     guard Blocklists(directory: output) != nil else { fail("the lists written don't read back") }
