@@ -78,40 +78,52 @@ public enum Wallpaper {
 
 // MARK: - The page
 
-/// Settings: Appearance or General, a switch at the top.
+/// Where the picture's popover goes when one of its buttons opens a window
+/// or Settings, as the menu bar's does (#946).
+public struct PopoverActions {
+    public var settings: () -> Void = {}
+    public var history: () -> Void = {}
+    public var connections: () -> Void = {}
+    public var ads: () -> Void = {}
+    public var network: () -> Void = {}
+    public var live: () -> Void = {}
+    /// A section's own settings, from a popover view's panel.
+    public var openSettings: (MainSection) -> Void = { _ in }
+
+    public init() {}
+}
+
+/// Settings: Appearance or General, chosen in the window's toolbar (#946).
 struct SettingsPages: View {
     @ObservedObject var appearance: AppearanceState
     let model: MonitorViewModel
     let pane: SettingsPaneState
+    var actions = PopoverActions()
     let general: AnyView
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            SettingsSwitch(L("Settings"), selection: $appearance.page, options: SettingsPage.allCases) { $0.label }
-                .fixedSize()
-                .frame(maxWidth: .infinity)
-            switch appearance.page {
-            case .appearance: AppearancePane(model: model, state: appearance, pane: pane)
-            case .general:    general
-            }
+        switch appearance.page {
+        case .appearance: AppearancePane(model: model, state: appearance, pane: pane, actions: actions)
+        case .general:    general
         }
     }
 }
 
-/// The picture and its panel: side by side, or the panel under the picture
-/// in a narrow window.
+/// The picture, and under it the options of what's chosen in it.
 struct AppearancePane: View {
     let model: MonitorViewModel
     @ObservedObject var state: AppearanceState
     let pane: SettingsPaneState
+    var actions: PopoverActions
     @ObservedObject var placement: AppPlacementSetting
     @ObservedObject var layout: PopoverLayout
     @ObservedObject var colors: MenuBarColors
 
-    init(model: MonitorViewModel, state: AppearanceState, pane: SettingsPaneState) {
+    init(model: MonitorViewModel, state: AppearanceState, pane: SettingsPaneState, actions: PopoverActions = PopoverActions()) {
         self.model = model
         self.state = state
         self.pane = pane
+        self.actions = actions
         self.placement = .shared
         self.layout = model.popoverLayout
         self.colors = model.menuBarColors
@@ -122,30 +134,34 @@ struct AppearancePane: View {
     /// by side, the speed colors and the switches didn't fit beside it.
     var body: some View {
         AppearanceInspector(model: model, state: state, placement: placement, layout: layout, colors: colors,
-                            speedTest: model.speedTest, pane: pane,
+                            speedTest: model.speedTest, pane: pane, actions: actions,
                             scene: AnyView(AppearanceScene(model: model, state: state, placement: placement,
-                                                           layout: layout, colors: colors)))
+                                                           layout: layout, colors: colors, actions: actions)))
             .onAppear { state.loadWallpaper(for: NSApp.keyWindow?.screen ?? NSScreen.main) }
     }
 }
 
 enum AppearanceMetrics {
-    static let sceneHeight: CGFloat = 400
+    /// The least the picture is: the popover, as tall as it is, sets more.
+    static let sceneMinHeight: CGFloat = 400
     static let barHeight: CGFloat = 30
 }
 
 // MARK: - The picture
 
 /// A desktop: the wallpaper, the menu bar with the app's parts in the order
-/// of What matters most and a dotted + for each part off, the popover open
-/// under it, the Dock with the app's icon, and What matters most as a card.
-/// Every part of it is a button that shows its options in the panel.
+/// of What matters most and a dotted + for each part off, the app's own
+/// popover open under it, live (#946), the Dock with the app's icon, and
+/// What matters most as a card. Every part of it is a button that shows its
+/// options in the panel; the popover works as it does from the menu bar,
+/// and the panel follows the view it shows.
 struct AppearanceScene: View {
     let model: MonitorViewModel
     @ObservedObject var state: AppearanceState
     @ObservedObject var placement: AppPlacementSetting
     @ObservedObject var layout: PopoverLayout
     @ObservedObject var colors: MenuBarColors
+    var actions = PopoverActions()
 
     /// A quiet gradient for when the wallpaper can't be read: the app's
     /// blues, dark enough for the bar's white.
@@ -154,30 +170,43 @@ struct AppearanceScene: View {
                                          startPoint: .topLeading, endPoint: .bottomTrailing)
 
     var body: some View {
-        // The figures move: drawn again every second while it's open.
-        TimelineView(.periodic(from: .now, by: 1)) { _ in
-            ZStack(alignment: .top) {
-                background
-                VStack(spacing: 0) {
-                    menuBar
-                    HStack(alignment: .top, spacing: 12) {
-                        priorityCard
-                        Spacer(minLength: 0)
-                        if placement.placement.showsMenuBar { popover }
-                    }
-                    .padding(12)
-                    Spacer(minLength: 0)
-                    dock.padding(.bottom, 10)
+        VStack(spacing: 0) {
+            // The figures move: drawn again every second while it's open.
+            TimelineView(.periodic(from: .now, by: 1)) { _ in menuBar }
+            HStack(alignment: .top, spacing: 16) {
+                VStack(alignment: .leading, spacing: 12) {
+                    priorityCard
+                    Spacer(minLength: 12)
+                    TimelineView(.periodic(from: .now, by: 1)) { _ in dock }
+                        .frame(maxWidth: .infinity)
+                }
+                if placement.placement.showsMenuBar {
+                    popoverColumn
                 }
             }
-            .frame(maxWidth: .infinity)
-            .frame(height: AppearanceMetrics.sceneHeight)
-            .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.primary.opacity(0.12)))
-            .environment(\.colorScheme, .dark)
+            .padding(12)
         }
+        .frame(maxWidth: .infinity, minHeight: AppearanceMetrics.sceneMinHeight, alignment: .top)
+        .background { background }
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.primary.opacity(0.12)))
+        .environment(\.colorScheme, .dark)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(L("Your menu bar, popover and Dock"))
+        .onAppear { model.setPopoverPreviewShown(true) }
+        .onDisappear { model.setPopoverPreviewShown(false) }
+        // The panel follows the popover's view, as you move through it.
+        .onReceive(model.$popoverSection.dropFirst().removeDuplicates()) { section in
+            // One just hidden in its panel: the popover moves on, the panel stays.
+            if case .popover(let picked) = state.pick, !layout.isShown(picked) { return }
+            if state.pick != .popover(section) { state.pick = .popover(section) }
+        }
+        // And the popover the panel: a view chosen there, or by VoiceOver.
+        .onReceive(state.$pick.removeDuplicates()) { pick in
+            guard case .popover(let section) = pick, layout.isShown(section),
+                  model.popoverSection != section else { return }
+            withAnimation(Motion.choice) { model.popoverSection = section }
+        }
     }
 
     @ViewBuilder
@@ -206,7 +235,10 @@ struct AppearanceScene: View {
             Spacer(minLength: 0)
             if placement.placement.showsMenuBar {
                 ForEach(placement.priority.reversed().filter { !placement.parts.contains($0) }) { part in
-                    ghost(part)
+                    ghost(L("+ %@", part.title), name: L("Add %@ to the menu bar", part.title)) {
+                        withAnimation(Motion.content) { placement.setPart(part, shown: true) }
+                        state.pick = .part(part)
+                    }
                 }
                 // macOS puts the first nearest the clock: the list reversed.
                 ForEach(placement.itemsShown.reversed()) { part in
@@ -228,19 +260,21 @@ struct AppearanceScene: View {
         .background(Color.black.opacity(0.55))
     }
 
-    private func ghost(_ part: MenuBarPart) -> some View {
-        Button { placement.setPart(part, shown: true); state.pick = .part(part) } label: {
-            Text(L("+ %@", part.title))
+    /// A dotted capsule for something that's off: a click puts it back.
+    private func ghost(_ title: String, name: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title)
                 .font(.system(size: 11))
-                .foregroundStyle(.white.opacity(0.8))
+                .foregroundStyle(.white.opacity(0.85))
                 .padding(.horizontal, 8)
                 .padding(.vertical, 3)
                 .overlay(Capsule().strokeBorder(style: StrokeStyle(lineWidth: 1, dash: [3, 2]))
-                    .foregroundStyle(.white.opacity(0.55)))
+                    .foregroundStyle(.white.opacity(0.6)))
+                .contentShape(Capsule())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(L("Add %@ to the menu bar", part.title))
-        .help(L("Add %@ to the menu bar", part.title))
+        .accessibilityLabel(name)
+        .help(name)
     }
 
     private func partButton(_ part: MenuBarPart) -> some View {
@@ -359,85 +393,34 @@ struct AppearanceScene: View {
 
     // MARK: The popover
 
-    private var popover: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            if layout.showsLive || state.pick == .popover(.live) {
-                popoverButton(.live) {
-                    HStack(spacing: 10) {
-                        Text(model.readout.down).foregroundStyle(Color(nsColor: colors.download))
-                        Text(model.readout.up).foregroundStyle(Color(nsColor: colors.upload))
-                    }
-                    .font(.system(size: 12, weight: .semibold).monospacedDigit())
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            } else {
-                popoverButton(.live) {
-                    Text(L("Live is hidden")).font(.system(size: 11)).foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
-            HStack(spacing: 5) {
-                ForEach(layout.order) { section in
-                    popoverButton(section) {
-                        VStack(spacing: 3) {
-                            Image(systemName: Self.symbol(section)).font(.system(size: 13))
-                                .foregroundStyle(Self.tint(section))
-                            Text(section.title).font(.system(size: 9)).lineLimit(1).minimumScaleFactor(0.8)
+    /// The app's own popover, as it opens from the menu bar: its buttons
+    /// move between its views and open its windows. Under it, a dotted + for
+    /// each view hidden in Settings, as the menu bar has for its parts.
+    private var popoverColumn: some View {
+        let picked: Bool = { if case .popover = state.pick { return true } else { return false } }()
+        return VStack(alignment: .trailing, spacing: 8) {
+            MenuBarPopoverView(model: model, onSettings: actions.settings, onHistory: actions.history,
+                               onConnections: actions.connections, onAds: actions.ads,
+                               onHotspotSettings: actions.network, onLive: actions.live)
+                .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.regularMaterial))
+                .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
+                    .strokeBorder(picked ? Color.accentColor : Color.white.opacity(0.16), lineWidth: picked ? 2 : 1))
+                .shadow(color: .black.opacity(0.35), radius: 14, y: 6)
+                .fixedSize()
+                .accessibilityElement(children: .contain)
+                .accessibilityLabel(L("Popover"))
+            let hidden = layout.rows.filter { !layout.isShown($0) }
+            if !hidden.isEmpty {
+                HStack(spacing: 4) {
+                    ForEach(hidden) { section in
+                        ghost(L("+ %@", section.title), name: L("Add %@ to the popover", section.title)) {
+                            withAnimation(Motion.content) { layout.setShown(section, true) }
+                            state.pick = .popover(section)
                         }
-                        .frame(maxWidth: .infinity)
                     }
                 }
             }
-            VStack(alignment: .leading, spacing: 5) {
-                ForEach(0..<3, id: \.self) { row in
-                    RoundedRectangle(cornerRadius: 3).fill(Color.white.opacity(0.12))
-                        .frame(width: [150, 120, 90][row], height: 6)
-                }
-            }
-            .accessibilityHidden(true)
-        }
-        .padding(10)
-        .frame(width: 250)
-        .background(RoundedRectangle(cornerRadius: 14).fill(Color(white: 0.16).opacity(0.94)))
-        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(Color.white.opacity(0.14)))
-        .shadow(color: .black.opacity(0.35), radius: 12, y: 6)
-        .foregroundStyle(.white)
-    }
-
-    private func popoverButton<Label: View>(_ section: PopoverSection, @ViewBuilder label: () -> Label) -> some View {
-        let picked = state.pick == .popover(section)
-        let shown = layout.isShown(section)
-        return Button { state.pick = .popover(section) } label: {
-            label()
-                .padding(6)
-                .opacity(shown ? 1 : 0.4)
-                .background(RoundedRectangle(cornerRadius: 7).fill(picked ? Color.accentColor.opacity(0.25) : Color.white.opacity(0.05)))
-                .overlay(RoundedRectangle(cornerRadius: 7)
-                    .strokeBorder(picked ? Color.accentColor : Color.white.opacity(shown ? 0.1 : 0.35),
-                                  style: StrokeStyle(lineWidth: picked ? 1.5 : 1, dash: shown ? [] : [3, 2])))
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(L("Popover: %@", section.title))
-        .accessibilityValue(shown ? "" : L("Hidden"))
-    }
-
-    static func symbol(_ section: PopoverSection) -> String {
-        switch section {
-        case .live:       return "speedometer"
-        case .today:      return MainSection.history.symbol
-        case .companies:  return MainSection.connections.symbol
-        case .blocked:    return MainSection.ads.symbol
-        case .connection: return "wifi"
-        }
-    }
-
-    static func tint(_ section: PopoverSection) -> Color {
-        switch section {
-        case .today:      return AppPalette.data
-        case .companies:  return AppPalette.connections
-        case .blocked:    return AppPalette.blocked
-        default:          return .white
         }
     }
 
@@ -501,6 +484,7 @@ struct AppearanceInspector: View {
     @ObservedObject var speedTest: SpeedTestController
     /// Custom… for the speed colors: General's own state, which it had.
     @ObservedObject var pane: SettingsPaneState
+    var actions = PopoverActions()
     /// The picture, above the options.
     let scene: AnyView
 
@@ -508,19 +492,14 @@ struct AppearanceInspector: View {
         Form {
             Section {} header: { scene.padding(.bottom, 6) }
             switch state.pick {
-            case .priority:              priority
+            case .priority:              MenuBarPartsSection(placement: placement)
             case .part(let part):        partSections(part)
-            case .popover(let section):  popoverSection(section)
+            case .popover(let section):  PopoverViewSections(section: section, model: model, layout: layout,
+                                                             openSettings: actions.openSettings)
             case .dock:                  dockSection
             }
         }
         .settingsForm()
-    }
-
-    // MARK: What matters most
-
-    private var priority: some View {
-        MenuBarPartsSection(placement: placement, showsOptions: false)
     }
 
     // MARK: A part
@@ -532,13 +511,13 @@ struct AppearanceInspector: View {
                 LabeledContent(L("In the menu bar")) {
                     Toggle(L("%@ in the menu bar", part.title),
                            isOn: Binding(get: { placement.parts.contains(part) },
-                                         set: { placement.setPart(part, shown: $0) }))
+                                         set: { shown in withAnimation(Motion.content) { placement.setPart(part, shown: shown) } }))
                         .toggleStyle(.switch)
                         .labelsHidden()
                 }
             }
             LabeledContent(L("Priority")) {
-                PriorityStepper(part: part, placement: placement)
+                PartPlaceSwitch(part: part, placement: placement)
             }
             if placement.placement.showsMenuBar, placement.parts.contains(part) {
                 MenuBarPartOptions(part: part, placement: placement, indented: false)
@@ -552,12 +531,6 @@ struct AppearanceInspector: View {
             LiveSpeedSections(speedTest: speedTest, speedRefresh: model.speedRefresh, colors: colors,
                               placement: placement, state: pane)
         }
-    }
-
-    // MARK: The popover
-
-    private func popoverSection(_ section: PopoverSection) -> some View {
-        PopoverViewsSection(layout: layout)
     }
 
     // MARK: The Dock
@@ -605,24 +578,116 @@ struct AppearanceInspector: View {
     }
 }
 
-/// ↑ ↓ and Make it first, for one part.
-struct PriorityStepper: View {
+// MARK: - Places
+
+/// A place in an order, from 1, as one switch (#946): the place is what's
+/// chosen, and you see it. It was ↑, "2 of 4", ↓ and Make It First: three
+/// controls for one choice.
+struct PlaceSwitch: View {
+    let name: String
+    let count: Int
+    let place: Int
+    let choose: (Int) -> Void
+
+    var body: some View {
+        SettingsSwitch(name, selection: Binding(get: { place },
+                                                set: { new in withAnimation(Motion.content) { choose(new) } }),
+                       options: Array(1...max(count, 1))) { String($0) }
+            .fixedSize()
+    }
+}
+
+/// A part's place in What matters most.
+struct PartPlaceSwitch: View {
     let part: MenuBarPart
     @ObservedObject var placement: AppPlacementSetting
 
     var body: some View {
-        let rank = placement.rank(part)
-        HStack(spacing: 8) {
-            Button { placement.move(part, by: -1) } label: { Image(systemName: "chevron.up") }
-                .disabled(rank == 1)
-                .accessibilityLabel(L("Move %@ up", part.title))
-            Text(L("%@ of %@", String(rank), String(placement.priority.count)))
-                .monospacedDigit()
-            Button { placement.move(part, by: 1) } label: { Image(systemName: "chevron.down") }
-                .disabled(rank == placement.priority.count)
-                .accessibilityLabel(L("Move %@ down", part.title))
-            Button(rank == 1 ? L("First") : L("Make It First")) { placement.makeFirst(part) }
-                .disabled(rank == 1)
+        PlaceSwitch(name: L("Priority of %@", part.title), count: placement.priority.count,
+                    place: placement.rank(part)) { placement.move(part, to: $0) }
+            .help(L("1 is nearest the clock, and what the Dock icon shows"))
+    }
+}
+
+// MARK: - The popover's views
+
+/// The options of one of the popover's views (#946): whether it shows, its
+/// place among the buttons, and what's its own; for the rest, its
+/// section's settings a click away.
+struct PopoverViewSections: View {
+    let section: PopoverSection
+    let model: MonitorViewModel
+    @ObservedObject var layout: PopoverLayout
+    let openSettings: (MainSection) -> Void
+
+    var body: some View {
+        Section {
+            LabeledContent(L("In the popover")) {
+                Toggle(L("Show %@ in the popover", section.title),
+                       isOn: Binding(get: { layout.isShown(section) },
+                                     set: { shown in withAnimation(Motion.content) { layout.setShown(section, shown) } }))
+                    .toggleStyle(.switch)
+                    .labelsHidden()
+                    // The last view shown stays: the popover would open on nothing.
+                    .disabled(layout.isShown(section) && !layout.canHide(section))
+                    .help(layout.whyShown(section) ?? L("Show %@ in the popover", section.title))
+            }
+            if section != .live {
+                LabeledContent(L("Place among the buttons")) {
+                    PlaceSwitch(name: L("Place of %@ among the buttons", section.title), count: layout.order.count,
+                                place: (layout.order.firstIndex(of: section) ?? 0) + 1) {
+                        layout.move(section, to: $0 - 1)
+                    }
+                }
+            }
+            LabeledContent(L("Every view")) {
+                Button(L("Show All, in the Original Order")) {
+                    withAnimation(Motion.content) { layout.restore() }
+                }
+                .disabled(layout.isDefault)
+            }
+        } header: {
+            Text(L("Popover: %@", section.title))
+        } footer: {
+            SettingsFootnote(footnote)
+        }
+        if section == .today {
+            PopoverTotalsSection(model: model)
+        }
+        if let target = Self.settingsSection(section) {
+            Section {
+                Button { openSettings(target) } label: {
+                    HStack {
+                        Label(L("Settings for %@", target.title), systemImage: target.symbol)
+                        Spacer()
+                        Image(systemName: "chevron.right").foregroundStyle(.tertiary)
+                            .accessibilityHidden(true)
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(L("Open the settings for %@", target.title))
+            }
+        }
+    }
+
+    private var footnote: String {
+        if section == .live {
+            return L("Live is always on top. The popover opens on Live, or on the first view shown while Live is hidden.")
+        }
+        return section == layout.opening
+            ? L("The popover opens here, since Live is hidden. A hidden view keeps its window and its settings.")
+            : L("The buttons go left to right in this order. A hidden view keeps its window and its settings.")
+    }
+
+    /// The section whose window the view opens, for its own settings.
+    static func settingsSection(_ section: PopoverSection) -> MainSection? {
+        switch section {
+        case .live:       return .live
+        case .today:      return .history
+        case .companies:  return .connections
+        case .blocked:    return .ads
+        case .connection: return .network
         }
     }
 }

@@ -71,6 +71,12 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
     /// the content, first in every section's toolbar.
     public static let sidebarItems: [NSToolbarItem.Identifier] = [.toggleSidebar, .sidebarTrackingSeparator]
     private static let backItem = NSToolbarItem.Identifier("back")
+    /// Settings' Appearance and General (#946): in the toolbar, centered, as
+    /// every section's own switch is. Over the page, under the toolbar, a
+    /// click on it did nothing.
+    private static let pageItem = NSToolbarItem.Identifier("settingsPage")
+    private let pageControl = ToolbarSwitch()
+    private var pageObservation: AnyCancellable?
 
     public let window: NSWindow
     let navigation = MainNavigation()
@@ -181,7 +187,7 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
         }, onUninstall: { [weak self] in self?.onUninstall() })
         let generalHost = NSHostingController(rootView: MainSettingsPage(
             content: AnyView(SettingsPages(appearance: appearance, model: model, pane: state,
-                                           general: AnyView(generalPane)))).localizedRoot())
+                                           actions: popoverActions(), general: AnyView(generalPane)))).localizedRoot())
         generalHost.sizingOptions = []
         general = generalHost
 
@@ -212,6 +218,16 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
             toolbar.delegate = self
             toolbar.displayMode = .iconOnly
             toolbar.allowsUserCustomization = false
+        }
+        generalToolbar.centeredItemIdentifiers = [Self.pageItem]
+        pageControl.trackingMode = .selectOne
+        pageControl.segmentDistribution = .fillEqually
+        pageControl.segmentCount = SettingsPage.allCases.count
+        pageControl.target = self
+        pageControl.action = #selector(pageChosen)
+        namePages()
+        pageObservation = appearance.$page.sink { [weak self] page in
+            self?.pageControl.selectedSegment = SettingsPage.allCases.firstIndex(of: page) ?? 0
         }
         history.onSettings = { [weak self] in self?.showSettings() }
         connections.onSettings = { [weak self] in self?.showSettings() }
@@ -437,16 +453,49 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
             item.toolTip = L("Back to %@", target)
         }
         nameAppKitItems()
+        namePages()
     }
 
     @objc private func goBack() { closeSettings() }
+
+    /// The picture's popover (#946) goes where the menu bar's does: each
+    /// window's section here, Settings staying where it is.
+    private func popoverActions() -> PopoverActions {
+        var actions = PopoverActions()
+        actions.history = { [weak self] in self?.show(.history) }
+        actions.connections = { [weak self] in self?.show(.connections) }
+        actions.ads = { [weak self] in self?.show(.ads) }
+        actions.network = { [weak self] in self?.show(.network) }
+        actions.live = { [weak self] in self?.show(.live) }
+        actions.openSettings = { [weak self] section in self?.showSettings(for: section, from: .settings) }
+        return actions
+    }
+
+    @objc private func pageChosen() {
+        let pages = SettingsPage.allCases
+        guard pages.indices.contains(pageControl.selectedSegment) else { return }
+        appearance.page = pages[pageControl.selectedSegment]
+    }
+
+    /// The page switch's words, in the language shown.
+    private func namePages() {
+        for (index, page) in SettingsPage.allCases.enumerated() {
+            pageControl.setLabel(page.label, forSegment: index)
+        }
+        pageControl.setAccessibilityLabel(L("Settings page"))
+        pageControl.toolTip = L("Appearance or General")
+        for item in generalToolbar.items where item.itemIdentifier == Self.pageItem {
+            item.label = L("Settings page")
+            item.toolTip = L("Appearance or General")
+        }
+    }
     @objc private func openSettings() { showSettings() }
 
     // MARK: NSToolbarDelegate (Live, Network and the settings pages)
 
     public func toolbarDefaultItemIdentifiers(_ toolbar: NSToolbar) -> [NSToolbarItem.Identifier] {
         if toolbar === settingsToolbar { return Self.sidebarItems + [Self.backItem, .flexibleSpace] }
-        if toolbar === generalToolbar { return Self.sidebarItems + [.flexibleSpace] }
+        if toolbar === generalToolbar { return Self.sidebarItems + [.flexibleSpace, Self.pageItem, .flexibleSpace] }
         return Self.sidebarItems + [.flexibleSpace, SettingsGear.identifier]
     }
 
@@ -467,6 +516,12 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
             item.action = #selector(goBack)
             // Before the title, where a Mac window's back button goes.
             if #available(macOS 14, *) { item.isNavigational = true }
+            return item
+        case Self.pageItem:
+            let item = NSToolbarItem(itemIdentifier: identifier)
+            item.view = pageControl
+            item.label = L("Settings page")
+            item.toolTip = L("Appearance or General")
             return item
         case SettingsGear.identifier:
             return SettingsGear.item(target: self, action: #selector(openSettings),

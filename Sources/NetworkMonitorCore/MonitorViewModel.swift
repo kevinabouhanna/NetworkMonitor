@@ -242,7 +242,11 @@ public final class MonitorViewModel: ObservableObject {
 
     /// Popover visibility. Gates list rebuilds so a closed popover costs nothing
     /// beyond accumulation.
-    private var popoverIsOpen = false
+    private var popoverIsOpen: Bool { popoverShown || popoverPreviewShown }
+    private var popoverShown = false
+    /// The popover in Settings › Appearance's picture (#946): the app's own,
+    /// live, so its figures are kept current as the real one's are.
+    private var popoverPreviewShown = false
 
     /// pids seen in the latest nettop sample, for pid-reuse cache eviction.
     private var lastSeenPIDs: Set<Int32> = []
@@ -977,8 +981,8 @@ public final class MonitorViewModel: ObservableObject {
     /// the rows are already complete when the popover appears rather than filling
     /// in a second later.
     public func setPopoverOpen(_ open: Bool) {
-        popoverIsOpen = open
-        live.isWatched = open || liveIsShownInWindow
+        popoverShown = open
+        live.isWatched = popoverIsOpen || liveIsShownInWindow
         // A new lease can change this Mac's address without a new network.
         if open { addresses.read() }
         expandedApps.removeAll()
@@ -1006,6 +1010,21 @@ public final class MonitorViewModel: ObservableObject {
         } else {
             store.save()
         }
+    }
+
+    /// The picture's popover shown or put away (#946). It keeps the view
+    /// it's on, which the picture's panel follows; one hidden goes to the
+    /// view it opens on.
+    public func setPopoverPreviewShown(_ shown: Bool) {
+        let wasOpen = popoverIsOpen
+        popoverPreviewShown = shown
+        live.isWatched = popoverIsOpen || liveIsShownInWindow
+        guard shown, !wasOpen else { return }
+        if !popoverLayout.isShown(popoverSection) { popoverSection = popoverLayout.opening }
+        addresses.read()
+        glance.popoverWillOpen()
+        refreshHeader()
+        rebuildRows(now: Date())
     }
 
     private func rebuildRows(now: Date) {

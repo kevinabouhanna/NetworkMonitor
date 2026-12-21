@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 
 // Settings' panes, each a grouped form in the shape of System Settings: labels on
 // the left, controls on the right, sections with a line of explanation beneath.
@@ -65,35 +66,7 @@ struct GeneralSettingsPane: View {
             // everything's on.
             FinishSettingUpSection(filter: model.filter, wifiNames: wifiNames, metering: model.metering)
 
-            Section {
-                ExplainedRow(L("Counting since"),
-                             L("What this connection has used, per app, all the time. The totals start over when you join a different network, and at midnight. History keeps every hour of it."), docs: .perConnectionTotal) {
-                    Text(model.countingSince, format: .dateTime.hour().minute())
-                        .monospacedDigit()
-                }
-                // Stated, not offered. There is nothing to choose here — the
-                // point is that the app handles it — but a reader who notices the
-                // list updating every 3 s instead of every 1 s deserves to know
-                // that is deliberate and costs them no accuracy.
-                LabeledContent(L("Sampling")) {
-                    switch model.profile {
-                    case .performance:
-                        Label(L("Every second, plugged in"), systemImage: "bolt.fill")
-                    case .balanced:
-                        Label(L("Every 3 seconds on battery, same totals"), systemImage: "battery.75")
-                    case .saver:
-                        Label(L("Every 10 seconds in Low Power Mode, same totals"), systemImage: "leaf.fill")
-                    }
-                }
-                // One button, not two. Usage is bucketed per network internally,
-                // but the popover never names the network, so "this network" vs
-                // "all networks" had no visible referent and only caused doubt.
-                LabeledContent(L("Start the totals over")) {
-                    Button(L("Reset Now")) { model.resetCurrentNetwork() }
-                }
-            } header: {
-                Text(L("Popover totals"))
-            }
+            // Popover totals moved to the popover's Data, in Appearance (#946).
 
             if let error = state.errorMessage {
                 Section {
@@ -1222,47 +1195,37 @@ struct FinishSettingUpSection: View {
 
 // MARK: - What matters most (#936) and the menu bar's parts (#923)
 
-/// Settings › What matters most: the parts in your order, each with ↑ ↓ to
-/// move it, where it shows, and while there's a menu bar item, a switch for
-/// it there and, while it's on, its options under it, the same as its
-/// right-click menu has. The Dock icon shows the first.
+/// Settings › Appearance › What matters most: the parts in your order,
+/// each with its place as one switch, 1 to 4 (#946), and while there's a
+/// menu bar item, a switch for it there. A row dragged onto another takes
+/// its place. The picture above follows as you choose.
 struct MenuBarPartsSection: View {
     @ObservedObject var placement: AppPlacementSetting
-    /// Each part's options under it; in Appearance's panel they're the
-    /// part's own, a click on it in the picture away.
-    var showsOptions = true
 
     var body: some View {
         Section {
             ForEach(placement.priority) { part in
-                let rank = placement.rank(part)
-                ExplainedRow(L("%@. %@", String(rank), part.title), Self.explanation(part), docs: .menuBarReadout) {
-                    HStack(spacing: 8) {
+                ExplainedRow(part.title, Self.explanation(part), docs: .menuBarReadout) {
+                    HStack(spacing: 12) {
                         Text(PriorityText.place(part, in: placement))
                             .font(.system(size: 11))
                             .foregroundStyle(.secondary)
-                        Button { placement.move(part, by: -1) } label: { Image(systemName: "chevron.up") }
-                            .buttonStyle(.borderless)
-                            .disabled(rank == 1)
-                            .accessibilityLabel(L("Move %@ up", part.title))
-                            .help(L("Move %@ up", part.title))
-                        Button { placement.move(part, by: 1) } label: { Image(systemName: "chevron.down") }
-                            .buttonStyle(.borderless)
-                            .disabled(rank == placement.priority.count)
-                            .accessibilityLabel(L("Move %@ down", part.title))
-                            .help(L("Move %@ down", part.title))
+                        PartPlaceSwitch(part: part, placement: placement)
                         if placement.placement.showsMenuBar {
                             Toggle(L("%@ in the menu bar", part.title),
                                    isOn: Binding(get: { placement.parts.contains(part) },
-                                                 set: { placement.setPart(part, shown: $0) }))
+                                                 set: { shown in
+                                                     withAnimation(Motion.content) { placement.setPart(part, shown: shown) }
+                                                 }))
                                 .toggleStyle(.switch)
                                 .labelsHidden()
+                                .help(L("%@ in the menu bar", part.title))
                         }
                     }
                 }
-                if showsOptions, placement.placement.showsMenuBar, placement.parts.contains(part) {
-                    MenuBarPartOptions(part: part, placement: placement)
-                }
+                .contentShape(Rectangle())
+                .onDrag { NSItemProvider(object: part.rawValue as NSString) }
+                .onDrop(of: [UTType.plainText], delegate: PartDrop(target: part, placement: placement))
             }
         } header: {
             Text(L("What matters most"))
@@ -1284,6 +1247,23 @@ struct MenuBarPartsSection: View {
         }
     }
 
+}
+
+/// A row of What matters most dropped on another takes its place.
+private struct PartDrop: DropDelegate {
+    let target: MenuBarPart
+    let placement: AppPlacementSetting
+
+    func performDrop(info: DropInfo) -> Bool {
+        guard let provider = info.itemProviders(for: [UTType.plainText]).first else { return false }
+        _ = provider.loadObject(ofClass: NSString.self) { item, _ in
+            guard let raw = item as? String, let part = MenuBarPart(rawValue: raw) else { return }
+            DispatchQueue.main.async {
+                withAnimation(Motion.content) { placement.move(part, to: placement.rank(target)) }
+            }
+        }
+        return true
+    }
 }
 
 /// A part's own options: what Live speed shows, what Data used counts…,
