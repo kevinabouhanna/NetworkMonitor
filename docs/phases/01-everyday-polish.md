@@ -1,24 +1,27 @@
 # Phase 1: Everyday polish
 
-**Milestone:** Phase 1: Everyday polish · **Status:** Done
+**Milestone:** Phase 1: Everyday polish · **Status:** Now
 
 **Goal:** what people touch every day feels finished: the popover never jumps, the main
 window's three lists behave the same, and the VoiceOver and keyboard work of 1.29 is checked.
 
 ## The plans
 
-- **Settings you can see** (#936, Now), Kevin on 21 Dec 2026 after 1.39.0: "the settings is
-  crowded now and not very UX friendly. And it should be more visual", like Home Control's menu
-  bar grid. The menu bar and the popover's top are set up on a picture of them; the rest of the
-  page gets shorter. Kevin chose B, one picture to click (the menu bar, the popover and the
-  Dock, with a panel for what's clicked), and a priority order, **What matters most**: the
-  menu bar shows the parts that are on, the first nearest the clock, and the Dock shows only
-  the first, since it has room for one. How each part looks as the Dock icon is its step
-  **#938**: not a count for Ads blocked ("no one wants to see the number of ads they
-  blocked"), but whether ad blocking is working. Both are drawn in the artifact on #936.
-  Setting it up on first launch is its step **#940**: the welcome window asks what matters
-  most and where the app shows before the permissions, so a new install starts set up the way
-  its owner wants (Kevin: "make it easy for new users to have the app set up seamlessly").
+- **Settings › Appearance that does what it shows** (#946, Now), Kevin on 21 Dec 2026, trying
+  1.40.0 beta 1: "When I click on the General tab, nothing happens. Also, the priority row
+  doesn't seem to be user-friendly… In the preview, nothing is happening. Design should follow
+  function." The page switch moves to the toolbar, a place becomes one switch, 1 to 4, and the
+  picture's popover becomes the app's own, live, its panel following the view it shows, with
+  Data's totals there instead of in General.
+
+Done on 21 Dec 2026, in 1.40.0 beta 1:
+
+- **Settings you can see** (#936), Kevin on 21 Dec 2026 after 1.39.0: "the settings is
+  crowded now and not very UX friendly. And it should be more visual". Built: Settings has
+  Appearance, a picture of the menu bar, the popover and the Dock on your wallpaper with a
+  panel for what's clicked, and General. **What matters most** orders the menu bar's parts;
+  the Dock shows the first (#938), Ads blocked as a shield, not a count; the welcome window
+  sets it up on first launch (#940).
 
 Done on 21 Dec 2026, in 1.39.0:
 

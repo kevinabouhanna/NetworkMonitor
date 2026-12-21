@@ -203,6 +203,25 @@ public enum AccessibilityAudit {
         } ?? false
     }
 
+    /// Presses the control named `name` inside the first element named
+    /// `group`: a segment of a named switch, such as the 3 of a place
+    /// (#946). False when there's none, or it won't be pressed.
+    public static func pressOwnWindow(titled title: String, named name: String, within group: String) -> Bool {
+        onOwnWindow(titled: title) { window -> Bool in
+            func find(_ e: AXUIElement, named wanted: String, controlsOnly: Bool) -> AXUIElement? {
+                if Self.name(of: e) == wanted,
+                   !controlsOnly || controls.contains(string(e, kAXRoleAttribute) ?? "") { return e }
+                for child in children(e) {
+                    if let found = find(child, named: wanted, controlsOnly: controlsOnly) { return found }
+                }
+                return nil
+            }
+            guard let outer = find(window, named: group, controlsOnly: false),
+                  let control = find(outer, named: name, controlsOnly: true) else { return false }
+            return AXUIElementPerformAction(control, kAXPressAction as CFString) == .success
+        } ?? false
+    }
+
     /// The actions VoiceOver offers on the first control named `name`, as
     /// VO-Command-Space lists them: a custom one by its name (#230).
     public static func actionsOwnWindow(titled title: String, named name: String) -> [String] {

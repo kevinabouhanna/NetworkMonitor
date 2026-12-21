@@ -256,6 +256,18 @@ public final class AppPlacementSetting: ObservableObject {
         priority = order
     }
 
+    /// Puts a part at a place in the order, from 1, the rest keeping theirs
+    /// (#946): a place chosen, or a row dropped on another.
+    public func move(_ part: MenuBarPart, to place: Int) {
+        guard let index = priority.firstIndex(of: part) else { return }
+        let target = min(max(place - 1, 0), priority.count - 1)
+        guard target != index else { return }
+        var order = priority
+        order.remove(at: index)
+        order.insert(part, at: target)
+        priority = order
+    }
+
     /// Puts a part first, the rest keeping their order.
     public func makeFirst(_ part: MenuBarPart) {
         priority = [part] + priority.filter { $0 != part }

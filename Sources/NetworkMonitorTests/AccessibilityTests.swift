@@ -403,15 +403,47 @@ func runAccessibilityTests() {
                 press(L("Add %@ to the menu bar", MenuBarPart.data.title))
                 Check.expectTrue(setting.parts.contains(.data), "the dotted + didn't add Data used")
                 Check.expectEqual(main.appearance.pick, .part(.data), "Data used's options aren't shown")
-                press(L("Move %@ up", MenuBarPart.data.title))
-                Check.expectEqual(setting.firstPart, .data, "↑ didn't make Data used first")
-                press(L("Popover: %@", PopoverSection.today.title))
-                Check.expectEqual(main.appearance.pick, .popover(.today), "the popover's Data isn't chosen")
-                let order = model.popoverLayout.order
-                press(L("Move %@ down", PopoverSection.today.title))
-                Check.expectTrue(model.popoverLayout.order != order, "↓ didn't move the popover's Data")
+                // A place is one switch, 1 to 4 (#946).
+                Check.expectTrue(AccessibilityAudit.pressOwnWindow(titled: window.title, named: "1",
+                                                                   within: L("Priority of %@", MenuBarPart.data.title)),
+                                 "no 1 in Data used's Priority")
+                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                Check.expectEqual(setting.firstPart, .data, "1 didn't make Data used first")
+                // The picture's popover is the app's own: a view chosen in it
+                // chooses its panel, and one chosen for its panel shows (#946).
+                model.popoverSection = .today
+                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                Check.expectEqual(main.appearance.pick, .popover(.today), "the popover's Data didn't choose its panel")
+                main.appearance.pick = .popover(.companies)
+                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                Check.expectEqual(model.popoverSection, .companies, "the panel's Connections isn't in the popover")
+                main.appearance.pick = .popover(.today)
+                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                Check.expectTrue(AccessibilityAudit.pressOwnWindow(
+                    titled: window.title, named: "3",
+                    within: L("Place of %@ among the buttons", PopoverSection.today.title)), "no 3 in Data's place")
+                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                Check.expectEqual(model.popoverLayout.order.firstIndex(of: .today), 2, "3 didn't move the popover's Data")
+                // Hidden, it's a dotted + under the popover, which brings it back.
+                model.popoverLayout.setShown(.today, false)
+                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                Check.expectEqual(main.appearance.pick, .popover(.today), "hiding Data left its panel")
+                press(L("Add %@ to the popover", PopoverSection.today.title))
+                Check.expectTrue(model.popoverLayout.isShown(.today), "the dotted + didn't show Data again")
                 press(L("Dock icon"))
                 Check.expectEqual(main.appearance.pick, .dock, "the Dock isn't chosen")
+            } }
+            // Appearance and General in the toolbar, as every section's
+            // switch is: over the page, a click on General did nothing (#946).
+            if code == Localization.source { Check.test("Settings' toolbar switch shows General, then Appearance") {
+                defer { main.appearance.page = .appearance }
+                for page in [SettingsPage.general, .appearance] {
+                    Check.expectTrue(AccessibilityAudit.pressOwnWindow(titled: window.title, named: page.label,
+                                                                       within: L("Settings page")),
+                                     "no \(page.label) in the toolbar's switch")
+                    RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                    Check.expectEqual(main.appearance.page, page, "\(page.label) didn't show")
+                }
             } }
             // General keeps what isn't Appearance: no setting in both (#936).
             if code == Localization.source { Check.test("no setting is on both of Settings' pages") {
@@ -459,6 +491,19 @@ func runAccessibilityTests() {
                         Check.expectTrue(names.contains(part.title), "no \(part.title) with \(placement): \(names)")
                     }
                 }
+            } }
+            // With no menu bar there's no popover to click: Data's totals
+            // are Data used's then, so Reset Now is never out of reach (#946).
+            if code == Localization.source { Check.test("Reset Now is in Data used's panel with the Dock alone") {
+                let before = AppPlacementSetting.shared.placement
+                defer { AppPlacementSetting.shared.placement = before; main.appearance.pick = .priority }
+                AppPlacementSetting.shared.placement = .dock
+                main.appearance.pick = .part(.data)
+                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                Check.expectTrue(namesNow().contains(L("Reset Now")), "no Reset Now with the Dock alone")
+                AppPlacementSetting.shared.placement = .menuBar
+                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                Check.expectFalse(namesNow().contains(L("Reset Now")), "Reset Now in two places with the menu bar")
             } }
             main.appearance.pick = .priority
             main.appearance.page = .general

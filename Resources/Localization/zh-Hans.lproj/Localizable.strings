@@ -1131,13 +1131,7 @@
 "The speed test is in Live, or in Network while Live is hidden: one of them always shows" = "网速测试位于“实时”中；隐藏“实时”时位于“网络”中：两者至少显示一个";
 "One view always shows" = "至少显示一个视图";
 "Show %@ in the popover" = "在弹出窗口中显示“%@”";
-"Opens here" = "从这里打开";
-"Always on top" = "始终在最上方";
-"Move %@ up" = "将“%@”上移";
-"Move %@ down" = "将“%@”下移";
-"Drag to move" = "拖移以移动";
 "Popover" = "弹出窗口";
-"The popover opens on Live, or on the first view shown while Live is hidden. A hidden view keeps its window and its settings." = "弹出窗口打开时显示“实时”；隐藏“实时”时，显示第一个已显示的视图。隐藏的视图仍保留它的窗口和设置。";
 
 /* The Mac's addresses in the popover's Network view, and Look up the internet address in Network's settings (#803). */
 "This Mac" = "这台 Mac";
@@ -1343,7 +1337,6 @@
 "on hotspots only" = "仅热点";
 "to %@" = "至 %@";
 "%@ in the menu bar" = "菜单栏中的%@";
-"%@. %@" = "%@. %@";
 "Ad blocking" = "广告拦截";
 "Dock and menu bar" = "程序坞和菜单栏";
 "First priority" = "首要内容";
@@ -1354,15 +1347,11 @@
 "The menu bar shows the parts switched on in this order, the first nearest the clock, where macOS keeps it longest when the bar is full. With every part off, the app's icon stays. Right-click a part for the same options." = "菜单栏按这个顺序显示已打开的项，第一项最靠近时钟：菜单栏放不下时，macOS 会把那里的项保留得最久。全部关闭时，仍会显示应用图标。按住 Control 点按或右键点按某一项，也能使用相同的选项。";
 "What matters most" = "最重要的内容";
 "With Dock icon set to First priority, the Dock icon shows the first." = "程序坞图标设为“首要内容”时，显示第一项。";
-"%@ of %@" = "第 %1$@ 个，共 %2$@ 个";
 "+ %@" = "+ %@";
 "Add %@ to the menu bar" = "将“%@”添加到菜单栏";
 "Change the order" = "更改顺序";
-"First" = "第一";
 "General" = "通用";
 "In the menu bar" = "在菜单栏中";
-"Live is hidden" = "实时已隐藏";
-"Make It First" = "设为第一";
 "Menu bar: the Dock icon shows only while a window is open. Dock or Both keep it there, showing the first of What matters most or the app's icon." = "菜单栏：程序坞图标仅在有窗口打开时显示。选择程序坞或两者都显示时，它会一直在程序坞中，显示最重要的内容中的第一项或应用图标。";
 "Nothing in the menu bar" = "菜单栏中不显示任何内容";
 "Number %@ in What matters most" = "在最重要的内容中排第 %@";
@@ -1392,3 +1381,16 @@
 "Your picks in the menu bar. A Dock icon only while a window is open." = "你选的项显示在菜单栏中。只有打开窗口时才有程序坞图标。";
 "Your speeds, every second." = "你的网速，每秒更新。";
 "Previous Step" = "上一步";
+"1 is nearest the clock, and what the Dock icon shows" = "1 离时钟最近，也是程序坞图标显示的内容";
+"Add %@ to the popover" = "将“%@”添加到弹出窗口";
+"Appearance or General" = "外观或通用";
+"Every view" = "所有视图";
+"In the popover" = "在弹出窗口中";
+"Live is always on top. The popover opens on Live, or on the first view shown while Live is hidden." = "“实时”总在最上方。弹出窗口打开时显示“实时”；隐藏“实时”时，显示第一个已显示的视图。";
+"Place among the buttons" = "在按钮中的位置";
+"Place of %@ among the buttons" = "“%@”在按钮中的位置";
+"Priority of %@" = "“%@”的优先级";
+"Settings for %@" = "“%@”的设置";
+"Settings page" = "设置页面";
+"The buttons go left to right in this order. A hidden view keeps its window and its settings." = "按钮按此顺序从左到右排列。隐藏的视图仍保留它的窗口和设置。";
+"The popover opens here, since Live is hidden. A hidden view keeps its window and its settings." = "由于“实时”已隐藏，弹出窗口在此打开。隐藏的视图仍保留它的窗口和设置。";

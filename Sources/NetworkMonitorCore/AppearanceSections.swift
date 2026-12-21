@@ -144,18 +144,41 @@ struct LiveSpeedSections: View {
     }
 }
 
-/// What the popover shows, and the buttons' order (#802).
-struct PopoverViewsSection: View {
-    @ObservedObject var layout: PopoverLayout
+/// The popover's Data totals (#946): when they started, how often they're
+/// read, and starting them over. Moved from General to the popover's Data,
+/// what they're the totals of.
+struct PopoverTotalsSection: View {
+    @ObservedObject var model: MonitorViewModel
 
     var body: some View {
-        // What the popover shows, and the buttons' order (#802).
         Section {
-            PopoverViewsList(layout: layout)
+            ExplainedRow(L("Counting since"),
+                         L("What this connection has used, per app, all the time. The totals start over when you join a different network, and at midnight. History keeps every hour of it."), docs: .perConnectionTotal) {
+                Text(model.countingSince, format: .dateTime.hour().minute())
+                    .monospacedDigit()
+            }
+            // Stated, not offered. There is nothing to choose here — the
+            // point is that the app handles it — but a reader who notices the
+            // list updating every 3 s instead of every 1 s deserves to know
+            // that is deliberate and costs them no accuracy.
+            LabeledContent(L("Sampling")) {
+                switch model.profile {
+                case .performance:
+                    Label(L("Every second, plugged in"), systemImage: "bolt.fill")
+                case .balanced:
+                    Label(L("Every 3 seconds on battery, same totals"), systemImage: "battery.75")
+                case .saver:
+                    Label(L("Every 10 seconds in Low Power Mode, same totals"), systemImage: "leaf.fill")
+                }
+            }
+            // One button, not two. Usage is bucketed per network internally,
+            // but the popover never names the network, so "this network" vs
+            // "all networks" had no visible referent and only caused doubt.
+            LabeledContent(L("Start the totals over")) {
+                Button(L("Reset Now")) { model.resetCurrentNetwork() }
+            }
         } header: {
-            Text(L("Popover"))
-        } footer: {
-            SettingsFootnote(L("The popover opens on Live, or on the first view shown while Live is hidden. A hidden view keeps its window and its settings."))
+            Text(L("Popover totals"))
         }
     }
 }
