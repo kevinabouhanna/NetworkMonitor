@@ -72,11 +72,10 @@ public enum DockFigure: Equatable {
     static func short(_ amount: (number: String, unit: String)) -> (number: String, unit: String) {
         let units = ["B", "KB", "MB", "GB", "TB", "PB"]
         let digits = amount.number.filter { $0.isNumber || $0 == "." }
-        guard var value = Double(digits), var index = units.firstIndex(of: amount.unit) else { return amount }
-        if value >= 999.5, index + 1 < units.count {
-            value /= 1024
-            index += 1
-        }
+        guard var value = Double(digits), var index = units.firstIndex(of: amount.unit),
+              value >= 999.5, index + 1 < units.count else { return amount }
+        value /= 1024
+        index += 1
         return (DockSpeedView.figure(value), units[index])
     }
 

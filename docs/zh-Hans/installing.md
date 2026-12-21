@@ -21,9 +21,15 @@ NetworkMonitor 使用 Kevin Abou Hanna 的 Apple <strong>Developer ID</strong>�
 brew install --cask kevinabouhanna/tap/networkmonitor
 ```
 
-菜单栏中会出现 ↓ ↑ 读数。在你打开它的窗口之前，NetworkMonitor 没有程序坞图标；一切都从这个读数开始。如果想让它改为显示在程序坞中，或两者都显示，可以在 <strong>设置 › NetworkMonitor 显示在</strong> 中选择。它会把自己设为登录时启动，你可以在 <strong>设置</strong> 中关闭。
+菜单栏中会出现 ↓ ↑ 读数。在你打开它的窗口之前，NetworkMonitor 没有程序坞图标；一切都从这个读数开始。如果想让它改为显示在程序坞中，或两者都显示，可以在 <strong>设置 › 外观</strong> 中点按程序坞，再在 <strong>NetworkMonitor 显示在</strong> 中选择。它会把自己设为登录时启动，你可以在 <strong>设置</strong> 中关闭。
 
-第一次打开时，欢迎窗口会列出 NetworkMonitor 在你同意后能做的每一件事，都不是必需的（#134、#870）：
+第一次打开时，欢迎窗口会分三步完成设置，每一步都有 <strong>返回</strong> 和 <strong>下一个</strong>（#940）：
+
+1. <strong>对你来说最重要的是什么？</strong> 按你在意的顺序点按实时网速、已用流量、连接和已拦截：每一项会显示它的序号，你点按时，窗口后面的菜单栏也会随之变化。你点按的项会按这个顺序显示在菜单栏中，第一项最靠近时钟；程序坞显示第一项。<strong>重新开始</strong> 会清除它们；一项都没点按时，只显示实时网速。<strong>跳过设置</strong> 保持现状，直接进入权限。
+2. <strong>它应该显示在哪里？</strong> 菜单栏、程序坞或两者，每一项都有一幅小图，显示它会是什么样子。选择程序坞或两者时，程序坞图标显示你的第一项。
+3. <strong>几项权限</strong>，见下文，只在还有权限没打开时显示。
+
+之后这一切都在 <strong>设置 › 外观</strong> 中。权限这一步会列出 NetworkMonitor 在你同意后能做的每一件事，都不是必需的（#134、#870）：
 
 - <strong>查看你的应用访问了哪些网站</strong>：一个内容过滤器，用于在[连接](connections.md#网站名称)中显示服务器的名称，并让阻止功能成为可能。
 - <strong>按名称识别你的 Wi-Fi 网络</strong>：只有在获得定位服务权限后，macOS 才会提供网络名称，而它只用于这一个用途。没有这项权限时，网络会显示为类似 *Wi-Fi · 3f2a* 的名称。

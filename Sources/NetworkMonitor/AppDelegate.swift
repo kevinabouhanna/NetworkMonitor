@@ -171,23 +171,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         if let section = model.updates.takeSectionToReopen().flatMap(MainSection.init(rawValue:)) { show(section: section) }
     }
 
-    /// Once, on first launch, or the first after updating to a version that
-    /// has it, unless everything it offers is already on. Waits for the filter
-    /// to say whether it was left on.
+    /// Once, on the first launch (#940). Waits for the filter to say whether
+    /// it was left on, which its permissions step needs.
     private func showWelcomeIfNeeded() {
         welcomeCheck = model.filter.$hasResolved.first { $0 }.sink { [weak self] _ in
             guard let self else { return }
             let defaults = UserDefaults.standard
             let shown = defaults.bool(forKey: Welcome.shownKey)
-            // The helper as it is now, not as it was before its first read.
+            // The helper as it is now, not as it was before its first read:
+            // the welcome's permissions step offers it.
             self.model.metering.refreshHelper()
-            guard Welcome.shouldShow(shown: shown, filter: self.model.filter.state,
-                                     wifi: self.model.wifiNames.access,
-                                     helper: self.model.metering.helperForSetup) else {
-                // Nothing to welcome to: everything's on already.
-                defaults.set(true, forKey: Welcome.shownKey)
-                return
-            }
+            // Once, on the first launch: it sets the app up (#940).
+            guard Welcome.shouldShow(shown: shown) else { return }
             // Marked as seen once it's closed (#870), not now: a quit while
             // it's open brings it back.
             self.showWelcome()

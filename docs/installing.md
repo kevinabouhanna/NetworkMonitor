@@ -32,11 +32,23 @@ brew install --cask kevinabouhanna/tap/networkmonitor
 
 The ↓ ↑ readout appears in the menu bar. NetworkMonitor has no Dock icon until you
 open its window; everything starts from the readout. To have it in the Dock
-instead, or in both, choose in **Settings › Show NetworkMonitor in**. It
+instead, or in both, choose in **Settings › Appearance**: click the Dock, then **Show NetworkMonitor in**. It
 registers itself to start at login, which you can turn off in **Settings**.
 
-The first time, a welcome window lists everything NetworkMonitor can do with your OK, all
-optional (#134, #870):
+The first time, a welcome window sets it up in three steps, each with **Back** and **Next**
+(#940):
+
+1. **What matters most to you?** Click Live speed, Data used, Connections and Ads blocked in
+   the order you care about them: each shows its number, and the menu bar changes behind the
+   window as you click. Those you click show in the menu bar in that order, the first nearest
+   the clock; the Dock shows the first. **Start Over** clears them; with none clicked, it's Live
+   speed alone. **Skip Setup** keeps things as they are and goes to the permissions.
+2. **Where should it show?** Menu bar, Dock or Both, each with a small picture of what it would
+   show. With the Dock or Both, the Dock icon shows your first pick.
+3. **A few permissions**, below, shown only while one is still off.
+
+All of it is in **Settings › Appearance** afterwards. The permissions step lists everything
+NetworkMonitor can do with your OK, all optional (#134, #870):
 
 - **See which websites your apps visit**: a content filter that names the servers in
   [Connections](connections.md#website-names), and makes blocking possible.

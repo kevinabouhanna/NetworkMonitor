@@ -22,17 +22,9 @@ enum SettingsMetrics {
 
 struct GeneralSettingsPane: View {
     @ObservedObject var model: MonitorViewModel
-    @ObservedObject var speedTest: SpeedTestController
-    @ObservedObject var colors: MenuBarColors
     @ObservedObject var wifiNames: WiFiNames
     @ObservedObject var state: SettingsPaneState
     @ObservedObject var updates: UpdateController
-    /// Menu bar, Dock or both (#69).
-    @ObservedObject var placement: AppPlacementSetting
-    /// The popover's views and their order (#802).
-    @ObservedObject var popoverLayout: PopoverLayout
-    /// How often the live speeds refresh (#808).
-    @ObservedObject var speedRefresh: SpeedRefreshSetting
     /// Opens a section's settings in the main window (#436).
     let onOpenSection: (MainSection) -> Void
     /// Uninstall…, which the old About pane had.
@@ -41,14 +33,9 @@ struct GeneralSettingsPane: View {
     init(model: MonitorViewModel, state: SettingsPaneState, onOpenSection: @escaping (MainSection) -> Void = { _ in },
          onUninstall: @escaping () -> Void = {}) {
         self.model = model
-        self.speedTest = model.speedTest
-        self.colors = model.menuBarColors
         self.wifiNames = model.wifiNames
         self.state = state
         self.updates = model.updates
-        self.placement = AppPlacementSetting.shared
-        self.popoverLayout = model.popoverLayout
-        self.speedRefresh = model.speedRefresh
         self.onOpenSection = onOpenSection
         self.onUninstall = onUninstall
     }
@@ -69,148 +56,14 @@ struct GeneralSettingsPane: View {
                         .labelsHidden()
                         .onChange(of: state.launchAtLogin) { enabled in apply(enabled) }
                 }
-                // Where the app shows (#69): one control with three choices,
-                // never neither. Takes effect at once.
-                ExplainedRow(L("Show NetworkMonitor in"),
-                             L("Menu bar: the live speeds or the app's icon in the menu bar, and a Dock icon only while a window is open. Dock: nothing in the menu bar; the Dock icon shows the speeds or the app's icon, and its menu has what the menu bar item's menu has. Both: the menu bar item, and a Dock icon all the time, showing the app's icon or the speeds."), docs: .dock) {
-                    SettingsSwitch(L("Show NetworkMonitor in"), selection: $placement.placement, options: AppPlacement.allCases) { $0.label }
-                }
-                // What the Dock icon shows (#523): only there while there's a
-                // Dock icon all the time, in Dock or Both, each with its own.
-                if placement.placement.showsDock {
-                    ExplainedRow(L("Dock icon"),
-                                 L("First priority: the whole Dock icon shows the first of What matters most: the live speeds in the speed colors, the data you've used, your connections, or a shield that says whether ad blocking is on. App icon: NetworkMonitor's own icon. Dock and Both each keep their own choice: First priority to begin with in Dock, App icon in Both."), docs: .dock) {
-                        SettingsSwitch(L("Dock icon"), selection: $placement.dockIcon, options: DockIcon.allCases) { $0.label }
-                    }
-                }
-                // How that icon looks (#807): only while it shows the speeds,
-                // one choice for Dock and Both.
-                if placement.drawsOnDock {
-                    ExplainedRow(L("Appearance"),
-                                 L("System: the Dock icon follows your Mac's appearance, and changes when it does. Light or Dark: it stays that way whatever the Mac is set to. One choice for Dock and Both."), docs: .dock) {
-                        SettingsSwitch(L("Appearance"), selection: $placement.dockAppearance, options: DockAppearance.allCases) { $0.label }
-                    }
-                }
             }
-
-            // What matters most (#936): the parts in your order, the menu
-            // bar's in it (#923) and the Dock's the first.
-            MenuBarPartsSection(placement: placement)
 
             if updates.isAvailable { updatesSection }
-
-            // One choice for every speed, so the menu bar and the speed test never
-            // show the same line in two different units.
-            Section {
-                // In LabeledContent, so the switch sits at the row's right edge
-                // like every other control here. A segmented Picker sized to fit
-                // keeps its label, and stopped short of the edge (#51).
-                ExplainedRow(L("Show speeds in"),
-                             L("In the menu bar or on the Dock icon, and in the speed test. Data you've used is always counted in MB and GB, the way data plans are sold."), docs: .menuBarReadout) {
-                    SettingsSwitch(L("Show speeds in"), selection: $speedTest.unit, options: SpeedUnit.allCases) { $0.label }
-                }
-                // One interval for the live speeds (#808): Auto at the left,
-                // then 1–5 s. Always shown, as the main window's Live page
-                // follows it whatever the app shows in.
-                // Stepped, so ← and → move it a position (unstepped, an arrow
-                // moved it less than half of one, and it stayed put); its
-                // steps show as a fine dotted scale under the track.
-                ExplainedRow(L("Refresh speeds every"),
-                             L("How often the live speeds change: in the menu bar, on the Dock icon, and in Live, in the popover and in the main window. Auto: as often as the Mac's power allows, each figure smoothed a little. 1 to 5 seconds: each figure is the average speed over that time, short bursts included, and the menu bar and the Dock icon change together. Totals are the same either way."), docs: .menuBarReadout) {
-                    HStack(spacing: 8) {
-                        Slider(value: $speedRefresh.position,
-                               in: 0...Double(SpeedRefresh.lastPosition), step: 1) {
-                            Text(L("Refresh speeds every"))
-                        }
-                        .labelsHidden()
-                        .frame(width: 180)
-                        .accessibilityValue(speedRefresh.refresh.spoken)
-                        // The slider reads it out; this is for the eye.
-                        Text(speedRefresh.refresh.label)
-                            .monospacedDigit()
-                            .foregroundStyle(.secondary)
-                            .frame(minWidth: 44, alignment: .trailing)
-                            .accessibilityHidden(true)
-                    }
-                }
-            }
 
             // Finish setting up (#870): what the welcome window offers that's
             // still off, for anyone who said "not now" (#134). Gone once
             // everything's on.
             FinishSettingUpSection(filter: model.filter, wifiNames: wifiNames, metering: model.metering)
-
-            // The live rates' colours (#45), and which of them is on top in the
-            // menu bar (#772). A speed test's colours follow from these, so the
-            // two never look alike; they're shown, not offered. Ready-made pairs
-            // first (#688), your own behind Custom….
-            Section {
-                // One order wherever the speeds show: the menu bar, and the
-                // Dock icon when it's the speeds (#772). Gone when neither
-                // shows them (#904).
-                if placement.showsSpeeds {
-                    ExplainedRow(L("Speed on top"),
-                                 L("Which speed is on the upper line wherever the speeds show: in the menu bar, and on the Dock icon when it shows them. Live and during a speed test. Each keeps its arrow and color, and VoiceOver reads them in that order."), docs: .menuBarReadout) {
-                        SettingsSwitch(L("Speed on top"), selection: $colors.uploadFirst, options: [false, true]) {
-                            $0 ? L("Upload") : L("Download")
-                        }
-                    }
-                }
-                SpeedColorPresets(colors: colors)
-                let custom = state.customColorsShown || colors.preset == nil
-                // Your own colors stay in view while they're in use: no
-                // button to hide them then.
-                if colors.preset != nil {
-                    HStack {
-                        Spacer()
-                        Button(custom ? L("Hide Custom Colors") : L("Custom…")) {
-                            state.customColorsShown = !custom
-                        }
-                    }
-                }
-                if custom {
-                    // How the bar's light or dark changes them (#672), behind an ⓘ.
-                    ExplainedRow(L("Download"), L("Drawn as picked on a dark menu bar. On a light one, as over a light wallpaper, it's drawn darker, in the same hue, so it stays readable."), docs: .menuBarReadout) {
-                        ColorPicker(L("Download"), selection: binding(\.download), supportsOpacity: false)
-                            .labelsHidden()
-                    }
-                    ExplainedRow(L("Upload"), L("Drawn as picked on a dark menu bar. On a light one, as over a light wallpaper, it's drawn darker, in the same hue, so it stays readable."), docs: .menuBarReadout) {
-                        ColorPicker(L("Upload"), selection: binding(\.upload), supportsOpacity: false)
-                            .labelsHidden()
-                    }
-                    // Once shown, kept until hidden or the pane closes: a pair
-                    // chosen with the color panel open mustn't take its well
-                    // away, or change the pane's height under it.
-                    .onAppear { state.customColorsShown = true }
-                }
-                ExplainedRow(L("During a speed test"),
-                             L("A speed test shows its figures in its own colors, kept clear of these, so they're never taken for live rates."), docs: .menuBarReadout) {
-                    // In the menu bar's order (#772).
-                    let rows = [("↓", colors.test.down), ("↑", colors.test.up)]
-                    HStack(spacing: 6) {
-                        ForEach(Array((colors.uploadFirst ? rows.reversed() : rows).enumerated()), id: \.offset) { index, row in
-                            Text(row.0).padding(.leading, index == 0 ? 0 : 4)
-                            ColorSwatch(color: row.1)
-                        }
-                    }
-                    .foregroundStyle(.secondary)
-                }
-            } header: {
-                Text(L("Speed colors"))
-            } footer: {
-                // Where they show, which the menu bar's icon changes: Live
-                // keeps them (#904).
-                SettingsFootnote(speedColorsFootnote)
-            }
-
-            // What the popover shows, and the buttons' order (#802).
-            Section {
-                PopoverViewsList(layout: popoverLayout)
-            } header: {
-                Text(L("Popover"))
-            } footer: {
-                SettingsFootnote(L("The popover opens on Live, or on the first view shown while Live is hidden. A hidden view keeps its window and its settings."))
-            }
 
             Section {
                 ExplainedRow(L("Counting since"),
@@ -284,8 +137,6 @@ struct GeneralSettingsPane: View {
             state.launchAtLogin = LoginItem.isEnabled
             model.metering.refreshHelper()
         }
-        // Custom… starts folded again next time, unless your own colors are in use.
-        .onDisappear { state.customColorsShown = false }
     }
 
     /// Updating itself (#132, #710), in view as Settings opens: the version,
@@ -342,32 +193,6 @@ struct GeneralSettingsPane: View {
         }
     }
 
-    /// Where the speed colors show (#904): Live always, the menu bar only
-    /// while it shows the speeds, and the popover only where there's a menu
-    /// bar item. Kevin took them for unused once the menu bar showed the icon.
-    private var speedColorsFootnote: String {
-        guard placement.placement.showsMenuBar else {
-            return L("On the Dock icon when it shows the speeds, and in Live, in the main window.")
-        }
-        guard placement.drawsSpeedsInMenuBar else {
-            return L("In Live, in the popover and the main window, and on the Dock icon when it shows the speeds. The menu bar shows the icon, in the speed test's colors during a test.")
-        }
-        return L("In the menu bar, on the Dock icon when it shows the speeds, and in Live, in the popover and the main window.")
-    }
-
-    /// A colour well's binding. Whatever space the colour panel hands back, the
-    /// menu bar gets the sRGB colour that is saved.
-    private func binding(_ line: ReferenceWritableKeyPath<MenuBarColors, NSColor>) -> Binding<CGColor> {
-        Binding(get: { colors[keyPath: line].cgColor },
-                set: { picked in
-                    guard let color = NSColor(cgColor: picked) else { return }
-                    // Kept open while picking, even past a ready-made pair:
-                    // the pane's height mustn't change under the color panel.
-                    state.customColorsShown = true
-                    colors[keyPath: line] = MenuBarColors.normalized(color)
-                })
-    }
-
     private func apply(_ enabled: Bool) {
         // Read again when General shows (#871): nothing to change. A login
         // item waiting for approval reads as off, and mustn't be unregistered.
@@ -386,7 +211,7 @@ struct GeneralSettingsPane: View {
 /// The ready-made speed color pairs (#688), each shown as the readout looks
 /// on a dark and on a light menu bar, the one in use ringed. A button each,
 /// named for VoiceOver by its color, and said to be chosen when it is.
-private struct SpeedColorPresets: View {
+struct SpeedColorPresets: View {
     @ObservedObject var colors: MenuBarColors
 
     var body: some View {
@@ -434,7 +259,7 @@ private struct SpeedColorPresets: View {
 
 /// A colour shown, not offered: shaped like a colour well, smaller, with
 /// nothing to press.
-private struct ColorSwatch: View {
+struct ColorSwatch: View {
     let color: NSColor
 
     var body: some View {
@@ -1403,12 +1228,15 @@ struct FinishSettingUpSection: View {
 /// right-click menu has. The Dock icon shows the first.
 struct MenuBarPartsSection: View {
     @ObservedObject var placement: AppPlacementSetting
+    /// Each part's options under it; in Appearance's panel they're the
+    /// part's own, a click on it in the picture away.
+    var showsOptions = true
 
     var body: some View {
         Section {
             ForEach(placement.priority) { part in
                 let rank = placement.rank(part)
-                ExplainedRow(L("%@. %@", String(rank), part.title), explanation(part), docs: .menuBarReadout) {
+                ExplainedRow(L("%@. %@", String(rank), part.title), Self.explanation(part), docs: .menuBarReadout) {
                     HStack(spacing: 8) {
                         Text(PriorityText.place(part, in: placement))
                             .font(.system(size: 11))
@@ -1432,7 +1260,9 @@ struct MenuBarPartsSection: View {
                         }
                     }
                 }
-                if placement.placement.showsMenuBar, placement.parts.contains(part) { options(part) }
+                if showsOptions, placement.placement.showsMenuBar, placement.parts.contains(part) {
+                    MenuBarPartOptions(part: part, placement: placement)
+                }
             }
         } header: {
             Text(L("What matters most"))
@@ -1441,7 +1271,7 @@ struct MenuBarPartsSection: View {
         }
     }
 
-    private func explanation(_ part: MenuBarPart) -> String {
+    static func explanation(_ part: MenuBarPart) -> String {
         switch part {
         case .live:
             return L("The live speeds, as always: both, download or upload alone, or the app's icon with the speeds when you hold the pointer over it. Click it for the popover on Live.")
@@ -1454,9 +1284,16 @@ struct MenuBarPartsSection: View {
         }
     }
 
-    /// A part's own options, set in from its switch.
-    @ViewBuilder
-    private func options(_ part: MenuBarPart) -> some View {
+}
+
+/// A part's own options: what Live speed shows, what Data used counts…,
+/// set in from its switch in a list, or on their own in its panel.
+struct MenuBarPartOptions: View {
+    let part: MenuBarPart
+    @ObservedObject var placement: AppPlacementSetting
+    var indented = true
+
+    var body: some View {
         switch part {
         case .live:
             option(L("Show"), part) {
@@ -1500,7 +1337,7 @@ struct MenuBarPartsSection: View {
         LabeledContent {
             control()
         } label: {
-            Text(title).padding(.leading, 16)
+            Text(title).padding(.leading, indented ? 16 : 0)
         }
     }
 }

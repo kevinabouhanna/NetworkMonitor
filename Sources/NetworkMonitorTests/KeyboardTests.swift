@@ -95,8 +95,12 @@ func runKeyboardTests() {
         Check.test("the welcome window: each stop named, every control reached (#710)") {
             let welcome = WelcomeWindowController(filter: model.filter, wifiNames: model.wifiNames, updates: model.updates)
             place(welcome.window)
-            settle()
-            expectNoProblems(welcome.window, "welcome")
+            // Each step (#940).
+            for step in OnboardingStep.allCases {
+                welcome.onboarding.step = step
+                settle()
+                expectNoProblems(welcome.window, "welcome, \(step)")
+            }
             welcome.window.orderOut(nil)
             window.makeKeyAndOrderFront(nil)
             settle()
@@ -119,7 +123,29 @@ func runKeyboardTests() {
                 settle(0.8)
                 expectNoProblems(window, section.rawValue)
             }
-            guard section != .settings else { continue }
+            if section == .settings {
+                // Each page, and each of Appearance's panels (#936).
+                let picks: [(String, AppearancePick)] = [("What matters most", .priority)]
+                    + MenuBarPart.allCases.map { ($0.rawValue, .part($0)) }
+                    + PopoverSection.allCases.map { ("popover \($0.rawValue)", .popover($0)) }
+                    + [("Dock", .dock)]
+                for (name, pick) in picks {
+                    Check.test("the main window › settings › Appearance › \(name): each stop named, once, every control reached") {
+                        main.show(.settings)
+                        main.appearance.pick = pick
+                        settle(0.8)
+                        expectNoProblems(window, "settings, Appearance, \(name)")
+                    }
+                }
+                Check.test("the main window › settings › General: each stop named, once, every control reached") {
+                    main.show(.settings)
+                    main.appearance.page = .general
+                    defer { main.appearance.page = .appearance; main.appearance.pick = .priority }
+                    settle(0.8)
+                    expectNoProblems(window, "settings, General")
+                }
+                continue
+            }
             Check.test("the main window › \(section.rawValue) › settings: each stop named, once, every control reached") {
                 main.showSettings()
                 settle(0.8)
@@ -142,6 +168,7 @@ func runKeyboardTests() {
             setting.dockIconInDock = .speeds
             setting.dockAppearance = .system
             main.show(.settings)
+            main.appearance.pick = .dock
             settle(0.8)
             expectNoProblems(window, "settings, Dock with Speeds")
             let stops = KeyboardTour.walk(window).stops
@@ -167,18 +194,31 @@ func runKeyboardTests() {
         // its choices and only Space chose one; `SettingsSwitch` is the
         // toolbar's control. The keys go through the window, as a real key comes.
         let placement = AppPlacementSetting.shared
+        // Settings' are in Appearance's panels (#936): the Dock's, and Live
+        // speed's.
         let settingsSwitches: [(section: MainSection, name: String, start: () -> Void, choice: () -> String)] = [
-            (.settings, L("Show NetworkMonitor in"), { placement.placement = .menuBar }, { placement.placement.label }),
-            (.settings, L("Dock icon"), { placement.placement = .dock; placement.dockIcon = .speeds },
-             { placement.dockIcon.label }),
+            (.settings, L("Show NetworkMonitor in"), { placement.placement = .menuBar; main.appearance.pick = .dock },
+             { placement.placement.label }),
+            (.settings, L("Dock icon"), {
+                placement.placement = .dock
+                placement.dockIcon = .speeds
+                main.appearance.pick = .dock
+            }, { placement.dockIcon.label }),
             (.settings, L("Appearance"), {
                 placement.placement = .dock
                 placement.dockIcon = .speeds
                 placement.dockAppearance = .system
+                main.appearance.pick = .dock
             }, { placement.dockAppearance.label }),
-            (.settings, L("Show speeds in"), { model.speedTest.unit = SpeedUnit.allCases[0] }, { model.speedTest.unit.label }),
-            (.settings, L("Speed on top"), { placement.placement = .menuBar; model.menuBarColors.uploadFirst = false },
-             { model.menuBarColors.uploadFirst ? L("Upload") : L("Download") }),
+            (.settings, L("Show speeds in"), {
+                model.speedTest.unit = SpeedUnit.allCases[0]
+                main.appearance.pick = .part(.live)
+            }, { model.speedTest.unit.label }),
+            (.settings, L("Speed on top"), {
+                placement.placement = .menuBar
+                model.menuBarColors.uploadFirst = false
+                main.appearance.pick = .part(.live)
+            }, { model.menuBarColors.uploadFirst ? L("Upload") : L("Download") }),
             (.connections, L("Opens with"), { connections.layout = .list }, { connections.layout.label }),
             (.connections, L("Let apps connect"), { model.firewall.mode = .anywhere }, {
                 switch model.firewall.mode {
@@ -242,6 +282,7 @@ func runKeyboardTests() {
             defer { setting.refresh = before }
             setting.refresh = .auto
             main.show(.settings)
+            main.appearance.pick = .part(.live)
             settle(0.8)
             let stops = KeyboardTour.walk(window).stops
             let matching = stops.indices.filter { stops[$0].name == L("Refresh speeds every") }

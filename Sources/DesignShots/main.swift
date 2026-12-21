@@ -577,12 +577,18 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
 
     // The welcome window (#870): every row, the helper's with it, and
     // waiting for System Settings.
-    for (name, helper) in [("welcome", HelperInstaller.State?.none), ("welcome-helper", .missing),
-                           ("welcome-helper-waiting", .waitingForApproval)] where wanted(prefix + name) {
+    // Its first two steps (#940) before them, What matters most with two
+    // parts clicked.
+    for (name, helper, step) in [("welcome-priority", HelperInstaller.State?.none, OnboardingStep.priority),
+                                 ("welcome-placement", nil, .placement),
+                                 ("welcome", nil, .permissions), ("welcome-helper", .missing, .permissions),
+                                 ("welcome-helper-waiting", .waitingForApproval, .permissions)]
+    where wanted(prefix + name) {
         world.model.metering.previewHelper(helper)
         let welcome = WelcomeWindowController(filter: world.model.filter, wifiNames: world.model.wifiNames,
                                               updates: world.model.updates, metering: world.model.metering,
                                               defaults: UserDefaults(suiteName: "design-shots-welcome") ?? .standard)
+        welcome.onboarding.step = step
         RunLoop.main.run(until: Date().addingTimeInterval(0.3))
         show(welcome.window, appearance: appearance)
         save(welcome.window, prefix + name, appearance: appearance)
@@ -791,6 +797,13 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
     shoot("network-full")
     main.show(.settings)
     shoot("settings-full")
+    // Appearance's picture with each kind of part chosen (#936).
+    for (name, pick) in [("priority", AppearancePick.priority), ("live", .part(.live)), ("data", .part(.data)),
+                         ("popover", .popover(.today)), ("dock", .dock)] {
+        main.appearance.pick = pick
+        shoot("settings-appearance-\(name)")
+    }
+    main.appearance.pick = .priority
     main.window.setFrame(before825, display: false)
     main.show(.live)
     shootAtMinimum("live-min", settle: 1.5)
@@ -809,7 +822,9 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
     world.model.metering.isEnabled = hotspotMode
     main.show(.settings)
     world.model.updates.previewsSettings = true
+    main.appearance.page = .general
     shoot("settings-general")
+    main.appearance.page = .appearance
     // A new version waiting on its card, above Settings (#520).
     main.show(.history)
     world.model.updates.preview(.available("9.9.9"))

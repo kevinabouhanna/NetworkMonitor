@@ -371,9 +371,100 @@ func runAccessibilityTests() {
             }
             metering.previewHelper(nil)
             main.show(.settings)
+            // Appearance (#936): the picture, and the panel of each part of it.
+            let picks: [(String, AppearancePick)] = [("What matters most", .priority)]
+                + MenuBarPart.allCases.map { ($0.title, .part($0)) }
+                + PopoverSection.allCases.map { ("popover › \($0.title)", .popover($0)) }
+                + [("Dock", .dock)]
+            for (name, pick) in picks {
+                main.appearance.pick = pick
+                checkMain("Settings › Appearance › \(name)")
+            }
+            // The picture's controls change the settings themselves (#936).
+            if code == Localization.source { Check.test("Appearance's picture adds a part, orders the parts and the popover's views") {
+                let setting = AppPlacementSetting.shared
+                let before = (setting.placement, setting.parts, setting.priority, model.popoverLayout.order)
+                defer {
+                    setting.placement = before.0
+                    setting.parts = before.1
+                    setting.priority = before.2
+                    model.popoverLayout.restore()
+                    main.appearance.pick = .priority
+                }
+                func press(_ name: String) {
+                    Check.expectTrue(AccessibilityAudit.pressOwnWindow(titled: window.title, named: name), "no \(name)")
+                    RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                }
+                setting.placement = .menuBar
+                setting.parts = [.live]
+                setting.priority = MenuBarPart.defaultPriority
+                main.appearance.pick = .priority
+                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                press(L("Add %@ to the menu bar", MenuBarPart.data.title))
+                Check.expectTrue(setting.parts.contains(.data), "the dotted + didn't add Data used")
+                Check.expectEqual(main.appearance.pick, .part(.data), "Data used's options aren't shown")
+                press(L("Move %@ up", MenuBarPart.data.title))
+                Check.expectEqual(setting.firstPart, .data, "↑ didn't make Data used first")
+                press(L("Popover: %@", PopoverSection.today.title))
+                Check.expectEqual(main.appearance.pick, .popover(.today), "the popover's Data isn't chosen")
+                let order = model.popoverLayout.order
+                press(L("Move %@ down", PopoverSection.today.title))
+                Check.expectTrue(model.popoverLayout.order != order, "↓ didn't move the popover's Data")
+                press(L("Dock icon"))
+                Check.expectEqual(main.appearance.pick, .dock, "the Dock isn't chosen")
+            } }
+            // General keeps what isn't Appearance: no setting in both (#936).
+            if code == Localization.source { Check.test("no setting is on both of Settings' pages") {
+                func controls(_ outline: [String]) -> Set<String> {
+                    Set(outline.filter { line in
+                        ["AXCheckBox ", "AXRadioButton ", "AXSlider ", "AXPopUpButton "].contains { line.hasPrefix($0) }
+                    }.compactMap { line in
+                        line.components(separatedBy: " title=").first?.components(separatedBy: "name=").last
+                    })
+                }
+                var appearance = Set<String>()
+                for (_, pick) in picks {
+                    main.appearance.pick = pick
+                    RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                    appearance.formUnion(controls(outlineNow()))
+                }
+                main.appearance.page = .general
+                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                // The page switch itself is on both.
+                let general = controls(outlineNow()).subtracting(SettingsPage.allCases.map(\.label))
+                main.appearance.page = .appearance
+                main.appearance.pick = .priority
+                Check.expectEqual(general.intersection(appearance.subtracting(SettingsPage.allCases.map(\.label))), [],
+                                  "on both pages")
+            } }
+            // One slider, named, its value in words (#808): Live speed's.
+            main.appearance.pick = .part(.live)
+            Check.test("Settings' Refresh speeds every slider is named\(language)") {
+                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                let sliders = outlineNow().filter { $0.hasPrefix("AXSlider ") }
+                Check.expectEqual(sliders.count, 1, "not one slider in Live speed's panel: \(sliders)")
+                Check.expectTrue(sliders.first?.contains("name=\(L("Refresh speeds every"))") == true,
+                                 "the slider isn't named: \(sliders)")
+            }
+            // Every part's options a click away in What matters most's card,
+            // even with nothing in the menu bar (#936).
+            if code == Localization.source { Check.test("Appearance's card names each part, with no menu bar too") {
+                let before = AppPlacementSetting.shared.placement
+                defer { AppPlacementSetting.shared.placement = before }
+                for placement in [AppPlacement.menuBar, .dock] {
+                    AppPlacementSetting.shared.placement = placement
+                    RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                    let names = namesNow()
+                    for part in MenuBarPart.allCases {
+                        Check.expectTrue(names.contains(part.title), "no \(part.title) with \(placement): \(names)")
+                    }
+                }
+            } }
+            main.appearance.pick = .priority
+            main.appearance.page = .general
             // With its Updates section (#710), as in a copy that updates itself.
             model.updates.previewsSettings = true
-            checkMain("Settings")
+            checkMain("Settings › General")
             Check.test("Settings' update switches are named\(language)") {
                 RunLoop.main.run(until: Date().addingTimeInterval(0.4))
                 let names = namesNow()
@@ -387,14 +478,6 @@ func runAccessibilityTests() {
             Check.test("a Settings row offers Learn more to VoiceOver\(language)") {
                 let actions = AccessibilityAudit.actionsOwnWindow(titled: window.title, named: L("Start at login"))
                 Check.expectTrue(actions.contains(L("Learn more")), "Start at login offers \(actions)")
-            }
-            // One slider, named, its value in words (#808).
-            Check.test("Settings' Refresh speeds every slider is named\(language)") {
-                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
-                let sliders = outlineNow().filter { $0.hasPrefix("AXSlider ") }
-                Check.expectEqual(sliders.count, 1, "not one slider in Settings: \(sliders)")
-                Check.expectTrue(sliders.first?.contains("name=\(L("Refresh speeds every"))") == true,
-                                 "the slider isn't named: \(sliders)")
             }
             // Settings across the whole width (#825): a row's control at the
             // window's right, not at 720 points.
@@ -455,9 +538,32 @@ func runAccessibilityTests() {
             }
             model.updates.preview(nil)
             // The welcome window (#134), with its update switch (#710).
+            // Its first two steps (#940): each card named, with its number
+            // or whether it's chosen.
+            for step in [OnboardingStep.priority, .placement] {
+                Check.test("The welcome window's \(step) step names everything VoiceOver reads\(language)") {
+                    let welcome = WelcomeWindowController(filter: model.filter, wifiNames: model.wifiNames,
+                                                          updates: model.updates)
+                    welcome.onboarding.step = step
+                    welcome.window.placeOutOfSight()
+                    RunLoop.main.run(until: Date().addingTimeInterval(0.6))
+                    defer { welcome.window.orderOut(nil) }
+                    guard let problems = AccessibilityAudit.auditOwnWindow(titled: welcome.window.title, symbols: symbols) else {
+                        Check.expectTrue(false, "couldn't read the welcome window's accessibility tree")
+                        return
+                    }
+                    for problem in problems { Check.expectTrue(false, problem.description) }
+                    let names = AccessibilityAudit.namesOwnWindow(titled: welcome.window.title)
+                    let cards = step == .priority ? MenuBarPart.allCases.map(\.title) : AppPlacement.allCases.map(\.label)
+                    for card in cards + [L("Next")] {
+                        Check.expectTrue(names.contains(card), "no \(card) in \(names)")
+                    }
+                }
+            }
             Check.test("The welcome window names everything VoiceOver reads\(language)") {
                 let welcome = WelcomeWindowController(filter: model.filter, wifiNames: model.wifiNames,
                                                       updates: model.updates)
+                welcome.onboarding.step = .permissions
                 welcome.window.placeOutOfSight()
                 RunLoop.main.run(until: Date().addingTimeInterval(0.6))
                 defer { welcome.window.orderOut(nil) }
@@ -481,6 +587,7 @@ func runAccessibilityTests() {
                     defer { model.metering.previewHelper(nil) }
                     let welcome = WelcomeWindowController(filter: model.filter, wifiNames: model.wifiNames,
                                                           updates: model.updates, metering: model.metering)
+                    welcome.onboarding.step = .permissions
                     welcome.window.placeOutOfSight()
                     RunLoop.main.run(until: Date().addingTimeInterval(0.6))
                     defer { welcome.window.orderOut(nil) }
@@ -499,7 +606,9 @@ func runAccessibilityTests() {
             let iconInDock = AppPlacementSetting.shared.dockIconInDock
             AppPlacementSetting.shared.placement = .dock
             AppPlacementSetting.shared.dockIconInDock = .speeds
-            checkMain("Settings, with Dock chosen")
+            main.appearance.page = .appearance
+            main.appearance.pick = .dock
+            checkMain("Settings › Appearance › Dock, with Dock chosen")
             // Its Appearance (#807): only while the Dock icon is the speeds.
             if code == Localization.source { Check.test("Appearance is there only while the Dock icon is Speeds") {
                 RunLoop.main.run(until: Date().addingTimeInterval(0.4))
@@ -517,35 +626,36 @@ func runAccessibilityTests() {
                 RunLoop.main.run(until: Date().addingTimeInterval(0.4))
             } }
             if code == Localization.source { Check.test("Dock icon is there with Dock or Both, Menu bar with Menu bar or Both") {
-                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
-                // Each row by the choice only it has, as the segments the
-                // outline lists: App icon for Dock icon, Icon for Menu bar's
-                // Live speed (#904, #923). Only Dock icon offers First
-                // priority (#938); Live speed has Both speeds.
+                // Each by the choice only it has, as the segments the outline
+                // lists: App icon for the Dock's panel, Icon for Live speed's
+                // (#904, #923). First priority is the Dock icon's alone (#938).
                 func dockIcon(_ outline: [String]) -> Bool {
                     outline.contains { $0.hasPrefix("AXRadioButton name=App icon ") }
                 }
                 func menuBar(_ outline: [String]) -> Bool {
                     outline.contains { $0.hasPrefix("AXRadioButton name=Icon ") }
                 }
-                func speeds(_ outline: [String]) -> Int {
-                    outline.filter { $0.hasPrefix("AXRadioButton name=\(DockIcon.speeds.label) ") }.count
+                func outline(_ pick: AppearancePick) -> [String] {
+                    main.appearance.pick = pick
+                    RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                    return outlineNow()
                 }
-                let shown = outlineNow()
-                Check.expectTrue(dockIcon(shown), "no Dock icon choice with Dock chosen: \(shown)")
-                Check.expectFalse(menuBar(shown), "a Menu bar choice with Dock chosen, which has no menu bar item")
-                AppPlacementSetting.shared.placement = .both
-                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
-                let both = outlineNow()
-                Check.expectTrue(dockIcon(both) && menuBar(both), "both choices with Both chosen: \(both)")
-                Check.expectEqual(speeds(both), 1, "Dock icon's First priority, and Live speed's own choices: \(both)")
-                Check.expectTrue(both.contains { $0.hasPrefix("AXRadioButton name=Both speeds ") },
-                                 "no Both speeds under Live speed: \(both)")
-                AppPlacementSetting.shared.placement = .menuBar
-                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
-                let menuBarOnly = outlineNow()
-                Check.expectFalse(dockIcon(menuBarOnly), "a Dock icon choice with Menu bar chosen")
-                Check.expectTrue(menuBar(menuBarOnly), "no Menu bar choice with Menu bar chosen")
+                let parts = AppPlacementSetting.shared.parts
+                defer { AppPlacementSetting.shared.parts = parts }
+                AppPlacementSetting.shared.parts.insert(.live)
+                for placement in AppPlacement.allCases {
+                    AppPlacementSetting.shared.placement = placement
+                    let dock = outline(.dock)
+                    Check.expectEqual(dockIcon(dock), placement.showsDock, "Dock icon's choice with \(placement): \(dock)")
+                    Check.expectEqual(dock.filter { $0.hasPrefix("AXRadioButton name=\(DockIcon.speeds.label) ") }.count,
+                                      placement.showsDock ? 1 : 0, "First priority with \(placement): \(dock)")
+                    let live = outline(.part(.live))
+                    Check.expectEqual(menuBar(live), placement.showsMenuBar, "Live speed's Show with \(placement): \(live)")
+                    Check.expectEqual(live.contains { $0.hasPrefix("AXRadioButton name=Both speeds ") },
+                                      placement.showsMenuBar, "Both speeds with \(placement): \(live)")
+                }
+                AppPlacementSetting.shared.placement = .dock
+                main.appearance.pick = .dock
             } }
             // Switched while Settings is open, as Kevin did (#904).
             if code == Localization.source { Check.test("Speed on top goes when the menu bar shows the icon") {
@@ -554,8 +664,15 @@ func runAccessibilityTests() {
                 func speedOnTop(_ outline: [String]) -> Bool {
                     outline.filter { $0.hasPrefix("AXRadioButton name=Upload ") }.count > 1
                 }
-                let shows = AppPlacementSetting.shared.menuBarShows
+                let before = (AppPlacementSetting.shared.placement, AppPlacementSetting.shared.menuBarShows)
+                defer {
+                    AppPlacementSetting.shared.placement = before.0
+                    AppPlacementSetting.shared.menuBarShows = before.1
+                    main.appearance.pick = .dock
+                }
+                AppPlacementSetting.shared.placement = .menuBar
                 AppPlacementSetting.shared.menuBarShows = .speeds
+                main.appearance.pick = .part(.live)
                 RunLoop.main.run(until: Date().addingTimeInterval(0.4))
                 let speeds = outlineNow()
                 Check.expectTrue(speedOnTop(speeds), "no Speed on top with the speeds in the menu bar: \(speeds)")
@@ -563,11 +680,10 @@ func runAccessibilityTests() {
                 RunLoop.main.run(until: Date().addingTimeInterval(0.4))
                 let icon = outlineNow()
                 Check.expectFalse(speedOnTop(icon), "Speed on top with the icon and no speeds anywhere: \(icon)")
-                AppPlacementSetting.shared.menuBarShows = shows
-                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
             } }
             AppPlacementSetting.shared.placement = placement
             AppPlacementSetting.shared.dockIconInDock = iconInDock
+            main.appearance.pick = .priority
             for section in MainSection.features {
                 main.show(section)
                 main.showSettings()

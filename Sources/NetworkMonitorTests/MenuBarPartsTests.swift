@@ -341,6 +341,23 @@ func runMenuBarPartsTests() {
             }
         }
 
+        Check.test("the wallpaper behind Appearance's picture, or nothing and the gradient (#936)") {
+            let dir = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("wallpaper-\(UUID().uuidString)")
+            try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+            defer { try? FileManager.default.removeItem(at: dir) }
+            Check.expectNil(Wallpaper.image(at: dir), "a folder of pictures that take turns")
+            Check.expectNil(Wallpaper.image(at: dir.appendingPathComponent("gone.heic")), "a file that's gone")
+            let file = dir.appendingPathComponent("still.png")
+            let big = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: 3000, pixelsHigh: 2000, bitsPerSample: 8,
+                                       samplesPerPixel: 4, hasAlpha: true, isPlanar: false, colorSpaceName: .deviceRGB,
+                                       bytesPerRow: 0, bitsPerPixel: 0)!
+            try? big.representation(using: .png, properties: [:])?.write(to: file)
+            let image = Wallpaper.image(at: file)
+            Check.expectNotNil(image, "a still picture")
+            Check.expectEqual(image.map { max($0.size.width, $0.size.height) }, CGFloat(Wallpaper.maxPixels),
+                              "read small, not at 6K")
+        }
+
         Check.test("forgetting where ⌘-drags put the items") {
             let defaults = Check.defaults("status-places")
             defaults.set(120.0, forKey: "NSStatusItem Preferred Position NetworkMonitor.data")

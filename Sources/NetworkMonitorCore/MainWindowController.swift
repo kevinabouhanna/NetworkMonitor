@@ -86,6 +86,8 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
     private let onLiveShown: (Bool) -> Void
     private let generalToolbar = NSToolbar(identifier: "Main.general")
     private var general: NSViewController!
+    /// Settings' page, and what's chosen in Appearance's picture (#936).
+    public let appearance = AppearanceState()
     /// Where a section's settings go back to: the section, or Settings when
     /// they were opened from its rows.
     private var backTarget: MainSection?
@@ -174,10 +176,12 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
         connectionsModel.onShowAdRules = { go(.ads); adsModel.tab = .rules }
         adsModel.onShowConnectionRules = { go(.connections); connectionsModel.show = .rules }
         // Settings: General, then a row to each section's settings.
+        let generalPane = GeneralSettingsPane(model: model, state: state, onOpenSection: { [weak self] section in
+            self?.showSettings(for: section, from: .settings)
+        }, onUninstall: { [weak self] in self?.onUninstall() })
         let generalHost = NSHostingController(rootView: MainSettingsPage(
-            content: AnyView(GeneralSettingsPane(model: model, state: state, onOpenSection: { [weak self] section in
-                self?.showSettings(for: section, from: .settings)
-            }, onUninstall: { [weak self] in self?.onUninstall() }))).localizedRoot())
+            content: AnyView(SettingsPages(appearance: appearance, model: model, pane: state,
+                                           general: AnyView(generalPane)))).localizedRoot())
         generalHost.sizingOptions = []
         general = generalHost
 
