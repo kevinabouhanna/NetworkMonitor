@@ -212,6 +212,21 @@ public struct HistoryReader {
         guard let database else { return 0 }
         return UsageHistory.queryTotal(database, span)
     }
+
+    /// How many connections the lists blocked in a span of whole hours, as
+    /// `UsageHistory.listBlockCount` counts them: for the menu bar's Ads
+    /// blocked (#923).
+    public func listBlockCount(from start: Date, to end: Date) -> Int64 {
+        guard let database else { return 0 }
+        return UsageHistory.queryListBlocks(database, from: start, to: end).reduce(0) { $0 + $1.count }
+    }
+
+    /// Which servers each app talked to in a span of whole hours, as
+    /// `UsageHistory.servers` gives them: for the menu bar's Connections (#923).
+    public func servers(from start: Date, to end: Date, filter: HistoryFilter = HistoryFilter()) -> [ServerUsage] {
+        guard let database else { return [] }
+        return UsageHistory.queryServers(database, from: start, to: end, filter: filter)
+    }
 }
 
 // MARK: - Store
@@ -622,6 +637,15 @@ public final class UsageHistory {
         }
         closeOpenSession(reevaluatingMetered: true)
         startSession(on: network, at: now, provisional: false)
+    }
+
+    /// The visit the Mac is on (#923), as Usage History › Sessions lists it:
+    /// for the menu bar's **This connection**, which counts it the same way.
+    /// Nil before any traffic, or after a silence long enough that the next
+    /// traffic starts a new visit.
+    public func currentVisit(now: Date = Date()) -> (id: Int64, start: Date, networkID: String)? {
+        guard let open, now.timeIntervalSince(open.lastSeen) < Self.sessionGap else { return nil }
+        return (open.id, open.start, open.network.id)
     }
 
     /// The session traffic at `now` belongs to, and the hour it falls in.
@@ -1113,7 +1137,7 @@ public final class UsageHistory {
         }
     }
 
-    private static func queryListBlocks(_ database: SQLiteDatabase, from start: Date, to end: Date) -> [ListBlock] {
+    static func queryListBlocks(_ database: SQLiteDatabase, from start: Date, to end: Date) -> [ListBlock] {
         do {
             let query = try database.prepare("""
                 SELECT b.app_key, p.name, b.name, b.list, SUM(b.count), MAX(b.hour)
@@ -1245,7 +1269,7 @@ public final class UsageHistory {
         }
     }
 
-    private static func queryServers(_ database: SQLiteDatabase, from start: Date, to end: Date,
+    static func queryServers(_ database: SQLiteDatabase, from start: Date, to end: Date,
                                      filter: HistoryFilter, measure: ServerMeasure = .bytes) -> [ServerUsage] {
         let (whereSQL, values) = conditions(filter, hourColumn: "t.hour", appTable: "a")
         let (inSQL, outSQL) = columns(measure)

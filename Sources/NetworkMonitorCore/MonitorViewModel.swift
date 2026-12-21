@@ -1203,6 +1203,24 @@ public final class MonitorViewModel: ObservableObject {
     /// Dock icon (#424, #772): for VoiceOver, and the Dock menu's first line.
     public var menuBarSpoken: String { spokenReadout(uploadFirst: menuBarColors.uploadFirst) }
 
+    /// What Live speed shows in words (#923): both speeds, or the one it
+    /// shows alone.
+    public func menuBarSpoken(_ shows: MenuBarShows) -> String {
+        guard shows == .download || shows == .upload else { return menuBarSpoken }
+        let unit = speedTest.unit
+        let upload = shows == .upload
+        if let reading = speedTest.menuBarReading {
+            let speed = ByteFormat.spokenSpeed(upload ? reading.up : reading.down, unit: unit)
+            return upload ? L("Speed test: upload %@", speed) : L("Speed test: download %@", speed)
+        }
+        let speed = ByteFormat.spokenSpeed((upload ? upBytesPerSecond : downBytesPerSecond) * 8, unit: unit)
+        return upload ? L("Upload %@", speed) : L("Download %@", speed)
+    }
+
+    /// The figures of the menu bar's other parts (#923): Data used, Ads
+    /// blocked and Connections.
+    public private(set) lazy var menuBarFigures = MenuBarFigures(model: self)
+
     private func spokenReadout(uploadFirst: Bool) -> String {
         let unit = speedTest.unit
         if let reading = speedTest.menuBarReading {

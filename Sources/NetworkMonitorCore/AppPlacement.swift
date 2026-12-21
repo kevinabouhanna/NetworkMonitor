@@ -61,9 +61,16 @@ public enum DockIcon: String, CaseIterable, Identifiable {
 /// What the menu bar item shows, in Menu bar and Both modes (#904):
 /// **Settings › General › Menu bar**, there only while one of them is chosen.
 /// One choice for both modes, since it's the same item.
+///
+/// Since #923 it's what **Live speed**, the menu bar's first part, shows:
+/// both speeds, one of them, or the icon.
 public enum MenuBarShows: String, CaseIterable, Identifiable {
     /// The live speeds, two lines. The default, and how the item always was.
     case speeds
+    /// The download speed alone, on one line, a little larger (#923).
+    case download
+    /// The upload speed alone, likewise.
+    case upload
     /// NetworkMonitor's icon alone: its two arrows, in one color that follows
     /// the bar like the icons beside it. A speed test and Block Everything
     /// still color it (`MenuBarIcon`), and the speeds are its tooltip and
@@ -72,12 +79,38 @@ public enum MenuBarShows: String, CaseIterable, Identifiable {
 
     public var id: String { rawValue }
 
+    /// On Settings' switch, under Live speed.
     public var label: String {
         switch self {
-        case .speeds: return L("Speeds")
-        case .icon:   return L("Icon")
+        case .speeds:   return L("Both speeds")
+        case .download: return L("Download")
+        case .upload:   return L("Upload")
+        case .icon:     return L("Icon")
         }
     }
+
+    /// In Live speed's right-click menu.
+    public var menuTitle: String {
+        switch self {
+        case .speeds:   return L("Download and Upload")
+        case .download: return L("Download Only")
+        case .upload:   return L("Upload Only")
+        case .icon:     return L("App Icon")
+        }
+    }
+
+    /// Under Live speed's name in Settings.
+    public var phrase: String {
+        switch self {
+        case .speeds:   return L("Download and upload")
+        case .download: return L("Download only")
+        case .upload:   return L("Upload only")
+        case .icon:     return L("The app's icon, with the speeds on hover")
+        }
+    }
+
+    /// Whether the menu bar draws a speed: both, or one.
+    public var drawsSpeeds: Bool { self != .icon }
 }
 
 /// How the Dock icon looks while it shows the speeds (#807): **Settings ›
@@ -188,13 +221,94 @@ public final class AppPlacementSetting: ObservableObject {
         }
     }
 
-    /// The speeds in the menu bar: there's a menu bar item, and it's to show
-    /// them (#904).
-    public var drawsSpeedsInMenuBar: Bool { placement.showsMenuBar && menuBarShows == .speeds }
+    /// The speeds in the menu bar: there's a menu bar item, Live speed is one
+    /// of its parts (#923), and it's to show them (#904), both or one.
+    public var drawsSpeedsInMenuBar: Bool {
+        placement.showsMenuBar && parts.contains(.live) && menuBarShows.drawsSpeeds
+    }
 
-    /// The speeds somewhere, in the menu bar or on the Dock icon: where
+    /// Both speeds somewhere, in the menu bar or on the Dock icon: where
     /// **Speed on top** has something to put on top (#772, #904).
-    public var showsSpeeds: Bool { drawsSpeedsInMenuBar || drawsSpeedsOnDock }
+    public var showsSpeeds: Bool {
+        (drawsSpeedsInMenuBar && menuBarShows == .speeds) || drawsSpeedsOnDock
+    }
+
+    // MARK: The menu bar's parts (#923)
+
+    public static let partsKey = "menuBarParts"
+    public static let dataCountKey = "menuBarDataCount"
+    public static let dataNetworksKey = "menuBarDataNetworks"
+    public static let adsSpanKey = "menuBarAdsSpan"
+    public static let connectionsCountKey = "menuBarConnectionsCount"
+    public static let connectionsSpanKey = "menuBarConnectionsSpan"
+
+    /// The parts the menu bar shows, each its own item (#923). Live speed
+    /// alone to begin with, so nobody's menu bar changes with the update.
+    /// With none, the app's icon stays: there's always a way to the app.
+    /// Saved only while it differs from that.
+    @Published public var parts: Set<MenuBarPart> {
+        didSet {
+            guard parts != oldValue else { return }
+            if parts == MenuBarPart.defaults {
+                defaults.removeObject(forKey: Self.partsKey)
+            } else {
+                defaults.set(MenuBarPart.allCases.filter(parts.contains).map(\.rawValue), forKey: Self.partsKey)
+            }
+        }
+    }
+
+    /// Shows or hides one part, from Settings or its own menu's Hide.
+    public func setPart(_ part: MenuBarPart, shown: Bool) {
+        if shown { parts.insert(part) } else { parts.remove(part) }
+    }
+
+    /// What Data used counts, and on which networks.
+    @Published public var dataCount: MenuBarDataCount {
+        didSet { save(dataCount, .today, Self.dataCountKey) }
+    }
+    @Published public var dataNetworks: MenuBarNetworks {
+        didSet { save(dataNetworks, .all, Self.dataNetworksKey) }
+    }
+    /// What Ads blocked counts: today or this connection.
+    @Published public var adsSpan: MenuBarSpan {
+        didSet { save(adsSpan, .today, Self.adsSpanKey) }
+    }
+    /// What Connections counts, and over which time.
+    @Published public var connectionsCount: MenuBarConnectionsCount {
+        didSet { save(connectionsCount, .connections, Self.connectionsCountKey) }
+    }
+    @Published public var connectionsSpan: MenuBarSpan {
+        didSet { save(connectionsSpan, .today, Self.connectionsSpanKey) }
+    }
+
+    /// The parts with an item of their own in the menu bar, in their order.
+    /// None while the app shows only in the Dock; Live speed's item, as the
+    /// app's icon, while every part is off.
+    public var itemsShown: [MenuBarPart] { Self.itemsShown(placement, parts: parts) }
+
+    /// The same for a placement being switched to: `@Published` sends before
+    /// the property changes, so an observer passes the new one.
+    public static func itemsShown(_ placement: AppPlacement, parts: Set<MenuBarPart>) -> [MenuBarPart] {
+        guard placement.showsMenuBar else { return [] }
+        let shown = MenuBarPart.allCases.filter(parts.contains)
+        return shown.isEmpty ? [.live] : shown
+    }
+
+    /// Live speed's item shows the app's icon: chosen, or every part is off.
+    public var liveShowsIcon: Bool { Self.liveShowsIcon(menuBarShows, parts: parts) }
+
+    public static func liveShowsIcon(_ shows: MenuBarShows, parts: Set<MenuBarPart>) -> Bool {
+        shows == .icon || !parts.contains(.live)
+    }
+
+    private func save<Value: RawRepresentable & Equatable>(_ value: Value, _ standard: Value, _ key: String)
+        where Value.RawValue == String {
+        if value == standard {
+            defaults.removeObject(forKey: key)
+        } else {
+            defaults.set(value.rawValue, forKey: key)
+        }
+    }
 
     public static let dockAppearanceKey = "dockAppearance"
 
@@ -224,6 +338,14 @@ public final class AppPlacementSetting: ObservableObject {
         dockIconInBoth = stored(.both)
         dockAppearance = defaults.string(forKey: Self.dockAppearanceKey).flatMap(DockAppearance.init) ?? .system
         menuBarShows = defaults.string(forKey: Self.menuBarShowsKey).flatMap(MenuBarShows.init) ?? .speeds
+        parts = (defaults.stringArray(forKey: Self.partsKey)).map { Set($0.compactMap(MenuBarPart.init)) }
+            ?? MenuBarPart.defaults
+        dataCount = defaults.string(forKey: Self.dataCountKey).flatMap(MenuBarDataCount.init) ?? .today
+        dataNetworks = defaults.string(forKey: Self.dataNetworksKey).flatMap(MenuBarNetworks.init) ?? .all
+        adsSpan = defaults.string(forKey: Self.adsSpanKey).flatMap(MenuBarSpan.init) ?? .today
+        connectionsCount = defaults.string(forKey: Self.connectionsCountKey).flatMap(MenuBarConnectionsCount.init)
+            ?? .connections
+        connectionsSpan = defaults.string(forKey: Self.connectionsSpanKey).flatMap(MenuBarSpan.init) ?? .today
     }
 
     private func save(_ icon: DockIcon, for mode: AppPlacement) {

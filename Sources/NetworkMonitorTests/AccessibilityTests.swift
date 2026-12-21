@@ -519,8 +519,9 @@ func runAccessibilityTests() {
             if code == Localization.source { Check.test("Dock icon is there with Dock or Both, Menu bar with Menu bar or Both") {
                 RunLoop.main.run(until: Date().addingTimeInterval(0.4))
                 // Each row by the choice only it has, as the segments the
-                // outline lists: App icon for Dock icon, Icon for Menu bar
-                // (#904). Both rows offer Speeds.
+                // outline lists: App icon for Dock icon, Icon for Menu bar's
+                // Live speed (#904, #923). Only Dock icon offers Speeds; Live
+                // speed has Both speeds.
                 func dockIcon(_ outline: [String]) -> Bool {
                     outline.contains { $0.hasPrefix("AXRadioButton name=App icon ") }
                 }
@@ -537,7 +538,9 @@ func runAccessibilityTests() {
                 RunLoop.main.run(until: Date().addingTimeInterval(0.4))
                 let both = outlineNow()
                 Check.expectTrue(dockIcon(both) && menuBar(both), "both choices with Both chosen: \(both)")
-                Check.expectEqual(speeds(both), 2, "each row with its own Speeds")
+                Check.expectEqual(speeds(both), 1, "Dock icon's Speeds, and Live speed's own choices: \(both)")
+                Check.expectTrue(both.contains { $0.hasPrefix("AXRadioButton name=Both speeds ") },
+                                 "no Both speeds under Live speed: \(both)")
                 AppPlacementSetting.shared.placement = .menuBar
                 RunLoop.main.run(until: Date().addingTimeInterval(0.4))
                 let menuBarOnly = outlineNow()
@@ -546,8 +549,10 @@ func runAccessibilityTests() {
             } }
             // Switched while Settings is open, as Kevin did (#904).
             if code == Localization.source { Check.test("Speed on top goes when the menu bar shows the icon") {
+                // Its Upload segment: Live speed's Show has one of its own
+                // (#923), so Speed on top is the second.
                 func speedOnTop(_ outline: [String]) -> Bool {
-                    outline.contains { $0.hasPrefix("AXRadioButton name=Upload ") }
+                    outline.filter { $0.hasPrefix("AXRadioButton name=Upload ") }.count > 1
                 }
                 let shows = AppPlacementSetting.shared.menuBarShows
                 AppPlacementSetting.shared.menuBarShows = .speeds
