@@ -21,14 +21,26 @@ AXWindow (AXStandardWindow) title="设置" 1300
           AXRadioButton (AXSegment) description="菜单栏" 64x24
           AXRadioButton (AXSegment) description="程序坞" 64x24
           AXRadioButton (AXSegment) description="两者" 64x24
-        AXStaticText value="菜单栏" h16
-        AXRadioGroup description="菜单栏" help="网速：在菜单栏中显示实时网速。图标：只显示 NetworkMonitor 的图标。点按它仍会打开弹出窗口，将指针悬停在它上面即可查看网速。无论选择哪种，VoiceOver 都会朗读网速。" 100x24
-          AXRadioButton (AXSegment) description="网速" 52x24
-          AXRadioButton (AXSegment) description="图标" 52x24
+        AXHeading description="菜单栏" 40x16
+        AXStaticText value="实时网速" h16
+        AXCheckBox (AXToggle) description="实时网速" help="和以往一样显示实时网速：两种速度、仅下载或仅上传，或者显示应用图标，将指针悬停在上面时显示网速。点按它即可在弹出窗口中打开“实时”。" 56x24
+        AXStaticText value="显示" h16
+        AXRadioGroup description="实时网速、显示" 304x24
+          AXRadioButton (AXSegment) description="两种速度" 76x24
+          AXRadioButton (AXSegment) description="下载" 76x24
+          AXRadioButton (AXSegment) description="上传" 76x24
+          AXRadioButton (AXSegment) description="图标" 76x24
+        AXStaticText value="已用流量" h16
+        AXCheckBox (AXToggle) description="已用流量" help="你已用了多少流量，下方注明统计的范围：今天、本次连接、本月或此网络的全部记录，可统计所有网络或仅热点。本次连接即流量历史中“连接时段”列出的那一段：换到另一个网络，或 # 分钟没有流量后重新开始，午夜不会重新开始。点按它即可在弹出窗口中打开“数据”。" 56x24
+        AXStaticText value="已拦截" h16
+        AXCheckBox (AXToggle) description="已拦截" help="广告拦截今天或本次连接中拦截了多少次，与弹出窗口的计数相同。广告拦截关闭或暂停时，显示“已关闭”或“已暂停”。点按它即可在弹出窗口中打开“已拦截”。" 56x24
+        AXStaticText value="连接" h16
+        AXCheckBox (AXToggle) description="连接" help="各个应用连接过多少台服务器，或这些服务器背后的公司或国家或地区，统计今天或本次连接。点按它即可在弹出窗口中打开“连接”。" 56x24
+        AXStaticText value="按住 ⌘ 拖动菜单栏中的某一项即可移动它。全部关闭时，仍会显示应用图标。按住 Control 点按或右键点按某一项，也能使用相同的选项。" h16
         AXHeading description="更新" 28x16
         AXStaticText value="NetworkMonitor #" h16
         AXButton description="立即检查" 76x24
-        AXStaticText value="上次检查：今天 ‹time›" h16
+        AXStaticText value="上次检查：今天 #" h16
         AXStaticText value="自动检查更新" h16
         AXCheckBox (AXToggle) description="自动检查更新" help="NetworkMonitor 每天向 GitHub 查询一次是否有新版本，使用热点时从不查询。" 56x24
         AXStaticText value="自动安装更新" h16
@@ -44,18 +56,18 @@ AXWindow (AXStandardWindow) title="设置" 1300
         AXStaticText value="网速刷新间隔" h16
         AXSlider description="网速刷新间隔" 180x16
           AXValueIndicator 20x16
+        AXHeading description="完成设置" 52x16
+        AXImage description="Wi-Fi" identifier="wifi" 20x12
+        AXStaticText value="按名称识别你的 Wi-Fi 网络" h16
+        AXButton description="打开…" 60x24
+        AXStaticText value="“流量历史”会显示“家”和“办公室”这样的名称，而不是“Wi-Fi · #f#a”。macOS 把这项权限称为“定位服务”。NetworkMonitor 还会用它为“连接”地图确定你所在的国家或地区，并且只保留国家或地区。" h32
+        AXStaticText value="在“系统设置”中，为 NetworkMonitor 打开“定位服务”。" h16
+        AXStaticText value="可选：NetworkMonitor 在你同意后能做的事。" h16
         AXHeading description="网速颜色" 52x16
         AXStaticText value="上方的速度" h16
         AXRadioGroup description="上方的速度" help="凡是显示网速的地方，上方一行显示哪个速度：菜单栏中，以及程序坞图标显示网速时。实时速度和网速测试都适用。每个速度保留各自的箭头和颜色，VoiceOver 也按这个顺序朗读。" 100x24
           AXRadioButton (AXSegment) description="下载" 52x24
           AXRadioButton (AXSegment) description="上传" 52x24
-        AXOpaqueProviderGroup (AXOpaqueProviderGrid) h68
-          AXButton description="绿色" 164x68
-          AXButton description="青绿色" 164x68
-          AXButton description="蓝色" 164x68
-          AXButton description="金色" 164x68
-          AXButton description="粉色" 164x68
-          AXButton description="紫色" 164x68
         AXButton description="自定义…" 72x24
         AXStaticText value="网速测试期间" h16
         AXStaticText value="↓" help="网速测试的数值使用自己的颜色，与这些颜色区分开，因此不会被误认为是实时速度。" h16
@@ -95,6 +107,7 @@ AXWindow (AXStandardWindow) title="设置" 1300
         AXStaticText value="也可以点按各部分中的齿轮图标打开。" h16
         AXStaticText value="移除 NetworkMonitor 及其设置的所有内容" h16
         AXButton description="卸载 NetworkMonitor…" 160x24
+        AXOpaqueProviderGroup (AXOpaqueProviderGrid) h0
   AXToolbar 1300x52
     AXButton description="边栏" help="隐藏边栏" 44x52
   AXButton (AXCloseButton) 16x16

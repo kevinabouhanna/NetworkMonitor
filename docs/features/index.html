@@ -71,21 +71,55 @@ looks like the live rates.</p>
 <p>VoiceOver reads it in the order shown. With the default order,
 it says <em>NetworkMonitor, Download 1.2 megabytes per
 second, upload 30 kilobytes per second</em>, or <em>Speed test: download …</em> while a test shows (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/497">#497</a>).</p>
-<p><strong>Just the icon</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/904">#904</a>): set <strong>Settings › Menu bar</strong>, under Show NetworkMonitor in, to
-<strong>Icon</strong>, and the menu bar shows NetworkMonitor's icon instead of the speeds: its two arrows,
-in one color that follows the menu bar like the icons beside it. It turns the speed test's
-colors while a test shows, and red while <strong>Block Everything</strong> is on, as the speeds would.
-Hold the pointer over it for the speeds, in your unit; VoiceOver reads them as above.
-<strong>Speeds</strong> is the default. The choice is there with <strong>Menu bar</strong> or <strong>Both</strong>.</p>
+<p><strong>The menu bar, in parts</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/923">#923</a>): <strong>Settings › Menu bar</strong> lists four parts, each with a
+switch, and any of them can show, alone or together. Each is a menu bar item of its own: it
+has its own right-click menu, ⌘-drag moves it, VoiceOver reads it on its own, and a full menu
+bar hides one part rather than the whole app. Only <strong>Live speed</strong> is on to begin with, so the
+menu bar looks as it did; with every part off, the app's icon stays.</p>
 <ul>
 <li>
-<strong>Click</strong> it for the popover.</li>
+<strong>Live speed</strong>: the readout above. <strong>Show</strong> chooses <strong>Both speeds</strong>, <strong>Download</strong> or
+<strong>Upload</strong> alone (one line, a little larger), or <strong>Icon</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/904">#904</a>): NetworkMonitor's two
+arrows, in one color that follows the menu bar like the icons beside it, the speed test's
+colors while a test shows, and red while <strong>Block Everything</strong> is on. Hold the pointer over
+the icon for the speeds; VoiceOver reads them as above. Click it for the popover on Live.</li>
 <li>
-<strong>Right-click</strong> (or Control-click) it for <strong>Test Internet Speed</strong>, the last result,
-<strong>Block Everything</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/198">#198</a>), <strong>Pause Ad Blocking</strong> for an hour, until tomorrow or whenever
-on this network, or <strong>Resume Ad Blocking</strong> while it's paused (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/600">#600</a>), <strong>Usage History…</strong> (⌘Y), <strong>Connections…</strong> (⌘K), <strong>Ads and
-Trackers…</strong> (⌘B), <strong>Network…</strong>, <strong>Settings…</strong> (⌘,), <strong>About NetworkMonitor</strong>, <strong>Check for
-Updates…</strong>, <strong>Uninstall NetworkMonitor…</strong> and <strong>Quit</strong>.</li>
+<strong>Data used</strong>: how much data you've used, with what it counts under it. <strong>Count</strong>:
+<strong>Today</strong> (since midnight, the popover's Today), <strong>This connection</strong> (this visit to this
+network, the newest row in Usage History's Sessions: it starts over on another network or
+after 30 minutes with no traffic, not at midnight), <strong>This month</strong> (since the 1st) or <strong>All
+time</strong> on this network, as far back as Usage History keeps it. <strong>Networks</strong>: <strong>All</strong>, or
+<strong>Hotspots only</strong>, which says <em>Hotspot</em> under the figure in the hotspot orange. Click it
+for the popover on Data; hold the pointer over it for today, this connection and this month.</li>
+<li>
+<strong>Ads blocked</strong>: how many times ad blocking stopped something, <strong>Today</strong> or on <strong>This
+connection</strong>, as the popover counts them (Ads and Trackers keeps its counts by the hour, so
+This connection counts from the start of the hour the connection began). It says <em>Off</em> while ad blocking is off, and
+<em>Paused</em> with until when while it's paused. Click it for the popover on Ads blocked.</li>
+<li>
+<strong>Connections</strong>: how many servers the apps talked to, or the <strong>Companies</strong> or
+<strong>Countries</strong> behind them, <strong>Today</strong> or on <strong>This connection</strong>. Click it for the popover on
+Connections.</li>
+</ul>
+<p>Each figure part has the sidebar's sign beside it, in the menu bar's own color, and keeps one
+width, so nothing beside it shifts as its figure grows. A part counting this connection keeps
+its last figure, greyed, with <em>Offline</em> under it while the Mac isn't connected. VoiceOver
+reads each part's name, then its figure and what it counts: <em>Data used, Today, 1.8 GB, on
+every network</em>.</p>
+<ul>
+<li>
+<strong>Click</strong> a part for the popover, on that part's view.</li>
+<li>
+<strong>Right-click</strong> (or Control-click) a part for its own menu: what it shows now, as a line to
+read, its options (the same as in Settings, so changing one in either changes both), its
+window (Usage History…, Ads and Trackers… with Pause Ad Blocking, Connections…, or for Live
+speed its Show, Speed on Top and Speeds In, and <strong>Test Internet Speed</strong> with the last
+result), and <strong>Hide</strong> it from the menu bar. Under that, the app's items, without what the
+part's section already has: <strong>Test Internet Speed</strong>, the last result, <strong>Block Everything</strong>
+(<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/198">#198</a>), <strong>Pause Ad Blocking</strong> for an hour, until tomorrow or whenever on this network, or
+<strong>Resume Ad Blocking</strong> while it's paused (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/600">#600</a>), <strong>Usage History…</strong> (⌘Y), <strong>Connections…</strong>
+(⌘K), <strong>Ads and Trackers…</strong> (⌘B), <strong>Network…</strong>, <strong>Settings…</strong> (⌘,), <strong>About
+NetworkMonitor</strong>, <strong>Check for Updates…</strong>, <strong>Uninstall NetworkMonitor…</strong> and <strong>Quit</strong>.</li>
 </ul>
 <div class="markdown-heading"><h2 id="in-the-dock-instead" class="heading-element">In the Dock instead</h2><a id="in-the-dock-instead" class="anchor" aria-label="Permalink: In the Dock instead" href="#in-the-dock-instead"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <p><strong>Settings › Show NetworkMonitor in</strong> chooses where the app lives (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/69">#69</a>). It takes effect
@@ -337,7 +371,9 @@ settings, Ads and Trackers' lists and rules, and Connections' rules.</p>
 <strong>Language</strong>: the Mac's, or one chosen for the app</li>
 <li><strong>Start at login</strong></li>
 <li>
-<strong>Show NetworkMonitor in</strong> the Menu bar, the Dock or Both; with the Menu bar or Both, <strong>Menu bar</strong>: Speeds or Icon; with the Dock or Both, <strong>Dock icon</strong>: Speeds or App icon, and with Speeds, its <strong>Appearance</strong>: System, Light or Dark</li>
+<strong>Show NetworkMonitor in</strong> the Menu bar, the Dock or Both; with the Dock or Both, <strong>Dock icon</strong>: Speeds or App icon, and with Speeds, its <strong>Appearance</strong>: System, Light or Dark</li>
+<li>
+<strong>Menu bar</strong>, with the Menu bar or Both (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/923">#923</a>): a switch for each part, Live speed, Data used, Ads blocked and Connections, and under each part that's on, its options: Live speed's Show; Data used's Count and Networks; Ads blocked's Count; Connections' Count and Over</li>
 <li>
 <strong>Updates</strong> (<a href="../../docs/installing/#update">how it updates</a>): your version, when it last checked and Check Now, <strong>Check for updates automatically</strong>, <strong>Install updates automatically</strong> and <strong>Get beta versions</strong>
 </li>
@@ -347,7 +383,7 @@ settings, Ads and Trackers' lists and rules, and Connections' rules.</p>
 <strong>Finish setting up</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/870">#870</a>): website names, Wi-Fi names and the background helper, each
 while it's still off; gone once everything is on</li>
 <li>
-<strong>Speed colors</strong> (the readout's, the Dock icon's and Live's, in the popover and the main window, so they stay with <strong>Menu bar: Icon</strong>, and a line under them says where they show): six ready-made pairs, Custom… for your own Download and Upload, the speed test's colours, and <strong>Speed on top</strong> while the speeds show in the menu bar or on the Dock icon</li>
+<strong>Speed colors</strong> (the readout's, the Dock icon's and Live's, in the popover and the main window, so they stay with Live speed showing the <strong>Icon</strong>, and a line under them says where they show): six ready-made pairs, Custom… for your own Download and Upload, the speed test's colours, and <strong>Speed on top</strong> while both speeds show in the menu bar or on the Dock icon</li>
 <li>
 <strong>Popover</strong>: a tick to show or hide each of Live, Data, Connections, Ads blocked and
 Network, and the buttons' order: drag a row, or use its ↑ and ↓. Live stays on top, one
@@ -380,7 +416,7 @@ shown, as it does for macOS's own menus such as Wi-Fi and Sound, and it hides ag
 popover closes. The main window stays in front.</li>
 </ul>
 
-    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/features.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/409b5ac5383bc597580fc9ce2a3de4d1f6c3114f"><code>409b5ac</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
+    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/features.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/ddb662ffac32806943d7d89021f47d495a199058"><code>ddb662f</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
   </main>
 </div>
 <script>

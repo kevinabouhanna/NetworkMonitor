@@ -21,10 +21,22 @@ AXWindow (AXStandardWindow) title="Settings" 1300
           AXRadioButton (AXSegment) description="Menu bar" 80x24
           AXRadioButton (AXSegment) description="Dock" 80x24
           AXRadioButton (AXSegment) description="Both" 80x24
-        AXStaticText value="Menu bar" h16
-        AXRadioGroup description="Menu bar" help="Speeds: the live speeds in the menu bar. Icon: NetworkMonitor's icon alone. Click it for the popover as before, and hold the pointer over it for the speeds. VoiceOver reads them either way." 140x24
-          AXRadioButton (AXSegment) description="Speeds" 68x24
-          AXRadioButton (AXSegment) description="Icon" 68x24
+        AXHeading description="Menu bar" 60x16
+        AXStaticText value="Live speed" h16
+        AXCheckBox (AXToggle) description="Live speed" help="The live speeds, as always: both, download or upload alone, or the app's icon with the speeds when you hold the pointer over it. Click it for the popover on Live." 56x24
+        AXStaticText value="Show" h16
+        AXRadioGroup description="Live speed, Show" 400x24
+          AXRadioButton (AXSegment) description="Both speeds" 100x24
+          AXRadioButton (AXSegment) description="Download" 100x24
+          AXRadioButton (AXSegment) description="Upload" 100x24
+          AXRadioButton (AXSegment) description="Icon" 100x24
+        AXStaticText value="Data used" h16
+        AXCheckBox (AXToggle) description="Data used" help="How much data you've used, with what it counts under it: today, this connection, this month or all time on this network, on every network or only on hotspots. This connection is the visit Usage History lists under Sessions: it starts over on another network or after # minutes with no traffic, not at midnight. Click it for the popover on Data." 56x24
+        AXStaticText value="Ads blocked" h16
+        AXCheckBox (AXToggle) description="Ads blocked" help="How many times ad blocking stopped something, today or on this connection, as the popover counts them. Off or Paused while ad blocking is. Click it for the popover on Ads blocked." 56x24
+        AXStaticText value="Connections" h16
+        AXCheckBox (AXToggle) description="Connections" help="How many servers the apps talked to, or the companies or countries behind them, today or on this connection. Click it for the popover on Connections." 56x24
+        AXStaticText value="⌘-drag a part in the menu bar to move it. With every part off, the app's icon stays. Right-click a part for the same options." h16
         AXHeading description="Updates" 52x16
         AXStaticText value="NetworkMonitor #" h16
         AXButton description="Check Now" 92x24
@@ -44,18 +56,18 @@ AXWindow (AXStandardWindow) title="Settings" 1300
         AXStaticText value="Refresh speeds every" h16
         AXSlider description="Refresh speeds every" 180x16
           AXValueIndicator 20x16
+        AXHeading description="Finish setting up" 104x16
+        AXImage description="Wi-Fi" identifier="wifi" 20x12
+        AXStaticText value="Know your Wi-Fi networks by name" h16
+        AXButton description="Turn On…" 84x24
+        AXStaticText value="Usage History calls them Home and Office, not “Wi-Fi · #f#a”. macOS calls this Location. NetworkMonitor also uses it to find your country for the Connections map, and keeps only the country." h32
+        AXStaticText value="In System Settings, switch on Location Services for NetworkMonitor." h16
+        AXStaticText value="Optional: what NetworkMonitor can do with your OK." h16
         AXHeading description="Speed colors" 84x16
         AXStaticText value="Speed on top" h16
         AXRadioGroup description="Speed on top" help="Which speed is on the upper line wherever the speeds show: in the menu bar, and on the Dock icon when it shows them. Live and during a speed test. Each keeps its arrow and color, and VoiceOver reads them in that order." 168x24
           AXRadioButton (AXSegment) description="Download" 84x24
           AXRadioButton (AXSegment) description="Upload" 84x24
-        AXOpaqueProviderGroup (AXOpaqueProviderGrid) h68
-          AXButton description="Green" 164x68
-          AXButton description="Teal" 164x68
-          AXButton description="Blue" 164x68
-          AXButton description="Gold" 164x68
-          AXButton description="Pink" 164x68
-          AXButton description="Violet" 164x68
         AXButton description="Custom…" 80x24
         AXStaticText value="During a speed test" h16
         AXStaticText value="↓" help="A speed test shows its figures in its own colors, kept clear of these, so they're never taken for live rates." h16
@@ -95,6 +107,7 @@ AXWindow (AXStandardWindow) title="Settings" 1300
         AXStaticText value="Also behind the gear in each section." h16
         AXStaticText value="Remove NetworkMonitor and everything it set up" h16
         AXButton description="Uninstall NetworkMonitor…" 188x24
+        AXOpaqueProviderGroup (AXOpaqueProviderGrid) h0
   AXToolbar 1300x52
     AXButton description="Sidebar" help="Hide Sidebar" 44x52
   AXButton (AXCloseButton) 16x16
