@@ -6,7 +6,22 @@ import SwiftUI
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSWindowDelegate {
 
+    /// Live speed's item (#923): the speeds, or the app's icon, which is
+    /// also what stays while every part is off. The item the app always had.
     private var statusItem: NSStatusItem!
+    /// The menu bar's other parts, each an item of its own (#923): Data used,
+    /// Ads blocked and Connections, while they're switched on.
+    private var partItems: [MenuBarPart: NSStatusItem] = [:]
+    /// The figure each part's item shows, so a new picture is set only for
+    /// another.
+    private var partsShown: [MenuBarPart: MenuBarFigure] = [:]
+    /// Which parts are on and what they count, from Settings or a part's menu.
+    private var partsObserver: AnyCancellable?
+    /// What the figures count moving: the network, the lists' count, a pause.
+    private var figureObservers: [AnyCancellable] = []
+    /// The item the popover hangs from while it's open.
+    private var popoverItem: NSStatusItem?
+    private var setting: AppPlacementSetting { .shared }
     private var popover: NSPopover!
     private let model = MonitorViewModel()
     private var titleObserver: AnyCancellable?
@@ -276,16 +291,111 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private func setUpStatusItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         guard let button = statusItem.button else { return }
-        button.target = self
-        button.action = #selector(statusItemClicked(_:))
-        button.sendAction(on: [.leftMouseUp, .rightMouseUp])
-        button.imagePosition = .imageOnly
+        configure(button)
         // The readout picks its colours as it's drawn, for the bar's
         // appearance; a new appearance needs a new draw.
         barAppearanceObserver = button.observe(\.effectiveAppearance) { [weak self] _, _ in
             DispatchQueue.main.async { self?.barAppearanceChanged() }
         }
+        model.menuBarFigures.didChange = { [weak self] in self?.drawParts() }
         applyTitle()
+    }
+
+    /// Clicks and right-clicks on one of the app's items come here.
+    private func configure(_ button: NSStatusBarButton) {
+        button.target = self
+        button.action = #selector(statusItemClicked(_:))
+        button.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        button.imagePosition = .imageOnly
+    }
+
+    /// Every item the app has in the menu bar now: Live speed's, if shown,
+    /// and the other parts'.
+    private var allItems: [NSStatusItem] {
+        ([statusItem].compactMap { $0 }.filter(\.isVisible)) + MenuBarPart.allCases.compactMap { partItems[$0] }
+    }
+
+    /// The part an item is, by its button.
+    private func part(of button: NSStatusBarButton) -> MenuBarPart {
+        partItems.first { $0.value.button === button }?.key ?? .live
+    }
+
+    private func item(for part: MenuBarPart) -> NSStatusItem? {
+        part == .live ? statusItem : partItems[part]
+    }
+
+    /// Each part switched on gets its item, and each switched off loses it
+    /// (#923). Live speed's item is hidden rather than removed, so it comes
+    /// back where it was; the others keep their place under their own name.
+    private func applyParts() {
+        let shown = setting.itemsShown
+        statusItem.isVisible = shown.contains(.live)
+        for part in MenuBarPart.allCases where part != .live {
+            if shown.contains(part), partItems[part] == nil {
+                let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+                if let name = part.autosaveName { item.autosaveName = name }
+                // A part switched on in Settings shows, whatever a ⌘-drag
+                // out of the bar left saved for its name.
+                item.isVisible = true
+                if let button = item.button {
+                    configure(button)
+                    button.setAccessibilityLabel(part.title)
+                }
+                partItems[part] = item
+            } else if !shown.contains(part), let item = partItems[part] {
+                if popoverItem === item, popover.isShown { closePopover() }
+                NSStatusBar.system.removeStatusItem(item)
+                partItems[part] = nil
+                partsShown[part] = nil
+            }
+        }
+        // A popover hanging from an item now hidden closes with it.
+        if let popoverItem, popover.isShown, !popoverItem.isVisible { closePopover() }
+        model.menuBarFigures.update()
+        applyTitle()
+    }
+
+    /// The figure parts' pictures, each set only when its figure changed.
+    private func drawParts(force: Bool = false) {
+        let figures = model.menuBarFigures
+        for (part, item) in partItems {
+            guard let button = item.button, let figure = figures.figure(part) else { continue }
+            if !force, partsShown[part] == figure { continue }
+            partsShown[part] = figure
+            button.image = MenuBarPartImage.image(figure, part: part)
+            if button.toolTip != figure.tooltip { button.toolTip = figure.tooltip }
+            button.setAccessibilityLabel(part.title)
+            button.setAccessibilityValue(figure.spoken)
+        }
+    }
+
+    /// What the figures count, followed: they're read again when it changes.
+    private func observeFigures() {
+        let figures = model.menuBarFigures
+        figureObservers = [
+            // Another network, or the same one turned hotspot.
+            model.$networkID.removeDuplicates().dropFirst()
+                .merge(with: model.$connection.map { _ in "" }.dropFirst())
+                .debounce(for: .seconds(1), scheduler: DispatchQueue.main)
+                .sink { _ in figures.refresh() },
+            // The lists' count goes up between reads.
+            model.listBlocks.$today.removeDuplicates().dropFirst()
+                .receive(on: DispatchQueue.main)
+                .sink { _ in figures.adsCountChanged() },
+            // Paused, resumed, turned on or off.
+            model.firewall.objectWillChange
+                .debounce(for: .milliseconds(300), scheduler: DispatchQueue.main)
+                .sink { _ in figures.refresh() },
+        ]
+        let setting = setting
+        partsObserver = setting.$parts.map { _ in () }
+            .merge(with: setting.$dataCount.map { _ in () }, setting.$dataNetworks.map { _ in () },
+                   setting.$adsSpan.map { _ in () }, setting.$connectionsCount.map { _ in () },
+                   setting.$connectionsSpan.map { _ in () })
+            .dropFirst(6)
+            // `@Published` sends before the property changes.
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] in self?.applyParts() }
     }
 
     /// A new picture, not only a redraw, so the colours change while the
@@ -301,9 +411,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         case .same:
             return
         case .draw:
-            // A tinted icon is a new picture too (#904).
+            // A tinted icon is a new picture too (#904), and so are the
+            // parts' (#923).
             iconShown = nil
             applyTitle()
+            drawParts(force: true)
         case .wait(let delay):
             // One look again when the second is up, however many came.
             guard !barShadeRecheck else { return }
@@ -321,11 +433,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         drawDockReadout()
         // Hidden in Dock mode, so nothing to draw; `apply(_:)` draws it on the
         // way back.
-        guard placement.showsMenuBar, let button = statusItem.button else { return }
-        switch menuBarShows {
+        guard placement.showsMenuBar, statusItem.isVisible, let button = statusItem.button else { return }
+        // The app's icon while every part is off (#923), or chosen.
+        let shows: MenuBarShows = setting.liveShowsIcon ? .icon : menuBarShows
+        switch shows {
         case .speeds:
             iconShown = nil
             button.image = model.menuBarImage
+            if button.toolTip != nil { button.toolTip = nil }
+        case .download, .upload:
+            // One speed, on one line (#923).
+            iconShown = nil
+            button.image = MenuBarPartImage.oneSpeed(model.readout, upload: shows == .upload)
             if button.toolTip != nil { button.toolTip = nil }
         case .icon:
             // A picture only when the icon changes (#904): a speed test or
@@ -340,9 +459,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         }
         // The readout is a picture, so VoiceOver had nothing to read but
         // "image" (#424): the app's name, and the rates in words. It's also
-        // what `make site-check` compares for the menu bar's picture.
-        button.setAccessibilityLabel("NetworkMonitor")
-        button.setAccessibilityValue(model.menuBarSpoken)
+        // what `make site-check` compares for the menu bar's picture. Beside
+        // other parts, it's Live speed (#923).
+        button.setAccessibilityLabel(setting.itemsShown.count > 1 ? MenuBarPart.live.title : "NetworkMonitor")
+        button.setAccessibilityValue(model.menuBarSpoken(shows))
     }
 
     private func observeTitle() {
@@ -422,22 +542,38 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     @objc private func statusItemClicked(_ sender: NSStatusBarButton) {
         let event = NSApp.currentEvent
+        let part = part(of: sender)
         if event?.type == .rightMouseUp
             || event?.modifierFlags.contains(.control) == true {
-            showMenu()
+            showMenu(for: part)
         } else {
-            togglePopover()
+            togglePopover(from: part)
         }
     }
 
-    private func togglePopover() {
+    /// Opens the popover under a part's item, on that part's view (#923), or
+    /// closes it. A click on another part while it's open moves it there.
+    private func togglePopover(from part: MenuBarPart = .live) {
         if popover.isShown {
-            closePopover(returningFocus: true)
-            return
+            let same = popoverItem == nil || popoverItem === item(for: part)
+            closePopover(returningFocus: same)
+            if same { return }
         }
-        // In Dock mode there's no status item to open it from (#69).
-        guard placement.showsMenuBar, let button = statusItem.button else { return }
+        // In Dock mode there's no status item to open it from (#69). Live
+        // speed's item may be hidden while another part is shown: the first
+        // one shown then.
+        guard placement.showsMenuBar else { return }
+        let from = [item(for: part), statusItem].compactMap { $0 }.first(where: \.isVisible)
+            ?? allItems.first
+        guard let from, let button = from.button else { return }
+        popoverItem = from
         model.setPopoverOpen(true)
+        // On the part's view, unless a speed test is asking or running, which
+        // has the popover where it runs.
+        let testing = model.speedTest.isPresented && model.speedTest.phase != .idle
+        if part != .live, !testing, model.popoverLayout.isShown(part.section) {
+            model.popoverSection = part.section
+        }
         if !NSApp.isActive, !openWindows.isEmpty {
             appUnderPopover = NSWorkspace.shared.frontmostApplication
         }
@@ -482,10 +618,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     }
 
     private var pointerIsOnStatusItem: Bool {
-        guard let frame = statusItem.button?.window?.frame else { return false }
-        // `NSMouseInRect`, not `contains`: the top row of the item reports
-        // y == maxY, which `contains` excludes.
-        return NSMouseInRect(NSEvent.mouseLocation, frame, false)
+        // Any of the app's items (#923): a click on another part moves the
+        // popover, which `statusItemClicked` does.
+        allItems.contains { item in
+            guard let frame = item.button?.window?.frame else { return false }
+            // `NSMouseInRect`, not `contains`: the top row of the item reports
+            // y == maxY, which `contains` excludes.
+            return NSMouseInRect(NSEvent.mouseLocation, frame, false)
+        }
     }
 
     /// Opens the popover with nothing focused.
@@ -669,6 +809,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         }
         stopWatchingMenuBar()
         anchorWindow?.orderOut(nil)
+        popoverItem = nil
         // Closed before macOS answered its activation (#924): the windows come
         // back now, and the answer, if it comes, isn't taken for someone
         // choosing the app. Active, `keepingWindowsInPlace` puts them back.
@@ -816,16 +957,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     // MARK: Right-click menu
 
-    private func showMenu() {
+    private func showMenu(for part: MenuBarPart = .live) {
         // The outside-click monitor leaves status item clicks alone, so this one
         // would otherwise open the menu over the popover. `toggleSpeedTest` also
         // decides whether to open the popover by whether it is shut.
         if popover.isShown { closePopover(returningFocus: true) }
 
-        statusItem.menu = makeAppMenu(forDock: false)
-        statusItem.button?.performClick(nil)
+        guard let item = item(for: part) else { return }
+        // Live speed's item while every part is off is the app's icon: the
+        // app's menu, with nothing of a part's (#923).
+        let own = part == .live && !setting.parts.contains(.live) ? nil : part
+        item.menu = makeAppMenu(forDock: false, part: own)
+        item.button?.performClick(nil)
         // Detach immediately so the next left-click opens the popover, not the menu.
-        statusItem.menu = nil
+        item.menu = nil
     }
 
     /// The Dock icon's menu: what the status item's right-click menu has
@@ -837,8 +982,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         makeAppMenu(forDock: true)
     }
 
-    /// The right-click menu, or the Dock icon's.
-    private func makeAppMenu(forDock: Bool) -> NSMenu {
+    /// The right-click menu, or the Dock icon's. A part's menu (#923) starts
+    /// with its own section: what it shows, its options, its window and Hide.
+    /// What belongs to the part moves up there, so nothing is listed twice.
+    private func makeAppMenu(forDock: Bool, part: MenuBarPart? = nil) -> NSMenu {
         let menu = NSMenu()
         // Shortcuts belong to the menu bar's menus; the Dock's shows none.
         func key(_ equivalent: String) -> String { forDock ? "" : equivalent }
@@ -850,6 +997,70 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             menu.addItem(.separator())
         }
 
+        if let part {
+            let speedTest = model.speedTest
+            MenuBarPartMenu.items(for: part, setting: setting, colors: model.menuBarColors,
+                                  unit: speedTest.unit, setUnit: { speedTest.unit = $0 },
+                                  figure: model.menuBarFigures.figure(part),
+                                  liveSpoken: model.menuBarSpoken(menuBarShows)).forEach(menu.addItem)
+            menu.addItem(.separator())
+            switch part {
+            case .live:        addSpeedTest(to: menu, separated: false)
+            case .data:        menu.addItem(withTitle: L("Usage History…"), action: #selector(showHistory), keyEquivalent: "y")
+            case .ads:
+                addAdBlocking(to: menu)
+                menu.addItem(withTitle: L("Ads and Trackers…"), action: #selector(showAds), keyEquivalent: "b")
+            case .connections: menu.addItem(withTitle: L("Connections…"), action: #selector(showConnections), keyEquivalent: "k")
+            }
+            menu.addItem(MenuBarPartMenu.hide(part, setting: setting))
+            menu.addItem(.separator())
+        }
+
+        if part != .live { addSpeedTest(to: menu) }
+        addBlockEverything(to: menu, separated: part == .ads || model.firewall.lists.isEmpty)
+        if part != .ads, !model.firewall.lists.isEmpty {
+            addAdBlocking(to: menu)
+            menu.addItem(.separator())
+        }
+
+        // In the sidebar's order (#436).
+        if part != .data {
+            menu.addItem(withTitle: L("Usage History…"),
+                         action: #selector(showHistory), keyEquivalent: key("y"))
+        }
+        if part != .connections {
+            menu.addItem(withTitle: L("Connections…"),
+                         action: #selector(showConnections), keyEquivalent: key("k"))
+        }
+        if part != .ads {
+            menu.addItem(withTitle: L("Ads and Trackers…"),
+                         action: #selector(showAds), keyEquivalent: key("b"))
+        }
+        menu.addItem(withTitle: L("Network…"),
+                     action: #selector(showNetwork), keyEquivalent: "")
+        menu.addItem(withTitle: L("Settings…"),
+                     action: #selector(showSettings), keyEquivalent: key(","))
+        menu.addItem(withTitle: L("About NetworkMonitor"),
+                     action: #selector(showAbout), keyEquivalent: "")
+        if model.updates.isAvailable {
+            menu.addItem(withTitle: L("Check for Updates…"),
+                         action: #selector(checkForUpdates), keyEquivalent: "")
+        }
+
+        menu.addItem(.separator())
+        menu.addItem(withTitle: L("Uninstall NetworkMonitor…"),
+                     action: #selector(uninstall), keyEquivalent: "")
+        for item in menu.items where item.action != nil && item.target == nil { item.target = self }
+        if !forDock {
+            // Wired to NSApp rather than to us.
+            menu.addItem(withTitle: L("Quit"),
+                         action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q").target = NSApp
+        }
+        return menu
+    }
+
+    /// Test Internet Speed, and the last result on this connection.
+    private func addSpeedTest(to menu: NSMenu, separated: Bool = true) {
         if SpeedTestRunner.isAvailable {
             let running = model.speedTest.phase.isRunning
             menu.addItem(withTitle: running ? L("Stop Speed Test") : L("Test Internet Speed"),
@@ -867,9 +1078,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
                 item.isEnabled = false
                 menu.addItem(item)
             }
-            menu.addItem(.separator())
+            if separated { menu.addItem(.separator()) }
         }
+    }
 
+    /// Block Everything, and the line under it while its filter isn't running.
+    private func addBlockEverything(to menu: NSMenu, separated: Bool) {
         // A way out (#198): every app's new connections stop until it's
         // turned off again. Only where the content filter can enforce it.
         if model.filter.state != .unavailable {
@@ -888,11 +1102,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
                 line.toolTip = notice.detail
                 line.isEnabled = notice.action != nil
             }
-            if model.firewall.lists.isEmpty { menu.addItem(.separator()) }
+            if separated { menu.addItem(.separator()) }
         }
+    }
 
-        // Pause from the menu bar (#600), as in the popover's Ads blocked and
-        // the window: the same choices, the same setting. Only while it's on.
+    /// Pause from the menu bar (#600), as in the popover's Ads blocked and
+    /// the window: the same choices, the same setting. Only while it's on.
+    private func addAdBlocking(to menu: NSMenu) {
         if !model.firewall.lists.isEmpty {
             let network = model.currentNetwork
             switch model.firewall.listsState(on: network) {
@@ -919,37 +1135,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
                 item.submenu = pause
                 item.toolTip = L("Let ads through for a while, in every app")
             }
-            menu.addItem(.separator())
         }
-
-        // In the sidebar's order (#436).
-        menu.addItem(withTitle: L("Usage History…"),
-                     action: #selector(showHistory), keyEquivalent: key("y"))
-        menu.addItem(withTitle: L("Connections…"),
-                     action: #selector(showConnections), keyEquivalent: key("k"))
-        menu.addItem(withTitle: L("Ads and Trackers…"),
-                     action: #selector(showAds), keyEquivalent: key("b"))
-        menu.addItem(withTitle: L("Network…"),
-                     action: #selector(showNetwork), keyEquivalent: "")
-        menu.addItem(withTitle: L("Settings…"),
-                     action: #selector(showSettings), keyEquivalent: key(","))
-        menu.addItem(withTitle: L("About NetworkMonitor"),
-                     action: #selector(showAbout), keyEquivalent: "")
-        if model.updates.isAvailable {
-            menu.addItem(withTitle: L("Check for Updates…"),
-                         action: #selector(checkForUpdates), keyEquivalent: "")
-        }
-
-        menu.addItem(.separator())
-        menu.addItem(withTitle: L("Uninstall NetworkMonitor…"),
-                     action: #selector(uninstall), keyEquivalent: "")
-        for item in menu.items where item.action != nil { item.target = self }
-        if !forDock {
-            // Wired to NSApp rather than to us.
-            menu.addItem(withTitle: L("Quit"),
-                         action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q").target = NSApp
-        }
-        return menu
     }
 
     /// From the right-click menu. The popover stays shut unless the test needs
@@ -1265,6 +1451,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             .dropFirst()
             .removeDuplicates { $0 == $1 }
             .sink { [weak self] placement, dockIcon in self?.apply(placement, dockIcon) }
+        // The parts, and what each counts (#923), at once.
+        observeFigures()
         // The speeds or the icon in the menu bar (#904), at once.
         menuBarShowsObserver = setting.$menuBarShows
             .dropFirst()
@@ -1294,8 +1482,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         self.placement = placement
         self.dockIcon = dockIcon
         if !placement.showsMenuBar, popover.isShown { closePopover() }
-        statusItem.isVisible = placement.showsMenuBar
-        applyTitle()
+        // Each part's item, or none in the Dock (#923).
+        applyParts()
         settleActivationPolicy()
 
         let tile = NSApp.dockTile

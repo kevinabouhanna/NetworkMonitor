@@ -75,14 +75,6 @@ struct GeneralSettingsPane: View {
                              L("Menu bar: the live speeds or the app's icon in the menu bar, and a Dock icon only while a window is open. Dock: nothing in the menu bar; the Dock icon shows the speeds or the app's icon, and its menu has what the menu bar item's menu has. Both: the menu bar item, and a Dock icon all the time, showing the app's icon or the speeds."), docs: .dock) {
                     SettingsSwitch(L("Show NetworkMonitor in"), selection: $placement.placement, options: AppPlacement.allCases) { $0.label }
                 }
-                // What the menu bar item shows (#904): only there while
-                // there's one, in Menu bar or Both, one choice for both.
-                if placement.placement.showsMenuBar {
-                    ExplainedRow(L("Menu bar"),
-                                 L("Speeds: the live speeds in the menu bar. Icon: NetworkMonitor's icon alone. Click it for the popover as before, and hold the pointer over it for the speeds. VoiceOver reads them either way."), docs: .menuBarReadout) {
-                        SettingsSwitch(L("Menu bar"), selection: $placement.menuBarShows, options: MenuBarShows.allCases) { $0.label }
-                    }
-                }
                 // What the Dock icon shows (#523): only there while there's a
                 // Dock icon all the time, in Dock or Both, each with its own.
                 if placement.placement.showsDock {
@@ -99,6 +91,12 @@ struct GeneralSettingsPane: View {
                         SettingsSwitch(L("Appearance"), selection: $placement.dockAppearance, options: DockAppearance.allCases) { $0.label }
                     }
                 }
+            }
+
+            // What the menu bar shows, in parts (#923): only there while
+            // there's a menu bar item, in Menu bar or Both.
+            if placement.placement.showsMenuBar {
+                MenuBarPartsSection(placement: placement)
             }
 
             if updates.isAvailable { updatesSection }
@@ -1395,6 +1393,95 @@ struct FinishSettingUpSection: View {
             } footer: {
                 SettingsFootnote(L("Optional: what NetworkMonitor can do with your OK."))
             }
+        }
+    }
+}
+
+// MARK: - Menu bar parts (#923)
+
+/// Settings › Menu bar: a row per part, with a switch, and while it's on, its
+/// options under it, the same as its right-click menu has.
+struct MenuBarPartsSection: View {
+    @ObservedObject var placement: AppPlacementSetting
+
+    var body: some View {
+        Section {
+            ForEach(MenuBarPart.allCases) { part in
+                ExplainedRow(part.title, explanation(part), docs: .menuBarReadout) {
+                    Toggle(part.title, isOn: Binding(get: { placement.parts.contains(part) },
+                                                     set: { placement.setPart(part, shown: $0) }))
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                }
+                if placement.parts.contains(part) { options(part) }
+            }
+        } header: {
+            Text(L("Menu bar"))
+        } footer: {
+            SettingsFootnote(L("⌘-drag a part in the menu bar to move it. With every part off, the app's icon stays. Right-click a part for the same options."))
+        }
+    }
+
+    private func explanation(_ part: MenuBarPart) -> String {
+        switch part {
+        case .live:
+            return L("The live speeds, as always: both, download or upload alone, or the app's icon with the speeds when you hold the pointer over it. Click it for the popover on Live.")
+        case .data:
+            return L("How much data you've used, with what it counts under it: today, this connection, this month or all time on this network, on every network or only on hotspots. This connection is the visit Usage History lists under Sessions: it starts over on another network or after 30 minutes with no traffic, not at midnight. Click it for the popover on Data.")
+        case .ads:
+            return L("How many times ad blocking stopped something, today or on this connection, as the popover counts them. Off or Paused while ad blocking is. Click it for the popover on Ads blocked.")
+        case .connections:
+            return L("How many servers the apps talked to, or the companies or countries behind them, today or on this connection. Click it for the popover on Connections.")
+        }
+    }
+
+    /// A part's own options, set in from its switch.
+    @ViewBuilder
+    private func options(_ part: MenuBarPart) -> some View {
+        switch part {
+        case .live:
+            option(L("Show"), part) {
+                SettingsSwitch(name(part, L("Show")), selection: $placement.menuBarShows,
+                               options: MenuBarShows.allCases) { $0.label }
+            }
+        case .data:
+            option(L("Count"), part) {
+                SettingsSwitch(name(part, L("Count")), selection: $placement.dataCount,
+                               options: MenuBarDataCount.allCases) { $0.label }
+            }
+            option(L("Networks"), part) {
+                SettingsSwitch(name(part, L("Networks")), selection: $placement.dataNetworks,
+                               options: MenuBarNetworks.allCases) { $0.label }
+            }
+        case .ads:
+            option(L("Count"), part) {
+                SettingsSwitch(name(part, L("Count")), selection: $placement.adsSpan,
+                               options: MenuBarSpan.allCases) { $0.label }
+            }
+        case .connections:
+            option(L("Count"), part) {
+                SettingsSwitch(name(part, L("Count")), selection: $placement.connectionsCount,
+                               options: MenuBarConnectionsCount.allCases) { $0.label }
+            }
+            option(L("Over"), part) {
+                SettingsSwitch(name(part, L("Over")), selection: $placement.connectionsSpan,
+                               options: MenuBarSpan.allCases) { $0.label }
+            }
+        }
+    }
+
+    /// For VoiceOver, which reads a switch by its name: the part's, so two
+    /// Counts aren't taken for one.
+    private func name(_ part: MenuBarPart, _ option: String) -> String {
+        [part.title, option].joined(separator: L(", "))
+    }
+
+    private func option<Control: View>(_ title: String, _ part: MenuBarPart,
+                                       @ViewBuilder control: () -> Control) -> some View {
+        LabeledContent {
+            control()
+        } label: {
+            Text(title).padding(.leading, 16)
         }
     }
 }

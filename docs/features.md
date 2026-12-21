@@ -34,19 +34,48 @@ VoiceOver reads it in the order shown. With the default order,
 it says *NetworkMonitor, Download 1.2 megabytes per
 second, upload 30 kilobytes per second*, or *Speed test: download …* while a test shows (#497).
 
-**Just the icon** (#904): set **Settings › Menu bar**, under Show NetworkMonitor in, to
-**Icon**, and the menu bar shows NetworkMonitor's icon instead of the speeds: its two arrows,
-in one color that follows the menu bar like the icons beside it. It turns the speed test's
-colors while a test shows, and red while **Block Everything** is on, as the speeds would.
-Hold the pointer over it for the speeds, in your unit; VoiceOver reads them as above.
-**Speeds** is the default. The choice is there with **Menu bar** or **Both**.
+**The menu bar, in parts** (#923): **Settings › Menu bar** lists four parts, each with a
+switch, and any of them can show, alone or together. Each is a menu bar item of its own: it
+has its own right-click menu, ⌘-drag moves it, VoiceOver reads it on its own, and a full menu
+bar hides one part rather than the whole app. Only **Live speed** is on to begin with, so the
+menu bar looks as it did; with every part off, the app's icon stays.
 
-- **Click** it for the popover.
-- **Right-click** (or Control-click) it for **Test Internet Speed**, the last result,
-  **Block Everything** (#198), **Pause Ad Blocking** for an hour, until tomorrow or whenever
-  on this network, or **Resume Ad Blocking** while it's paused (#600), **Usage History…** (⌘Y), **Connections…** (⌘K), **Ads and
-  Trackers…** (⌘B), **Network…**, **Settings…** (⌘,), **About NetworkMonitor**, **Check for
-  Updates…**, **Uninstall NetworkMonitor…** and **Quit**.
+- **Live speed**: the readout above. **Show** chooses **Both speeds**, **Download** or
+  **Upload** alone (one line, a little larger), or **Icon** (#904): NetworkMonitor's two
+  arrows, in one color that follows the menu bar like the icons beside it, the speed test's
+  colors while a test shows, and red while **Block Everything** is on. Hold the pointer over
+  the icon for the speeds; VoiceOver reads them as above. Click it for the popover on Live.
+- **Data used**: how much data you've used, with what it counts under it. **Count**:
+  **Today** (since midnight, the popover's Today), **This connection** (this visit to this
+  network, the newest row in Usage History's Sessions: it starts over on another network or
+  after 30 minutes with no traffic, not at midnight), **This month** (since the 1st) or **All
+  time** on this network, as far back as Usage History keeps it. **Networks**: **All**, or
+  **Hotspots only**, which says *Hotspot* under the figure in the hotspot orange. Click it
+  for the popover on Data; hold the pointer over it for today, this connection and this month.
+- **Ads blocked**: how many times ad blocking stopped something, **Today** or on **This
+  connection**, as the popover counts them. It says *Off* while ad blocking is off, and
+  *Paused* with until when while it's paused. Click it for the popover on Ads blocked.
+- **Connections**: how many servers the apps talked to, or the **Companies** or
+  **Countries** behind them, **Today** or on **This connection**. Click it for the popover on
+  Connections.
+
+Each figure part has the sidebar's sign beside it, in the menu bar's own color, and keeps one
+width, so nothing beside it shifts as its figure grows. A part counting this connection keeps
+its last figure, greyed, with *Offline* under it while the Mac isn't connected. VoiceOver
+reads each part's name, then its figure and what it counts: *Data used, Today, 1.8 GB, on
+every network*.
+
+- **Click** a part for the popover, on that part's view.
+- **Right-click** (or Control-click) a part for its own menu: what it shows now, as a line to
+  read, its options (the same as in Settings, so changing one in either changes both), its
+  window (Usage History…, Ads and Trackers… with Pause Ad Blocking, Connections…, or for Live
+  speed its Show, Speed on Top and Speeds In, and **Test Internet Speed** with the last
+  result), and **Hide** it from the menu bar. Under that, the app's items, without what the
+  part's section already has: **Test Internet Speed**, the last result, **Block Everything**
+  (#198), **Pause Ad Blocking** for an hour, until tomorrow or whenever on this network, or
+  **Resume Ad Blocking** while it's paused (#600), **Usage History…** (⌘Y), **Connections…**
+  (⌘K), **Ads and Trackers…** (⌘B), **Network…**, **Settings…** (⌘,), **About
+  NetworkMonitor**, **Check for Updates…**, **Uninstall NetworkMonitor…** and **Quit**.
 
 ## In the Dock instead
 
@@ -252,12 +281,13 @@ settings, Ads and Trackers' lists and rules, and Connections' rules.
 
 - **Language**: the Mac's, or one chosen for the app
 - **Start at login**
-- **Show NetworkMonitor in** the Menu bar, the Dock or Both; with the Menu bar or Both, **Menu bar**: Speeds or Icon; with the Dock or Both, **Dock icon**: Speeds or App icon, and with Speeds, its **Appearance**: System, Light or Dark
+- **Show NetworkMonitor in** the Menu bar, the Dock or Both; with the Dock or Both, **Dock icon**: Speeds or App icon, and with Speeds, its **Appearance**: System, Light or Dark
+- **Menu bar**, with the Menu bar or Both (#923): a switch for each part, Live speed, Data used, Ads blocked and Connections, and under each part that's on, its options: Live speed's Show; Data used's Count and Networks; Ads blocked's Count; Connections' Count and Over
 - **Updates** ([how it updates](installing.md#update)): your version, when it last checked and Check Now, **Check for updates automatically**, **Install updates automatically** and **Get beta versions**
 - **Show speeds in** MB/s or Mbps, and **Refresh speeds every**: Auto, or 1 to 5 seconds (#808)
 - **Finish setting up** (#870): website names, Wi-Fi names and the background helper, each
   while it's still off; gone once everything is on
-- **Speed colors** (the readout's, the Dock icon's and Live's, in the popover and the main window, so they stay with **Menu bar: Icon**, and a line under them says where they show): six ready-made pairs, Custom… for your own Download and Upload, the speed test's colours, and **Speed on top** while the speeds show in the menu bar or on the Dock icon
+- **Speed colors** (the readout's, the Dock icon's and Live's, in the popover and the main window, so they stay with Live speed showing the **Icon**, and a line under them says where they show): six ready-made pairs, Custom… for your own Download and Upload, the speed test's colours, and **Speed on top** while both speeds show in the menu bar or on the Dock icon
 - **Popover**: a tick to show or hide each of Live, Data, Connections, Ads blocked and
   Network, and the buttons' order: drag a row, or use its ↑ and ↓. Live stays on top, one
   view always shows, and so does Live or Network, which hold the speed test. The popover

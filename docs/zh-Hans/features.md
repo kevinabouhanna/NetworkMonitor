@@ -14,10 +14,17 @@ NetworkMonitor 能做的一切，以及在哪里找到它们。
 
 VoiceOver 按屏幕上的顺序读出读数。默认会读成 <em>NetworkMonitor，下载 1.2 兆字节每秒，上传 30 千字节每秒</em>；显示测试结果时读作 <em>网速测试：下载 …</em>（#497）。
 
-<strong>只显示图标</strong>（#904）：把 <strong>设置 › 菜单栏</strong>（在“NetworkMonitor 显示在”下面）设为 <strong>图标</strong>，菜单栏中就显示 NetworkMonitor 的图标而不是网速：它的两个箭头，使用一种颜色，像旁边的图标一样跟随菜单栏。显示网速测试时它变为测试的颜色，<strong>全部阻止</strong> 打开时变为红色，与网速的颜色一样。将指针悬停在它上面可查看网速，单位为你选择的单位；VoiceOver 照常读出网速。默认为 <strong>网速</strong>。选择 <strong>菜单栏</strong> 或 <strong>两者</strong> 时才有这个选项。
+<strong>菜单栏，分为几项</strong>（#923）：<strong>设置 › 菜单栏</strong> 列出四项，每项都有一个开关，可以单独显示，也可以任意组合。每一项都是独立的菜单栏项目：有自己的右键菜单，可以按住 ⌘ 拖动来移动，VoiceOver 会单独读出它；菜单栏放不下时，只隐藏其中一项，而不是整个应用。一开始只打开 <strong>实时网速</strong>，所以菜单栏和以前一样；全部关闭时，仍会显示应用图标。
 
-- <strong>点按</strong>它可打开弹出窗口。
-- <strong>右键点按</strong>（或按住 Control 键点按）它，可使用 <strong>测试网速</strong>、上一次的结果、<strong>全部阻止</strong>（#198）、<strong>暂停广告拦截</strong>（1 小时、直到明天，或每当连接此网络时），暂停期间则为 <strong>继续广告拦截</strong>（#600）、<strong>流量历史…</strong>（⌘Y）、<strong>连接…</strong>（⌘K）、<strong>广告与跟踪器…</strong>（⌘B）、<strong>网络…</strong>、<strong>设置…</strong>（⌘,）、<strong>关于 NetworkMonitor</strong>、<strong>检查更新…</strong>、<strong>卸载 NetworkMonitor…</strong> 和 <strong>退出</strong>。
+- <strong>实时网速</strong>：上面的读数。<strong>显示</strong> 可选 <strong>两种速度</strong>、只显示 <strong>下载</strong> 或 <strong>上传</strong>（一行，字稍大），或 <strong>图标</strong>（#904）：NetworkMonitor 的两个箭头，使用一种颜色，像旁边的图标一样跟随菜单栏；显示网速测试时为测试的颜色，<strong>全部阻止</strong> 打开时为红色。将指针悬停在图标上可查看网速；VoiceOver 照常读出网速。点按它可在弹出窗口中打开“实时”。
+- <strong>已用流量</strong>：你已用了多少流量，下方注明统计的范围。<strong>统计</strong>：<strong>今天</strong>（从午夜起，与弹出窗口的“今天”相同）、<strong>本次连接</strong>（这次连接此网络，即流量历史“连接时段”中最新的一行：换到另一个网络，或 30 分钟没有流量后重新开始，午夜不会重新开始）、<strong>本月</strong>（从 1 日起）或此网络的 <strong>全部记录</strong>，以流量历史保留的记录为限。<strong>网络</strong>：<strong>全部</strong>，或 <strong>仅热点</strong>，此时数字下方以热点的橙色显示 <em>热点</em>。点按它可在弹出窗口中打开“数据”；将指针悬停在它上面可查看今天、本次连接和本月的用量。
+- <strong>已拦截</strong>：广告拦截在 <strong>今天</strong> 或 <strong>本次连接</strong> 中拦截了多少次，与弹出窗口的计数相同。广告拦截关闭时显示 <em>已关闭</em>，暂停时显示 <em>已暂停</em> 和暂停到什么时候。点按它可在弹出窗口中打开“已拦截”。
+- <strong>连接</strong>：各个应用连接过多少台服务器，或这些服务器背后的 <strong>公司</strong> 或 <strong>国家或地区</strong>，统计 <strong>今天</strong> 或 <strong>本次连接</strong>。点按它可在弹出窗口中打开“连接”。
+
+每个显示数字的项旁边都有侧边栏中的标志，使用菜单栏自己的颜色；它的宽度固定，所以数字变大时，旁边的项目不会移动。统计本次连接的项，在 Mac 未连接网络时保留上一个数字并变灰，下方显示 <em>离线</em>。VoiceOver 先读出每一项的名称，再读出数字和统计的范围：<em>已用流量，今天、1.8 GB、所有网络</em>。
+
+- <strong>点按</strong>某一项，可在弹出窗口中打开它的视图。
+- <strong>右键点按</strong>（或按住 Control 键点按）某一项，可打开它自己的菜单：最上面用一行文字写出它现在显示的内容，然后是它的选项（与设置中的相同，在任一处更改，另一处也随之更改）、它的窗口（流量历史…、广告与跟踪器…和暂停广告拦截、连接…；实时网速则是显示、上方的速度、速度显示单位，以及 <strong>测试网速</strong> 和上一次的结果），以及从菜单栏 <strong>隐藏</strong> 它。下面是应用的常用项目，不再重复该项部分已有的内容：<strong>测试网速</strong>、上一次的结果、<strong>全部阻止</strong>（#198）、<strong>暂停广告拦截</strong>（1 小时、直到明天，或每当连接此网络时），暂停期间则为 <strong>继续广告拦截</strong>（#600）、<strong>流量历史…</strong>（⌘Y）、<strong>连接…</strong>（⌘K）、<strong>广告与跟踪器…</strong>（⌘B）、<strong>网络…</strong>、<strong>设置…</strong>（⌘,）、<strong>关于 NetworkMonitor</strong>、<strong>检查更新…</strong>、<strong>卸载 NetworkMonitor…</strong> 和 <strong>退出</strong>。
 
 ## 改为显示在程序坞中
 
@@ -120,11 +127,12 @@ VoiceOver 按屏幕上的顺序读出读数。默认会读成 <em>NetworkMonitor
 
 - <strong>语言</strong>：跟随系统，或为应用单独选择
 - <strong>登录时启动</strong>
-- <strong>NetworkMonitor 显示在</strong>：菜单栏、程序坞或两者；选择菜单栏或两者时还有 <strong>菜单栏</strong>：网速或图标；选择程序坞或两者时还有 <strong>程序坞图标</strong>：网速或应用图标；选择网速时还有它的 <strong>外观</strong>：系统、浅色或深色
+- <strong>NetworkMonitor 显示在</strong>：菜单栏、程序坞或两者；选择程序坞或两者时还有 <strong>程序坞图标</strong>：网速或应用图标；选择网速时还有它的 <strong>外观</strong>：系统、浅色或深色
+- <strong>菜单栏</strong>（选择菜单栏或两者时，#923）：实时网速、已用流量、已拦截和连接各有一个开关，每个打开的项下面是它的选项：实时网速的“显示”；已用流量的“统计”和“网络”；已拦截的“统计”；连接的“统计”和“时段”
 - <strong>更新</strong>（[如何更新](installing.md#更新)）：你的版本、上次检查的时间和 立即检查，<strong>自动检查更新</strong>、<strong>自动安装更新</strong> 和 <strong>获取测试版</strong>
 - <strong>速度显示单位</strong>：MB/s 或 Mbps，以及 <strong>网速刷新间隔</strong>：自动，或 1 到 5 秒（#808）
 - <strong>完成设置</strong>（#870）：网站名称、Wi-Fi 名称和后台辅助程序，各自在打开之前显示；全部打开后就会消失
-- <strong>网速颜色</strong>（菜单栏读数、程序坞图标以及弹出窗口和主窗口中“实时”的颜色，所以选择 <strong>菜单栏：图标</strong> 时它们仍然保留，下方有一行说明它们用在哪里）：六组现成的配色、用于自选下载和上传颜色的“自定义…”、网速测试的颜色，以及菜单栏或程序坞图标显示网速时的 <strong>上方的速度</strong>
+- <strong>网速颜色</strong>（菜单栏读数、程序坞图标以及弹出窗口和主窗口中“实时”的颜色，所以实时网速显示 <strong>图标</strong> 时它们仍然保留，下方有一行说明它们用在哪里）：六组现成的配色、用于自选下载和上传颜色的“自定义…”、网速测试的颜色，以及菜单栏或程序坞图标显示两种速度时的 <strong>上方的速度</strong>
 - <strong>弹出窗口</strong>：每个视图（实时、数据、连接、已拦截和网络）都有一个勾选框用于显示或隐藏，按钮的顺序可以拖移某一行或使用它的 ↑ 和 ↓ 来调整。“实时”始终在最上方，至少显示一个视图，并且“实时”和“网络”（网速测试所在的位置）至少显示一个。弹出窗口打开时显示“实时”；隐藏“实时”时，显示第一个已显示的视图。<strong>全部显示，并恢复原来的顺序</strong> 可以恢复原样（#802）。
 - <strong>弹出窗口中的累计值</strong>：统计开始于、采样、立即重置
 - <strong>各部分</strong>：每个部分的设置各有一行，与它的齿轮图标打开的页面相同
