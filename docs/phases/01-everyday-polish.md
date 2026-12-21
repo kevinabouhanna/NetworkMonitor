@@ -1,21 +1,20 @@
 # Phase 1: Everyday polish
 
-**Milestone:** Phase 1: Everyday polish · **Status:** Now
+**Milestone:** Phase 1: Everyday polish · **Status:** Done
 
 **Goal:** what people touch every day feels finished: the popover never jumps, the main
 window's three lists behave the same, and the VoiceOver and keyboard work of 1.29 is checked.
 
 ## The plans
 
-- **The 1.40.0 beta's release, its tests on GitHub** (#950, Now): beta 2 stopped in its tests on
-  GitHub's runner. The picture's popover and its panel followed each other both ways, each
-  setting the other while the first was still being set; now the panel follows the popover
-  only.
+Done on 21 Dec 2026, in 1.40.0 beta 3:
 
-Done on 21 Dec 2026, for 1.40.0 beta 2:
-
+- **The 1.40.0 beta's release, its tests on GitHub** (#950): beta 2 stopped in its tests on
+  GitHub's runner, and nothing was published. The picture's popover and its panel followed
+  each other both ways, each setting the other while the first was still being set. Fixed:
+  the panel follows the popover only, and the release's tests have a 45-minute limit.
 - **Settings › Appearance that does what it shows** (#946), Kevin on 21 Dec 2026, trying
-  1.40.0 beta 1: "When I click on the General tab, nothing happens. Also, the priority row
+  1.40.0 beta 1 (shipped in beta 3): "When I click on the General tab, nothing happens. Also, the priority row
   doesn't seem to be user-friendly… In the preview, nothing is happening. Design should follow
   function." Built: the page switch is in the toolbar, a place is one switch, 1 to 4, and the
   picture's popover is the app's own, live, its panel following the view it shows, with
