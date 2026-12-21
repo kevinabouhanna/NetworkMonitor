@@ -66,6 +66,8 @@ jobs:
 
       # A tagged commit that fails its tests should not become a release.
       - name: Test
+        # Never waits forever (#950): beta 2's tests stopped for 30 minutes.
+        timeout-minutes: 45
         run: make test
 
       # Universal, unlike CI's native build: a release has to run on Intel too.

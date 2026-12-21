@@ -194,18 +194,14 @@ struct AppearanceScene: View {
         .accessibilityElement(children: .contain)
         .accessibilityLabel(L("Your menu bar, popover and Dock"))
         // The panel follows the popover's view, as you move through it;
-        // never the menu bar's popover opening on its own view.
+        // never the menu bar's popover opening on its own view. One way
+        // only: the popover's view is what's chosen, and the panel shows it
+        // (two ways, each following the other, could chase each other).
         .onReceive(model.$popoverSection.dropFirst().removeDuplicates()) { section in
             guard !model.isPopoverShownFromMenuBar else { return }
             // One just hidden in its panel: the popover moves on, the panel stays.
             if case .popover(let picked) = state.pick, !layout.isShown(picked) { return }
             if state.pick != .popover(section) { state.pick = .popover(section) }
-        }
-        // And the popover the panel: a view chosen there, or by VoiceOver.
-        .onReceive(state.$pick.removeDuplicates()) { pick in
-            guard case .popover(let section) = pick, layout.isShown(section),
-                  model.popoverSection != section else { return }
-            withAnimation(Motion.choice) { model.popoverSection = section }
         }
     }
 
@@ -417,6 +413,7 @@ struct AppearanceScene: View {
                         ghost(L("+ %@", section.title), name: L("Add %@ to the popover", section.title)) {
                             withAnimation(Motion.content) { layout.setShown(section, true) }
                             state.pick = .popover(section)
+                            model.popoverSection = section
                         }
                     }
                 }

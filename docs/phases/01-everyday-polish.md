@@ -1,13 +1,18 @@
 # Phase 1: Everyday polish
 
-**Milestone:** Phase 1: Everyday polish · **Status:** Done
+**Milestone:** Phase 1: Everyday polish · **Status:** Now
 
 **Goal:** what people touch every day feels finished: the popover never jumps, the main
 window's three lists behave the same, and the VoiceOver and keyboard work of 1.29 is checked.
 
 ## The plans
 
-Done on 21 Dec 2026, in 1.40.0 beta 2:
+- **The 1.40.0 beta's release, its tests on GitHub** (#950, Now): beta 2 stopped in its tests on
+  GitHub's runner. The picture's popover and its panel followed each other both ways, each
+  setting the other while the first was still being set; now the panel follows the popover
+  only.
+
+Done on 21 Dec 2026, for 1.40.0 beta 2:
 
 - **Settings › Appearance that does what it shows** (#946), Kevin on 21 Dec 2026, trying
   1.40.0 beta 1: "When I click on the General tab, nothing happens. Also, the priority row
