@@ -10,9 +10,12 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
 - **Settings you can see** (#936, Now), Kevin on 21 Dec 2026 after 1.39.0: "the settings is
   crowded now and not very UX friendly. And it should be more visual", like Home Control's menu
   bar grid. The menu bar and the popover's top are set up on a picture of them; the rest of the
-  page gets shorter. Three directions are drawn in the design artifact linked on the issue, for
-  Kevin to pick: A, two pages (Appearance as pictures, General) and recommended; B, one picture
-  to click; C, ready-made layouts on top of A.
+  page gets shorter. Kevin chose B, one picture to click (the menu bar, the popover and the
+  Dock, with a panel for what's clicked), and a priority order, **What matters most**: the
+  menu bar shows the parts that are on, the first nearest the clock, and the Dock shows only
+  the first, since it has room for one. How each part looks as the Dock icon is its step
+  **#938**: not a count for Ads blocked ("no one wants to see the number of ads they
+  blocked"), but whether ad blocking is working. Both are drawn in the artifact on #936.
 
 Done on 21 Dec 2026, in 1.39.0:
 
