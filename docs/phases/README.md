@@ -10,7 +10,6 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 | Order | Plan | Phase |
 |---|---|---|
 | 3 | #606 Keep the tooling and the plan in order | [Phase 5: Releases people check first](05-releases.md) |
-| 4 | #950 1.40.0 beta 2 stopped in its tests on GitHub: the picture's popover and panel followed each other both ways | [Phase 1: Everyday polish](01-everyday-polish.md) |
 | 9 | #539 Short videos of features on their docs pages | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
 
 ## Later
@@ -28,4 +27,5 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 
 ## Done
 
+[Phase 1: Everyday polish](01-everyday-polish.md) ·
 [Phase 2: Ad blocking that holds up](02-ad-blocking.md)
