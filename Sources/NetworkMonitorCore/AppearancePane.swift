@@ -193,10 +193,10 @@ struct AppearanceScene: View {
         .environment(\.colorScheme, .dark)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(L("Your menu bar, popover and Dock"))
-        .onAppear { model.setPopoverPreviewShown(true) }
-        .onDisappear { model.setPopoverPreviewShown(false) }
-        // The panel follows the popover's view, as you move through it.
+        // The panel follows the popover's view, as you move through it;
+        // never the menu bar's popover opening on its own view.
         .onReceive(model.$popoverSection.dropFirst().removeDuplicates()) { section in
+            guard !model.isPopoverShownFromMenuBar else { return }
             // One just hidden in its panel: the popover moves on, the panel stays.
             if case .popover(let picked) = state.pick, !layout.isShown(picked) { return }
             if state.pick != .popover(section) { state.pick = .popover(section) }
@@ -527,6 +527,11 @@ struct AppearanceInspector: View {
         } footer: {
             SettingsFootnote(MenuBarPartsSection.explanation(part))
         }
+        // With no menu bar there's no popover to click for its Data: its
+        // totals are Data used's then.
+        if part == .data, !placement.placement.showsMenuBar {
+            PopoverTotalsSection(model: model)
+        }
         if part == .live {
             LiveSpeedSections(speedTest: speedTest, speedRefresh: model.speedRefresh, colors: colors,
                               placement: placement, state: pane)
@@ -632,11 +637,16 @@ struct PopoverViewSections: View {
                     .disabled(layout.isShown(section) && !layout.canHide(section))
                     .help(layout.whyShown(section) ?? L("Show %@ in the popover", section.title))
             }
-            if section != .live {
+            // Among the buttons shown, as the popover has them: a hidden one
+            // has no place there until it's shown.
+            if section != .live, let place = layout.buttons.firstIndex(of: section) {
                 LabeledContent(L("Place among the buttons")) {
-                    PlaceSwitch(name: L("Place of %@ among the buttons", section.title), count: layout.order.count,
-                                place: (layout.order.firstIndex(of: section) ?? 0) + 1) {
-                        layout.move(section, to: $0 - 1)
+                    PlaceSwitch(name: L("Place of %@ among the buttons", section.title), count: layout.buttons.count,
+                                place: place + 1) { chosen in
+                        let buttons = layout.buttons
+                        guard buttons.indices.contains(chosen - 1),
+                              let index = layout.order.firstIndex(of: buttons[chosen - 1]) else { return }
+                        layout.move(section, to: index)
                     }
                 }
             }

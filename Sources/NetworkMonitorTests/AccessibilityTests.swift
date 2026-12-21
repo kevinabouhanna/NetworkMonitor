@@ -492,6 +492,19 @@ func runAccessibilityTests() {
                     }
                 }
             } }
+            // With no menu bar there's no popover to click: Data's totals
+            // are Data used's then, so Reset Now is never out of reach (#946).
+            if code == Localization.source { Check.test("Reset Now is in Data used's panel with the Dock alone") {
+                let before = AppPlacementSetting.shared.placement
+                defer { AppPlacementSetting.shared.placement = before; main.appearance.pick = .priority }
+                AppPlacementSetting.shared.placement = .dock
+                main.appearance.pick = .part(.data)
+                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                Check.expectTrue(namesNow().contains(L("Reset Now")), "no Reset Now with the Dock alone")
+                AppPlacementSetting.shared.placement = .menuBar
+                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                Check.expectFalse(namesNow().contains(L("Reset Now")), "Reset Now in two places with the menu bar")
+            } }
             main.appearance.pick = .priority
             main.appearance.page = .general
             // With its Updates section (#710), as in a copy that updates itself.

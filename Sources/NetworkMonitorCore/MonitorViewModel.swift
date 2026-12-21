@@ -244,6 +244,8 @@ public final class MonitorViewModel: ObservableObject {
     /// beyond accumulation.
     private var popoverIsOpen: Bool { popoverShown || popoverPreviewShown }
     private var popoverShown = false
+    /// The menu bar's popover is open, not only the picture's in Settings.
+    public var isPopoverShownFromMenuBar: Bool { popoverShown }
     /// The popover in Settings › Appearance's picture (#946): the app's own,
     /// live, so its figures are kept current as the real one's are.
     private var popoverPreviewShown = false

@@ -90,6 +90,12 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
     private let liveToolbar = NSToolbar(identifier: "Main.live")
     /// Live's graph and apps redraw only while someone can see them.
     private let onLiveShown: (Bool) -> Void
+    /// Settings › Appearance's popover is the app's own, kept current only
+    /// while it's on screen (#946): the window open, uncovered, on
+    /// Appearance, with a menu bar for it to open from.
+    private let onPopoverPreviewShown: (Bool) -> Void
+    private var popoverPreviewShown = false
+    private var previewObservations: [AnyCancellable] = []
     private let generalToolbar = NSToolbar(identifier: "Main.general")
     private var general: NSViewController!
     /// Settings' page, and what's chosen in Appearance's picture (#936).
@@ -137,6 +143,7 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
         liveHost.sizingOptions = []
         live = liveHost
         onLiveShown = { [weak model] in model?.setLiveShownInWindow($0) }
+        onPopoverPreviewShown = { [weak model] in model?.setPopoverPreviewShown($0) }
         let mainWindow = MainWindow(contentRect: NSRect(x: 0, y: 0, width: 1300, height: 800),
                                     styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
                                     backing: .buffered, defer: false)
@@ -240,6 +247,11 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
         occlusion = NotificationCenter.default
             .publisher(for: NSWindow.didChangeOcclusionStateNotification, object: window)
             .sink { [weak self] _ in self?.updateVisibility() }
+        previewObservations = [
+            appearance.$page.dropFirst().sink { [weak self] _ in DispatchQueue.main.async { self?.updateVisibility() } },
+            AppPlacementSetting.shared.$placement.dropFirst()
+                .sink { [weak self] _ in DispatchQueue.main.async { self?.updateVisibility() } },
+        ]
         fitToScreen()
         place(navigation.section)
     }
@@ -251,6 +263,12 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
         let visible = window.occlusionState.contains(.visible)
         if openSection == .connections { connectionsModel.windowIsVisible = visible }
         onLiveShown(openSection == .live && !navigation.showsSettings && visible)
+        let preview = openSection == .settings && !navigation.showsSettings && visible
+            && appearance.page == .appearance && AppPlacementSetting.shared.placement.showsMenuBar
+        if preview != popoverPreviewShown {
+            popoverPreviewShown = preview
+            onPopoverPreviewShown(preview)
+        }
     }
 
     /// No bigger than the screen it's on, and on it (#436): the first size is
@@ -329,6 +347,7 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
         close(openSection)
         openSection = nil
         shownSinceOpening = []
+        updateVisibility()
     }
 
     /// The section's settings, in place of its content, with a back button.

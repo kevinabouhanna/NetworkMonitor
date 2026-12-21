@@ -318,7 +318,8 @@ brings back a view that's hidden. Appearance and General are a switch in the win
   stays on top, one view always shows, and so does Live or Network, which hold the speed test.
   The popover opens on Live, or on the first view shown while Live is hidden. **Show All, in the
   Original Order** puts them back (#802). Data has the **Popover totals**: Counting since,
-  Sampling, Reset Now. Each has a row to its section's own settings.
+  Sampling, Reset Now (with no menu bar, Data used has them). Each has a row to its section's own
+  settings.
 - **The Dock**: **Show NetworkMonitor in** the Menu bar, the Dock or Both; with the Dock or
   Both, **Dock icon**: First priority or App icon, and with First priority, its **Appearance**:
   System, Light or Dark
