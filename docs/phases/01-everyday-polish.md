@@ -1,17 +1,19 @@
 # Phase 1: Everyday polish
 
-**Milestone:** Phase 1: Everyday polish · **Status:** Now
+**Milestone:** Phase 1: Everyday polish · **Status:** Done
 
 **Goal:** what people touch every day feels finished: the popover never jumps, the main
 window's three lists behave the same, and the VoiceOver and keyboard work of 1.29 is checked.
 
 ## The plans
 
-- **Settings › Appearance that does what it shows** (#946, Now), Kevin on 21 Dec 2026, trying
+Done on 21 Dec 2026, in 1.40.0 beta 2:
+
+- **Settings › Appearance that does what it shows** (#946), Kevin on 21 Dec 2026, trying
   1.40.0 beta 1: "When I click on the General tab, nothing happens. Also, the priority row
   doesn't seem to be user-friendly… In the preview, nothing is happening. Design should follow
-  function." The page switch moves to the toolbar, a place becomes one switch, 1 to 4, and the
-  picture's popover becomes the app's own, live, its panel following the view it shows, with
+  function." Built: the page switch is in the toolbar, a place is one switch, 1 to 4, and the
+  picture's popover is the app's own, live, its panel following the view it shows, with
   Data's totals there instead of in General.
 
 Done on 21 Dec 2026, in 1.40.0 beta 1:
