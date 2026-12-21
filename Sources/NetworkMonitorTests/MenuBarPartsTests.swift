@@ -366,6 +366,10 @@ func runMenuBarPartsTests() {
             Check.expectNil(defaults.object(forKey: "NSStatusItem Preferred Position NetworkMonitor.data"))
             Check.expectNotNil(defaults.object(forKey: "NSStatusItem Visible NetworkMonitor.data"),
                                "only the places")
+            // Each item under a name of its own, Live speed's the one it
+            // always had, whatever order they're made in.
+            Check.expectEqual(MenuBarPart.live.autosaveName, "Item-0")
+            Check.expectEqual(Set(MenuBarPart.allCases.map(\.autosaveName)).count, MenuBarPart.allCases.count)
         }
     }
 }

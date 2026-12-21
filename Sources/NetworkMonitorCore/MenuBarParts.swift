@@ -83,9 +83,11 @@ public enum MenuBarPart: String, CaseIterable, Identifiable {
 
     /// The name macOS keeps its place in the menu bar under, after a ⌘-drag.
     /// Live speed's item is the one the app always had, so it keeps the name
-    /// AppKit gave it.
-    public var autosaveName: String? {
-        self == .live ? nil : "NetworkMonitor.\(rawValue)"  // untranslated: defaults key
+    /// AppKit gave it, the app's first item's: said here, as the items are
+    /// made again in a new order (#936) and the name AppKit gives a new one
+    /// depends on what's there.
+    public var autosaveName: String {
+        self == .live ? "Item-0" : "NetworkMonitor.\(rawValue)"  // untranslated: defaults keys
     }
 }
 

@@ -15,6 +15,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     /// The figure each part's item shows, so a new picture is set only for
     /// another.
     private var partsShown: [MenuBarPart: MenuBarFigure] = [:]
+    /// The parts switched on when the items were last set, so a part newly
+    /// switched on can be told from one only shown again by a change of
+    /// placement, whose ⌘-dragged place is kept.
+    private var partsApplied: Set<MenuBarPart> = []
     /// Which parts are on and what they count, from Settings or a part's menu.
     private var partsObserver: AnyCancellable?
     private var partAppearanceObservers: [MenuBarPart: NSKeyValueObservation] = [:]
@@ -298,6 +302,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     /// Live speed's item: the one the app always had.
     private func makeLiveItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        statusItem.autosaveName = MenuBarPart.live.autosaveName
         guard let button = statusItem.button else { return }
         configure(button)
         // The readout picks its colours as it's drawn, for the bar's
@@ -310,7 +315,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     /// A figure part's item, under its own name.
     private func makePartItem(_ part: MenuBarPart) -> NSStatusItem {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-        if let name = part.autosaveName { item.autosaveName = name }
+        item.autosaveName = part.autosaveName
         // A part switched on in Settings shows, whatever a ⌘-drag
         // out of the bar left saved for its name.
         item.isVisible = true
@@ -340,6 +345,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         partsShown = [:]
         partAppearanceObservers = [:]
         if clearingPlaces { StatusItemPlaces.forget(in: .standard) }
+        partsApplied = setting.parts
         let shown = itemsShown
         for part in setting.priority {
             if part == .live {
@@ -385,16 +391,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     }
 
     /// Each part switched on gets its item, and each switched off loses it
-    /// (#923). Live speed's item is hidden rather than removed, so it comes
-    /// back where it was; the others keep their place under their own name.
+    /// (#923). Live speed's item is hidden rather than removed; every item
+    /// keeps its place under its own name.
     private func applyParts() {
         let shown = itemsShown
-        // A part added goes in its place in the order (#936): every item is
-        // made again.
+        // A part to show with no item: every item is made again, in the
+        // order (#936). One switched on goes in its place in the order, so
+        // ⌘-dragged places are forgotten; one shown again by a change of
+        // placement keeps them.
         if shown.contains(where: { $0 != .live && partItems[$0] == nil }) {
-            buildItems(clearingPlaces: true)
+            buildItems(clearingPlaces: !setting.parts.subtracting(partsApplied).isEmpty)
             return
         }
+        partsApplied = setting.parts
         statusItem.isVisible = shown.contains(.live)
         for part in MenuBarPart.allCases where part != .live {
             if !shown.contains(part), let item = partItems[part] {
