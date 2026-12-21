@@ -42,6 +42,20 @@ public final class AppearanceState: ObservableObject {
 
     public init() {}
 
+    /// One of the popover's views, chosen: the picture's popover shows it
+    /// and the panel its options (#950). The one way they're chosen
+    /// together; the panel follows the popover, never the other way.
+    public func pickPopover(_ section: PopoverSection, in model: MonitorViewModel) {
+        if model.popoverLayout.isShown(section) { model.showPopoverSection(section) }
+        pick = .popover(section)
+    }
+
+    /// What's chosen in the picture, as a click there chooses it: a view of
+    /// the popover shows in it too.
+    public func choose(_ pick: AppearancePick, in model: MonitorViewModel) {
+        if case .popover(let section) = pick { pickPopover(section, in: model) } else { self.pick = pick }
+    }
+
     /// The wallpaper of the screen the window is on, read off the main
     /// thread: a picture can be large.
     public func loadWallpaper(for screen: NSScreen?) {
@@ -412,8 +426,7 @@ struct AppearanceScene: View {
                     ForEach(hidden) { section in
                         ghost(L("+ %@", section.title), name: L("Add %@ to the popover", section.title)) {
                             withAnimation(Motion.content) { layout.setShown(section, true) }
-                            state.pick = .popover(section)
-                            model.popoverSection = section
+                            state.pickPopover(section, in: model)
                         }
                     }
                 }

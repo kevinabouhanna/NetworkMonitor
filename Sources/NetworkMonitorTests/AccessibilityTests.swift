@@ -377,7 +377,7 @@ func runAccessibilityTests() {
                 + PopoverSection.allCases.map { ("popover › \($0.title)", .popover($0)) }
                 + [("Dock", .dock)]
             for (name, pick) in picks {
-                main.appearance.pick = pick
+                main.appearance.choose(pick, in: model)
                 checkMain("Settings › Appearance › \(name)")
             }
             // The picture's controls change the settings themselves (#936).
@@ -465,7 +465,7 @@ func runAccessibilityTests() {
                 }
                 var appearance = Set<String>()
                 for (_, pick) in picks {
-                    main.appearance.pick = pick
+                    main.appearance.choose(pick, in: model)
                     RunLoop.main.run(until: Date().addingTimeInterval(0.4))
                     appearance.formUnion(controls(outlineNow()))
                 }
@@ -690,7 +690,7 @@ func runAccessibilityTests() {
                     outline.contains { $0.hasPrefix("AXRadioButton name=Icon ") }
                 }
                 func outline(_ pick: AppearancePick) -> [String] {
-                    main.appearance.pick = pick
+                    main.appearance.choose(pick, in: model)
                     RunLoop.main.run(until: Date().addingTimeInterval(0.4))
                     return outlineNow()
                 }
