@@ -53,7 +53,8 @@ menu bar looks as it did; with every part off, the app's icon stays.
   **Hotspots only**, which says *Hotspot* under the figure in the hotspot orange. Click it
   for the popover on Data; hold the pointer over it for today, this connection and this month.
 - **Ads blocked**: how many times ad blocking stopped something, **Today** or on **This
-  connection**, as the popover counts them. It says *Off* while ad blocking is off, and
+  connection**, as the popover counts them (Ads and Trackers keeps its counts by the hour, so
+  This connection counts from the start of the hour the connection began). It says *Off* while ad blocking is off, and
   *Paused* with until when while it's paused. Click it for the popover on Ads blocked.
 - **Connections**: how many servers the apps talked to, or the **Companies** or
   **Countries** behind them, **Today** or on **This connection**. Click it for the popover on

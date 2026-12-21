@@ -18,7 +18,7 @@ VoiceOver 按屏幕上的顺序读出读数。默认会读成 <em>NetworkMonitor
 
 - <strong>实时网速</strong>：上面的读数。<strong>显示</strong> 可选 <strong>两种速度</strong>、只显示 <strong>下载</strong> 或 <strong>上传</strong>（一行，字稍大），或 <strong>图标</strong>（#904）：NetworkMonitor 的两个箭头，使用一种颜色，像旁边的图标一样跟随菜单栏；显示网速测试时为测试的颜色，<strong>全部阻止</strong> 打开时为红色。将指针悬停在图标上可查看网速；VoiceOver 照常读出网速。点按它可在弹出窗口中打开“实时”。
 - <strong>已用流量</strong>：你已用了多少流量，下方注明统计的范围。<strong>统计</strong>：<strong>今天</strong>（从午夜起，与弹出窗口的“今天”相同）、<strong>本次连接</strong>（这次连接此网络，即流量历史“连接时段”中最新的一行：换到另一个网络，或 30 分钟没有流量后重新开始，午夜不会重新开始）、<strong>本月</strong>（从 1 日起）或此网络的 <strong>全部记录</strong>，以流量历史保留的记录为限。<strong>网络</strong>：<strong>全部</strong>，或 <strong>仅热点</strong>，此时数字下方以热点的橙色显示 <em>热点</em>。点按它可在弹出窗口中打开“数据”；将指针悬停在它上面可查看今天、本次连接和本月的用量。
-- <strong>已拦截</strong>：广告拦截在 <strong>今天</strong> 或 <strong>本次连接</strong> 中拦截了多少次，与弹出窗口的计数相同。广告拦截关闭时显示 <em>已关闭</em>，暂停时显示 <em>已暂停</em> 和暂停到什么时候。点按它可在弹出窗口中打开“已拦截”。
+- <strong>已拦截</strong>：广告拦截在 <strong>今天</strong> 或 <strong>本次连接</strong> 中拦截了多少次，与弹出窗口的计数相同（广告与跟踪器按小时记录次数，所以“本次连接”从这次连接开始的那个小时的整点算起）。广告拦截关闭时显示 <em>已关闭</em>，暂停时显示 <em>已暂停</em> 和暂停到什么时候。点按它可在弹出窗口中打开“已拦截”。
 - <strong>连接</strong>：各个应用连接过多少台服务器，或这些服务器背后的 <strong>公司</strong> 或 <strong>国家或地区</strong>，统计 <strong>今天</strong> 或 <strong>本次连接</strong>。点按它可在弹出窗口中打开“连接”。
 
 每个显示数字的项旁边都有侧边栏中的标志，使用菜单栏自己的颜色；它的宽度固定，所以数字变大时，旁边的项目不会移动。统计本次连接的项，在 Mac 未连接网络时保留上一个数字并变灰，下方显示 <em>离线</em>。VoiceOver 先读出每一项的名称，再读出数字和统计的范围：<em>已用流量，今天、1.8 GB、所有网络</em>。

@@ -17,6 +17,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private var partsShown: [MenuBarPart: MenuBarFigure] = [:]
     /// Which parts are on and what they count, from Settings or a part's menu.
     private var partsObserver: AnyCancellable?
+    private var partAppearanceObservers: [MenuBarPart: NSKeyValueObservation] = [:]
     /// What the figures count moving: the network, the lists' count, a pause.
     private var figureObservers: [AnyCancellable] = []
     /// The item the popover hangs from while it's open.
@@ -328,8 +329,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     /// (#923). Live speed's item is hidden rather than removed, so it comes
     /// back where it was; the others keep their place under their own name.
     private func applyParts() {
-        let shown = setting.itemsShown
+        let shown = itemsShown
         statusItem.isVisible = shown.contains(.live)
+        var added = false
         for part in MenuBarPart.allCases where part != .live {
             if shown.contains(part), partItems[part] == nil {
                 let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
@@ -340,19 +342,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
                 if let button = item.button {
                     configure(button)
                     button.setAccessibilityLabel(part.title)
+                    // With Live speed hidden, its button may hear of no
+                    // change of the bar's shade: each part listens too.
+                    partAppearanceObservers[part] = button.observe(\.effectiveAppearance) { [weak self] _, _ in
+                        DispatchQueue.main.async { self?.barAppearanceChanged() }
+                    }
                 }
                 partItems[part] = item
+                added = true
             } else if !shown.contains(part), let item = partItems[part] {
                 if popoverItem === item, popover.isShown { closePopover() }
                 NSStatusBar.system.removeStatusItem(item)
                 partItems[part] = nil
                 partsShown[part] = nil
+                partAppearanceObservers[part] = nil
             }
         }
         // A popover hanging from an item now hidden closes with it.
         if let popoverItem, popover.isShown, !popoverItem.isVisible { closePopover() }
-        model.menuBarFigures.update()
+        model.menuBarFigures.update(shown)
+        // A new item has no picture until it's given one, even when its
+        // figure is the one it had before it was hidden.
+        if added { drawParts(force: true) }
         applyTitle()
+    }
+
+    /// The items in the menu bar, for the placement this app is in now: set
+    /// before `applyParts()`, unlike the setting while it's being switched.
+    private var itemsShown: [MenuBarPart] {
+        AppPlacementSetting.itemsShown(placement, parts: setting.parts)
     }
 
     /// The figure parts' pictures, each set only when its figure changed.
@@ -406,7 +424,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private func barAppearanceChanged() {
         // In the Dock there's no readout in the bar; `apply(_:)` draws it on
         // the way back.
-        guard placement.showsMenuBar, let button = statusItem.button else { return }
+        // Whichever item is shown: Live speed's may be hidden (#923).
+        guard placement.showsMenuBar, let button = allItems.first?.button ?? statusItem.button else { return }
         switch barShade.decide(button.effectiveAppearance) {
         case .same:
             return
@@ -435,7 +454,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         // way back.
         guard placement.showsMenuBar, statusItem.isVisible, let button = statusItem.button else { return }
         // The app's icon while every part is off (#923), or chosen.
-        let shows: MenuBarShows = setting.liveShowsIcon ? .icon : menuBarShows
+        // From what was sent, not the setting, which changes after.
+        let shows: MenuBarShows = AppPlacementSetting.liveShowsIcon(menuBarShows, parts: setting.parts)
+            ? .icon : menuBarShows
         switch shows {
         case .speeds:
             iconShown = nil
@@ -461,7 +482,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         // "image" (#424): the app's name, and the rates in words. It's also
         // what `make site-check` compares for the menu bar's picture. Beside
         // other parts, it's Live speed (#923).
-        button.setAccessibilityLabel(setting.itemsShown.count > 1 ? MenuBarPart.live.title : "NetworkMonitor")
+        button.setAccessibilityLabel(itemsShown.count > 1 ? MenuBarPart.live.title : "NetworkMonitor")
         button.setAccessibilityValue(model.menuBarSpoken(shows))
     }
 

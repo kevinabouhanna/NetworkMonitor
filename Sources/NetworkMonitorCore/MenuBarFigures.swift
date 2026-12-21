@@ -26,8 +26,15 @@ public final class MenuBarFigures {
     /// The last figures read for each part, kept while offline.
     private var lastData: MenuBarFigureText.DataAmounts?
     private var lastAdsConnection: Int64?
-    private var lastCounts: MenuBarFigureText.ConnectionCounts?
-    /// Opened once, on History's queue, and only used there.
+    /// Kept with the span they count, so a switch of span never shows the
+    /// other's.
+    private var lastCounts: (span: MenuBarSpan, counts: MenuBarFigureText.ConnectionCounts)?
+    /// The figure parts shown, as the app last said (`update(_:)`).
+    private var shown: Set<MenuBarPart> = []
+    /// Naming servers takes a while on a busy day: on a queue of its own,
+    /// never History's, which the main thread writes to (as `TodayGlance`).
+    private let naming = DispatchQueue(label: "com.networkmonitor.menubar-figures", qos: .utility)  // untranslated: queue label
+    /// Opened once, on `naming`, and only used there.
     private var directory: ServerDirectory?
     private var directoryOpened = false
 
@@ -46,14 +53,13 @@ public final class MenuBarFigures {
         }
     }
 
-    /// The figure parts shown in the menu bar now.
-    private var shown: Set<MenuBarPart> {
-        Set(setting.itemsShown.filter { $0 != .live })
-    }
-
     /// Starts or stops reading as parts are shown or hidden, and reads at
-    /// once.
-    public func update() {
+    /// once. `parts` are the items in the menu bar now, from the app, which
+    /// knows the placement being switched to.
+    public func update(_ parts: [MenuBarPart]) {
+        shown = Set(parts.filter { $0 != .live })
+        // A part hidden forgets its figure, so it's drawn again when it's back.
+        for part in MenuBarPart.allCases where !shown.contains(part) { clear(part) }
         if shown.isEmpty {
             timer?.invalidate()
             timer = nil
@@ -79,6 +85,15 @@ public final class MenuBarFigures {
         case .paused(let until): return .paused(until: until)
         case .offHere:           return .offHere
         case .blocking:          return .blocking
+        }
+    }
+
+    private func clear(_ part: MenuBarPart) {
+        switch part {
+        case .live:        break
+        case .data:        data = nil
+        case .ads:         ads = nil
+        case .connections: connections = nil
         }
     }
 
@@ -119,7 +134,7 @@ public final class MenuBarFigures {
             var data: MenuBarFigureText.DataAmounts?
             var adsToday: Int64?
             var adsConnection: Int64?
-            var counts: MenuBarFigureText.ConnectionCounts?
+            var servers: [ServerUsage]?
         }
         history.read({ [weak self] reader -> Read in
             var read = Read()
@@ -161,29 +176,46 @@ public final class MenuBarFigures {
                 case .today:      start = calendar.startOfDay(for: now)
                 case .connection: start = offline ? nil : visit.map { hourStart($0.start) }
                 }
-                if let start, let self {
-                    let servers = reader.servers(from: start, to: end)
-                    if !self.directoryOpened {
-                        self.directory = ServerDirectory.newest(downloaded: GeoDataUpdater.downloadedDirectory)?.directory
-                        self.directoryOpened = true
-                    }
-                    let named = servers.map { Connection($0, directory: self.directory) }
-                    let summary = ConnectionsReport.summary(named)
-                    read.counts = MenuBarFigureText.ConnectionCounts(
-                        connections: servers.filter { $0.address != UsageHistory.otherServers }.count,
-                        companies: summary.companies, countries: summary.countries)
+                if let start {
+                    // This connection is the visit, as for Data used.
+                    var filter = HistoryFilter()
+                    if connectionsSpan == .connection { filter.sessionID = visit?.id }
+                    read.servers = reader.servers(from: start, to: end, filter: filter)
                 }
             }
             return read
         }, completion: { [weak self] read in
             guard let self, request == self.generation else { return }
-            self.apply(read.data, adsToday: read.adsToday.map { max($0, liveToday) },
-                       adsConnection: read.adsConnection, counts: read.counts, shown: shown, now: now)
+            let finish = { [weak self] (counts: MenuBarFigureText.ConnectionCounts?) in
+                guard let self, request == self.generation else { return }
+                self.apply(read.data, adsToday: read.adsToday.map { max($0, liveToday) },
+                           adsConnection: read.adsConnection, counts: counts.map { (connectionsSpan, $0) },
+                           shown: shown, now: now)
+            }
+            guard let servers = read.servers else { return finish(nil) }
+            self.naming.async { [weak self] in
+                guard let self else { return }
+                let counts = self.count(servers)
+                DispatchQueue.main.async { finish(counts) }
+            }
         })
     }
 
+    /// The servers, their companies and their countries. On `naming`.
+    private func count(_ servers: [ServerUsage]) -> MenuBarFigureText.ConnectionCounts {
+        if !directoryOpened {
+            directory = ServerDirectory.newest(downloaded: GeoDataUpdater.downloadedDirectory)?.directory
+            directoryOpened = true
+        }
+        let summary = ConnectionsReport.summary(servers.map { Connection($0, directory: directory) })
+        return MenuBarFigureText.ConnectionCounts(
+            connections: servers.filter { $0.address != UsageHistory.otherServers }.count,
+            companies: summary.companies, countries: summary.countries)
+    }
+
     private func apply(_ amounts: MenuBarFigureText.DataAmounts?, adsToday: Int64?, adsConnection: Int64?,
-                       counts: MenuBarFigureText.ConnectionCounts?, shown: Set<MenuBarPart>, now: Date) {
+                       counts: (span: MenuBarSpan, counts: MenuBarFigureText.ConnectionCounts)?,
+                       shown: Set<MenuBarPart>, now: Date) {
         let place = place
         var changed = false
         func set(_ figure: MenuBarFigure?, _ path: ReferenceWritableKeyPath<MenuBarFigures, MenuBarFigure?>) {
@@ -212,8 +244,12 @@ public final class MenuBarFigures {
             set(nil, \.ads)
         }
         if shown.contains(.connections) {
+            let span = setting.connectionsSpan
             if let counts { lastCounts = counts }
-            let shownCounts = lastCounts ?? MenuBarFigureText.ConnectionCounts(connections: 0, companies: 0, countries: 0)
+            // No visit while online: none yet on this connection.
+            if counts == nil, span == .connection, !place.isOffline { lastCounts = nil }
+            let none = MenuBarFigureText.ConnectionCounts(connections: 0, companies: 0, countries: 0)
+            let shownCounts = lastCounts.flatMap { $0.span == span ? $0.counts : nil } ?? none
             set(MenuBarFigureText.connections(shownCounts, count: setting.connectionsCount,
                                               span: setting.connectionsSpan, place: place), \.connections)
         } else {

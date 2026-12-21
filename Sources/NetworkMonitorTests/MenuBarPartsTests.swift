@@ -37,6 +37,12 @@ func runMenuBarPartsTests() {
 
             setting.placement = .dock
             Check.expectEqual(setting.itemsShown, [], "no parts in the menu bar in Dock mode")
+            // While the placement is being switched, the app asks for the new
+            // one: the setting still holds the old.
+            Check.expectEqual(AppPlacementSetting.itemsShown(.menuBar, parts: [.data]), [.data])
+            Check.expectEqual(AppPlacementSetting.itemsShown(.dock, parts: [.data]), [])
+            Check.expectFalse(AppPlacementSetting.liveShowsIcon(.download, parts: [.live]),
+                              "Download chosen, while the setting still says Icon")
             setting.placement = .menuBar
             setting.parts = [.live]
             Check.expectNil(defaults.object(forKey: AppPlacementSetting.partsKey), "back to the default, unsaved")

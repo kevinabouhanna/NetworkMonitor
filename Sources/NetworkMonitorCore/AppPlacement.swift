@@ -284,14 +284,22 @@ public final class AppPlacementSetting: ObservableObject {
     /// The parts with an item of their own in the menu bar, in their order.
     /// None while the app shows only in the Dock; Live speed's item, as the
     /// app's icon, while every part is off.
-    public var itemsShown: [MenuBarPart] {
+    public var itemsShown: [MenuBarPart] { Self.itemsShown(placement, parts: parts) }
+
+    /// The same for a placement being switched to: `@Published` sends before
+    /// the property changes, so an observer passes the new one.
+    public static func itemsShown(_ placement: AppPlacement, parts: Set<MenuBarPart>) -> [MenuBarPart] {
         guard placement.showsMenuBar else { return [] }
         let shown = MenuBarPart.allCases.filter(parts.contains)
         return shown.isEmpty ? [.live] : shown
     }
 
     /// Live speed's item shows the app's icon: chosen, or every part is off.
-    public var liveShowsIcon: Bool { menuBarShows == .icon || !parts.contains(.live) }
+    public var liveShowsIcon: Bool { Self.liveShowsIcon(menuBarShows, parts: parts) }
+
+    public static func liveShowsIcon(_ shows: MenuBarShows, parts: Set<MenuBarPart>) -> Bool {
+        shows == .icon || !parts.contains(.live)
+    }
 
     private func save<Value: RawRepresentable & Equatable>(_ value: Value, _ standard: Value, _ key: String)
         where Value.RawValue == String {
