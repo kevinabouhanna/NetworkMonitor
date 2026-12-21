@@ -1,13 +1,22 @@
 # Phase 1: Everyday polish
 
-**Milestone:** Phase 1: Everyday polish · **Status:** Done
+**Milestone:** Phase 1: Everyday polish · **Status:** Now
 
 **Goal:** what people touch every day feels finished: the popover never jumps, the main
 window's three lists behave the same, and the VoiceOver and keyboard work of 1.29 is checked.
 
 ## The plans
 
-- **A click on the menu bar keeps the popover open** (#924, Now), a bug defragekb found in
+- **Settings you can see** (#936, Now), Kevin on 21 Dec 2026 after 1.39.0: "the settings is
+  crowded now and not very UX friendly. And it should be more visual", like Home Control's menu
+  bar grid. The menu bar and the popover's top are set up on a picture of them; the rest of the
+  page gets shorter. Three directions are drawn in the design artifact linked on the issue, for
+  Kevin to pick: A, two pages (Appearance as pictures, General) and recommended; B, one picture
+  to click; C, ready-made layouts on top of A.
+
+Done on 21 Dec 2026, in 1.39.0:
+
+- **A click on the menu bar keeps the popover open** (#924), a bug defragekb found in
   1.35.1 on macOS 27.2.1, a regression of #233: macOS activated the app 1.1 seconds after the
   click, past the second the main window was kept off screen for (#234), and the activation
   was taken for ⌘-Tab, so the popover closed and the main window came over the app in front.
