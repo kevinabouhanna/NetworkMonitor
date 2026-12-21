@@ -365,10 +365,7 @@ public struct MenuBarPopoverView: View {
     // MARK: Header
 
     /// One of the four views, from its button or the paused line.
-    private func show(_ section: PopoverSection) {
-        withAnimation(Motion.content) { model.popoverSection = section }
-        if section == .companies || section == .blocked { glance.refresh() }
-    }
+    private func show(_ section: PopoverSection) { model.showPopoverSection(section) }
 
     /// The window section for the view shown, from the button by the gear.
     private func openWindow() {

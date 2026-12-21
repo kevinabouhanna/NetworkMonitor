@@ -132,7 +132,7 @@ func runKeyboardTests() {
                 for (name, pick) in picks {
                     Check.test("the main window › settings › Appearance › \(name): each stop named, once, every control reached") {
                         main.show(.settings)
-                        main.appearance.pick = pick
+                        main.appearance.choose(pick, in: model)
                         settle(0.8)
                         expectNoProblems(window, "settings, Appearance, \(name)")
                     }

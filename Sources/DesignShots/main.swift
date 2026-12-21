@@ -800,7 +800,7 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
     // Appearance's picture with each kind of part chosen (#936).
     for (name, pick) in [("priority", AppearancePick.priority), ("live", .part(.live)), ("data", .part(.data)),
                          ("popover", .popover(.today)), ("dock", .dock)] {
-        main.appearance.pick = pick
+        main.appearance.choose(pick, in: world.model)
         shoot("settings-appearance-\(name)")
     }
     main.appearance.pick = .priority

@@ -5,6 +5,7 @@ import FilterProtocol
 import FirewallPolicy
 import ServerDirectory
 import Foundation
+import SwiftUI
 import os
 
 /// Drives the menu bar title and the popover.
@@ -1012,6 +1013,14 @@ public final class MonitorViewModel: ObservableObject {
         } else {
             store.save()
         }
+    }
+
+    /// Moves the popover to a view, as its buttons do: crossfaded, and
+    /// Connections and Ads blocked read again. Settings' picture of it
+    /// (#946, #950) goes the same way.
+    public func showPopoverSection(_ section: PopoverSection) {
+        withAnimation(Motion.content) { popoverSection = section }
+        if section == .companies || section == .blocked { glance.refresh() }
     }
 
     /// The picture's popover shown or put away (#946). It keeps the view

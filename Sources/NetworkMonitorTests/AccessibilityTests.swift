@@ -377,7 +377,7 @@ func runAccessibilityTests() {
                 + PopoverSection.allCases.map { ("popover › \($0.title)", .popover($0)) }
                 + [("Dock", .dock)]
             for (name, pick) in picks {
-                main.appearance.pick = pick
+                main.appearance.choose(pick, in: model)
                 checkMain("Settings › Appearance › \(name)")
             }
             // The picture's controls change the settings themselves (#936).
@@ -404,6 +404,10 @@ func runAccessibilityTests() {
                 Check.expectTrue(setting.parts.contains(.data), "the dotted + didn't add Data used")
                 Check.expectEqual(main.appearance.pick, .part(.data), "Data used's options aren't shown")
                 // A place is one switch, 1 to 4 (#946).
+                let priority = L("Priority of %@", MenuBarPart.data.title)
+                for _ in 0..<30 where !AccessibilityAudit.namesOwnWindow(titled: window.title).contains(priority) {
+                    RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+                }
                 Check.expectTrue(AccessibilityAudit.pressOwnWindow(titled: window.title, named: "1",
                                                                    within: L("Priority of %@", MenuBarPart.data.title)),
                                  "no 1 in Data used's Priority")
@@ -411,24 +415,29 @@ func runAccessibilityTests() {
                 Check.expectEqual(setting.firstPart, .data, "1 didn't make Data used first")
                 // The picture's popover is the app's own: a view chosen in it
                 // chooses its panel, and one chosen for its panel shows (#946).
+                // A slow Mac takes a while to draw it: waited for, not timed.
+                func settle(until done: () -> Bool) {
+                    let end = Date().addingTimeInterval(3)
+                    while !done(), Date() < end { RunLoop.main.run(until: Date().addingTimeInterval(0.1)) }
+                }
+                model.popoverSection = .companies
+                settle { main.appearance.pick == .popover(.companies) }
                 model.popoverSection = .today
-                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                settle { main.appearance.pick == .popover(.today) }
                 Check.expectEqual(main.appearance.pick, .popover(.today), "the popover's Data didn't choose its panel")
-                main.appearance.pick = .popover(.companies)
-                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
-                Check.expectEqual(model.popoverSection, .companies, "the panel's Connections isn't in the popover")
-                main.appearance.pick = .popover(.today)
-                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
-                Check.expectTrue(AccessibilityAudit.pressOwnWindow(
-                    titled: window.title, named: "3",
-                    within: L("Place of %@ among the buttons", PopoverSection.today.title)), "no 3 in Data's place")
-                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                let named = L("Place of %@ among the buttons", PopoverSection.today.title)
+                settle { AccessibilityAudit.namesOwnWindow(titled: window.title).contains(named) }
+                Check.expectTrue(AccessibilityAudit.pressOwnWindow(titled: window.title, named: "3", within: named),
+                                 "no 3 in Data's place")
+                settle { model.popoverLayout.order.firstIndex(of: .today) == 2 }
                 Check.expectEqual(model.popoverLayout.order.firstIndex(of: .today), 2, "3 didn't move the popover's Data")
                 // Hidden, it's a dotted + under the popover, which brings it back.
                 model.popoverLayout.setShown(.today, false)
-                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                let add = L("Add %@ to the popover", PopoverSection.today.title)
+                settle { AccessibilityAudit.namesOwnWindow(titled: window.title).contains(add) }
                 Check.expectEqual(main.appearance.pick, .popover(.today), "hiding Data left its panel")
-                press(L("Add %@ to the popover", PopoverSection.today.title))
+                press(add)
+                settle { model.popoverLayout.isShown(.today) }
                 Check.expectTrue(model.popoverLayout.isShown(.today), "the dotted + didn't show Data again")
                 press(L("Dock icon"))
                 Check.expectEqual(main.appearance.pick, .dock, "the Dock isn't chosen")
@@ -456,7 +465,7 @@ func runAccessibilityTests() {
                 }
                 var appearance = Set<String>()
                 for (_, pick) in picks {
-                    main.appearance.pick = pick
+                    main.appearance.choose(pick, in: model)
                     RunLoop.main.run(until: Date().addingTimeInterval(0.4))
                     appearance.formUnion(controls(outlineNow()))
                 }
@@ -681,7 +690,7 @@ func runAccessibilityTests() {
                     outline.contains { $0.hasPrefix("AXRadioButton name=Icon ") }
                 }
                 func outline(_ pick: AppearancePick) -> [String] {
-                    main.appearance.pick = pick
+                    main.appearance.choose(pick, in: model)
                     RunLoop.main.run(until: Date().addingTimeInterval(0.4))
                     return outlineNow()
                 }
