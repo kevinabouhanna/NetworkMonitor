@@ -79,13 +79,13 @@ struct GeneralSettingsPane: View {
                 // Dock icon all the time, in Dock or Both, each with its own.
                 if placement.placement.showsDock {
                     ExplainedRow(L("Dock icon"),
-                                 L("Speeds: the whole Dock icon shows the live speeds in the speed colors. App icon: NetworkMonitor's own icon, with no speeds. Dock and Both each keep their own choice: Speeds to begin with in Dock, App icon in Both."), docs: .dock) {
+                                 L("First priority: the whole Dock icon shows the first of What matters most: the live speeds in the speed colors, the data you've used, your connections, or a shield that says whether ad blocking is on. App icon: NetworkMonitor's own icon. Dock and Both each keep their own choice: First priority to begin with in Dock, App icon in Both."), docs: .dock) {
                         SettingsSwitch(L("Dock icon"), selection: $placement.dockIcon, options: DockIcon.allCases) { $0.label }
                     }
                 }
                 // How that icon looks (#807): only while it shows the speeds,
                 // one choice for Dock and Both.
-                if placement.drawsSpeedsOnDock {
+                if placement.drawsOnDock {
                     ExplainedRow(L("Appearance"),
                                  L("System: the Dock icon follows your Mac's appearance, and changes when it does. Light or Dark: it stays that way whatever the Mac is set to. One choice for Dock and Both."), docs: .dock) {
                         SettingsSwitch(L("Appearance"), selection: $placement.dockAppearance, options: DockAppearance.allCases) { $0.label }
@@ -93,11 +93,9 @@ struct GeneralSettingsPane: View {
                 }
             }
 
-            // What the menu bar shows, in parts (#923): only there while
-            // there's a menu bar item, in Menu bar or Both.
-            if placement.placement.showsMenuBar {
-                MenuBarPartsSection(placement: placement)
-            }
+            // What matters most (#936): the parts in your order, the menu
+            // bar's in it (#923) and the Dock's the first.
+            MenuBarPartsSection(placement: placement)
 
             if updates.isAvailable { updatesSection }
 
@@ -1397,28 +1395,49 @@ struct FinishSettingUpSection: View {
     }
 }
 
-// MARK: - Menu bar parts (#923)
+// MARK: - What matters most (#936) and the menu bar's parts (#923)
 
-/// Settings › Menu bar: a row per part, with a switch, and while it's on, its
-/// options under it, the same as its right-click menu has.
+/// Settings › What matters most: the parts in your order, each with ↑ ↓ to
+/// move it, where it shows, and while there's a menu bar item, a switch for
+/// it there and, while it's on, its options under it, the same as its
+/// right-click menu has. The Dock icon shows the first.
 struct MenuBarPartsSection: View {
     @ObservedObject var placement: AppPlacementSetting
 
     var body: some View {
         Section {
-            ForEach(MenuBarPart.allCases) { part in
-                ExplainedRow(part.title, explanation(part), docs: .menuBarReadout) {
-                    Toggle(part.title, isOn: Binding(get: { placement.parts.contains(part) },
-                                                     set: { placement.setPart(part, shown: $0) }))
-                        .toggleStyle(.switch)
-                        .labelsHidden()
+            ForEach(placement.priority) { part in
+                let rank = placement.rank(part)
+                ExplainedRow(L("%@. %@", String(rank), part.title), explanation(part), docs: .menuBarReadout) {
+                    HStack(spacing: 8) {
+                        Text(PriorityText.place(part, in: placement))
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                        Button { placement.move(part, by: -1) } label: { Image(systemName: "chevron.up") }
+                            .buttonStyle(.borderless)
+                            .disabled(rank == 1)
+                            .accessibilityLabel(L("Move %@ up", part.title))
+                            .help(L("Move %@ up", part.title))
+                        Button { placement.move(part, by: 1) } label: { Image(systemName: "chevron.down") }
+                            .buttonStyle(.borderless)
+                            .disabled(rank == placement.priority.count)
+                            .accessibilityLabel(L("Move %@ down", part.title))
+                            .help(L("Move %@ down", part.title))
+                        if placement.placement.showsMenuBar {
+                            Toggle(L("%@ in the menu bar", part.title),
+                                   isOn: Binding(get: { placement.parts.contains(part) },
+                                                 set: { placement.setPart(part, shown: $0) }))
+                                .toggleStyle(.switch)
+                                .labelsHidden()
+                        }
+                    }
                 }
-                if placement.parts.contains(part) { options(part) }
+                if placement.placement.showsMenuBar, placement.parts.contains(part) { options(part) }
             }
         } header: {
-            Text(L("Menu bar"))
+            Text(L("What matters most"))
         } footer: {
-            SettingsFootnote(L("⌘-drag a part in the menu bar to move it. With every part off, the app's icon stays. Right-click a part for the same options."))
+            SettingsFootnote(PriorityText.footnote(placement))
         }
     }
 
@@ -1429,7 +1448,7 @@ struct MenuBarPartsSection: View {
         case .data:
             return L("How much data you've used, with what it counts under it: today, this connection, this month or all time on this network, on every network or only on hotspots. This connection is the visit Usage History lists under Sessions: it starts over on another network or after 30 minutes with no traffic, not at midnight. Click it for the popover on Data.")
         case .ads:
-            return L("How many times ad blocking stopped something, today or on this connection, as the popover counts them. Off or Paused while ad blocking is. Click it for the popover on Ads blocked.")
+            return L("How many times ad blocking stopped something, today or on this connection, as the popover counts them. Off or Paused while ad blocking is. Click it for the popover on Ads blocked. First on the Dock icon, it's a shield that says whether ad blocking is on, paused or off.")
         case .connections:
             return L("How many servers the apps talked to, or the companies or countries behind them, today or on this connection. Click it for the popover on Connections.")
         }

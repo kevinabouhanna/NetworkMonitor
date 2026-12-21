@@ -235,5 +235,120 @@ func runMenuBarPartsTests() {
             let count = history.readNow { $0.listBlockCount(from: start - 3600, to: start + 3600) }
             Check.expectEqual(count, 2)
         }
+
+        // What matters most (#936): an order of every part, the menu bar's
+        // items in it and the Dock's the first.
+        Check.test("What matters most: the speeds first, then data, connections, ads; kept only when changed") {
+            let defaults = Check.defaults("priority")
+            let setting = AppPlacementSetting(defaults: defaults)
+            Check.expectEqual(setting.priority, [.live, .data, .connections, .ads])
+            Check.expectEqual(setting.firstPart, .live)
+            setting.makeFirst(.data)
+            Check.expectEqual(setting.priority, [.data, .live, .connections, .ads], "the rest keep their order")
+            Check.expectEqual(AppPlacementSetting(defaults: defaults).priority, [.data, .live, .connections, .ads])
+            setting.move(.data, by: -1)
+            Check.expectEqual(setting.priority.first, .data, "past the top, nothing")
+            setting.move(.data, by: 1)
+            Check.expectEqual(setting.priority, [.live, .data, .connections, .ads])
+            Check.expectNil(defaults.object(forKey: AppPlacementSetting.priorityKey), "back to the default, unsaved")
+            Check.expectEqual(setting.rank(.ads), 4)
+            setting.move(.ads, by: 1)
+            Check.expectEqual(setting.rank(.ads), 4, "past the bottom, nothing")
+        }
+
+        Check.test("a stored order from another version still has every part once") {
+            Check.expectEqual(MenuBarPart.normalized([.ads, .ads]), [.ads, .live, .data, .connections])
+            Check.expectEqual(MenuBarPart.normalized([]), MenuBarPart.defaultPriority)
+            let defaults = Check.defaults("priority-stored")
+            defaults.set(["connections", "sideways", "connections"], forKey: AppPlacementSetting.priorityKey)
+            Check.expectEqual(AppPlacementSetting(defaults: defaults).priority, [.connections, .live, .data, .ads])
+            let setting = AppPlacementSetting(defaults: defaults)
+            setting.priority = [.ads]
+            Check.expectEqual(setting.priority, [.ads, .live, .data, .connections], "a short order is filled in")
+        }
+
+        Check.test("the menu bar's items follow What matters most") {
+            let setting = AppPlacementSetting(defaults: Check.defaults("priority-items"))
+            setting.parts = [.live, .ads, .data]
+            Check.expectEqual(setting.itemsShown, [.live, .data, .ads])
+            setting.makeFirst(.ads)
+            Check.expectEqual(setting.itemsShown, [.ads, .live, .data], "the first is made first, nearest the clock")
+            Check.expectEqual(AppPlacementSetting.itemsShown(.menuBar, parts: [.data, .live], priority: [.data]),
+                              [.data, .live])
+        }
+
+        Check.test("the Dock shows the first: the speeds only while Live speed is first") {
+            let setting = AppPlacementSetting(defaults: Check.defaults("priority-dock"))
+            setting.placement = .dock
+            Check.expectTrue(setting.drawsOnDock)
+            Check.expectTrue(setting.drawsSpeedsOnDock)
+            setting.makeFirst(.data)
+            Check.expectTrue(setting.drawsOnDock)
+            Check.expectFalse(setting.drawsSpeedsOnDock, "Data used's figure instead")
+            Check.expectEqual(PriorityText.place(.data, in: setting), L("Dock"))
+            Check.expectEqual(PriorityText.place(.live, in: setting), L("Not shown"))
+            setting.placement = .both
+            setting.dockIcon = .speeds
+            setting.parts = [.data]
+            Check.expectEqual(PriorityText.place(.data, in: setting), L("Dock and menu bar"))
+            setting.dockIcon = .appIcon
+            Check.expectEqual(PriorityText.place(.data, in: setting), L("Menu bar"))
+        }
+
+        // The Dock's figure for each part (#938).
+        Check.test("the Dock icon's figure: Data used and Connections big, ad blocking as its state") {
+            let data = MenuBarFigure(figure: "1.8 GB", label: "Today", spoken: "Today, 1.8 GB", tooltip: "")
+            Check.expectEqual(DockFigure.make(.data, figure: data, ads: .blocking, connectionsCount: .connections),
+                              .amount(figure: "1.8", caption: "GB · Today", tint: .data, dimmed: false, onHotspot: false))
+            let hot = MenuBarFigure(figure: "412 MB", label: "Hotspot", onHotspot: true, spoken: "", tooltip: "")
+            Check.expectEqual(DockFigure.make(.data, figure: hot, ads: .blocking, connectionsCount: .connections),
+                              .amount(figure: "412", caption: "MB · Hotspot", tint: .data, dimmed: false, onHotspot: true))
+            let servers = MenuBarFigure(figure: "568", label: "Today", spoken: "", tooltip: "")
+            Check.expectEqual(DockFigure.make(.connections, figure: servers, ads: .blocking, connectionsCount: .companies),
+                              .amount(figure: "568", caption: L("Companies"), tint: .connections, dimmed: false,
+                                      onHotspot: false))
+            let big = MenuBarFigure(figure: "1,023.9 MB", label: "Dec", spoken: "", tooltip: "")
+            Check.expectEqual(DockFigure.make(.data, figure: big, ads: .blocking, connectionsCount: .connections),
+                              .amount(figure: "1.00", caption: "GB · Dec", tint: .data, dimmed: false, onHotspot: false),
+                              "three figures at most, as the speeds")
+            Check.expectNil(DockFigure.make(.data, figure: nil, ads: .blocking, connectionsCount: .connections),
+                            "nothing before the first reading")
+            Check.expectNil(DockFigure.make(.live, figure: data, ads: .blocking, connectionsCount: .connections))
+            Check.expectEqual(DockFigure.make(.ads, figure: nil, ads: .blocking, connectionsCount: .connections),
+                              .adBlocking(.on), "not a count")
+            Check.expectEqual(DockFigure.make(.ads, figure: nil, ads: .paused(until: Date()), connectionsCount: .connections),
+                              .adBlocking(.paused))
+            Check.expectEqual(DockFigure.make(.ads, figure: nil, ads: .offHere, connectionsCount: .connections),
+                              .adBlocking(.paused))
+            Check.expectEqual(DockFigure.make(.ads, figure: nil, ads: .off, connectionsCount: .connections),
+                              .adBlocking(.off))
+            Check.expectEqual(DockFigure.spoken(.ads, figure: nil, ads: .off), L("Ad blocking") + L(", ") + L("Off"))
+        }
+
+        Check.test("the Dock icon draws each figure, in light and dark") {
+            let figures: [DockFigure] = [
+                .amount(figure: "1.8", caption: "GB · Today", tint: .data, dimmed: false, onHotspot: false),
+                .amount(figure: "12,345", caption: "Connections", tint: .connections, dimmed: true, onHotspot: false),
+                .adBlocking(.on), .adBlocking(.paused), .adBlocking(.off),
+            ]
+            for figure in figures {
+                for dark in [false, true] {
+                    let empty = DockSpeedView.image(nil, side: 64, dark: dark)
+                    let drawn = DockSpeedView.image(nil, figure: figure, side: 64, dark: dark)
+                    Check.expectTrue(drawn.tiffRepresentation != empty.tiffRepresentation,
+                                     "\(figure) draws something on \(dark ? "dark" : "light")")
+                }
+            }
+        }
+
+        Check.test("forgetting where ⌘-drags put the items") {
+            let defaults = Check.defaults("status-places")
+            defaults.set(120.0, forKey: "NSStatusItem Preferred Position NetworkMonitor.data")
+            defaults.set(true, forKey: "NSStatusItem Visible NetworkMonitor.data")
+            StatusItemPlaces.forget(in: defaults)
+            Check.expectNil(defaults.object(forKey: "NSStatusItem Preferred Position NetworkMonitor.data"))
+            Check.expectNotNil(defaults.object(forKey: "NSStatusItem Visible NetworkMonitor.data"),
+                               "only the places")
+        }
     }
 }

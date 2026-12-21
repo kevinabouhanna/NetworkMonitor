@@ -39,9 +39,18 @@ if let dockDirectory = argument("--dock-icons") {
                      up: "↑ \(ByteFormat.menuBarSpeed(41_070_000, unit: .bits))", tints: MenuBarTints.testChoices[0]),
         SpeedReadout(down: MenuBarTitle.downLine(2_100), up: MenuBarTitle.upLine(870), tints: .blockingEverything),
     ]
+    // The first of What matters most when it isn't Live speed (#938).
+    let figures: [DockFigure] = [
+        .amount(figure: "1.8", caption: "GB · Today", tint: .data, dimmed: false, onHotspot: false),
+        .amount(figure: "412", caption: "MB · Hotspot", tint: .data, dimmed: false, onHotspot: true),
+        .amount(figure: "1,023.9", caption: "MB · Dec", tint: .data, dimmed: false, onHotspot: false),
+        .amount(figure: "568", caption: "Connections", tint: .connections, dimmed: false, onHotspot: false),
+        .adBlocking(.on), .adBlocking(.paused), .adBlocking(.off),
+    ]
+    let tiles: [(SpeedReadout?, DockFigure?)] = readouts.map { ($0, nil) } + figures.map { (nil, $0) }
     let sides: [CGFloat] = [32, 48, 58, 64, 96, 128]
     let gap: CGFloat = 16
-    let width = (sides.reduce(0, +) + gap * CGFloat(sides.count)) * CGFloat(readouts.count) + gap
+    let width = (sides.reduce(0, +) + gap * CGFloat(sides.count)) * CGFloat(tiles.count) + gap
     let height = sides.max()! + 2 * gap
     try? FileManager.default.createDirectory(atPath: dockDirectory, withIntermediateDirectories: true)
     for dark in [false, true] {
@@ -55,8 +64,8 @@ if let dockDirectory = argument("--dock-icons") {
         NSRect(x: 0, y: 0, width: width, height: height).fill()
         NSGraphicsContext.current?.imageInterpolation = .high
         var x = gap
-        for readout in readouts {
-            let tile = DockSpeedView.image(readout, side: 128, dark: dark)
+        for (readout, figure) in tiles {
+            let tile = DockSpeedView.image(readout, figure: figure, side: 128, dark: dark)
             for side in sides {
                 tile.draw(in: NSRect(x: x, y: gap, width: side, height: side))
                 x += side + gap

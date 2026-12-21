@@ -14,6 +14,20 @@ public enum MenuBarPart: String, CaseIterable, Identifiable {
     /// What the menu bar shows after the update, as before it: the speeds.
     public static let defaults: Set<MenuBarPart> = [.live]
 
+    /// **What matters most** to begin with (#936): the speeds first, as the
+    /// menu bar and the Dock always had them, then what you've used, who
+    /// your apps talk to, and ad blocking.
+    public static let defaultPriority: [MenuBarPart] = [.live, .data, .connections, .ads]
+
+    /// An order with every part once: duplicates dropped, missing parts
+    /// added in their default place, so a stored order from another version
+    /// still reads.
+    public static func normalized(_ order: [MenuBarPart]) -> [MenuBarPart] {
+        var seen = Set<MenuBarPart>()
+        let kept = order.filter { seen.insert($0).inserted }
+        return kept + defaultPriority.filter { !seen.contains($0) }
+    }
+
     public var id: String { rawValue }
 
     /// Its name, in Settings and for VoiceOver.
@@ -568,5 +582,48 @@ public enum MenuBarPartMenu {
     /// Hide, which switches the part off as Settings' switch does.
     public static func hide(_ part: MenuBarPart, setting: AppPlacementSetting) -> NSMenuItem {
         ActionMenuItem(part.hideTitle) { setting.setPart(part, shown: false) }
+    }
+}
+
+/// Where ⌘-drags put the app's menu bar items: macOS keeps each under
+/// "NSStatusItem Preferred Position <name>" in the app's defaults. Forgotten
+/// when What matters most changes (#936), so the items go in its order.
+public enum StatusItemPlaces {
+    static let prefix = "NSStatusItem Preferred Position "  // untranslated: AppKit's defaults key
+
+    public static func forget(in defaults: UserDefaults) {
+        for key in defaults.dictionaryRepresentation().keys where key.hasPrefix(prefix) {
+            defaults.removeObject(forKey: key)
+        }
+    }
+}
+
+/// What What matters most says about each part (#936): where it shows, and
+/// the footnote under the list. Kept apart from the views, for the tests.
+public enum PriorityText {
+
+    /// "Dock and menu bar", "Menu bar", "Dock" or "Not shown".
+    public static func place(_ part: MenuBarPart, in setting: AppPlacementSetting) -> String {
+        let onDock = setting.drawsOnDock && setting.firstPart == part
+        let inBar = setting.placement.showsMenuBar && setting.parts.contains(part)
+        switch (onDock, inBar) {
+        case (true, true):   return L("Dock and menu bar")
+        case (true, false):  return L("Dock")
+        case (false, true):  return L("Menu bar")
+        case (false, false): return L("Not shown")
+        }
+    }
+
+    public static func footnote(_ setting: AppPlacementSetting) -> String {
+        var lines: [String] = []
+        if setting.placement.showsMenuBar {
+            lines.append(L("The menu bar shows the parts switched on in this order, the first nearest the clock, where macOS keeps it longest when the bar is full. With every part off, the app's icon stays. Right-click a part for the same options."))
+        }
+        if setting.drawsOnDock {
+            lines.append(L("The Dock icon has room for one: it shows the first."))
+        } else if setting.placement.showsDock {
+            lines.append(L("With Dock icon set to First priority, the Dock icon shows the first."))
+        }
+        return lines.joined(separator: " ")
     }
 }

@@ -520,8 +520,8 @@ func runAccessibilityTests() {
                 RunLoop.main.run(until: Date().addingTimeInterval(0.4))
                 // Each row by the choice only it has, as the segments the
                 // outline lists: App icon for Dock icon, Icon for Menu bar's
-                // Live speed (#904, #923). Only Dock icon offers Speeds; Live
-                // speed has Both speeds.
+                // Live speed (#904, #923). Only Dock icon offers First
+                // priority (#938); Live speed has Both speeds.
                 func dockIcon(_ outline: [String]) -> Bool {
                     outline.contains { $0.hasPrefix("AXRadioButton name=App icon ") }
                 }
@@ -529,7 +529,7 @@ func runAccessibilityTests() {
                     outline.contains { $0.hasPrefix("AXRadioButton name=Icon ") }
                 }
                 func speeds(_ outline: [String]) -> Int {
-                    outline.filter { $0.hasPrefix("AXRadioButton name=Speeds ") }.count
+                    outline.filter { $0.hasPrefix("AXRadioButton name=\(DockIcon.speeds.label) ") }.count
                 }
                 let shown = outlineNow()
                 Check.expectTrue(dockIcon(shown), "no Dock icon choice with Dock chosen: \(shown)")
@@ -538,7 +538,7 @@ func runAccessibilityTests() {
                 RunLoop.main.run(until: Date().addingTimeInterval(0.4))
                 let both = outlineNow()
                 Check.expectTrue(dockIcon(both) && menuBar(both), "both choices with Both chosen: \(both)")
-                Check.expectEqual(speeds(both), 1, "Dock icon's Speeds, and Live speed's own choices: \(both)")
+                Check.expectEqual(speeds(both), 1, "Dock icon's First priority, and Live speed's own choices: \(both)")
                 Check.expectTrue(both.contains { $0.hasPrefix("AXRadioButton name=Both speeds ") },
                                  "no Both speeds under Live speed: \(both)")
                 AppPlacementSetting.shared.placement = .menuBar

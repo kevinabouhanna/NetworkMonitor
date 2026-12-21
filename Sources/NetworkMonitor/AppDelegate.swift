@@ -18,6 +18,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     /// Which parts are on and what they count, from Settings or a part's menu.
     private var partsObserver: AnyCancellable?
     private var partAppearanceObservers: [MenuBarPart: NSKeyValueObservation] = [:]
+    /// Follows What matters most (#936).
+    private var priorityObserver: AnyCancellable?
     /// What the figures count moving: the network, the lists' count, a pause.
     private var figureObservers: [AnyCancellable] = []
     /// The item the popover hangs from while it's open.
@@ -290,6 +292,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     // MARK: Status item
 
     private func setUpStatusItem() {
+        model.menuBarFigures.didChange = { [weak self] in
+            self?.drawParts()
+            self?.drawDockFigure()
+        }
+        // In the order of What matters most (#936); a ⌘-drag since is kept.
+        buildItems(clearingPlaces: false)
+    }
+
+    /// Live speed's item: the one the app always had.
+    private func makeLiveItem() {
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         guard let button = statusItem.button else { return }
         configure(button)
@@ -298,8 +310,60 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         barAppearanceObserver = button.observe(\.effectiveAppearance) { [weak self] _, _ in
             DispatchQueue.main.async { self?.barAppearanceChanged() }
         }
-        model.menuBarFigures.didChange = { [weak self] in self?.drawParts() }
+    }
+
+    /// A figure part's item, under its own name.
+    private func makePartItem(_ part: MenuBarPart) -> NSStatusItem {
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        if let name = part.autosaveName { item.autosaveName = name }
+        // A part switched on in Settings shows, whatever a ⌘-drag
+        // out of the bar left saved for its name.
+        item.isVisible = true
+        if let button = item.button {
+            configure(button)
+            button.setAccessibilityLabel(part.title)
+            // With Live speed hidden, its button may hear of no
+            // change of the bar's shade: each part listens too.
+            partAppearanceObservers[part] = button.observe(\.effectiveAppearance) { [weak self] _, _ in
+                DispatchQueue.main.async { self?.barAppearanceChanged() }
+            }
+        }
+        return item
+    }
+
+    /// Every item made again in the order of What matters most (#936). macOS
+    /// puts each new item to the left of the app's others, so the first part
+    /// is made first and sits nearest the clock, where it's kept longest when
+    /// the bar runs out of room. `clearingPlaces` forgets where ⌘-drags put
+    /// them, so the order is the list's: when the order changes, or a part
+    /// is added.
+    private func buildItems(clearingPlaces: Bool) {
+        if popover != nil, popover.isShown { closePopover() }
+        if let statusItem { NSStatusBar.system.removeStatusItem(statusItem) }
+        for item in partItems.values { NSStatusBar.system.removeStatusItem(item) }
+        partItems = [:]
+        partsShown = [:]
+        partAppearanceObservers = [:]
+        if clearingPlaces { StatusItemPlaces.forget(in: .standard) }
+        let shown = itemsShown
+        for part in setting.priority {
+            if part == .live {
+                makeLiveItem()
+                statusItem.isVisible = shown.contains(.live)
+            } else if shown.contains(part) {
+                partItems[part] = makePartItem(part)
+            }
+        }
+        model.menuBarFigures.update(figureParts)
+        iconShown = nil
+        drawParts(force: true)
         applyTitle()
+    }
+
+    /// The parts whose figures are read: those in the menu bar, and the Dock
+    /// icon's when it shows one (#938).
+    private var figureParts: [MenuBarPart] {
+        itemsShown + (placement.drawsSpeedsOnDock(dockIcon) ? [setting.firstPart] : [])
     }
 
     /// Clicks and right-clicks on one of the app's items come here.
@@ -330,27 +394,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     /// back where it was; the others keep their place under their own name.
     private func applyParts() {
         let shown = itemsShown
+        // A part added goes in its place in the order (#936): every item is
+        // made again.
+        if shown.contains(where: { $0 != .live && partItems[$0] == nil }) {
+            buildItems(clearingPlaces: true)
+            return
+        }
         statusItem.isVisible = shown.contains(.live)
-        var added = false
         for part in MenuBarPart.allCases where part != .live {
-            if shown.contains(part), partItems[part] == nil {
-                let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
-                if let name = part.autosaveName { item.autosaveName = name }
-                // A part switched on in Settings shows, whatever a ⌘-drag
-                // out of the bar left saved for its name.
-                item.isVisible = true
-                if let button = item.button {
-                    configure(button)
-                    button.setAccessibilityLabel(part.title)
-                    // With Live speed hidden, its button may hear of no
-                    // change of the bar's shade: each part listens too.
-                    partAppearanceObservers[part] = button.observe(\.effectiveAppearance) { [weak self] _, _ in
-                        DispatchQueue.main.async { self?.barAppearanceChanged() }
-                    }
-                }
-                partItems[part] = item
-                added = true
-            } else if !shown.contains(part), let item = partItems[part] {
+            if !shown.contains(part), let item = partItems[part] {
                 if popoverItem === item, popover.isShown { closePopover() }
                 NSStatusBar.system.removeStatusItem(item)
                 partItems[part] = nil
@@ -360,17 +412,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         }
         // A popover hanging from an item now hidden closes with it.
         if let popoverItem, popover.isShown, !popoverItem.isVisible { closePopover() }
-        model.menuBarFigures.update(shown)
-        // A new item has no picture until it's given one, even when its
-        // figure is the one it had before it was hidden.
-        if added { drawParts(force: true) }
+        model.menuBarFigures.update(figureParts)
         applyTitle()
     }
 
     /// The items in the menu bar, for the placement this app is in now: set
     /// before `applyParts()`, unlike the setting while it's being switched.
     private var itemsShown: [MenuBarPart] {
-        AppPlacementSetting.itemsShown(placement, parts: setting.parts)
+        AppPlacementSetting.itemsShown(placement, parts: setting.parts, priority: setting.priority)
     }
 
     /// The figure parts' pictures, each set only when its figure changed.
@@ -414,6 +463,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             // `@Published` sends before the property changes.
             .receive(on: DispatchQueue.main)
             .sink { [weak self] in self?.applyParts() }
+        // What matters most (#936): the items in its order, and the Dock's
+        // figure its first.
+        priorityObserver = setting.$priority
+            .removeDuplicates()
+            .dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self else { return }
+                self.buildItems(clearingPlaces: true)
+                self.dockDrawnAt = 0
+                self.drawDockReadout()
+            }
     }
 
     /// A new picture, not only a redraw, so the colours change while the
@@ -1012,7 +1073,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         func key(_ equivalent: String) -> String { forDock ? "" : equivalent }
 
         if forDock, placement.drawsSpeedsOnDock(dockIcon) {
-            let item = NSMenuItem(title: model.menuBarSpoken, action: nil, keyEquivalent: "")
+            // What the icon shows, in words (#938).
+            let first = setting.firstPart
+            let figures = model.menuBarFigures
+            let line = first == .live ? model.menuBarSpoken
+                : DockFigure.spoken(first, figure: figures.figure(first), ads: figures.adsState)
+            let item = NSMenuItem(title: line, action: nil, keyEquivalent: "")
             item.isEnabled = false
             menu.addItem(item)
             menu.addItem(.separator())
@@ -1543,6 +1609,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     /// nothing is drawn (`MonitorViewModel.setAttention`).
     private func drawDockReadout() {
         guard let view = dockSpeedView else { return }
+        // Another part first (#938): its figure, drawn as it's read.
+        guard setting.firstPart == .live else { return drawDockFigure() }
+        if view.figure != nil {
+            view.figure = nil
+            view.readout = nil
+        }
         // In the order Speed on top sets, as the menu bar (#772); a change to
         // it arrives as the menu bar's redraw, which draws this.
         let readout = model.readout
@@ -1560,6 +1632,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         }
         dockDrawnAt = ProcessInfo.processInfo.systemUptime
         view.readout = readout
+        NSApp.dockTile.display()
+    }
+
+    /// The first of What matters most on the Dock icon when it isn't Live
+    /// speed (#938): Data used or Connections as read every 15 seconds, or
+    /// ad blocking's state. Drawn only when it changed.
+    private func drawDockFigure() {
+        guard let view = dockSpeedView else { return }
+        let part = setting.firstPart
+        guard part != .live else { return }
+        let figures = model.menuBarFigures
+        let figure = DockFigure.make(part, figure: figures.figure(part), ads: figures.adsState,
+                                     connectionsCount: setting.connectionsCount)
+        guard figure != view.figure || view.readout != nil else { return }
+        view.readout = nil
+        view.figure = figure
         NSApp.dockTile.display()
     }
 

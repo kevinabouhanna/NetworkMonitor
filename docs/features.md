@@ -34,11 +34,15 @@ VoiceOver reads it in the order shown. With the default order,
 it says *NetworkMonitor, Download 1.2 megabytes per
 second, upload 30 kilobytes per second*, or *Speed test: download …* while a test shows (#497).
 
-**The menu bar, in parts** (#923): **Settings › Menu bar** lists four parts, each with a
-switch, and any of them can show, alone or together. Each is a menu bar item of its own: it
+**The menu bar, in parts** (#923): **Settings › What matters most** lists four parts in
+your order (#936), each with ↑ ↓ to move it and, with the menu bar, a switch, and any of them
+can show, alone or together. The menu bar shows the parts that are on in that order, the
+first nearest the clock, where macOS keeps it longest when the bar is full; changing the
+order, or switching a part on, puts them back in it, whatever ⌘-drags did. With the Dock
+icon set to **First priority**, the Dock shows the first. Each is a menu bar item of its own: it
 has its own right-click menu, ⌘-drag moves it, VoiceOver reads it on its own, and a full menu
-bar hides one part rather than the whole app. Only **Live speed** is on to begin with, so the
-menu bar looks as it did; with every part off, the app's icon stays.
+bar hides one part rather than the whole app. Only **Live speed** is on to begin with, and first, so the
+menu bar and the Dock look as they did; with every part off, the app's icon stays.
 
 - **Live speed**: the readout above. **Show** chooses **Both speeds**, **Download** or
   **Upload** alone (one line, a little larger), or **Icon** (#904): NetworkMonitor's two
@@ -85,7 +89,15 @@ at once.
 
 - **Menu bar**, the default: the readout above, and a Dock icon only while a window is open.
 - **Dock**: nothing in the menu bar. A **Dock icon** choice appears under it (#523):
-  - **Speeds**, Dock's default: the whole Dock icon shows the live speeds, download over upload by default,
+  - **First priority**, Dock's default: the whole Dock icon shows the first of **What
+    matters most** (#938), which the Dock has room for. **Data used** first: its figure, big,
+    in the data blue, with its unit and what it counts under it (*1.8* over *GB · Today*),
+    the caption in the hotspot orange when it counts hotspots. **Connections** first: the
+    count, in the connections teal, with what it counts under it. **Ads blocked** first: not a
+    count, but a shield that says whether ad blocking is working: red with a check while it's
+    on, grey with a pause while it's paused, an outline crossed out while it's off. These
+    change every 15 seconds, as the menu bar's parts are read. **Live speed** first: the
+    whole Dock icon shows the live speeds, download over upload by default,
     drawn like the app's icon: its shape and lighting, near black in dark mode and near
     white in light. Under it, **Appearance** chooses which (#807): **System**, the default,
     follows the Mac as it switches; **Light** or **Dark** keeps it that way whatever the
@@ -98,12 +110,12 @@ at once.
   - **App icon**: NetworkMonitor's own icon, with no speeds.
 
   Click the icon for the main window, on the section it was last on. Its menu has what the
-  readout's right-click menu has, the Dock's own Quit included; with Speeds it starts with
-  the speeds in words, which is how VoiceOver reads them there. There's no popover in this
+  readout's right-click menu has, the Dock's own Quit included; with First priority it
+  starts with what the icon shows in words, which is how VoiceOver reads it there. There's no popover in this
   mode: a speed test that needs your OK on a hotspot asks on the **Live** page.
 - **Both**: the readout in the menu bar, and a Dock icon all the time. The same **Dock
   icon** choice appears under it, with **App icon** to begin with, so the Dock icon is the
-  app's until you choose **Speeds**. Dock and Both each keep their own choice.
+  app's until you choose **First priority**. Dock and Both each keep their own choice.
 
 There's no choice of neither: there'd be no way back to the app.
 
@@ -282,8 +294,8 @@ settings, Ads and Trackers' lists and rules, and Connections' rules.
 
 - **Language**: the Mac's, or one chosen for the app
 - **Start at login**
-- **Show NetworkMonitor in** the Menu bar, the Dock or Both; with the Dock or Both, **Dock icon**: Speeds or App icon, and with Speeds, its **Appearance**: System, Light or Dark
-- **Menu bar**, with the Menu bar or Both (#923): a switch for each part, Live speed, Data used, Ads blocked and Connections, and under each part that's on, its options: Live speed's Show; Data used's Count and Networks; Ads blocked's Count; Connections' Count and Over
+- **Show NetworkMonitor in** the Menu bar, the Dock or Both; with the Dock or Both, **Dock icon**: First priority or App icon, and with First priority, its **Appearance**: System, Light or Dark
+- **What matters most** (#936): Live speed, Data used, Connections and Ads blocked in your order, each with ↑ ↓, where it shows, and with the Menu bar or Both a switch (#923) and under each part that's on, its options: Live speed's Show; Data used's Count and Networks; Ads blocked's Count; Connections' Count and Over
 - **Updates** ([how it updates](installing.md#update)): your version, when it last checked and Check Now, **Check for updates automatically**, **Install updates automatically** and **Get beta versions**
 - **Show speeds in** MB/s or Mbps, and **Refresh speeds every**: Auto, or 1 to 5 seconds (#808)
 - **Finish setting up** (#870): website names, Wi-Fi names and the background helper, each
