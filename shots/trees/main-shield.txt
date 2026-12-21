@@ -43,7 +43,7 @@ AXWindow (AXStandardWindow) title="Ads and Trackers" 1300
         AXButton (AXSegment) description="Today" help="Back to the present" 60x36
         AXButton (AXSegment) description="Next" help="Next" 36x36
     AXGroup help="Search sites and apps (⌘F)" h52
-      AXButton (AXSearchField) description="Search" help="Search sites and apps (⌘F)" 40x40
+      AXButton (AXSearchField) description="Search" help="Search sites and apps (⌘F)" h40
     AXButton description="Settings" help="Settings for ads and trackers: the lists and your rules" 40x52
   AXButton (AXCloseButton) 16x16
   AXButton (AXFullScreenButton) help="this button also has an action to zoom the window" 16x16
