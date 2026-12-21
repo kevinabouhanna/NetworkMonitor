@@ -7,9 +7,9 @@ Everything NetworkMonitor does, and where to find it.
 ## The menu bar readout
 
 The menu bar shows two lines, with **↓ download** in green over **↑ upload** in light grey by default, in
-**MB/s** or **Mbps** (**Settings › Show speeds in**). Mbps matches how your line
+**MB/s** or **Mbps** (**Settings › Appearance**, click Live speed: **Show speeds in**). Mbps matches how your line
 is sold; MB/s matches the data totals. Amounts of data are always in MB and GB, the way
-data plans are sold. Pick other colours under **Settings › Speed colors**: six ready-made
+data plans are sold. Pick other colours under **Speed colors**, in the same place: six ready-made
 pairs (Green, the default, Teal, Blue, Gold, Pink and Violet), each made to read on a dark
 and a light menu bar, or **Custom…** for your own. **Speed on top** in that
 section puts Download or Upload on the upper line, in the menu bar and on the Dock icon,
@@ -22,7 +22,7 @@ wallpaper changes. On a dark menu bar the colours are drawn as picked.
 The readout keeps a **fixed width**, so nothing beside it in the menu bar jumps around as
 the numbers change. It updates up to twice a second, less often on battery and in Low Power
 Mode (see [battery](accuracy-and-battery.md#battery)), each figure smoothed a little. For a
-steadier readout, **Settings › Refresh speeds every** sets an interval of its own instead,
+steadier readout, **Refresh speeds every** (Live speed, in **Settings › Appearance**) sets an interval of its own instead,
 from 1 to 5 seconds in tenths (#808): each figure is then the average speed over that time,
 short bursts included, and the Dock icon changes with the menu bar, from the same figure, as
 does **Live** in the popover and the main window. **Auto**, at the slider's left end, is the
@@ -34,11 +34,15 @@ VoiceOver reads it in the order shown. With the default order,
 it says *NetworkMonitor, Download 1.2 megabytes per
 second, upload 30 kilobytes per second*, or *Speed test: download …* while a test shows (#497).
 
-**The menu bar, in parts** (#923): **Settings › Menu bar** lists four parts, each with a
-switch, and any of them can show, alone or together. Each is a menu bar item of its own: it
+**The menu bar, in parts** (#923): **Settings › Appearance › What matters most** lists four parts in
+your order (#936), each with ↑ ↓ to move it and, with the menu bar, a switch, and any of them
+can show, alone or together. The menu bar shows the parts that are on in that order, the
+first nearest the clock, where macOS keeps it longest when the bar is full; changing the
+order, or switching a part on, puts them back in it, whatever ⌘-drags did. With the Dock
+icon set to **First priority**, the Dock shows the first. Each is a menu bar item of its own: it
 has its own right-click menu, ⌘-drag moves it, VoiceOver reads it on its own, and a full menu
-bar hides one part rather than the whole app. Only **Live speed** is on to begin with, so the
-menu bar looks as it did; with every part off, the app's icon stays.
+bar hides one part rather than the whole app. Only **Live speed** is on to begin with, and first, so the
+menu bar and the Dock look as they did; with every part off, the app's icon stays.
 
 - **Live speed**: the readout above. **Show** chooses **Both speeds**, **Download** or
   **Upload** alone (one line, a little larger), or **Icon** (#904): NetworkMonitor's two
@@ -80,12 +84,20 @@ every network*.
 
 ## In the Dock instead
 
-**Settings › Show NetworkMonitor in** chooses where the app lives (#69). It takes effect
+**Show NetworkMonitor in** (**Settings › Appearance**, click the Dock) chooses where the app lives (#69). It takes effect
 at once.
 
 - **Menu bar**, the default: the readout above, and a Dock icon only while a window is open.
 - **Dock**: nothing in the menu bar. A **Dock icon** choice appears under it (#523):
-  - **Speeds**, Dock's default: the whole Dock icon shows the live speeds, download over upload by default,
+  - **First priority**, Dock's default: the whole Dock icon shows the first of **What
+    matters most** (#938), which the Dock has room for. **Data used** first: its figure, big,
+    in the data blue, with its unit and what it counts under it (*1.8* over *GB · Today*),
+    the caption in the hotspot orange when it counts hotspots. **Connections** first: the
+    count, in the connections teal, with what it counts under it. **Ads blocked** first: not a
+    count, but a shield that says whether ad blocking is working: red with a check while it's
+    on, grey with a pause while it's paused, an outline crossed out while it's off. These
+    change every 15 seconds, as the menu bar's parts are read. **Live speed** first: the
+    whole Dock icon shows the live speeds, download over upload by default,
     drawn like the app's icon: its shape and lighting, near black in dark mode and near
     white in light. Under it, **Appearance** chooses which (#807): **System**, the default,
     follows the Mac as it switches; **Light** or **Dark** keeps it that way whatever the
@@ -98,12 +110,12 @@ at once.
   - **App icon**: NetworkMonitor's own icon, with no speeds.
 
   Click the icon for the main window, on the section it was last on. Its menu has what the
-  readout's right-click menu has, the Dock's own Quit included; with Speeds it starts with
-  the speeds in words, which is how VoiceOver reads them there. There's no popover in this
+  readout's right-click menu has, the Dock's own Quit included; with First priority it
+  starts with what the icon shows in words, which is how VoiceOver reads it there. There's no popover in this
   mode: a speed test that needs your OK on a hotspot asks on the **Live** page.
 - **Both**: the readout in the menu bar, and a Dock icon all the time. The same **Dock
   icon** choice appears under it, with **App icon** to begin with, so the Dock icon is the
-  app's until you choose **Speeds**. Dock and Both each keep their own choice.
+  app's until you choose **First priority**. Dock and Both each keep their own choice.
 
 There's no choice of neither: there'd be no way back to the app.
 
@@ -161,7 +173,7 @@ There's no choice of neither: there'd be no way back to the app.
   **Show** and say yes, or turn on **Look up the internet address** in Network's settings
   ([privacy](privacy.md#what-it-sends)).
 - **Which views show, and the buttons' order**, are yours to choose in **Settings ›
-  Popover**.
+  Appearance**: click the popover in the picture.
 - **Open …**, at the bottom of each view, opens that section of the main window on the same
   period: **Open Usage History** (⌘Y), **Open Connections** (⌘K), **Open Ads and Trackers**
   (⌘B) or **Open Network**. The **four squares** beside the gear do the same, and open the
@@ -188,8 +200,8 @@ cost. To compare networks over a period, choose **Networks** under Data in the p
 - **A dropout and a reconnect** to the same network picks up where it left off.
 - **It resets at midnight** too, for a connection you never leave.
 - **It survives restarts**, and a relaunch on the same network carries on.
-- **Reset Now** (Settings › Popover totals) starts the current network's total over.
-- **Counting since** (Settings › Popover totals) shows when the current total began.
+- **Reset Now** (Settings › General › Popover totals) starts the current network's total over.
+- **Counting since** (Settings › General › Popover totals) shows when the current total began.
 
 Networks are told apart by their router's hardware address, which needs no permission,
 and named after their Wi-Fi network. macOS shares the name only with Location
@@ -274,26 +286,45 @@ each row from edge to edge, its control at the right.
 
 ## Settings
 
-**Settings** (⌘,), at the bottom of the sidebar, holds what applies to the whole app.
-What a row means is behind an ⓘ beside it, which appears when you point at the row (#185,
-#189). Click it and the explanation ends with **Learn more**, which opens the part of these
-docs that covers it, in the app's language (#230). So do the ⓘs in the other sections'
-settings, Ads and Trackers' lists and rules, and Connections' rules.
+**Settings** (⌘,), at the bottom of the sidebar, holds what applies to the whole app, on two
+pages: **Appearance** and **General** (#936). What a row means is behind an ⓘ beside it, which
+appears when you point at the row (#185, #189). Click it and the explanation ends with **Learn
+more**, which opens the part of these docs that covers it, in the app's language (#230). So do
+the ⓘs in the other sections' settings, Ads and Trackers' lists and rules, and Connections' rules.
+
+**Appearance** is a picture of your Mac, on your own wallpaper (a quiet gradient when the
+wallpaper is a moving one or a folder of pictures): the menu bar with the app's parts as they
+are now, the popover open under it, the Dock, and a **What matters most** card. Click any part of
+the picture, and the panel beside it shows its options; a dotted **+** in the menu bar puts a part
+that's off in it. In a narrow window the panel goes under the picture.
+
+- **What matters most** (the card's title): Live speed, Data used, Connections and Ads blocked
+  in your order, each with ↑ ↓, where it shows, and with the Menu bar or Both a switch (#923)
+- **A part** (in the menu bar, or a row of the card, which works with nothing in the menu bar
+  too): its switch, its place in the order with ↑ ↓ and **Make It First**, and its options: Live
+  speed's Show; Data used's Count and Networks; Ads blocked's Count; Connections' Count and Over.
+  Live speed's also has **Show speeds in** MB/s or Mbps, **Refresh speeds every**: Auto, or 1 to
+  5 seconds (#808), and **Speed colors** (the readout's, the Dock icon's and Live's, in the
+  popover and the main window, so they stay with Live speed showing the **Icon**, and a line
+  under them says where they show): six ready-made pairs, Custom… for your own Download and
+  Upload, the speed test's colours, and **Speed on top** while both speeds show in the menu bar
+  or on the Dock icon
+- **The popover** (any of its views): a tick to show or hide each of Live, Data, Connections,
+  Ads blocked and Network, and the buttons' order: drag a row, or use its ↑ and ↓. Live stays on
+  top, one view always shows, and so does Live or Network, which hold the speed test. The
+  popover opens on Live, or on the first view shown while Live is hidden. **Show All, in the
+  Original Order** puts them back (#802).
+- **The Dock**: **Show NetworkMonitor in** the Menu bar, the Dock or Both; with the Dock or
+  Both, **Dock icon**: First priority or App icon, and with First priority, its **Appearance**:
+  System, Light or Dark
+
+**General** has the rest:
 
 - **Language**: the Mac's, or one chosen for the app
 - **Start at login**
-- **Show NetworkMonitor in** the Menu bar, the Dock or Both; with the Dock or Both, **Dock icon**: Speeds or App icon, and with Speeds, its **Appearance**: System, Light or Dark
-- **Menu bar**, with the Menu bar or Both (#923): a switch for each part, Live speed, Data used, Ads blocked and Connections, and under each part that's on, its options: Live speed's Show; Data used's Count and Networks; Ads blocked's Count; Connections' Count and Over
 - **Updates** ([how it updates](installing.md#update)): your version, when it last checked and Check Now, **Check for updates automatically**, **Install updates automatically** and **Get beta versions**
-- **Show speeds in** MB/s or Mbps, and **Refresh speeds every**: Auto, or 1 to 5 seconds (#808)
 - **Finish setting up** (#870): website names, Wi-Fi names and the background helper, each
   while it's still off; gone once everything is on
-- **Speed colors** (the readout's, the Dock icon's and Live's, in the popover and the main window, so they stay with Live speed showing the **Icon**, and a line under them says where they show): six ready-made pairs, Custom… for your own Download and Upload, the speed test's colours, and **Speed on top** while both speeds show in the menu bar or on the Dock icon
-- **Popover**: a tick to show or hide each of Live, Data, Connections, Ads blocked and
-  Network, and the buttons' order: drag a row, or use its ↑ and ↓. Live stays on top, one
-  view always shows, and so does Live or Network, which hold the speed test. The popover
-  opens on Live, or on the first view shown while Live is hidden. **Show All, in the
-  Original Order** puts them back (#802).
 - **Popover totals**: Counting since, Sampling, Reset Now
 - **Sections**: a row to each section's settings, the same pages its gear shows
 

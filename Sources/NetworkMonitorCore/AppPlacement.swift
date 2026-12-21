@@ -43,7 +43,10 @@ public enum AppPlacement: String, CaseIterable, Identifiable {
 /// General › Dock icon**, a choice that's there only while one of them is
 /// chosen. Each mode keeps its own.
 public enum DockIcon: String, CaseIterable, Identifiable {
-    /// The whole icon is the readout. Dock mode's default.
+    /// The whole icon is the first of **What matters most** (#938): the
+    /// live speeds while Live speed is first, as it always was, or Data
+    /// used, Connections, or whether ad blocking is on. Dock mode's default.
+    /// Its stored name is still "speeds", what it was called before.
     case speeds
     /// The app's own icon, with no speeds. Both mode's default.
     case appIcon
@@ -52,7 +55,7 @@ public enum DockIcon: String, CaseIterable, Identifiable {
 
     public var label: String {
         switch self {
-        case .speeds:  return L("Speeds")
+        case .speeds:  return L("First priority")
         case .appIcon: return L("App icon")
         }
     }
@@ -221,6 +224,53 @@ public final class AppPlacementSetting: ObservableObject {
         }
     }
 
+    // MARK: What matters most (#936)
+
+    public static let priorityKey = "menuBarPriority"
+
+    /// The parts in the order that matters to you (#936): the menu bar shows
+    /// those switched on in this order, the first nearest the clock, and the
+    /// Dock icon, with room for one, shows the first. Every part, once each.
+    /// Saved only while it differs from `MenuBarPart.defaultPriority`.
+    @Published public var priority: [MenuBarPart] {
+        didSet {
+            let normal = MenuBarPart.normalized(priority)
+            guard normal == priority else { priority = normal; return }
+            guard priority != oldValue else { return }
+            if priority == MenuBarPart.defaultPriority {
+                defaults.removeObject(forKey: Self.priorityKey)
+            } else {
+                defaults.set(priority.map(\.rawValue), forKey: Self.priorityKey)
+            }
+        }
+    }
+
+    /// Moves a part up (`-1`) or down (`+1`) the order; past either end,
+    /// nothing.
+    public func move(_ part: MenuBarPart, by offset: Int) {
+        guard let index = priority.firstIndex(of: part) else { return }
+        let target = index + offset
+        guard priority.indices.contains(target) else { return }
+        var order = priority
+        order.swapAt(index, target)
+        priority = order
+    }
+
+    /// Puts a part first, the rest keeping their order.
+    public func makeFirst(_ part: MenuBarPart) {
+        priority = [part] + priority.filter { $0 != part }
+    }
+
+    /// Its place in the order, from 1.
+    public func rank(_ part: MenuBarPart) -> Int { (priority.firstIndex(of: part) ?? 0) + 1 }
+
+    /// The first part: what the Dock icon shows with Dock icon: First priority.
+    public var firstPart: MenuBarPart { priority.first ?? .live }
+
+    /// A figure of the first part on the Dock icon: there's a Dock icon all
+    /// the time and it's to show one (#523, #938).
+    public var drawsOnDock: Bool { placement.drawsSpeedsOnDock(dockIcon) }
+
     /// The speeds in the menu bar: there's a menu bar item, Live speed is one
     /// of its parts (#923), and it's to show them (#904), both or one.
     public var drawsSpeedsInMenuBar: Bool {
@@ -284,13 +334,14 @@ public final class AppPlacementSetting: ObservableObject {
     /// The parts with an item of their own in the menu bar, in their order.
     /// None while the app shows only in the Dock; Live speed's item, as the
     /// app's icon, while every part is off.
-    public var itemsShown: [MenuBarPart] { Self.itemsShown(placement, parts: parts) }
+    public var itemsShown: [MenuBarPart] { Self.itemsShown(placement, parts: parts, priority: priority) }
 
     /// The same for a placement being switched to: `@Published` sends before
     /// the property changes, so an observer passes the new one.
-    public static func itemsShown(_ placement: AppPlacement, parts: Set<MenuBarPart>) -> [MenuBarPart] {
+    public static func itemsShown(_ placement: AppPlacement, parts: Set<MenuBarPart>,
+                                  priority: [MenuBarPart] = MenuBarPart.defaultPriority) -> [MenuBarPart] {
         guard placement.showsMenuBar else { return [] }
-        let shown = MenuBarPart.allCases.filter(parts.contains)
+        let shown = MenuBarPart.normalized(priority).filter(parts.contains)
         return shown.isEmpty ? [.live] : shown
     }
 
@@ -325,8 +376,9 @@ public final class AppPlacementSetting: ObservableObject {
         }
     }
 
-    /// The speeds on the Dock icon, as the two choices make it.
-    public var drawsSpeedsOnDock: Bool { placement.drawsSpeedsOnDock(dockIcon) }
+    /// The speeds on the Dock icon, as the choices make it: a figure there,
+    /// and Live speed first (#938).
+    public var drawsSpeedsOnDock: Bool { drawsOnDock && firstPart == .live }
 
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -346,6 +398,8 @@ public final class AppPlacementSetting: ObservableObject {
         connectionsCount = defaults.string(forKey: Self.connectionsCountKey).flatMap(MenuBarConnectionsCount.init)
             ?? .connections
         connectionsSpan = defaults.string(forKey: Self.connectionsSpanKey).flatMap(MenuBarSpan.init) ?? .today
+        priority = MenuBarPart.normalized((defaults.stringArray(forKey: Self.priorityKey) ?? [])
+            .compactMap(MenuBarPart.init))
     }
 
     private func save(_ icon: DockIcon, for mode: AppPlacement) {
@@ -396,6 +450,12 @@ public struct SpeedReadout: Equatable {
 public final class DockSpeedView: NSView {
     public var readout: SpeedReadout? {
         didSet { if readout != oldValue { needsDisplay = true } }
+    }
+
+    /// The first of What matters most when it isn't Live speed (#938): a
+    /// figure, or ad blocking's state, drawn instead of the speeds.
+    public var figure: DockFigure? {
+        didSet { if figure != oldValue { needsDisplay = true } }
     }
 
     /// The app icon's grid, on a 1,024 canvas: an 824 squircle with a 100
@@ -477,6 +537,12 @@ public final class DockSpeedView: NSView {
             context.restoreGState()
         }
 
+        if let figure {
+            let box = Self.squareRect(in: bounds).insetBy(dx: bounds.width * Self.padding.width,
+                                                          dy: bounds.height * Self.padding.height)
+            figure.draw(in: box, dark: dark, context: context)
+            return
+        }
         guard let readout else { return }
         // Pixels per point in the picture being drawn, for whole-pixel edges.
         let scale = context.userSpaceToDeviceSpaceTransform.a
@@ -656,10 +722,12 @@ public final class DockSpeedView: NSView {
     /// The icon as a picture, at `side` points and `scale` times that in
     /// pixels, for the tests and for checking it by eye
     /// (`DesignShots --dock-icons`).
-    public static func image(_ readout: SpeedReadout?, side: CGFloat, dark: Bool, scale: CGFloat = 2) -> NSImage {
+    public static func image(_ readout: SpeedReadout?, figure: DockFigure? = nil, side: CGFloat, dark: Bool,
+                             scale: CGFloat = 2) -> NSImage {
         let view = DockSpeedView(frame: NSRect(x: 0, y: 0, width: side, height: side))
         view.dockAppearance = dark ? .dark : .light
         view.readout = readout
+        view.figure = figure
         let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(side * scale), pixelsHigh: Int(side * scale),
                                    bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
                                    colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0)!

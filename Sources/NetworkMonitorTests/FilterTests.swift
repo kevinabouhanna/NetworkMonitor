@@ -668,20 +668,45 @@ func runFilterTests() {
 func runSetupTests() {
     Check.suite("Welcome window and permissions (#134)") {
 
-        Check.test("shown once, and only with something to offer") {
-            Check.expectTrue(Welcome.shouldShow(shown: false, filter: .off, wifi: .asking))
-            Check.expectTrue(Welcome.shouldShow(shown: false, filter: .on, wifi: .denied))
-            Check.expectTrue(Welcome.shouldShow(shown: false, filter: .off, wifi: .allowed))
-            Check.expectTrue(Welcome.shouldShow(shown: false, filter: .unavailable, wifi: .asking))
-            Check.expectFalse(Welcome.shouldShow(shown: false, filter: .on, wifi: .allowed), "everything's on")
-            Check.expectFalse(Welcome.shouldShow(shown: false, filter: .unavailable, wifi: .allowed))
-            Check.expectFalse(Welcome.shouldShow(shown: true, filter: .off, wifi: .asking), "never twice")
-            // The helper counts too, where it can run (#870).
-            Check.expectTrue(Welcome.shouldShow(shown: false, filter: .on, wifi: .allowed, helper: .allow))
-            Check.expectTrue(Welcome.shouldShow(shown: false, filter: .on, wifi: .allowed, helper: .waitingForApproval))
-            Check.expectFalse(Welcome.shouldShow(shown: false, filter: .on, wifi: .allowed, helper: .on))
-            Check.expectFalse(Welcome.shouldShow(shown: false, filter: .on, wifi: .allowed, helper: nil),
-                              "a copy that can't run the helper")
+        Check.test("shown once, on the first launch, whatever is on (#940)") {
+            Check.expectTrue(Welcome.shouldShow(shown: false))
+            Check.expectFalse(Welcome.shouldShow(shown: true), "never twice")
+        }
+
+        Check.test("setting up: the parts in the order clicked, where it shows, then permissions (#940)") {
+            let defaults = Check.defaults("onboarding")
+            let placement = AppPlacementSetting(defaults: defaults)
+            let state = OnboardingState(placement: placement)
+            Check.expectEqual(state.steps, OnboardingStep.allCases)
+            Check.expectEqual(state.picked, [.live], "what's on to begin with")
+            state.startOver()
+            Check.expectEqual(placement.parts, [.live], "none picked is Live speed alone")
+            state.toggle(.data)
+            state.toggle(.live)
+            Check.expectEqual(placement.priority, [.data, .live, .connections, .ads])
+            Check.expectEqual(placement.parts, [.data, .live])
+            state.toggle(.data)
+            Check.expectEqual(placement.priority.first, .live, "taken out again")
+            Check.expectEqual(placement.parts, [.live])
+            state.toggle(.data)
+            state.next()
+            Check.expectEqual(state.step, .placement)
+            state.choose(.dock)
+            Check.expectEqual(placement.placement, .dock)
+            Check.expectTrue(placement.drawsOnDock && placement.firstPart == .live, "the Dock shows the first pick")
+            state.choose(.both)
+            Check.expectEqual(placement.dockIcon, .speeds, "Both's Dock icon shows the first pick too")
+            state.next()
+            Check.expectTrue(state.isLast && state.step == .permissions)
+            state.back()
+            Check.expectEqual(state.step, .placement)
+            state.back()
+            state.skip()
+            Check.expectEqual(state.step, .permissions, "Skip Setup goes to what's left")
+            let nothingToAllow = OnboardingState(placement: placement, offersPermissions: false)
+            Check.expectEqual(nothingToAllow.steps, [.priority, .placement])
+            nothingToAllow.next()
+            Check.expectTrue(nothingToAllow.isLast, "Done on Where it shows, with nothing to allow")
         }
 
         Check.test("seen only once it's closed, so a quit while it's open brings it back (#870)") {

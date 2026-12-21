@@ -39,9 +39,18 @@ if let dockDirectory = argument("--dock-icons") {
                      up: "↑ \(ByteFormat.menuBarSpeed(41_070_000, unit: .bits))", tints: MenuBarTints.testChoices[0]),
         SpeedReadout(down: MenuBarTitle.downLine(2_100), up: MenuBarTitle.upLine(870), tints: .blockingEverything),
     ]
+    // The first of What matters most when it isn't Live speed (#938).
+    let figures: [DockFigure] = [
+        .amount(figure: "1.8", caption: "GB · Today", tint: .data, dimmed: false, onHotspot: false),
+        .amount(figure: "412", caption: "MB · Hotspot", tint: .data, dimmed: false, onHotspot: true),
+        .amount(figure: "1,023.9", caption: "MB · Dec", tint: .data, dimmed: false, onHotspot: false),
+        .amount(figure: "568", caption: "Connections", tint: .connections, dimmed: false, onHotspot: false),
+        .adBlocking(.on), .adBlocking(.paused), .adBlocking(.off),
+    ]
+    let tiles: [(SpeedReadout?, DockFigure?)] = readouts.map { ($0, nil) } + figures.map { (nil, $0) }
     let sides: [CGFloat] = [32, 48, 58, 64, 96, 128]
     let gap: CGFloat = 16
-    let width = (sides.reduce(0, +) + gap * CGFloat(sides.count)) * CGFloat(readouts.count) + gap
+    let width = (sides.reduce(0, +) + gap * CGFloat(sides.count)) * CGFloat(tiles.count) + gap
     let height = sides.max()! + 2 * gap
     try? FileManager.default.createDirectory(atPath: dockDirectory, withIntermediateDirectories: true)
     for dark in [false, true] {
@@ -55,8 +64,8 @@ if let dockDirectory = argument("--dock-icons") {
         NSRect(x: 0, y: 0, width: width, height: height).fill()
         NSGraphicsContext.current?.imageInterpolation = .high
         var x = gap
-        for readout in readouts {
-            let tile = DockSpeedView.image(readout, side: 128, dark: dark)
+        for (readout, figure) in tiles {
+            let tile = DockSpeedView.image(readout, figure: figure, side: 128, dark: dark)
             for side in sides {
                 tile.draw(in: NSRect(x: x, y: gap, width: side, height: side))
                 x += side + gap
@@ -568,12 +577,18 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
 
     // The welcome window (#870): every row, the helper's with it, and
     // waiting for System Settings.
-    for (name, helper) in [("welcome", HelperInstaller.State?.none), ("welcome-helper", .missing),
-                           ("welcome-helper-waiting", .waitingForApproval)] where wanted(prefix + name) {
+    // Its first two steps (#940) before them, What matters most with two
+    // parts clicked.
+    for (name, helper, step) in [("welcome-priority", HelperInstaller.State?.none, OnboardingStep.priority),
+                                 ("welcome-placement", nil, .placement),
+                                 ("welcome", nil, .permissions), ("welcome-helper", .missing, .permissions),
+                                 ("welcome-helper-waiting", .waitingForApproval, .permissions)]
+    where wanted(prefix + name) {
         world.model.metering.previewHelper(helper)
         let welcome = WelcomeWindowController(filter: world.model.filter, wifiNames: world.model.wifiNames,
                                               updates: world.model.updates, metering: world.model.metering,
                                               defaults: UserDefaults(suiteName: "design-shots-welcome") ?? .standard)
+        welcome.onboarding.step = step
         RunLoop.main.run(until: Date().addingTimeInterval(0.3))
         show(welcome.window, appearance: appearance)
         save(welcome.window, prefix + name, appearance: appearance)
@@ -782,6 +797,13 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
     shoot("network-full")
     main.show(.settings)
     shoot("settings-full")
+    // Appearance's picture with each kind of part chosen (#936).
+    for (name, pick) in [("priority", AppearancePick.priority), ("live", .part(.live)), ("data", .part(.data)),
+                         ("popover", .popover(.today)), ("dock", .dock)] {
+        main.appearance.pick = pick
+        shoot("settings-appearance-\(name)")
+    }
+    main.appearance.pick = .priority
     main.window.setFrame(before825, display: false)
     main.show(.live)
     shootAtMinimum("live-min", settle: 1.5)
@@ -800,7 +822,9 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
     world.model.metering.isEnabled = hotspotMode
     main.show(.settings)
     world.model.updates.previewsSettings = true
+    main.appearance.page = .general
     shoot("settings-general")
+    main.appearance.page = .appearance
     // A new version waiting on its card, above Settings (#520).
     main.show(.history)
     world.model.updates.preview(.available("9.9.9"))

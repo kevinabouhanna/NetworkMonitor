@@ -16,6 +16,9 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
   the first, since it has room for one. How each part looks as the Dock icon is its step
   **#938**: not a count for Ads blocked ("no one wants to see the number of ads they
   blocked"), but whether ad blocking is working. Both are drawn in the artifact on #936.
+  Setting it up on first launch is its step **#940**: the welcome window asks what matters
+  most and where the app shows before the permissions, so a new install starts set up the way
+  its owner wants (Kevin: "make it easy for new users to have the app set up seamlessly").
 
 Done on 21 Dec 2026, in 1.39.0:
 

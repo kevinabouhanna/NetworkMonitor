@@ -55,7 +55,8 @@ public final class MenuBarFigures {
 
     /// Starts or stops reading as parts are shown or hidden, and reads at
     /// once. `parts` are the items in the menu bar now, from the app, which
-    /// knows the placement being switched to.
+    /// knows the placement being switched to, and the Dock icon's part when
+    /// it shows one (#938).
     public func update(_ parts: [MenuBarPart]) {
         shown = Set(parts.filter { $0 != .live })
         // A part hidden forgets its figure, so it's drawn again when it's back.
@@ -79,7 +80,9 @@ public final class MenuBarFigures {
                                 isHotspot: model.metering.verdict.isMetered)
     }
 
-    private var adsState: MenuBarFigureText.AdsState {
+    /// Ad blocking's state now: for Ads blocked's figure, and the Dock's
+    /// shield when it's first (#938).
+    public var adsState: MenuBarFigureText.AdsState {
         if model.firewall.lists.isEmpty { return .off }
         switch model.firewall.listsState(on: model.currentNetwork) {
         case .paused(let until): return .paused(until: until)
