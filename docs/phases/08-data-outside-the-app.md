@@ -1,10 +1,10 @@
 # Phase 8: Your data outside the app
 
-**Milestone:** Phase 8: Your data outside the app · **Status:** Now
+**Milestone:** Phase 8: Your data outside the app · **Status:** Later
 
 **Goal:** NetworkMonitor's numbers where people already are: on the desktop, in Terminal, or
 asked in plain words, or for the whole network from the router. The widget is done, data used
-in the menu bar is in its beta, and the other three are ideas, each starting by deciding who it's for
+in the menu bar is done, and the other three are ideas, each starting by deciding who it's for
 and what it should do.
 
 ## The plans
@@ -14,12 +14,12 @@ and what it should do.
   large one the last seven days and ads blocked. Of the two designs Kevin asked for, the day hour
   by hour; totals only, no speed, since a widget's numbers are minutes old. Built with SwiftPM,
   without Xcode.
-- **Data used in the menu bar** (#923, Now), asked for by kh47c745mz-maker for a phone's
+- **Data used in the menu bar** (#923), done in 1.39.0 (a beta first), asked for by kh47c745mz-maker for a phone's
   hotspot or a limited plan. Built as in the design Kevin approved on 21 Dec 2026: Settings ›
   Menu bar has four parts, each its own menu bar item with its own right-click menu: **Live
   speed** (as before), **Data used** (today, this connection, this month or all time on this
   network, on every network or only on hotspots), **Ads blocked** and **Connections**. Only
-  Live speed is on after the update. In a beta first, for Kevin to try before the release.
+  Live speed is on after the update.
 - **A `networkmonitor` command for Terminal** (#77): who it's for, which command first, and
   whether it only reads or can block too.
 - **Ask an AI about what the network is doing** (#308): for Kevin with his own agent (an MCP
