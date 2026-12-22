@@ -15,6 +15,6 @@ REPO = "kevinabouhanna/networkmonitor-messages"
 [[d1_databases]]
 binding = "DB"
 database_name = "networkmonitor-chat"
-database_id = "00000000-0000-0000-0000-000000000000" # setup.sh writes the real one
+database_id = "c06e62c5-6988-4a28-83b4-3add44395b79" # setup.sh writes the real one
 
 # Secrets, set by setup.sh: TURNSTILE_SECRET, GITHUB_TOKEN (issues of REPO only).
