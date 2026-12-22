@@ -310,10 +310,10 @@ brings back a view that's hidden. Appearance and General are a switch in the win
   and the readout's when picked; a line under them says where they show): six ready-made pairs, Custom… for your own Download and Upload, the speed test's
   colours, and **Speed on top** while both speeds show in the menu bar or on the Dock icon
 - **A view of the popover** (Live, Data, Connections, Ads blocked or Network; #946): **In the
-  popover**, its switch, and for the four buttons, **Place among the buttons**, 1 to 4. Live
-  stays on top, one view always shows, and so does Live or Network, which hold the speed test.
-  The popover opens on Live, or on the first view shown while Live is hidden. **Show All, in the
-  Original Order** puts them back (#802). Data has the **Popover totals**: Counting since,
+  popover**, its switch. The four buttons keep one order, Data, Connections, Ads blocked and
+  Network, with nothing to set (#970). Live stays on top, one view always shows, and so does Live or Network, which hold the speed test.
+  The popover opens on Live, or on the first view shown while Live is hidden. **Show All** brings
+  every view back (#802). Data has the **Popover totals**: Counting since,
   Sampling, Reset Now (with no menu bar, the Dock's panel has them while it shows Data used). Each has a row to its section's own
   settings.
 - **The Dock**: **Show NetworkMonitor in** the Menu bar, the Dock or Both; with the Dock or

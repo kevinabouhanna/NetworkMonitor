@@ -567,24 +567,10 @@ struct AppearanceInspector: View {
 /// A place in an order, from 1, as one switch (#946): the place is what's
 /// chosen, and you see it. It was ↑, "2 of 4", ↓ and Make It First: three
 /// controls for one choice.
-struct PlaceSwitch: View {
-    let name: String
-    let count: Int
-    let place: Int
-    let choose: (Int) -> Void
-
-    var body: some View {
-        SettingsSwitch(name, selection: Binding(get: { place },
-                                                set: { new in withAnimation(Motion.content) { choose(new) } }),
-                       options: Array(1...max(count, 1))) { String($0) }
-            .fixedSize()
-    }
-}
-
 // MARK: - The popover's views
 
-/// The options of one of the popover's views (#946): whether it shows, its
-/// place among the buttons, and what's its own; for the rest, its
+/// The options of one of the popover's views (#946): whether it shows and
+/// what's its own, with no order to set (#970); for the rest, its
 /// section's settings a click away.
 struct PopoverViewSections: View {
     let section: PopoverSection
@@ -604,21 +590,8 @@ struct PopoverViewSections: View {
                     .disabled(layout.isShown(section) && !layout.canHide(section))
                     .help(layout.whyShown(section) ?? L("Show %@ in the popover", section.title))
             }
-            // Among the buttons shown, as the popover has them: a hidden one
-            // has no place there until it's shown.
-            if section != .live, let place = layout.buttons.firstIndex(of: section) {
-                LabeledContent(L("Place among the buttons")) {
-                    PlaceSwitch(name: L("Place of %@ among the buttons", section.title), count: layout.buttons.count,
-                                place: place + 1) { chosen in
-                        let buttons = layout.buttons
-                        guard buttons.indices.contains(chosen - 1),
-                              let index = layout.order.firstIndex(of: buttons[chosen - 1]) else { return }
-                        layout.move(section, to: index)
-                    }
-                }
-            }
             LabeledContent(L("Every view")) {
-                Button(L("Show All, in the Original Order")) {
+                Button(L("Show All")) {
                     withAnimation(Motion.content) { layout.restore() }
                 }
                 .disabled(layout.isDefault)
@@ -654,7 +627,7 @@ struct PopoverViewSections: View {
         }
         return section == layout.opening
             ? L("The popover opens here, since Live is hidden. A hidden view keeps its window and its settings.")
-            : L("The buttons go left to right in this order. A hidden view keeps its window and its settings.")
+            : L("A hidden view keeps its window and its settings.")
     }
 
     /// The section whose window the view opens, for its own settings.
