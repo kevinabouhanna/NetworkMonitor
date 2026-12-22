@@ -1,19 +1,23 @@
 # Phase 1: Everyday polish
 
-**Milestone:** Phase 1: Everyday polish · **Status:** Next
+**Milestone:** Phase 1: Everyday polish · **Status:** Now
 
 **Goal:** what people touch every day feels finished: the popover never jumps, the main
 window's three lists behave the same, and the VoiceOver and keyboard work of 1.29 is checked.
 
 ## The plans
 
-- **Only download, or only upload** (#955, Next), Kevin on 22 Dec 2026: "by default show
+- **Settings you can find your way in** (#974, Now), Kevin on 23 Dec 2026, reviewing 1.41.0
+  beta 3: "I found it difficult to find the settings … I forgot that I have to click on the
+  menu bar itself in the preview to open the settings." Settings beside the picture, a tour,
+  and the welcome window setting the look. Design on the issue first.
+- **Only download, or only upload** (#955, Now), Kevin on 22 Dec 2026: "by default show
   download and upload, the user can filter between both … same thing for connections, and make
   sure to cover the map too … I need to see what requests came out from my end and what requests
   came in." Two filters: the data's direction, in Usage History and in Connections' list, chart
   and map, which the history already holds; and who started each connection, which isn't
-  recorded today. First the research on similar apps and the design, in one artifact for Kevin
-  to pick from.
+  recorded today. The research on similar apps and the design are in one artifact, linked on
+  the issue; Kevin picks there, then it's built.
 
 Done on 22 Dec 2026, in 1.41.0 beta 1:
 
