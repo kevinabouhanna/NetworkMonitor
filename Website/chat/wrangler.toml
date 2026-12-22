@@ -1,0 +1,20 @@
+# The website's chat: it receives a visitor's message and keeps it for Kevin (#964).
+name = "networkmonitor-chat"
+main = "worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+
+[triggers]
+crons = ["17 * * * *"]
+
+[vars]
+SITE = "https://kevinabouhanna.github.io"
+HOSTNAMES = "kevinabouhanna.github.io"
+REPO = "kevinabouhanna/networkmonitor-messages"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "networkmonitor-chat"
+database_id = "c06e62c5-6988-4a28-83b4-3add44395b79" # setup.sh writes the real one
+
+# Secrets, set by setup.sh: TURNSTILE_SECRET, GITHUB_TOKEN (issues of REPO only).

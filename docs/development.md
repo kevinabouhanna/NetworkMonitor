@@ -594,6 +594,21 @@ beside the main checkout. Changes to it get an issue and a pull request against
 - Alt text describes the interface, not the figures in it ("how many were blocked
   today", not "3,356"), so a retake with new numbers doesn't make it wrong.
 
+### The website's chat
+
+The home page's roadmap section is a chat (#964): a visitor's message goes to a small Cloudflare
+Worker, `Website/chat/`, which files it as an issue in the private repository
+`networkmonitor-messages`. GitHub Pages can't receive anything itself.
+
+- **Spam:** Cloudflare Turnstile, a hidden trap field, 5 messages an hour per person and 200 a day
+  for everyone (`limits.js`). Links, mentions and formatting are switched off in the issue.
+- **What it keeps:** the message, until a day after it's filed; who sent how many, as a hash that
+  changes every day. When GitHub doesn't take one, it tries again every hour.
+- **Test it:** `node --experimental-sqlite Website/chat/test.mjs`.
+- **Change it:** `npx wrangler deploy` in `Website/chat/`. `setup.sh` makes everything from nothing and
+  sets both keys; only Kevin runs it. The GitHub token lasts a year (made in December 2026): when it
+  runs out, messages wait at Cloudflare until he runs `npx wrangler secret put GITHUB_TOKEN`.
+
 ### Website pictures
 
 `Scripts/site-shots.swift` keeps the pictures of the app current (#329), so nobody has to
