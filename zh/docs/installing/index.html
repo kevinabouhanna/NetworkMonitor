@@ -57,8 +57,17 @@ document.addEventListener('click', function (e) {
 </ol>
 <p>也可以用 <a href="https://brew.sh" rel="nofollow">Homebrew</a> 从 NetworkMonitor 自己的 <a href="https://github.com/kevinabouhanna/homebrew-tap">tap</a> 安装：</p>
 <div class="highlight highlight-source-shell"><pre>brew install --cask kevinabouhanna/tap/networkmonitor</pre></div>
-<p>菜单栏中会出现 ↓ ↑ 读数。在你打开它的窗口之前，NetworkMonitor 没有程序坞图标；一切都从这个读数开始。如果想让它改为显示在程序坞中，或两者都显示，可以在 <strong>设置 › NetworkMonitor 显示在</strong> 中选择。它会把自己设为登录时启动，你可以在 <strong>设置</strong> 中关闭。</p>
-<p>第一次打开时，欢迎窗口会列出 NetworkMonitor 在你同意后能做的每一件事，都不是必需的（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/134">#134</a>、<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/870">#870</a>）：</p>
+<p>菜单栏中会出现 ↓ ↑ 读数。在你打开它的窗口之前，NetworkMonitor 没有程序坞图标；一切都从这个读数开始。如果想让它改为显示在程序坞中，或两者都显示，可以在 <strong>设置 › 外观</strong> 中点按程序坞，再在 <strong>NetworkMonitor 显示在</strong> 中选择。它会把自己设为登录时启动，你可以在 <strong>设置</strong> 中关闭。</p>
+<p>第一次打开时，欢迎窗口会分三步完成设置，每一步都有 <strong>返回</strong> 和 <strong>下一个</strong>（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/940">#940</a>）：</p>
+<ol>
+<li>
+<strong>对你来说最重要的是什么？</strong> 按你在意的顺序点按实时网速、已用流量、连接和已拦截：每一项会显示它的序号，你点按时，窗口后面的菜单栏也会随之变化。你点按的项会按这个顺序显示在菜单栏中，第一项最靠近时钟；程序坞显示第一项。<strong>重新开始</strong> 会清除它们；一项都没点按时，只显示实时网速。<strong>跳过设置</strong> 保持现状，直接进入权限。</li>
+<li>
+<strong>它应该显示在哪里？</strong> 菜单栏、程序坞或两者，每一项都有一幅小图，显示它会是什么样子。选择程序坞或两者时，程序坞图标显示你的第一项。</li>
+<li>
+<strong>几项权限</strong>，见下文，只在还有权限没打开时显示。</li>
+</ol>
+<p>之后这一切都在 <strong>设置 › 外观</strong> 中。权限这一步会列出 NetworkMonitor 在你同意后能做的每一件事，都不是必需的（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/134">#134</a>、<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/870">#870</a>）：</p>
 <ul>
 <li>
 <strong>查看你的应用访问了哪些网站</strong>：一个内容过滤器，用于在<a href="../../../zh/docs/connections/#%E7%BD%91%E7%AB%99%E5%90%8D%E7%A7%B0">连接</a>中显示服务器的名称，并让阻止功能成为可能。</li>
@@ -113,7 +122,7 @@ document.addEventListener('click', function (e) {
 <div class="markdown-heading"><h2 id="macos-如何显示辅助程序" class="heading-element">macOS 如何显示辅助程序</h2><a id="macos-如何显示辅助程序" class="anchor" aria-label="Permalink: macOS 如何显示辅助程序" href="#macos-如何显示辅助程序"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <p>如果你打开热点模式，或在“网络”页面上选择 <strong>允许辅助程序…</strong>（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/848">#848</a>），应用会注册一个小型辅助程序，macOS 会在 <strong>系统设置 › 通用 › 登录项与扩展</strong> 的 <strong>允许在后台</strong> 下、NetworkMonitor 名下列出它，等你打开（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/131">#131</a>）。它每小时运行的自我修复任务也列在 NetworkMonitor 名下。它具体能做什么，请参阅<a href="../../../zh/docs/hotspot-mode/#%E8%BE%85%E5%8A%A9%E7%A8%8B%E5%BA%8F">热点模式</a>。</p>
 
-    <p class="page-source">本页来自 <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/zh-Hans/installing.md">GitHub 上的文档</a>，版本 <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/ddb662ffac32806943d7d89021f47d495a199058"><code>ddb662f</code></a>。想提出修改，请<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">提交问题</a>。</p>
+    <p class="page-source">本页来自 <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/zh-Hans/installing.md">GitHub 上的文档</a>，版本 <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/d6d15b7b4bbce035cf805d3e31765396da7d6e97"><code>d6d15b7</code></a>。想提出修改，请<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">提交问题</a>。</p>
   </main>
 </div>
 <script>

@@ -131,7 +131,7 @@ document.addEventListener('click', function (e) {
 </tr>
 </tbody>
 </table>
-<p><strong>设置 › 网速刷新间隔</strong> 设为秒数时（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/808">#808</a>），读数在每种模式下都改为按这个间隔更新，每个数值都是这段时间内的平均值；表中其余各项不变。</p>
+<p><strong>网速刷新间隔</strong>（设置 › 外观，实时网速）设为秒数时（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/808">#808</a>），读数在每种模式下都改为按这个间隔更新，每个数值都是这段时间内的平均值；表中其余各项不变。</p>
 <p>“没有人能看到菜单栏”是指显示器处于睡眠状态、屏幕已锁定，或者另一个用户的会话在前台。这时读数完全不绘制，一旦有人能看到，就会立即更新到最新。</p>
 <p>在一台 M1 MacBook Air 上测得，带着它日常的后台流量，每种情况两分钟，应用和它的 <code>nettop</code> 合计：</p>
 <table>
@@ -166,7 +166,7 @@ document.addEventListener('click', function (e) {
 <p>这次修复还表明，在使用电池时关闭统计是本末倒置：它恰恰在最需要的地方关闭了按应用统计，也就是在手机热点上。有一次热点会话显示，网络接口上有 25.4 MB，而归属到应用的只有 1.1 MB。所以现在按应用统计始终运行，在任何网络上、使用电池时都是如此。</p>
 <p><a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/development.md#measuring-power">开发</a>（英文）中介绍了如何在不拔掉电源的情况下测量某个电源配置。</p>
 
-    <p class="page-source">本页来自 <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/zh-Hans/accuracy-and-battery.md">GitHub 上的文档</a>，版本 <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/ddb662ffac32806943d7d89021f47d495a199058"><code>ddb662f</code></a>。想提出修改，请<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">提交问题</a>。</p>
+    <p class="page-source">本页来自 <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/zh-Hans/accuracy-and-battery.md">GitHub 上的文档</a>，版本 <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/d6d15b7b4bbce035cf805d3e31765396da7d6e97"><code>d6d15b7</code></a>。想提出修改，请<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">提交问题</a>。</p>
   </main>
 </div>
 <script>
