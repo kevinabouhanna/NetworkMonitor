@@ -12,32 +12,6 @@
         "history"
       ],
       "window": "Usage History",
-      "areas": [
-        {
-          "match": "data-pane=\"history\"",
-          "element": "AXButton:Usage History"
-        },
-        {
-          "match": "data-pane=\"connections\"",
-          "element": "AXButton:Connections"
-        },
-        {
-          "match": "data-pane=\"shield\"",
-          "element": "AXButton:Ads and Trackers"
-        },
-        {
-          "match": "data-pane=\"network\"",
-          "element": "AXButton:Network"
-        },
-        {
-          "match": "data-pane=\"settings\"",
-          "element": "AXButton:Settings"
-        },
-        {
-          "match": "data-gear=\"history\"",
-          "element": "AXToolbar>AXButton:Settings"
-        }
-      ],
       "data": [
         {
           "from": "AXGroup:Usage by hour",
@@ -58,12 +32,6 @@
         "connections"
       ],
       "window": "Connections",
-      "areas": [
-        {
-          "match": "data-gear=\"connections\"",
-          "element": "AXToolbar>AXButton:Settings"
-        }
-      ],
       "data": [
         {
           "from": "AXUnknown",
@@ -86,12 +54,6 @@
         "overview"
       ],
       "window": "Ads and Trackers",
-      "areas": [
-        {
-          "match": "data-gear=\"shield\"",
-          "element": "AXToolbar>AXButton:Settings"
-        }
-      ],
       "data": [
         {
           "from": "AXGroup:Blocked by hour"
@@ -119,20 +81,6 @@
         "network"
       ],
       "window": "Network",
-      "areas": [
-        {
-          "match": "data-gear=\"network\"",
-          "element": "AXToolbar>AXButton:Settings"
-        },
-        {
-          "match": "data-row=\"apps\"",
-          "element": "AXDisclosureTriangle:Paused on a hotspot"
-        },
-        {
-          "match": "data-row=\"uncovered\"",
-          "element": "AXDisclosureTriangle:Can't be paused"
-        }
-      ],
       "data": [
         {
           "from": "AXStaticText:~ today"
@@ -259,13 +207,7 @@
         "-pane",
         "history"
       ],
-      "window": "Usage History Settings",
-      "areas": [
-        {
-          "match": "class=\"prefs-back\"",
-          "element": "AXToolbar>AXButton:Usage History"
-        }
-      ]
+      "window": "Usage History Settings"
     },
     {
       "name": "settings-connections",
@@ -430,25 +372,22 @@
   ],
   "assets": [
     {
-      "file": "assets/brag.mp4",
+      "file": "assets/film.mp4",
       "shows": [
-        "popover",
         "popover-subprocesses",
+        "main-history",
         "connections",
         "main-shield",
-        "speed-test-result",
         "main-network"
       ],
-      "made": "1.26.7",
-      "stale": "#458"
+      "made": "1.40.0"
     },
     {
-      "file": "assets/brag-poster.jpg",
+      "file": "assets/film-poster.jpg",
       "shows": [
-        "popover"
+        "popover-subprocesses"
       ],
-      "made": "1.26.7",
-      "stale": "#458"
+      "made": "1.40.0"
     },
     {
       "file": "assets/live.mp4",
@@ -506,10 +445,6 @@
       "made": "1.35.1"
     },
     {
-      "file": "assets/dmg-window.png",
-      "none": "the disk image's Finder window, whose background `make dmg-background` draws"
-    },
-    {
       "file": "assets/icon-256.png",
       "none": "the app icon"
     },
@@ -524,24 +459,6 @@
     {
       "file": "assets/favicon-64.png",
       "none": "the app icon"
-    },
-    {
-      "file": "assets/film.mp4",
-      "shows": [
-        "popover-subprocesses",
-        "main-history",
-        "connections",
-        "main-shield",
-        "main-network"
-      ],
-      "made": "1.40.0"
-    },
-    {
-      "file": "assets/film-poster.jpg",
-      "shows": [
-        "popover-subprocesses"
-      ],
-      "made": "1.40.0"
     },
     {
       "file": "assets/zh-Hans/film.mp4",
