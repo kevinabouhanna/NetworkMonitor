@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>热点 — NetworkMonitor</title>
+<meta name="description" content="使用手机热点时，不让 Mac 上的应用下载更新。">
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://kevinabouhanna.github.io/NetworkMonitor/zh/hotspot/">
+<link rel="alternate" hreflang="en" href="https://kevinabouhanna.github.io/NetworkMonitor/hotspot/">
+<link rel="alternate" hreflang="zh-Hans" href="https://kevinabouhanna.github.io/NetworkMonitor/zh/hotspot/">
+<link rel="alternate" hreflang="x-default" href="https://kevinabouhanna.github.io/NetworkMonitor/hotspot/">
+<meta property="og:title" content="热点 — NetworkMonitor">
+<meta property="og:description" content="使用手机热点时，不让 Mac 上的应用下载更新。">
+<meta property="og:url" content="https://kevinabouhanna.github.io/NetworkMonitor/zh/hotspot/">
+<meta property="og:image" content="https://kevinabouhanna.github.io/NetworkMonitor/assets/zh-Hans/social-card.png">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<link rel="icon" type="image/png" sizes="32x32" href="../../../assets/favicon-32.png">
+<link rel="apple-touch-icon" href="../../../assets/apple-touch-icon.png">
+<link rel="stylesheet" href="../../assets/site.css">
+<script>document.documentElement.classList.add('js')</script>
+</head>
+<body>
+<nav class="nav" aria-label="NetworkMonitor">
+  <div class="wrap">
+    <a class="brand" href="../"><img src="../../../assets/favicon-64.png" alt="" width="24" height="24">NetworkMonitor</a>
+    <button class="nav-toggle" type="button" aria-label="菜单" aria-expanded="false" aria-controls="nav-links">
+      <svg viewBox="0 0 18 18" aria-hidden="true"><path class="bar-top" d="M2 6h14"/><path class="bar-bottom" d="M2 12h14"/></svg>
+    </button>
+    <div class="nav-links" id="nav-links">
+      <div class="nav-drop">
+        <button class="nav-drop-btn" type="button" aria-expanded="false" aria-controls="nav-features">功能
+          <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="nav-sub" id="nav-features">
+          <a class="usage" href="../usage/"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V12M9.3 20V5M14.6 20V9M20 20v-6" stroke-width="3.4"/></svg><b>流量历史</b><small>哪些应用用了你的流量</small></a>
+          <a class="conn" href="../connections/"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 2.6 4 5.6 4 9s-1 6.400-4 9c-3-2.600-4-5.600-4-9s1-6.400 4-9z"/></svg><b>连接</b><small>你的应用在和谁通信</small></a>
+          <a class="block" href="../blocker/"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.800l7.500 2.700v6c0 4.700-3.100 8-7.500 9.700-4.400-1.700-7.500-5-7.500-9.700v-6z"/><path d="M12 2.800v18.400c-4.400-1.700-7.500-5-7.500-9.700v-6z" fill="currentColor"/></svg><b>广告拦截</b><small>每个应用都少些广告</small></a>
+          <a class="hot" href="../hotspot/" aria-current=page><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1.800" fill="currentColor"/><path d="M8 16a5.600 5.600 0 0 1 0-8M16 8a5.600 5.600 0 0 1 0 8M4.900 19a10 10 0 0 1 0-14M19.100 5a10 10 0 0 1 0 14"/></svg><b>热点</b><small>省下手机流量</small></a>
+        </div>
+      </div>
+      <a href="../#privacy">隐私</a>
+      <a href="../#roadmap">路线图</a>
+      <a href="../../../zh/docs/">帮助</a>
+      <a href="../../hotspot/" lang="en" hreflang="en" data-lang="en">English</a>
+    </div>
+    <a class="pill" href="https://github.com/kevinabouhanna/NetworkMonitor/releases/latest/download/NetworkMonitor.dmg">下载</a>
+  </div>
+</nav>
+
+<main id="top" class="hot">
+  <section class="hero">
+    <div class="wrap">
+      <p class="eyebrow reveal">热点</p>
+      <h1 class="h1 reveal">热点开启。<br>更新停下。</h1>
+      <p class="lead reveal">应用照常使用，大下载先等等。</p>
+    </div>
+    <div class="wrap"><div class="switches reveal" aria-hidden="true"><div class="sw on">热点<i></i></div><div class="sw off">应用更新<i></i></div></div></div>
+  </section>
+
+  <section class="pad center"><div class="wrap">
+    <p class="giant reveal">135<small> MB</small></p>
+    <h2 class="h3 reveal" style="margin-top:22px">在后台下载。没人要求过。</h2>
+    <p class="lead reveal">我们发现 Google 的更新程序就是这么做的。如果用的是手机套餐，这笔流量就得你来付。</p>
+  </div></section>
+
+  <section class="pad raised center"><div class="wrap">
+    <h2 class="h2 reveal">它知道你<br>正在使用热点。</h2>
+    <p class="lead reveal">只需打开一次。连上热点时暂停更新，离开后自动恢复。</p>
+  </div>
+  <div class="stage reveal"><img class="window" src="../../../assets/zh-Hans/main/network.png" width="2600" height="1600" loading=lazy alt="主窗口中的“网络”：正在使用的连接（以太网），以及它今天用了多少。在“此网络”下，“这是热点”开关已关闭，“当前”显示检测结果。在“热点”下，“停止热点下的应用更新”已打开，它还会让热点进入低数据模式；“使用热点时暂停”和“不能暂停”都已收起，各自显示应用数量；“所有应用的更新程序”：使用热点时停止。网速测试在下方，工具栏上有一个齿轮图标。"></div></section>
+
+  <section class="pad"><div class="wrap">
+    <div class="center"><h2 class="h2 reveal">谁来等，你说了算。</h2>
+    <p class="lead reveal">它会找出能暂停的应用。如果有不能暂停的，也会告诉你。</p></div>
+    <div style="margin-top:64px" class="reveal"><figure class="crop " style="--x:206;--y:394;--w:1064;--h:312"><img class="" src="../../../assets/zh-Hans/main/network-apps.png" width="2600" height="1600" loading=lazy alt="使用热点时暂停的应用，每个都有开关。"></figure></div>
+  </div></section>
+
+  <section class="pad raised">
+    <div class="wrap">
+      <h2 class="h3 center" style="margin-bottom:44px">还有更多。</h2>
+      <div class="next">
+        <a class="usage" href="../usage/"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V12M9.3 20V5M14.6 20V9M20 20v-6" stroke-width="3.4"/></svg><b>流量历史</b><small>哪些应用用了你的流量</small></a>
+        <a class="conn" href="../connections/"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 2.6 4 5.6 4 9s-1 6.400-4 9c-3-2.600-4-5.600-4-9s1-6.400 4-9z"/></svg><b>连接</b><small>你的应用在和谁通信</small></a>
+        <a class="block" href="../blocker/"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.800l7.500 2.700v6c0 4.700-3.100 8-7.500 9.700-4.400-1.700-7.500-5-7.500-9.700v-6z"/><path d="M12 2.800v18.400c-4.400-1.700-7.500-5-7.500-9.700v-6z" fill="currentColor"/></svg><b>广告拦截</b><small>每个应用都少些广告</small></a>
+      </div>
+    </div>
+  </section>
+
+  <section id="install" class="pad get">
+    <div class="wrap">
+      <img class="app-icon reveal" src="../../../assets/icon-256.png" width="128" height="128" alt="">
+      <h2 class="h2 reveal">免费，为你的 Mac。</h2>
+      <p class="lead reveal">下载，拖到“应用程序”，打开。就这么简单。</p>
+      <div class="ctas reveal"><a class="btn" href="https://github.com/kevinabouhanna/NetworkMonitor/releases/latest/download/NetworkMonitor.dmg">下载 Mac 版</a><a class="more" href="../../../zh/docs/installing/">需要帮助？</a></div>
+      <p class="hero-meta">版本 <!-- product-kit: version -->1.40.0<!-- /product-kit --> · <!-- product-kit: requires -->macOS 13 或更高版本<!-- /product-kit --></p>
+      <p class="brew">使用 Homebrew？ <code>brew install --cask kevinabouhanna/tap/networkmonitor</code></p>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap row">
+    <span>© 2026 Kevin Abou Hanna。 每张截图都是真实的应用。macOS 是 Apple Inc. 的商标。</span>
+    <nav aria-label="项目链接">
+      <a href="https://github.com/kevinabouhanna/NetworkMonitor">GitHub</a><a href="../../../zh/docs/">帮助</a><a href="https://github.com/kevinabouhanna/NetworkMonitor/releases">新功能</a><a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">报告问题</a><a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/LICENSE">许可证</a>
+    </nav>
+  </div>
+</footer>
+<script src="../../assets/site.js"></script>
+</body>
+</html>
