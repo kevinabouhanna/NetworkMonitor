@@ -199,11 +199,11 @@ func runKeyboardTests() {
         let settingsSwitches: [(section: MainSection, name: String, start: () -> Void, choice: () -> String)] = [
             (.settings, L("Show NetworkMonitor in"), { placement.placement = .menuBar; main.appearance.pick = .dock },
              { placement.placement.label }),
-            (.settings, L("Dock icon"), {
+            (.settings, L("Dock icon shows"), {
                 placement.placement = .dock
-                placement.dockIcon = .speeds
+                placement.dockChoice = .shows(.live)
                 main.appearance.pick = .dock
-            }, { placement.dockIcon.label }),
+            }, { placement.dockChoice.label }),
             (.settings, L("Appearance"), {
                 placement.placement = .dock
                 placement.dockIcon = .speeds
@@ -236,7 +236,9 @@ func runKeyboardTests() {
                 let before = (placement.placement, (placement.dockIconInDock, placement.dockIconInBoth),
                               placement.dockAppearance, model.speedTest.unit,
                               model.menuBarColors.uploadFirst, connections.layout, model.firewall.mode)
+                let shows = placement.dockShows
                 defer {
+                    placement.dockShows = shows
                     placement.placement = before.0
                     (placement.dockIconInDock, placement.dockIconInBoth) = before.1
                     placement.dockAppearance = before.2

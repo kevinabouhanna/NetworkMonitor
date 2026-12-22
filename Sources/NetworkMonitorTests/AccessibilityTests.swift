@@ -678,7 +678,7 @@ func runAccessibilityTests() {
             if code == Localization.source { Check.test("Dock icon is there with Dock or Both, Menu bar with Menu bar or Both") {
                 // Each by the choice only it has, as the segments the outline
                 // lists: App icon for the Dock's panel, Icon for Live speed's
-                // (#904, #923). First priority is the Dock icon's alone (#938).
+                // (#904, #923). Network is the Dock icon's alone (#956).
                 func dockIcon(_ outline: [String]) -> Bool {
                     outline.contains { $0.hasPrefix("AXRadioButton name=App icon ") }
                 }
@@ -697,8 +697,8 @@ func runAccessibilityTests() {
                     AppPlacementSetting.shared.placement = placement
                     let dock = outline(.dock)
                     Check.expectEqual(dockIcon(dock), placement.showsDock, "Dock icon's choice with \(placement): \(dock)")
-                    Check.expectEqual(dock.filter { $0.hasPrefix("AXRadioButton name=\(DockIcon.speeds.label) ") }.count,
-                                      placement.showsDock ? 1 : 0, "First priority with \(placement): \(dock)")
+                    Check.expectEqual(dock.filter { $0.hasPrefix("AXRadioButton name=\(DockChoice.shows(.network).label) ") }.count,
+                                      placement.showsDock ? 1 : 0, "Network with \(placement): \(dock)")
                     let live = outline(.part(.live))
                     Check.expectEqual(menuBar(live), placement.showsMenuBar, "Live speed's Show with \(placement): \(live)")
                     Check.expectEqual(live.contains { $0.hasPrefix("AXRadioButton name=Both speeds ") },
