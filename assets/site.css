@@ -265,7 +265,6 @@ footer .row > span a { color: inherit; text-decoration: underline; }
 .road > li.now { border-color: var(--green); } .road > li.now::before { background: var(--green); }
 .road h3 { font-size: 17px; color: var(--text-2); font-weight: 600; margin: 0 0 14px; } .road .now h3 { color: var(--green); }
 .road ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; font-size: 20px; line-height: 1.3; font-weight: 600; letter-spacing: -.012em; }
-.tag { display: inline-block; vertical-align: 2px; font-size: 12px; font-weight: 600; letter-spacing: 0; color: var(--hot); border: 1px solid currentColor; border-radius: 980px; padding: 1px 9px; white-space: nowrap; }
 
 .get { text-align: center; }
 .get .app-icon { width: 128px; margin: 0 auto 26px; }
