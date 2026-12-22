@@ -58,15 +58,16 @@
   let step, name = '', id = '', busy = false;
 
   const add = (cls, text) => { const p = document.createElement('p'); p.className = cls; p.textContent = text; thread.append(p); return p; };
-  const fit = () => { field.style.height = '44px'; field.style.height = Math.min(field.scrollHeight, 180) + 'px'; box.classList.toggle('ready', !!field.value.trim()); };
+  // Only while it's on the page: hidden, it measures 0. It scrolls only past its tallest.
+  const fit = () => { field.style.height = '44px'; const tall = field.scrollHeight; field.style.height = Math.max(44, Math.min(tall, 180)) + 'px'; field.style.overflowY = tall > 180 ? 'auto' : 'hidden'; box.classList.toggle('ready', !!field.value.trim()); };
   const go = (next, focus = true) => {
-    step = next; field.value = ''; field.maxLength = MAX[step] || 0; fit();
+    step = next; field.value = ''; field.maxLength = MAX[step] || 0;
     form.hidden = step === 'done'; again.hidden = step !== 'done'; skip.hidden = step !== 'email';
     if (step === 'done') { if (focus) again.focus({ preventScroll: true }); return; }
     field.placeholder = say[step]; field.setAttribute('aria-label', say[step]);
     field.inputMode = step === 'email' ? 'email' : 'text'; field.autocapitalize = step === 'email' ? 'off' : 'sentences';
     field.autocomplete = { name: 'given-name', email: 'email' }[step] || 'off';
-    foot.textContent = say[step + 'Foot'];
+    foot.textContent = say[step + 'Foot']; fit();
     if (focus) field.focus({ preventScroll: true });
   };
 
