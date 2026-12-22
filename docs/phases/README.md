@@ -14,6 +14,13 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 | 4 | #959 The website, version 2: less text, and a page per feature | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
 | 9 | #539 Short videos of features on their docs pages | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
 
+## Next
+
+| Order | Plan | Phase |
+|---|---|---|
+| 5 | #955 Show only download or only upload, and who started each connection, in Usage History, Connections and the map | [Phase 1: Everyday polish](01-everyday-polish.md) |
+| 5.5 | #958 Research: a NetworkMonitor app for iPhone, starting with the hotspot | [Phase 8: Your data outside the app](08-data-outside-the-app.md) |
+
 ## Later
 
 | Order | Plan | Phase |

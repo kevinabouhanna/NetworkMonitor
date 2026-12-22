@@ -1,10 +1,10 @@
 # Phase 8: Your data outside the app
 
-**Milestone:** Phase 8: Your data outside the app · **Status:** Later
+**Milestone:** Phase 8: Your data outside the app · **Status:** Next
 
 **Goal:** NetworkMonitor's numbers where people already are: on the desktop, in Terminal, or
 asked in plain words, or for the whole network from the router. The widget is done, data used
-in the menu bar is done, and the other three are ideas, each starting by deciding who it's for
+in the menu bar is done, and the other four are ideas, each starting by deciding who it's for
 and what it should do.
 
 ## The plans
@@ -28,3 +28,9 @@ and what it should do.
   blocking for every device on the network, Pi-hole-style. First what it could run on, what it
   could see, what exists already and what it would cost; if it goes ahead, it becomes a phase
   of its own.
+- **A NetworkMonitor app for iPhone, starting with the hotspot** (#958, Next), research: Kevin
+  on 22 Dec 2026, "If we can more accurately or easily do it through the app, it would be nice."
+  What an iPhone app can really know and do about its hotspot, what that adds to the Mac's own
+  hotspot check, and which of the two leads. It ends with a page and a plan for Kevin; if it
+  goes ahead, it becomes a phase of its own, with data usage and ad blocking later, feature by
+  feature.

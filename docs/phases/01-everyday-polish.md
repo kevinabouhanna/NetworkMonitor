@@ -13,6 +13,13 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
   only for the app icon and the dock." The menu bar's parts are readable on light and dark
   bars by default, picked colours stay readable, the menu bar's order goes (macOS moves menu
   bar items), and the Dock icon keeps one choice of what it shows. Design on the issue.
+- **Only download, or only upload** (#955, Next), Kevin on 22 Dec 2026: "by default show
+  download and upload, the user can filter between both … same thing for connections, and make
+  sure to cover the map too … I need to see what requests came out from my end and what requests
+  came in." Two filters: the data's direction, in Usage History and in Connections' list, chart
+  and map, which the history already holds; and who started each connection, which isn't
+  recorded today. First the research on similar apps and the design, in one artifact for Kevin
+  to pick from.
 
 Done on 21 Dec 2026, in 1.40.0 beta 3:
 
