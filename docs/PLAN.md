@@ -41,7 +41,7 @@ Each phase ends with something people use. Phase numbers are names; the order is
 | **5. Releases people check first** | 1.31.0 out; a beta channel, so Kevin and beta users see a version before everyone; the tooling kept in order | [05-releases](phases/05-releases.md) |
 | **6. First run, name and logo** | A first run that explains every permission; a distinctive name, a stronger logo and the app's own website address | [06-first-run-and-brand](phases/06-first-run-and-brand.md) |
 | **7. The launch** | The app polished, a launch video, posts where Mac users look, and a small ads experiment | [07-launch](phases/07-launch.md) |
-| **8. Your data outside the app** | Ideas to decide: widgets, a Terminal command, asking an AI about the network | [08-data-outside-the-app](phases/08-data-outside-the-app.md) |
+| **8. Your data outside the app** | Ideas to decide: an iPhone app that starts with the hotspot, a Terminal command, asking an AI about the network, the router | [08-data-outside-the-app](phases/08-data-outside-the-app.md) |
 
 ## The roadmap
 
@@ -76,7 +76,9 @@ Why this order (13 Nov 2026, #605; reviewed the same day, #644):
 6. **The name, logo and website before anything that shows them**: the short videos (#539),
    the remade launch video (#458) and the launch itself (#577), so nothing is made twice and
    the launch posts use the name people will search for (#582).
-7. **Ideas last**: widgets, a Terminal command and an AI, each decided before anything is built.
+7. **Ideas last**: a Terminal command, an AI and the router, each decided before anything is
+   built. The research for an iPhone app (#958) comes sooner, since Kevin asked for its plan
+   (22 Dec 2026); building it is decided after.
 
 **What makes a good item** (#644): something people get, or a release that's due, named for
 what it brings. Now and Next say exactly what's being built: when an item is an umbrella with
