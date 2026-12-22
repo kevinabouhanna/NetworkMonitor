@@ -303,6 +303,9 @@ public final class AppPlacementSetting: ObservableObject {
     @Published public var dockShows: DockShows {
         didSet {
             guard dockShows != oldValue else { return }
+            // The old order's first is read once, as the start: a choice
+            // made since wins, Live speed included.
+            defaults.removeObject(forKey: Self.oldPriorityKey)
             if dockShows == .live {
                 defaults.removeObject(forKey: Self.dockShowsKey)
             } else {

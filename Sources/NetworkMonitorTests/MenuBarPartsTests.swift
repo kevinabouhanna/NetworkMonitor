@@ -243,7 +243,10 @@ func runMenuBarPartsTests() {
 
             let old = Check.defaults("dock-shows-old")
             old.set(["ads", "live", "data", "connections"], forKey: "menuBarPriority")
-            Check.expectEqual(AppPlacementSetting(defaults: old).dockShows, .ads, "what the Dock showed before")
+            let migrated = AppPlacementSetting(defaults: old)
+            Check.expectEqual(migrated.dockShows, .ads, "what the Dock showed before")
+            migrated.dockShows = .live
+            Check.expectEqual(AppPlacementSetting(defaults: old).dockShows, .live, "Live speed chosen since is kept")
             let connections = Check.defaults("dock-shows-connections")
             connections.set(["connections", "live"], forKey: "menuBarPriority")
             Check.expectEqual(AppPlacementSetting(defaults: connections).dockShows, .live, "Connections is gone")
@@ -338,6 +341,8 @@ func runMenuBarPartsTests() {
             let before = Check.defaults("follows-bar-picked")
             before.set("#3FE6C8", forKey: "menuBarDownloadColor")
             Check.expectFalse(MenuBarColors(defaults: before).followsBar, "colours picked before #956 keep showing")
+            MenuBarColors(defaults: before).followsBar = true
+            Check.expectTrue(MenuBarColors(defaults: before).followsBar, "Menu bar color chosen since is kept")
             let offDefaults = Check.defaults("follows-bar-off")
             MenuBarColors(defaults: offDefaults).followsBar = false
             Check.expectFalse(MenuBarColors(defaults: offDefaults).followsBar, "kept across launches")

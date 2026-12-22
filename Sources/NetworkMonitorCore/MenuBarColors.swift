@@ -119,7 +119,8 @@ public final class MenuBarColors: ObservableObject {
     @Published public var followsBar: Bool {
         didSet {
             guard followsBar != oldValue else { return }
-            if followsBar { defaults.removeObject(forKey: Keys.followsBar) } else { defaults.set(false, forKey: Keys.followsBar) }
+            // Saved either way: its default depends on colours picked before.
+            defaults.set(followsBar, forKey: Keys.followsBar)
             didChange?()
         }
     }
