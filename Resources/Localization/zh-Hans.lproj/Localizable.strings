@@ -1366,13 +1366,9 @@
 "Ad blocking is on. Click to turn it off." = "广告拦截已开启。点按以关闭。";
 "Dock icon shows" = "程序坞图标显示";
 "Hide Ad Blocking from the Menu Bar" = "从菜单栏隐藏“广告拦截”";
-"Menu bar color" = "菜单栏颜色";
-"Menu bar color: the speeds in the menu bar's own color, white on a dark bar and black on a light one, as macOS draws its icons, so they're readable over any wallpaper. Speed colors: in the colors below, drawn darker on a light bar." = "菜单栏颜色：网速使用菜单栏自身的颜色，深色菜单栏上为白色，浅色菜单栏上为黑色，与 macOS 绘制自己的图标一样，因此在任何墙纸上都清晰可读。网速颜色：使用下方的颜色，在浅色菜单栏上会画得更深。";
 "Menu bar: the Dock icon shows only while a window is open. Dock or Both keep it there, showing what matters most to you or the app's icon." = "菜单栏：仅在窗口打开时显示程序坞图标。选择程序坞或两者都显示时，图标会一直在程序坞中，显示对你最重要的内容或 应用图标。";
-"On the Dock icon when it shows the speeds, and in Live, in the popover and the main window. The menu bar shows the speeds in its own color." = "在程序坞图标显示网速时显示在其上，并显示在弹出窗口和主窗口的“实时”中。菜单栏以其自身的颜色显示网速。";
 "Pick any. Each gets its own place in your menu bar." = "任选几项。每一项在菜单栏中都有自己的位置。";
 "Picked" = "已选";
-"Speeds in the menu bar" = "菜单栏中的网速";
 "The Dock icon shows %@." = "程序坞图标显示%@。";
 "The whole Dock icon shows what matters most to you: the live speeds, the data you've used, a shield that says whether ad blocking is on, or the network you're on (Wi-Fi, Ethernet or a hotspot). App icon: NetworkMonitor's own icon. Live speed to begin with in Dock, App icon in Both." = "整个程序坞图标显示对你最重要的内容：实时网速、已用流量、表示广告拦截是否开启的盾牌，或你所在的网络（Wi-Fi、以太网或热点）。应用图标：NetworkMonitor 自己的图标。程序坞模式下默认为实时网速，两者都显示时默认为 应用图标。";
 "What would you like to see?" = "你想看到什么？";
@@ -1380,3 +1376,5 @@
 "time\tapp\tname\taddress\tport\tdecision\twhy\tlists" = "时间\t应用\t名称\t地址\t端口\t决定\t原因\t列表";
 "%@\n\nNothing was removed, so every setting it changed can still be put back. Try again later." = "%@\n\n没有移除任何内容，因此它更改过的所有设置仍可恢复。请稍后再试。";
 "Launch at Login needs the app to live in a fixed location, but it is running from:\n\n%@\n\nMove NetworkMonitor.app to /Applications (or run 'make install') and try again." = "“登录时启动”需要应用位于固定位置，但它当前运行于：\n\n%@\n\n请将 NetworkMonitor.app 移到 /Applications（或运行 make install），然后再试一次。";
+"Menu bar: the speeds in the menu bar's own color, white on a dark bar and black on a light one, like macOS's icons, readable over any wallpaper. The Dock icon and Live keep the last colors picked. A pair or Custom… puts the speeds in the menu bar in those colors too." = "菜单栏：网速使用菜单栏自身的颜色，深色菜单栏上为白色，浅色菜单栏上为黑色，与 macOS 的图标一样，在任何墙纸上都清晰可读。程序坞图标和“实时”保留上次选择的颜色。选择一组配色或“自定义…”后，菜单栏中的网速也会使用这些颜色。";
+"The speeds in the menu bar's own color, like macOS's icons" = "网速使用菜单栏自身的颜色，与 macOS 的图标一样";

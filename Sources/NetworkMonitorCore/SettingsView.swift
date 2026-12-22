@@ -186,11 +186,40 @@ struct GeneralSettingsPane: View {
 /// named for VoiceOver by its color, and said to be chosen when it is.
 struct SpeedColorPresets: View {
     @ObservedObject var colors: MenuBarColors
+    /// Menu bar, the menu bar's own colour, first while the speeds show
+    /// there (#968): one choice of colour, never two that disagree.
+    var offersMenuBar = false
+
+    static let menuBarID = "menuBar"  // untranslated: an id
 
     var body: some View {
-        let chosen = colors.preset?.id
-        // Six equal columns across the whole row (#695).
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 6), spacing: 10) {
+        let chosen = offersMenuBar && colors.followsBar ? Self.menuBarID : colors.preset?.id
+        // Equal columns across the whole row (#695).
+        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: offersMenuBar ? 7 : 6),
+                  spacing: 10) {
+            if offersMenuBar {
+                Button { colors.followsBar = true } label: {
+                    VStack(spacing: 4) {
+                        HStack(spacing: 0) {
+                            chip(MenuBarTints(down: .white, up: .white), background: Color(white: 0.12))
+                            chip(MenuBarTints(down: .black, up: .black), background: Color(white: 0.93))
+                        }
+                        .clipShape(RoundedRectangle(cornerRadius: 5))
+                        .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Color.secondary.opacity(0.35)))
+                        Text(L("Menu bar")).font(.callout)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .padding(5)
+                    .overlay(RoundedRectangle(cornerRadius: 7)
+                        .strokeBorder(chosen == Self.menuBarID ? Color.accentColor : .clear, lineWidth: 2))
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L("Menu bar"))
+                .accessibilityHint(L("The speeds in the menu bar's own color, like macOS's icons"))
+                .accessibilityAddTraits(chosen == Self.menuBarID ? .isSelected : [])
+                .help(L("The speeds in the menu bar's own color, like macOS's icons"))
+            }
             ForEach(MenuBarColors.presets) { preset in
                 Button { colors.choose(preset) } label: {
                     VStack(spacing: 4) {

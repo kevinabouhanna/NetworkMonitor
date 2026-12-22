@@ -66,23 +66,15 @@ struct LiveSpeedSections: View {
                         }
                     }
                 }
-                // The menu bar's own colour by default (#956): white on a
-                // dark bar, black on a light one, as macOS draws its icons,
-                // so the speeds read over any wallpaper. The colours below
-                // are for the Dock icon and Live then.
-                if placement.drawsSpeedsInMenuBar {
-                    ExplainedRow(L("In the menu bar"),
-                                 L("Menu bar color: the speeds in the menu bar's own color, white on a dark bar and black on a light one, as macOS draws its icons, so they're readable over any wallpaper. Speed colors: in the colors below, drawn darker on a light bar."), docs: .menuBarReadout) {
-                        SettingsSwitch(L("Speeds in the menu bar"), selection: $colors.followsBar, options: [true, false]) {
-                            $0 ? L("Menu bar color") : L("Speed colors")
-                        }
-                    }
-                }
-                SpeedColorPresets(colors: colors)
-                let custom = state.customColorsShown || colors.preset == nil
+                // The menu bar's own colour by default (#956), first among
+                // the pairs (#968): white on a dark bar, black on a light
+                // one, as macOS draws its icons. The Dock icon and Live keep
+                // the last pair picked then.
+                SpeedColorPresets(colors: colors, offersMenuBar: placement.drawsSpeedsInMenuBar)
+                let custom = state.customColorsShown || (colors.preset == nil && !colors.followsBar)
                 // Your own colors stay in view while they're in use: no
                 // button to hide them then.
-                if colors.preset != nil {
+                if colors.preset != nil || colors.followsBar {
                     HStack {
                         Spacer()
                         Button(custom ? L("Hide Custom Colors") : L("Custom…")) {
@@ -140,7 +132,7 @@ struct LiveSpeedSections: View {
             return L("In Live, in the popover and the main window, and on the Dock icon when it shows the speeds. The menu bar shows the icon, in the speed test's colors during a test.")
         }
         if colors.followsBar {
-            return L("On the Dock icon when it shows the speeds, and in Live, in the popover and the main window. The menu bar shows the speeds in its own color.")
+            return L("Menu bar: the speeds in the menu bar's own color, white on a dark bar and black on a light one, like macOS's icons, readable over any wallpaper. The Dock icon and Live keep the last colors picked. A pair or Custom… puts the speeds in the menu bar in those colors too.")
         }
         return L("In the menu bar, on the Dock icon when it shows the speeds, and in Live, in the popover and the main window.")
     }
