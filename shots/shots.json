@@ -459,6 +459,24 @@
     {
       "file": "assets/favicon-64.png",
       "none": "the app icon"
+    },
+    {
+      "file": "assets/zh-Hans/film.mp4",
+      "shows": [
+        "popover-subprocesses",
+        "main-history",
+        "connections",
+        "main-shield",
+        "main-network"
+      ],
+      "made": "1.40.0"
+    },
+    {
+      "file": "assets/zh-Hans/film-poster.jpg",
+      "shows": [
+        "popover-subprocesses"
+      ],
+      "made": "1.40.0"
     }
   ],
   "languages": [
