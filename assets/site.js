@@ -78,6 +78,7 @@
         sitekey: say.sitekey, action: 'message', execution: 'execute', appearance: 'interaction-only', theme: 'dark',
         language: document.documentElement.lang.startsWith('zh') ? 'zh-cn' : 'en',
         callback: t => settle?.(t), 'error-callback': () => { settle?.(''); return true; }, 'timeout-callback': () => settle?.(''),
+        'before-interactive-callback': () => { foot.textContent = say.tick; }, 'after-interactive-callback': () => { foot.textContent = say.sending; },
       });
       ok();
     };
