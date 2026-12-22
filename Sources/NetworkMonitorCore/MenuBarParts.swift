@@ -349,8 +349,8 @@ public enum MenuBarPartImage {
     /// colours as it does its own icons, so they read on any bar, light or
     /// dark, whatever the Mac's appearance says. The lighter line keeps
     /// 0.72 of the colour: on macOS's lightest bar that's still over 4.5:1.
-    static let figureColor = NSColor.black
-    static let labelColor = NSColor(white: 0, alpha: 0.72)
+    public static let figureColor = NSColor.black
+    public static let labelColor = NSColor(white: 0, alpha: 0.72)
 
     /// The picture, drawn when shown, in the bar's appearance then, as the
     /// readout is (#672).
