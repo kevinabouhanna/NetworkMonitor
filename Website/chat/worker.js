@@ -6,7 +6,7 @@ import { PER_PERSON, PER_DAY } from './limits.js';
 
 const HOUR = 3600e3, DAY = 24 * HOUR;
 
-const clean = (v, max) => typeof v === 'string' ? v.replace(/\p{Cc}/gu, c => c === '\n' ? c : ' ').trim().slice(0, max) : '';
+const clean = (v, max) => typeof v === 'string' ? v.replace(/\p{Cc}/gu, c => c === '\n' ? c : ' ').trim().slice(0, max).toWellFormed() : '';
 
 /// A visitor's words, as GitHub shows them: no formatting, no links, no one mentioned.
 export const plain = s => s
@@ -14,16 +14,28 @@ export const plain = s => s
   .replace(/[\\`*_{}[\]()#+\-.!|~:/=]/g, '\\$&')
   .replace(/([@#])/g, '$1\u200b');
 
+/// An address as it was written, so it can be copied: `ADDRESS` lets no backtick in.
+const ADDRESS = /^[^\s@<>`]+@[^\s@<>`]+\.[^\s@<>`]+$/;
+const code = s => '`' + s + '`';
+
+/// One home's connection: an IPv6 address counts by its first half, which is what a home gets.
+export const home = ip => {
+  if (!ip.includes(':')) return ip;
+  const [a, b] = ip.split('::'), left = a ? a.split(':') : [], right = b ? b.split(':') : [];
+  const all = b === undefined ? left : [...left, ...Array(Math.max(0, 8 - left.length - right.length)).fill('0'), ...right];
+  return all.slice(0, 4).map(g => parseInt(g, 16)).join(':');
+};
+
 export const hasLink = s => /(https?:|www\.|\b[a-z0-9-]+\.(com|net|org|io|ru|cn|xyz|top|shop|site|online|info|biz|me|co)\b)/i.test(s);
 
 export function issue(m) {
   const link = hasLink(m.name + ' ' + m.text);
   const line = m.text.replace(/\s+/g, ' ');
   return {
-    title: `${m.name}: ${line.length > 60 ? line.slice(0, 59) + '…' : line}`,
+    title: `${m.name}: ${line.length > 60 ? line.slice(0, 59).toWellFormed() + '…' : line}`,
     body: m.text.split('\n').map(l => '> ' + plain(l)).join('\n')
       + `\n\n**From:** ${plain(m.name)}\n**Page:** ${m.lang === 'zh' ? 'Chinese' : 'English'}`
-      + (m.email ? `\n**Email:** ${plain(m.email)}` : '')
+      + (m.email ? `\n**Email:** ${code(m.email)}` : '')
       + (link ? '\n\nIt has a link, switched off here: don’t open it unless you trust it.' : ''),
     labels: link ? ['has a link'] : [],
   };
@@ -38,7 +50,7 @@ async function github(env, path, body) {
   return r.json();
 }
 
-/// Files a message, or adds its email as a comment. Safe to call again.
+/// Files a message, or adds its email as a comment. A rare repeat is possible, never a loss.
 async function file(env, id) {
   const m = await env.DB.prepare('SELECT * FROM messages WHERE id = ?').bind(id).first();
   if (!m) return;
@@ -54,7 +66,7 @@ async function file(env, id) {
       throw e;
     }
   } else if (m.issue > 0 && m.email && !m.emailed) {
-    await github(env, `issues/${m.issue}/comments`, { body: `**Email:** ${plain(m.email)}` });
+    await github(env, `issues/${m.issue}/comments`, { body: `**Email:** ${code(m.email)}` });
     await env.DB.prepare('UPDATE messages SET emailed = 1 WHERE id = ?').bind(id).run();
   }
 }
@@ -74,7 +86,7 @@ async function human(env, token, ip) {
 
 async function who(env, ip, now) {
   const day = Math.floor(now / DAY);
-  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${day} ${env.TURNSTILE_SECRET} ${ip}`));
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(`${day} ${env.TURNSTILE_SECRET} ${home(ip)}`));
   return [...new Uint8Array(h)].slice(0, 16).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
@@ -99,11 +111,13 @@ async function message(b, request, env, ctx) {
 
 async function email(b, env, ctx) {
   const address = clean(b.email, 254);
-  if (!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(address) || typeof b.id !== 'string') return [400, { error: 'email' }];
-  // Only its sender knows the id; once, within the hour.
-  const r = await env.DB.prepare('UPDATE messages SET email = ? WHERE id = ? AND email IS NULL AND at > ?').bind(address, b.id, Date.now() - HOUR).run();
-  if (r.meta.changes) ctx.waitUntil(tryFile(env, b.id));
-  return [200, {}];
+  if (!ADDRESS.test(address) || typeof b.id !== 'string') return [400, { error: 'email' }];
+  // Only its sender knows the id; once, while the message is still here.
+  const r = await env.DB.prepare('UPDATE messages SET email = ? WHERE id = ? AND email IS NULL AND at > ?').bind(address, b.id, Date.now() - DAY + HOUR).run();
+  if (r.meta.changes) { ctx.waitUntil(tryFile(env, b.id)); return [200, {}]; }
+  // Sent twice, when the first answer got lost: all is well.
+  const had = await env.DB.prepare('SELECT 1 FROM messages WHERE id = ? AND email = ?').bind(b.id, address).first();
+  return had ? [200, {}] : [410, { error: 'late' }];
 }
 
 export default {

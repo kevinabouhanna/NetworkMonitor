@@ -3,7 +3,7 @@
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import worker, { plain, issue } from './worker.js';
+import worker, { plain, issue, home } from './worker.js';
 import { PER_PERSON, PER_DAY } from './limits.js';
 
 const SITE = 'https://site.test';
@@ -40,7 +40,9 @@ const tests = {
     assert.equal(r.status, 200); assert.equal(s.issues[0].title, 'Sam: Hello there');
     const { id } = await r.json();
     await s.post('/email', { id, email: 'sam@example.com' });
-    await s.post('/email', { id, email: 'other@example.com' });
+    assert.equal((await s.post('/email', { id, email: 'sam@example.com' })).status, 200);
+    assert.equal((await s.post('/email', { id, email: 'other@example.com' })).status, 410);
+    assert.equal(s.comments[0][1], '**Email:** `sam@example.com`');
     assert.equal(s.comments.length, 1); assert.match(s.comments[0][0], /issues\/1\/comments$/);
     await s.cron(); assert.equal(s.issues.length, 1); assert.equal(s.comments.length, 1);
   },
@@ -82,6 +84,19 @@ const tests = {
     assert.ok(!/@k|#1|https:\/\/|(^|[^\\])!\[|<img/.test(p));
     assert.deepEqual(issue({ name: 'a', text: 'see spam.shop', lang: 'en' }).labels, ['has a link']);
     assert.deepEqual(issue({ name: 'a', text: 'It works. Thanks', lang: 'en' }).labels, []);
+  },
+  async 'an email too late is refused, not lost quietly'() {
+    const s = setup(), { id } = await (await s.post('/message', hi)).json();
+    s.db.exec('UPDATE messages SET at = at - 86000000');
+    assert.equal((await s.post('/email', { id, email: 'sam@example.com' })).status, 410);
+  },
+  async 'one home is one person on IPv6'() {
+    assert.equal(home('2001:db8::1'), home('2001:0db8:0:0:aaaa:1:2:3'));
+    assert.notEqual(home('2001:db8:0:1::1'), home('2001:db8::1')); assert.equal(home('1.2.3.4'), '1.2.3.4');
+  },
+  async 'cutting never breaks an emoji'() {
+    const m = issue({ name: 'a', text: 'x'.repeat(58) + '😀 and more words', lang: 'en' }); assert.ok(m.title.isWellFormed());
+    const s = setup(); await s.post('/message', { ...hi, text: 'x'.repeat(999) + '😀' }); assert.ok(s.issues[0].body.isWellFormed());
   },
   async 'copies go a day after they are filed, and only then'() {
     const s = setup(); await s.post('/message', hi); await s.cron();
