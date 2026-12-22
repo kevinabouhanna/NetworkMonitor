@@ -12,32 +12,6 @@
         "history"
       ],
       "window": "Usage History",
-      "areas": [
-        {
-          "match": "data-pane=\"history\"",
-          "element": "AXButton:Usage History"
-        },
-        {
-          "match": "data-pane=\"connections\"",
-          "element": "AXButton:Connections"
-        },
-        {
-          "match": "data-pane=\"shield\"",
-          "element": "AXButton:Ads and Trackers"
-        },
-        {
-          "match": "data-pane=\"network\"",
-          "element": "AXButton:Network"
-        },
-        {
-          "match": "data-pane=\"settings\"",
-          "element": "AXButton:Settings"
-        },
-        {
-          "match": "data-gear=\"history\"",
-          "element": "AXToolbar>AXButton:Settings"
-        }
-      ],
       "data": [
         {
           "from": "AXGroup:Usage by hour",
@@ -58,12 +32,6 @@
         "connections"
       ],
       "window": "Connections",
-      "areas": [
-        {
-          "match": "data-gear=\"connections\"",
-          "element": "AXToolbar>AXButton:Settings"
-        }
-      ],
       "data": [
         {
           "from": "AXUnknown",
@@ -86,12 +54,6 @@
         "overview"
       ],
       "window": "Ads and Trackers",
-      "areas": [
-        {
-          "match": "data-gear=\"shield\"",
-          "element": "AXToolbar>AXButton:Settings"
-        }
-      ],
       "data": [
         {
           "from": "AXGroup:Blocked by hour"
@@ -119,20 +81,6 @@
         "network"
       ],
       "window": "Network",
-      "areas": [
-        {
-          "match": "data-gear=\"network\"",
-          "element": "AXToolbar>AXButton:Settings"
-        },
-        {
-          "match": "data-row=\"apps\"",
-          "element": "AXDisclosureTriangle:Paused on a hotspot"
-        },
-        {
-          "match": "data-row=\"uncovered\"",
-          "element": "AXDisclosureTriangle:Can't be paused"
-        }
-      ],
       "data": [
         {
           "from": "AXStaticText:~ today"
@@ -259,13 +207,7 @@
         "-pane",
         "history"
       ],
-      "window": "Usage History Settings",
-      "areas": [
-        {
-          "match": "class=\"prefs-back\"",
-          "element": "AXToolbar>AXButton:Usage History"
-        }
-      ]
+      "window": "Usage History Settings"
     },
     {
       "name": "settings-connections",

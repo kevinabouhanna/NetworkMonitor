@@ -276,6 +276,8 @@ footer { border-top: 1px solid var(--hair); padding: 30px 0 44px; color: var(--t
 footer .row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 28px; }
 footer nav { display: flex; flex-wrap: wrap; gap: 8px 22px; } footer a { color: var(--text-2); }
 
+:lang(zh) :is(.h1, .h2, .h3, .lead, .statement) { word-break: auto-phrase; }
+
 @media (max-width: 834px) {
   .split, .tiles, .three, .road, .next { grid-template-columns: minmax(0, 1fr); }
   .split { text-align: center; } .split .lead { margin-inline: auto; } .split.flip > :first-child { order: 0; }
