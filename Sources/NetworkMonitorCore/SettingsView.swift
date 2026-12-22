@@ -1193,76 +1193,19 @@ struct FinishSettingUpSection: View {
     }
 }
 
-// MARK: - What matters most (#936) and the menu bar's parts (#923)
+// MARK: - The menu bar's parts (#923, #956)
 
-/// Settings › Appearance › What matters most: the parts in your order,
-/// each with its place as one switch, 1 to 4 (#946), and while there's a
-/// menu bar item, a switch for it there. A row dragged onto another takes
-/// its place. The picture above follows as you choose.
-struct MenuBarPartsSection: View {
-    @ObservedObject var placement: AppPlacementSetting
-
-    var body: some View {
-        Section {
-            ForEach(placement.priority) { part in
-                ExplainedRow(part.title, Self.explanation(part), docs: .menuBarReadout) {
-                    HStack(spacing: 12) {
-                        Text(PriorityText.place(part, in: placement))
-                            .font(.system(size: 11))
-                            .foregroundStyle(.secondary)
-                        PartPlaceSwitch(part: part, placement: placement)
-                        if placement.placement.showsMenuBar {
-                            Toggle(L("%@ in the menu bar", part.title),
-                                   isOn: Binding(get: { placement.parts.contains(part) },
-                                                 set: { shown in
-                                                     withAnimation(Motion.content) { placement.setPart(part, shown: shown) }
-                                                 }))
-                                .toggleStyle(.switch)
-                                .labelsHidden()
-                                .help(L("%@ in the menu bar", part.title))
-                        }
-                    }
-                }
-                .contentShape(Rectangle())
-                .onDrag { NSItemProvider(object: part.rawValue as NSString) }
-                .onDrop(of: [UTType.plainText], delegate: PartDrop(target: part, placement: placement))
-            }
-        } header: {
-            Text(L("What matters most"))
-        } footer: {
-            SettingsFootnote(PriorityText.footnote(placement))
-        }
-    }
-
-    static func explanation(_ part: MenuBarPart) -> String {
-        switch part {
+extension MenuBarPart {
+    /// What it shows, under its options.
+    var explanation: String {
+        switch self {
         case .live:
             return L("The live speeds, as always: both, download or upload alone, or the app's icon with the speeds when you hold the pointer over it. Click it for the popover on Live.")
         case .data:
             return L("How much data you've used, with what it counts under it: today, this connection, this month or all time on this network, on every network or only on hotspots. This connection is the visit Usage History lists under Sessions: it starts over on another network or after 30 minutes with no traffic, not at midnight. Click it for the popover on Data.")
         case .ads:
-            return L("How many times ad blocking stopped something, today or on this connection, as the popover counts them. Off or Paused while ad blocking is. Click it for the popover on Ads blocked. First on the Dock icon, it's a shield that says whether ad blocking is on, paused or off.")
-        case .connections:
-            return L("How many servers the apps talked to, or the companies or countries behind them, today or on this connection. Click it for the popover on Connections.")
+            return L("A shield: whole while ad blocking is on, struck through while it's off or paused. Click it to turn ad blocking on or off in the popover.")
         }
-    }
-
-}
-
-/// A row of What matters most dropped on another takes its place.
-private struct PartDrop: DropDelegate {
-    let target: MenuBarPart
-    let placement: AppPlacementSetting
-
-    func performDrop(info: DropInfo) -> Bool {
-        guard let provider = info.itemProviders(for: [UTType.plainText]).first else { return false }
-        _ = provider.loadObject(ofClass: NSString.self) { item, _ in
-            guard let raw = item as? String, let part = MenuBarPart(rawValue: raw) else { return }
-            DispatchQueue.main.async {
-                withAnimation(Motion.content) { placement.move(part, to: placement.rank(target)) }
-            }
-        }
-        return true
     }
 }
 
@@ -1290,19 +1233,7 @@ struct MenuBarPartOptions: View {
                                options: MenuBarNetworks.allCases) { $0.label }
             }
         case .ads:
-            option(L("Count"), part) {
-                SettingsSwitch(name(part, L("Count")), selection: $placement.adsSpan,
-                               options: MenuBarSpan.allCases) { $0.label }
-            }
-        case .connections:
-            option(L("Count"), part) {
-                SettingsSwitch(name(part, L("Count")), selection: $placement.connectionsCount,
-                               options: MenuBarConnectionsCount.allCases) { $0.label }
-            }
-            option(L("Over"), part) {
-                SettingsSwitch(name(part, L("Over")), selection: $placement.connectionsSpan,
-                               options: MenuBarSpan.allCases) { $0.label }
-            }
+            EmptyView()
         }
     }
 

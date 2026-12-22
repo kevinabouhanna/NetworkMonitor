@@ -66,6 +66,18 @@ struct LiveSpeedSections: View {
                         }
                     }
                 }
+                // The menu bar's own colour by default (#956): white on a
+                // dark bar, black on a light one, as macOS draws its icons,
+                // so the speeds read over any wallpaper. The colours below
+                // are for the Dock icon and Live then.
+                if placement.drawsSpeedsInMenuBar {
+                    ExplainedRow(L("In the menu bar"),
+                                 L("Menu bar color: the speeds in the menu bar's own color, white on a dark bar and black on a light one, as macOS draws its icons, so they're readable over any wallpaper. Speed colors: in the colors below, drawn darker on a light bar."), docs: .menuBarReadout) {
+                        SettingsSwitch(L("Speeds in the menu bar"), selection: $colors.followsBar, options: [true, false]) {
+                            $0 ? L("Menu bar color") : L("Speed colors")
+                        }
+                    }
+                }
                 SpeedColorPresets(colors: colors)
                 let custom = state.customColorsShown || colors.preset == nil
                 // Your own colors stay in view while they're in use: no
@@ -126,6 +138,9 @@ struct LiveSpeedSections: View {
         }
         guard placement.drawsSpeedsInMenuBar else {
             return L("In Live, in the popover and the main window, and on the Dock icon when it shows the speeds. The menu bar shows the icon, in the speed test's colors during a test.")
+        }
+        if colors.followsBar {
+            return L("On the Dock icon when it shows the speeds, and in Live, in the popover and the main window. The menu bar shows the speeds in its own color.")
         }
         return L("In the menu bar, on the Dock icon when it shows the speeds, and in Live, in the popover and the main window.")
     }

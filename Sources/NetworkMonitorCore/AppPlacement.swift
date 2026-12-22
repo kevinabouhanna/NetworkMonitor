@@ -43,10 +43,10 @@ public enum AppPlacement: String, CaseIterable, Identifiable {
 /// General › Dock icon**, a choice that's there only while one of them is
 /// chosen. Each mode keeps its own.
 public enum DockIcon: String, CaseIterable, Identifiable {
-    /// The whole icon is the first of **What matters most** (#938): the
-    /// live speeds while Live speed is first, as it always was, or Data
-    /// used, Connections, or whether ad blocking is on. Dock mode's default.
-    /// Its stored name is still "speeds", what it was called before.
+    /// The whole icon is what matters most to you (#938, #956): the live
+    /// speeds, as it always was, or Data used, ad blocking's state, or the
+    /// network you're on (`DockShows`). Dock mode's default. Its stored name
+    /// is still "speeds", what it was called before.
     case speeds
     /// The app's own icon, with no speeds. Both mode's default.
     case appIcon
@@ -55,8 +55,75 @@ public enum DockIcon: String, CaseIterable, Identifiable {
 
     public var label: String {
         switch self {
-        case .speeds:  return L("First priority")
+        case .speeds:  return L("What matters most")
         case .appIcon: return L("App icon")
+        }
+    }
+}
+
+/// What the Dock icon shows when it shows what matters most (#956): one
+/// thing, as the Dock has room for one. Connections isn't one: a count of
+/// them is nothing anyone acts on (Kevin, 22 Dec 2026).
+public enum DockShows: String, CaseIterable, Identifiable {
+    case live, data, ads, network
+
+    public var id: String { rawValue }
+
+    public var title: String {
+        switch self {
+        case .live:    return L("Live speed")
+        case .data:    return L("Data used")
+        case .ads:     return L("Ad blocking")
+        case .network: return L("Network")
+        }
+    }
+
+    /// The menu bar part whose figure it draws, where there's one.
+    public var part: MenuBarPart? {
+        switch self {
+        case .live:    return .live
+        case .data:    return .data
+        case .ads:     return .ads
+        case .network: return nil
+        }
+    }
+}
+
+/// The Dock icon's one choice, as Settings offers it (#956): what matters
+/// most to you, or the app's own icon.
+public enum DockChoice: Hashable, CaseIterable, Identifiable {
+    case shows(DockShows)
+    case appIcon
+
+    public static var allCases: [DockChoice] { DockShows.allCases.map(DockChoice.shows) + [.appIcon] }
+
+    public var id: String {
+        switch self {
+        case .shows(let shows): return shows.rawValue
+        case .appIcon:          return "appIcon"
+        }
+    }
+
+    public var label: String {
+        switch self {
+        case .shows(let shows): return shows.title
+        case .appIcon:          return L("App icon")
+        }
+    }
+}
+
+extension AppPlacementSetting {
+    /// The Dock icon's choice, for the mode the app is in.
+    public var dockChoice: DockChoice {
+        get { dockIcon == .appIcon ? .appIcon : .shows(dockShows) }
+        set {
+            switch newValue {
+            case .appIcon:
+                dockIcon = .appIcon
+            case .shows(let shows):
+                dockShows = shows
+                dockIcon = .speeds
+            }
         }
     }
 }
@@ -224,63 +291,31 @@ public final class AppPlacementSetting: ObservableObject {
         }
     }
 
-    // MARK: What matters most (#936)
+    // MARK: What the Dock icon shows (#956)
 
-    public static let priorityKey = "menuBarPriority"
+    public static let dockShowsKey = "dockShows"
+    /// Where What matters most kept its order before #956: its first is
+    /// what the Dock icon showed, and is kept.
+    static let oldPriorityKey = "menuBarPriority"
 
-    /// The parts in the order that matters to you (#936): the menu bar shows
-    /// those switched on in this order, the first nearest the clock, and the
-    /// Dock icon, with room for one, shows the first. Every part, once each.
-    /// Saved only while it differs from `MenuBarPart.defaultPriority`.
-    @Published public var priority: [MenuBarPart] {
+    /// What the Dock icon shows with Dock icon: What matters most, one thing,
+    /// as the Dock has room for one (#956). Live speed until it's chosen.
+    @Published public var dockShows: DockShows {
         didSet {
-            let normal = MenuBarPart.normalized(priority)
-            guard normal == priority else { priority = normal; return }
-            guard priority != oldValue else { return }
-            if priority == MenuBarPart.defaultPriority {
-                defaults.removeObject(forKey: Self.priorityKey)
+            guard dockShows != oldValue else { return }
+            // The old order's first is read once, as the start: a choice
+            // made since wins, Live speed included.
+            defaults.removeObject(forKey: Self.oldPriorityKey)
+            if dockShows == .live {
+                defaults.removeObject(forKey: Self.dockShowsKey)
             } else {
-                defaults.set(priority.map(\.rawValue), forKey: Self.priorityKey)
+                defaults.set(dockShows.rawValue, forKey: Self.dockShowsKey)
             }
         }
     }
 
-    /// Moves a part up (`-1`) or down (`+1`) the order; past either end,
-    /// nothing.
-    public func move(_ part: MenuBarPart, by offset: Int) {
-        guard let index = priority.firstIndex(of: part) else { return }
-        let target = index + offset
-        guard priority.indices.contains(target) else { return }
-        var order = priority
-        order.swapAt(index, target)
-        priority = order
-    }
-
-    /// Puts a part at a place in the order, from 1, the rest keeping theirs
-    /// (#946): a place chosen, or a row dropped on another.
-    public func move(_ part: MenuBarPart, to place: Int) {
-        guard let index = priority.firstIndex(of: part) else { return }
-        let target = min(max(place - 1, 0), priority.count - 1)
-        guard target != index else { return }
-        var order = priority
-        order.remove(at: index)
-        order.insert(part, at: target)
-        priority = order
-    }
-
-    /// Puts a part first, the rest keeping their order.
-    public func makeFirst(_ part: MenuBarPart) {
-        priority = [part] + priority.filter { $0 != part }
-    }
-
-    /// Its place in the order, from 1.
-    public func rank(_ part: MenuBarPart) -> Int { (priority.firstIndex(of: part) ?? 0) + 1 }
-
-    /// The first part: what the Dock icon shows with Dock icon: First priority.
-    public var firstPart: MenuBarPart { priority.first ?? .live }
-
-    /// A figure of the first part on the Dock icon: there's a Dock icon all
-    /// the time and it's to show one (#523, #938).
+    /// A figure on the Dock icon: there's a Dock icon all the time and it's
+    /// to show what matters most (#523, #938, #956).
     public var drawsOnDock: Bool { placement.drawsSpeedsOnDock(dockIcon) }
 
     /// The speeds in the menu bar: there's a menu bar item, Live speed is one
@@ -300,9 +335,6 @@ public final class AppPlacementSetting: ObservableObject {
     public static let partsKey = "menuBarParts"
     public static let dataCountKey = "menuBarDataCount"
     public static let dataNetworksKey = "menuBarDataNetworks"
-    public static let adsSpanKey = "menuBarAdsSpan"
-    public static let connectionsCountKey = "menuBarConnectionsCount"
-    public static let connectionsSpanKey = "menuBarConnectionsSpan"
 
     /// The parts the menu bar shows, each its own item (#923). Live speed
     /// alone to begin with, so nobody's menu bar changes with the update.
@@ -331,29 +363,16 @@ public final class AppPlacementSetting: ObservableObject {
     @Published public var dataNetworks: MenuBarNetworks {
         didSet { save(dataNetworks, .all, Self.dataNetworksKey) }
     }
-    /// What Ads blocked counts: today or this connection.
-    @Published public var adsSpan: MenuBarSpan {
-        didSet { save(adsSpan, .today, Self.adsSpanKey) }
-    }
-    /// What Connections counts, and over which time.
-    @Published public var connectionsCount: MenuBarConnectionsCount {
-        didSet { save(connectionsCount, .connections, Self.connectionsCountKey) }
-    }
-    @Published public var connectionsSpan: MenuBarSpan {
-        didSet { save(connectionsSpan, .today, Self.connectionsSpanKey) }
-    }
-
-    /// The parts with an item of their own in the menu bar, in their order.
-    /// None while the app shows only in the Dock; Live speed's item, as the
-    /// app's icon, while every part is off.
-    public var itemsShown: [MenuBarPart] { Self.itemsShown(placement, parts: parts, priority: priority) }
+    /// The parts with an item of their own in the menu bar. None while the
+    /// app shows only in the Dock; Live speed's item, as the app's icon,
+    /// while every part is off. Where each sits is macOS's: ⌘-drag (#956).
+    public var itemsShown: [MenuBarPart] { Self.itemsShown(placement, parts: parts) }
 
     /// The same for a placement being switched to: `@Published` sends before
     /// the property changes, so an observer passes the new one.
-    public static func itemsShown(_ placement: AppPlacement, parts: Set<MenuBarPart>,
-                                  priority: [MenuBarPart] = MenuBarPart.defaultPriority) -> [MenuBarPart] {
+    public static func itemsShown(_ placement: AppPlacement, parts: Set<MenuBarPart>) -> [MenuBarPart] {
         guard placement.showsMenuBar else { return [] }
-        let shown = MenuBarPart.normalized(priority).filter(parts.contains)
+        let shown = MenuBarPart.allCases.filter(parts.contains)
         return shown.isEmpty ? [.live] : shown
     }
 
@@ -389,8 +408,8 @@ public final class AppPlacementSetting: ObservableObject {
     }
 
     /// The speeds on the Dock icon, as the choices make it: a figure there,
-    /// and Live speed first (#938).
-    public var drawsSpeedsOnDock: Bool { drawsOnDock && firstPart == .live }
+    /// and it's Live speed (#938, #956).
+    public var drawsSpeedsOnDock: Bool { drawsOnDock && dockShows == .live }
 
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -406,12 +425,8 @@ public final class AppPlacementSetting: ObservableObject {
             ?? MenuBarPart.defaults
         dataCount = defaults.string(forKey: Self.dataCountKey).flatMap(MenuBarDataCount.init) ?? .today
         dataNetworks = defaults.string(forKey: Self.dataNetworksKey).flatMap(MenuBarNetworks.init) ?? .all
-        adsSpan = defaults.string(forKey: Self.adsSpanKey).flatMap(MenuBarSpan.init) ?? .today
-        connectionsCount = defaults.string(forKey: Self.connectionsCountKey).flatMap(MenuBarConnectionsCount.init)
-            ?? .connections
-        connectionsSpan = defaults.string(forKey: Self.connectionsSpanKey).flatMap(MenuBarSpan.init) ?? .today
-        priority = MenuBarPart.normalized((defaults.stringArray(forKey: Self.priorityKey) ?? [])
-            .compactMap(MenuBarPart.init))
+        dockShows = defaults.string(forKey: Self.dockShowsKey).flatMap(DockShows.init)
+            ?? defaults.stringArray(forKey: Self.oldPriorityKey)?.first.flatMap(DockShows.init) ?? .live
     }
 
     private func save(_ icon: DockIcon, for mode: AppPlacement) {
@@ -432,12 +447,16 @@ public struct SpeedReadout: Equatable {
     /// Upload on the upper line: **Speed on top** (#772), in the menu bar
     /// and on the Dock icon.
     public let uploadFirst: Bool
+    /// Drawn in the menu bar's own colour, as macOS draws its icons, so it
+    /// reads on any bar (#956); the tints are for the Dock and Live then.
+    public let followsBar: Bool
 
-    public init(down: String, up: String, tints: MenuBarTints, uploadFirst: Bool = false) {
+    public init(down: String, up: String, tints: MenuBarTints, uploadFirst: Bool = false, followsBar: Bool = false) {
         self.down = down
         self.up = up
         self.tints = tints
         self.uploadFirst = uploadFirst
+        self.followsBar = followsBar
     }
 }
 

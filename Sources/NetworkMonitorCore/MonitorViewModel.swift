@@ -1218,7 +1218,9 @@ public final class MonitorViewModel: ObservableObject {
         return SpeedReadout(down: MenuBarTitle.downLine(downBytesPerSecond, unit: unit),
                             up: MenuBarTitle.upLine(upBytesPerSecond, unit: unit),
                             tints: firewall.blocksEverything ? .blockingEverything : menuBarColors.live,
-                            uploadFirst: menuBarColors.uploadFirst)
+                            uploadFirst: menuBarColors.uploadFirst,
+                            // Block Everything's red stays red: it must stand out (#198).
+                            followsBar: menuBarColors.followsBar && !firewall.blocksEverything)
     }
 
     /// The menu bar item's icon with **Menu bar: Icon** (#904): in the

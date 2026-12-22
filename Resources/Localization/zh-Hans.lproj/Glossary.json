@@ -73,7 +73,6 @@
       "text": "自动安装更新",
       "note": "the switch in Settings, under Updates, and in the welcome window (#710)" },
     { "en": "Refresh speeds every", "text": "网速刷新间隔", "note": "the slider in Settings › General: Auto (自动) or 1 to 5 seconds (#808)" },
-    { "en": "What matters most", "text": "最重要的内容", "note": "the order of the menu bar's parts; the Dock icon shows the first (#936)" },
-    { "en": "First priority", "text": "首要内容", "note": "the Dock icon's choice: the first of What matters most (#938)" }
+    { "en": "What matters most", "text": "最重要的内容", "note": "what the Dock icon shows, one thing (#936, #956)" }
   ]
 }

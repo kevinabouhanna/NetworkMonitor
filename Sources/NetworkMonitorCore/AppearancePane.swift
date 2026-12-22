@@ -23,8 +23,6 @@ public enum SettingsPage: String, CaseIterable, Identifiable {
 
 /// What's chosen in the picture: the panel shows its options.
 public enum AppearancePick: Hashable {
-    /// What matters most: the order of the parts.
-    case priority
     /// A part in the menu bar, or one switched off (its dotted +).
     case part(MenuBarPart)
     /// A view of the popover: Live, or one of its four buttons.
@@ -37,7 +35,7 @@ public enum AppearancePick: Hashable {
 /// it. Not `@State`; see `SettingsPaneState`.
 public final class AppearanceState: ObservableObject {
     @Published public var page: SettingsPage = .appearance
-    @Published public var pick: AppearancePick = .priority
+    @Published public var pick: AppearancePick = .part(.live)
     @Published public var wallpaper: NSImage?
 
     public init() {}
@@ -163,12 +161,11 @@ enum AppearanceMetrics {
 
 // MARK: - The picture
 
-/// A desktop: the wallpaper, the menu bar with the app's parts in the order
-/// of What matters most and a dotted + for each part off, the app's own
-/// popover open under it, live (#946), the Dock with the app's icon, and
-/// What matters most as a card. Every part of it is a button that shows its
-/// options in the panel; the popover works as it does from the menu bar,
-/// and the panel follows the view it shows.
+/// A desktop: the wallpaper, the menu bar with the app's parts and a dotted
+/// + for each part off, the app's own popover open under it, live (#946),
+/// and the Dock with the app's icon. Every part of it is a button that shows
+/// its options in the panel; the popover works as it does from the menu
+/// bar, and the panel follows the view it shows.
 struct AppearanceScene: View {
     let model: MonitorViewModel
     @ObservedObject var state: AppearanceState
@@ -189,7 +186,6 @@ struct AppearanceScene: View {
             TimelineView(.periodic(from: .now, by: 1)) { _ in menuBar }
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 12) {
-                    priorityCard
                     Spacer(minLength: 12)
                     TimelineView(.periodic(from: .now, by: 1)) { _ in dock }
                         .frame(maxWidth: .infinity)
@@ -244,13 +240,13 @@ struct AppearanceScene: View {
         HStack(spacing: 4) {
             Spacer(minLength: 0)
             if placement.placement.showsMenuBar {
-                ForEach(placement.priority.reversed().filter { !placement.parts.contains($0) }) { part in
+                ForEach(MenuBarPart.allCases.reversed().filter { !placement.parts.contains($0) }) { part in
                     ghost(L("+ %@", part.title), name: L("Add %@ to the menu bar", part.title)) {
                         withAnimation(Motion.content) { placement.setPart(part, shown: true) }
                         state.pick = .part(part)
                     }
                 }
-                // macOS puts the first nearest the clock: the list reversed.
+                // Live speed nearest the clock, where macOS puts the app's first.
                 ForEach(placement.itemsShown.reversed()) { part in
                     partButton(part)
                 }
@@ -290,29 +286,30 @@ struct AppearanceScene: View {
     private func partButton(_ part: MenuBarPart) -> some View {
         let picked = state.pick == .part(part)
         return Button { state.pick = .part(part) } label: {
-            Image(nsImage: image(part))
+            partImage(part)
                 .padding(.horizontal, 4)
                 .frame(height: AppearanceMetrics.barHeight - 4)
                 .background(RoundedRectangle(cornerRadius: 5).fill(picked ? Color.accentColor.opacity(0.3) : .clear))
                 .overlay(RoundedRectangle(cornerRadius: 5)
                     .strokeBorder(picked ? Color.accentColor : .clear, lineWidth: 1.5))
-                .overlay(alignment: .topLeading) { rankBadge(placement.rank(part)).offset(x: -4, y: -3) }
                 .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(part.title)
         .accessibilityValue(spoken(part))
-        .accessibilityHint(L("Number %@ in What matters most", String(placement.rank(part))))
         .help(part.title)
     }
 
-    private func rankBadge(_ rank: Int) -> some View {
-        Text(verbatim: "\(rank)")
-            .font(.system(size: 8, weight: .bold))
-            .foregroundStyle(.white)
-            .frame(width: 12, height: 12)
-            .background(Circle().fill(rank == 1 ? Color.accentColor : Color.gray))
-            .accessibilityHidden(true)
+    /// A template, in the menu bar's own colour, is white on the picture's
+    /// dark bar, as macOS draws it there (#956).
+    @ViewBuilder
+    private func partImage(_ part: MenuBarPart) -> some View {
+        let drawn = barImage(part)
+        if drawn.isTemplate {
+            Image(nsImage: drawn).renderingMode(.template).foregroundStyle(.white)
+        } else {
+            Image(nsImage: image(part))
+        }
     }
 
     /// The part as the menu bar draws it now, on the picture's dark bar:
@@ -347,58 +344,6 @@ struct AppearanceScene: View {
             return model.menuBarSpoken(placement.liveShowsIcon ? .icon : placement.menuBarShows)
         }
         return model.menuBarFigures.figure(part)?.spoken ?? ""
-    }
-
-    // MARK: What matters most
-
-    /// Its title chooses the order; each row chooses that part, so every
-    /// part's options are a click away even with nothing in the menu bar.
-    private var priorityCard: some View {
-        let picked = state.pick == .priority
-        return VStack(alignment: .leading, spacing: 4) {
-            Button { state.pick = .priority } label: {
-                HStack {
-                    Text(L("What matters most")).font(.system(size: 12, weight: .semibold))
-                    Spacer(minLength: 0)
-                    Image(systemName: "arrow.up.arrow.down").font(.system(size: 10)).accessibilityHidden(true)
-                }
-                .padding(.horizontal, 4)
-                .padding(.vertical, 3)
-                .background(RoundedRectangle(cornerRadius: 6).fill(picked ? Color.accentColor.opacity(0.3) : .clear))
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(L("What matters most"))
-            .accessibilityValue(placement.priority.map { "\(placement.rank($0)), \($0.title)" }.joined(separator: L(", ")))
-            .help(L("Change the order"))
-            ForEach(placement.priority) { part in
-                let rowPicked = state.pick == .part(part)
-                Button { state.pick = .part(part) } label: {
-                    HStack(spacing: 6) {
-                        rankBadge(placement.rank(part)).scaleEffect(1.2)
-                        Text(part.title).font(.system(size: 11))
-                        Spacer(minLength: 6)
-                        Text(PriorityText.place(part, in: placement))
-                            .font(.system(size: 10))
-                            .foregroundStyle(.white.opacity(0.65))
-                    }
-                    .padding(.horizontal, 4)
-                    .padding(.vertical, 2)
-                    .background(RoundedRectangle(cornerRadius: 6).fill(rowPicked ? Color.accentColor.opacity(0.3) : .clear))
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(part.title)
-                .accessibilityValue(L("Number %@, %@", String(placement.rank(part)), PriorityText.place(part, in: placement)))
-            }
-        }
-        .foregroundStyle(.white)
-        .padding(8)
-        .frame(width: 214, alignment: .leading)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Color.black.opacity(0.5)))
-        .overlay(RoundedRectangle(cornerRadius: 10)
-            .strokeBorder(picked ? Color.accentColor : Color.white.opacity(0.18), lineWidth: picked ? 2 : 1))
-        .accessibilityElement(children: .contain)
     }
 
     // MARK: The popover
@@ -463,22 +408,24 @@ struct AppearanceScene: View {
         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.white.opacity(0.2)))
     }
 
-    /// The Dock icon as it is, or would be: its first part, or the app's.
+    /// The Dock icon as it is, or would be: what it shows, or the app's.
     private var dockImage: NSImage {
         guard placement.drawsOnDock else { return NSApp.applicationIconImage }
-        let first = placement.firstPart
+        let shows = placement.dockShows
         let figures = model.menuBarFigures
-        let figure = DockFigure.make(first, figure: figures.figure(first), ads: figures.adsState,
-                                     connectionsCount: placement.connectionsCount)
-        return DockSpeedView.image(first == .live ? model.readout : nil, figure: figure, side: 64, dark: true)
+        let figure = DockFigure.make(shows, figure: shows.part.flatMap(figures.figure), ads: figures.adsState,
+                                     place: figures.place)
+        return DockSpeedView.image(shows == .live ? model.readout : nil, figure: figure, side: 64, dark: true)
     }
 
     private var dockSpoken: String {
         guard placement.placement.showsDock else { return L("Only while a window is open") }
         guard placement.drawsOnDock else { return L("App icon") }
-        let first = placement.firstPart
-        return first == .live ? model.menuBarSpoken
-            : DockFigure.spoken(first, figure: model.menuBarFigures.figure(first), ads: model.menuBarFigures.adsState)
+        let shows = placement.dockShows
+        let figures = model.menuBarFigures
+        return shows == .live ? model.menuBarSpoken
+            : DockFigure.spoken(shows, figure: shows.part.flatMap(figures.figure), ads: figures.adsState,
+                                place: figures.place)
     }
 }
 
@@ -502,11 +449,12 @@ struct AppearanceInspector: View {
         Form {
             Section {} header: { scene.padding(.bottom, 6) }
             switch state.pick {
-            case .priority:              MenuBarPartsSection(placement: placement)
             case .part(let part):        partSections(part)
             case .popover(let section):  PopoverViewSections(section: section, model: model, layout: layout,
                                                              openSettings: actions.openSettings)
-            case .dock:                  dockSection
+            case .dock:
+                dockSection
+                dockShowsSections
             }
         }
         .settingsForm()
@@ -526,16 +474,13 @@ struct AppearanceInspector: View {
                         .labelsHidden()
                 }
             }
-            LabeledContent(L("Priority")) {
-                PartPlaceSwitch(part: part, placement: placement)
-            }
             if placement.placement.showsMenuBar, placement.parts.contains(part) {
                 MenuBarPartOptions(part: part, placement: placement, indented: false)
             }
         } header: {
             Text(part.title)
         } footer: {
-            SettingsFootnote(MenuBarPartsSection.explanation(part))
+            SettingsFootnote(part.explanation)
         }
         // With no menu bar there's no popover to click for its Data: its
         // totals are Data used's then.
@@ -558,12 +503,12 @@ struct AppearanceInspector: View {
                          L("Menu bar: the live speeds or the app's icon in the menu bar, and a Dock icon only while a window is open. Dock: nothing in the menu bar; the Dock icon shows the speeds or the app's icon, and its menu has what the menu bar item's menu has. Both: the menu bar item, and a Dock icon all the time, showing the app's icon or the speeds."), docs: .dock) {
                 SettingsSwitch(L("Show NetworkMonitor in"), selection: $placement.placement, options: AppPlacement.allCases) { $0.label }
             }
-            // What the Dock icon shows (#523, #938): only there while there's
-            // a Dock icon all the time, in Dock or Both, each with its own.
+            // What the Dock icon shows (#523, #938, #956): one choice, only
+            // there while there's a Dock icon all the time, in Dock or Both.
             if placement.placement.showsDock {
-                ExplainedRow(L("Dock icon"),
-                             L("First priority: the whole Dock icon shows the first of What matters most: the live speeds in the speed colors, the data you've used, your connections, or a shield that says whether ad blocking is on. App icon: NetworkMonitor's own icon. Dock and Both each keep their own choice: First priority to begin with in Dock, App icon in Both."), docs: .dock) {
-                    SettingsSwitch(L("Dock icon"), selection: $placement.dockIcon, options: DockIcon.allCases) { $0.label }
+                ExplainedRow(L("Dock icon shows"),
+                             L("The whole Dock icon shows what matters most to you: the live speeds, the data you've used, a shield that says whether ad blocking is on, or the network you're on (Wi-Fi, Ethernet or a hotspot). App icon: NetworkMonitor's own icon. Live speed to begin with in Dock, App icon in Both."), docs: .dock) {
+                    SettingsSwitch(L("Dock icon shows"), selection: $placement.dockChoice, options: DockChoice.allCases) { $0.label }
                 }
             }
             // How that icon looks (#807): only while it draws, one choice
@@ -581,13 +526,37 @@ struct AppearanceInspector: View {
         }
     }
 
+    /// The options of what the Dock icon shows (#956): with the Dock alone
+    /// there's no menu bar part to click for them.
+    @ViewBuilder
+    private var dockShowsSections: some View {
+        if placement.drawsOnDock {
+            switch placement.dockShows {
+            case .live:
+                LiveSpeedSections(speedTest: speedTest, speedRefresh: model.speedRefresh, colors: colors,
+                                  placement: placement, state: pane)
+            case .data:
+                Section {
+                    MenuBarPartOptions(part: .data, placement: placement, indented: false)
+                } header: {
+                    Text(MenuBarPart.data.title)
+                }
+                if !placement.placement.showsMenuBar {
+                    PopoverTotalsSection(model: model)
+                }
+            case .ads, .network:
+                EmptyView()
+            }
+        }
+    }
+
     private var dockFootnote: String {
         switch placement.placement {
         case .menuBar:
-            return L("Menu bar: the Dock icon shows only while a window is open. Dock or Both keep it there, showing the first of What matters most or the app's icon.")
+            return L("Menu bar: the Dock icon shows only while a window is open. Dock or Both keep it there, showing what matters most to you or the app's icon.")
         case .dock, .both:
             return placement.drawsOnDock
-                ? L("The Dock icon shows the first of What matters most: %@.", placement.firstPart.title)
+                ? L("The Dock icon shows %@.", placement.dockShows.title)
                 : L("The Dock icon is the app's own.")
         }
     }
@@ -609,18 +578,6 @@ struct PlaceSwitch: View {
                                                 set: { new in withAnimation(Motion.content) { choose(new) } }),
                        options: Array(1...max(count, 1))) { String($0) }
             .fixedSize()
-    }
-}
-
-/// A part's place in What matters most.
-struct PartPlaceSwitch: View {
-    let part: MenuBarPart
-    @ObservedObject var placement: AppPlacementSetting
-
-    var body: some View {
-        PlaceSwitch(name: L("Priority of %@", part.title), count: placement.priority.count,
-                    place: placement.rank(part)) { placement.move(part, to: $0) }
-            .help(L("1 is nearest the clock, and what the Dock icon shows"))
     }
 }
 

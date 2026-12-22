@@ -39,13 +39,14 @@ if let dockDirectory = argument("--dock-icons") {
                      up: "↑ \(ByteFormat.menuBarSpeed(41_070_000, unit: .bits))", tints: MenuBarTints.testChoices[0]),
         SpeedReadout(down: MenuBarTitle.downLine(2_100), up: MenuBarTitle.upLine(870), tints: .blockingEverything),
     ]
-    // The first of What matters most when it isn't Live speed (#938).
+    // What the Dock icon shows when it isn't Live speed (#938, #956).
     let figures: [DockFigure] = [
         .amount(figure: "1.8", caption: "GB · Today", tint: .data, dimmed: false, onHotspot: false),
         .amount(figure: "412", caption: "MB · Hotspot", tint: .data, dimmed: false, onHotspot: true),
         .amount(figure: "1,023.9", caption: "MB · Dec", tint: .data, dimmed: false, onHotspot: false),
-        .amount(figure: "568", caption: "Connections", tint: .connections, dimmed: false, onHotspot: false),
         .adBlocking(.on), .adBlocking(.paused), .adBlocking(.off),
+        .network(word: "Wi-Fi", symbol: "wifi", onHotspot: false),
+        .network(word: "Hotspot", symbol: "personalhotspot", onHotspot: true),
     ]
     let tiles: [(SpeedReadout?, DockFigure?)] = readouts.map { ($0, nil) } + figures.map { (nil, $0) }
     let sides: [CGFloat] = [32, 48, 58, 64, 96, 128]
@@ -577,9 +578,9 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
 
     // The welcome window (#870): every row, the helper's with it, and
     // waiting for System Settings.
-    // Its first two steps (#940) before them, What matters most with two
+    // Its first two steps (#940) before them, the parts with two
     // parts clicked.
-    for (name, helper, step) in [("welcome-priority", HelperInstaller.State?.none, OnboardingStep.priority),
+    for (name, helper, step) in [("welcome-parts", HelperInstaller.State?.none, OnboardingStep.parts),
                                  ("welcome-placement", nil, .placement),
                                  ("welcome", nil, .permissions), ("welcome-helper", .missing, .permissions),
                                  ("welcome-helper-waiting", .waitingForApproval, .permissions)]
@@ -798,12 +799,12 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
     main.show(.settings)
     shoot("settings-full")
     // Appearance's picture with each kind of part chosen (#936).
-    for (name, pick) in [("priority", AppearancePick.priority), ("live", .part(.live)), ("data", .part(.data)),
+    for (name, pick) in [("live", AppearancePick.part(.live)), ("data", .part(.data)), ("ads", .part(.ads)),
                          ("popover", .popover(.today)), ("dock", .dock)] {
         main.appearance.choose(pick, in: world.model)
         shoot("settings-appearance-\(name)")
     }
-    main.appearance.pick = .priority
+    main.appearance.pick = .part(.live)
     main.window.setFrame(before825, display: false)
     main.show(.live)
     shootAtMinimum("live-min", settle: 1.5)

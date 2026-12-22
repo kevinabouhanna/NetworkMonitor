@@ -22,13 +22,13 @@ func runMenuBarPartsTests() {
             Check.expectNil(defaults.object(forKey: AppPlacementSetting.partsKey), "the default isn't saved")
 
             setting.setPart(.data, shown: true)
-            setting.setPart(.connections, shown: true)
-            Check.expectEqual(setting.itemsShown, [.live, .data, .connections], "any combination, each its own item")
-            Check.expectEqual(AppPlacementSetting(defaults: defaults).parts, [.live, .data, .connections],
+            setting.setPart(.ads, shown: true)
+            Check.expectEqual(setting.itemsShown, [.live, .data, .ads], "any combination, each its own item")
+            Check.expectEqual(AppPlacementSetting(defaults: defaults).parts, [.live, .data, .ads],
                               "kept across launches")
 
             setting.setPart(.live, shown: false)
-            Check.expectEqual(setting.itemsShown, [.data, .connections], "Data used alone, without the speeds")
+            Check.expectEqual(setting.itemsShown, [.data, .ads], "Data used alone, without the speeds")
             Check.expectFalse(setting.drawsSpeedsInMenuBar)
 
             setting.parts = []
@@ -65,15 +65,9 @@ func runMenuBarPartsTests() {
             Check.expectEqual(setting.dataNetworks, .all)
             setting.dataCount = .allTime
             setting.dataNetworks = .hotspots
-            setting.adsSpan = .connection
-            setting.connectionsCount = .countries
-            setting.connectionsSpan = .connection
             let again = AppPlacementSetting(defaults: defaults)
             Check.expectEqual(again.dataCount, .allTime)
             Check.expectEqual(again.dataNetworks, .hotspots)
-            Check.expectEqual(again.adsSpan, .connection)
-            Check.expectEqual(again.connectionsCount, .countries)
-            Check.expectEqual(again.connectionsSpan, .connection)
             setting.dataCount = .today
             Check.expectNil(defaults.object(forKey: AppPlacementSetting.dataCountKey))
         }
@@ -109,32 +103,26 @@ func runMenuBarPartsTests() {
             Check.expectTrue(away.dimmed)
         }
 
-        Check.test("Ads blocked says Off and Paused as the popover does") {
-            let off = MenuBarFigureText.ads(today: 0, connection: nil, span: .today, state: .off, place: place,
-                                            locale: english)
-            Check.expectEqual(off.figure, "Off")
-            Check.expectTrue(off.dimmed)
+        // #956: ad blocking's state, not a count, as a shield's shape.
+        Check.test("Ad blocking is a shield: whole while on, struck through while off or paused") {
+            let on = MenuBarFigureText.ads(state: .blocking, place: place, locale: english)
+            Check.expectEqual(on.shield, .on)
+            Check.expectEqual(on.spoken, L("On"))
+            let off = MenuBarFigureText.ads(state: .off, place: place, locale: english)
+            Check.expectEqual(off.shield, .off)
+            Check.expectEqual(off.spoken, L("Off"))
             let until = Date(timeIntervalSince1970: 1_797_806_400)
-            let paused = MenuBarFigureText.ads(today: 9, connection: nil, span: .today,
-                                               state: .paused(until: until), place: place, locale: english)
-            Check.expectEqual(paused.figure, "Paused")
-            Check.expectTrue(paused.label.hasPrefix("to "), paused.label)
-            let counting = MenuBarFigureText.ads(today: 12_345, connection: 37, span: .connection,
-                                                 state: .blocking, place: place, locale: english)
-            Check.expectEqual(counting.figure, "37")
-            Check.expectEqual(counting.label, "Wi-Fi")
-            Check.expectEqual(counting.spoken, "This connection, 37")
-            Check.expectTrue(counting.tooltip.contains("12,345"), counting.tooltip)
-        }
-
-        Check.test("Connections counts connections, companies or countries") {
-            let counts = MenuBarFigureText.ConnectionCounts(connections: 568, companies: 42, countries: 9)
-            let figure = MenuBarFigureText.connections(counts, count: .companies, span: .today, place: place,
-                                                       locale: english)
-            Check.expectEqual(figure.figure, "42")
-            Check.expectEqual(figure.label, "Today")
-            Check.expectEqual(figure.spoken, "Companies, Today, 42")
-            Check.expectTrue(figure.tooltip.contains("568 connections, 42 companies, 9 countries"), figure.tooltip)
+            let paused = MenuBarFigureText.ads(state: .paused(until: until), place: place, locale: english)
+            Check.expectEqual(paused.shield, .paused)
+            Check.expectTrue(paused.spoken.hasPrefix("Paused until "), paused.spoken)
+            Check.expectEqual(MenuBarFigureText.ads(state: .offHere, place: place).shield, .paused)
+            Check.expectTrue(MenuBarPartImage.shieldSymbol(.on) != MenuBarPartImage.shieldSymbol(.off),
+                             "on and off differ in shape, not only colour")
+            let image = MenuBarPartImage.image(on, part: .ads)
+            Check.expectTrue(image.isTemplate, "drawn in the menu bar's own colour")
+            Check.expectEqual(Double(image.size.height), Double(MenuBarTitle.menuBarHeight))
+            Check.expectEqual(MenuBarPart.ads.title, L("Ad blocking"))
+            Check.expectEqual(MenuBarPart.allCases, [.live, .data, .ads], "no Connections in the menu bar")
         }
 
         // Done when 1: in Chinese too, from the app's table.
@@ -146,9 +134,8 @@ func runMenuBarPartsTests() {
             let today = MenuBarFigureText.data(amounts, count: .today, networks: .all, place: place, locale: chinese)
             Check.expectEqual(today.label, "今天")
             Check.expectEqual(today.spoken, "今天、1.8 GB、所有网络")
-            let off = MenuBarFigureText.ads(today: 0, connection: nil, span: .today, state: .off, place: place,
-                                            locale: chinese)
-            Check.expectEqual(off.figure, "已关闭")
+            let off = MenuBarFigureText.ads(state: .off, place: place, locale: chinese)
+            Check.expectEqual(off.spoken, "已关闭")
             Check.expectEqual(MenuBarPart.data.title, "已用流量")
             Check.expectEqual(MenuBarPart.live.hideTitle, "从菜单栏隐藏“实时网速”")
         }
@@ -161,13 +148,10 @@ func runMenuBarPartsTests() {
             let small = MenuBarPartImage.width(figure("0 B", "Today"), part: .data)
             let wide = MenuBarPartImage.width(figure("1023.9 MB", "Ethernet"), part: .data)
             Check.expectEqual(Double(small), Double(wide))
-            let few = MenuBarPartImage.width(figure("3", "Today"), part: .ads)
-            let many = MenuBarPartImage.width(figure("12,345", "Ethernet"), part: .ads)
-            Check.expectEqual(Double(few), Double(many))
             let image = MenuBarPartImage.image(figure("1.8 GB", "Today"), part: .data)
             Check.expectEqual(Double(image.size.height), Double(MenuBarTitle.menuBarHeight),
                               "as tall as the readout")
-            Check.expectFalse(image.isTemplate, "a template would lose the hotspot orange")
+            Check.expectTrue(image.isTemplate, "in the menu bar's own colour, readable on any bar (#956)")
         }
 
         Check.test("one speed alone keeps one width") {
@@ -236,100 +220,77 @@ func runMenuBarPartsTests() {
             Check.expectEqual(count, 2)
         }
 
-        // What matters most (#936): an order of every part, the menu bar's
-        // items in it and the Dock's the first.
-        Check.test("What matters most: the speeds first, then data, connections, ads; kept only when changed") {
-            let defaults = Check.defaults("priority")
+        // #956: no order; the Dock icon's one choice instead.
+        Check.test("the Dock icon shows Live speed until another is chosen, and the old order's first is kept") {
+            let defaults = Check.defaults("dock-shows")
             let setting = AppPlacementSetting(defaults: defaults)
-            Check.expectEqual(setting.priority, [.live, .data, .connections, .ads])
-            Check.expectEqual(setting.firstPart, .live)
-            setting.makeFirst(.data)
-            Check.expectEqual(setting.priority, [.data, .live, .connections, .ads], "the rest keep their order")
-            Check.expectEqual(AppPlacementSetting(defaults: defaults).priority, [.data, .live, .connections, .ads])
-            setting.move(.data, by: -1)
-            Check.expectEqual(setting.priority.first, .data, "past the top, nothing")
-            setting.move(.data, by: 1)
-            Check.expectEqual(setting.priority, [.live, .data, .connections, .ads])
-            Check.expectNil(defaults.object(forKey: AppPlacementSetting.priorityKey), "back to the default, unsaved")
-            Check.expectEqual(setting.rank(.ads), 4)
-            setting.move(.ads, by: 1)
-            Check.expectEqual(setting.rank(.ads), 4, "past the bottom, nothing")
-        }
-
-        Check.test("a stored order from another version still has every part once") {
-            Check.expectEqual(MenuBarPart.normalized([.ads, .ads]), [.ads, .live, .data, .connections])
-            Check.expectEqual(MenuBarPart.normalized([]), MenuBarPart.defaultPriority)
-            let defaults = Check.defaults("priority-stored")
-            defaults.set(["connections", "sideways", "connections"], forKey: AppPlacementSetting.priorityKey)
-            Check.expectEqual(AppPlacementSetting(defaults: defaults).priority, [.connections, .live, .data, .ads])
-            let setting = AppPlacementSetting(defaults: defaults)
-            setting.priority = [.ads]
-            Check.expectEqual(setting.priority, [.ads, .live, .data, .connections], "a short order is filled in")
-        }
-
-        Check.test("the menu bar's items follow What matters most") {
-            let setting = AppPlacementSetting(defaults: Check.defaults("priority-items"))
-            setting.parts = [.live, .ads, .data]
-            Check.expectEqual(setting.itemsShown, [.live, .data, .ads])
-            setting.makeFirst(.ads)
-            Check.expectEqual(setting.itemsShown, [.ads, .live, .data], "the first is made first, nearest the clock")
-            Check.expectEqual(AppPlacementSetting.itemsShown(.menuBar, parts: [.data, .live], priority: [.data]),
-                              [.data, .live])
-        }
-
-        Check.test("the Dock shows the first: the speeds only while Live speed is first") {
-            let setting = AppPlacementSetting(defaults: Check.defaults("priority-dock"))
+            Check.expectEqual(setting.dockShows, .live)
             setting.placement = .dock
-            Check.expectTrue(setting.drawsOnDock)
             Check.expectTrue(setting.drawsSpeedsOnDock)
-            setting.makeFirst(.data)
+            setting.dockChoice = .shows(.data)
+            Check.expectEqual(setting.dockShows, .data)
             Check.expectTrue(setting.drawsOnDock)
             Check.expectFalse(setting.drawsSpeedsOnDock, "Data used's figure instead")
-            Check.expectEqual(PriorityText.place(.data, in: setting), L("Dock"))
-            Check.expectEqual(PriorityText.place(.live, in: setting), L("Not shown"))
-            setting.placement = .both
-            setting.dockIcon = .speeds
-            setting.parts = [.data]
-            Check.expectEqual(PriorityText.place(.data, in: setting), L("Dock and menu bar"))
-            setting.dockIcon = .appIcon
-            Check.expectEqual(PriorityText.place(.data, in: setting), L("Menu bar"))
+            Check.expectEqual(AppPlacementSetting(defaults: defaults).dockShows, .data, "kept across launches")
+            setting.dockChoice = .appIcon
+            Check.expectEqual(setting.dockIcon, .appIcon)
+            Check.expectFalse(setting.drawsOnDock)
+            Check.expectEqual(setting.dockChoice, .appIcon)
+            setting.dockChoice = .shows(.live)
+            Check.expectNil(defaults.object(forKey: AppPlacementSetting.dockShowsKey), "back to the default, unsaved")
+            Check.expectEqual(DockChoice.allCases.map(\.label),
+                              [L("Live speed"), L("Data used"), L("Ad blocking"), L("Network"), L("App icon")])
+
+            let old = Check.defaults("dock-shows-old")
+            old.set(["ads", "live", "data", "connections"], forKey: "menuBarPriority")
+            let migrated = AppPlacementSetting(defaults: old)
+            Check.expectEqual(migrated.dockShows, .ads, "what the Dock showed before")
+            migrated.dockShows = .live
+            Check.expectEqual(AppPlacementSetting(defaults: old).dockShows, .live, "Live speed chosen since is kept")
+            let connections = Check.defaults("dock-shows-connections")
+            connections.set(["connections", "live"], forKey: "menuBarPriority")
+            Check.expectEqual(AppPlacementSetting(defaults: connections).dockShows, .live, "Connections is gone")
+            let parts = Check.defaults("parts-connections")
+            parts.set(["live", "connections"], forKey: AppPlacementSetting.partsKey)
+            Check.expectEqual(AppPlacementSetting(defaults: parts).parts, [.live], "Connections leaves the menu bar")
         }
 
         // The Dock's figure for each part (#938).
-        Check.test("the Dock icon's figure: Data used and Connections big, ad blocking as its state") {
+        Check.test("the Dock icon's figure: Data used big, ad blocking as its state, the network by its sign") {
             let data = MenuBarFigure(figure: "1.8 GB", label: "Today", spoken: "Today, 1.8 GB", tooltip: "")
-            Check.expectEqual(DockFigure.make(.data, figure: data, ads: .blocking, connectionsCount: .connections),
+            Check.expectEqual(DockFigure.make(.data, figure: data, ads: .blocking, place: place),
                               .amount(figure: "1.8", caption: "GB · Today", tint: .data, dimmed: false, onHotspot: false))
             let hot = MenuBarFigure(figure: "412 MB", label: "Hotspot", onHotspot: true, spoken: "", tooltip: "")
-            Check.expectEqual(DockFigure.make(.data, figure: hot, ads: .blocking, connectionsCount: .connections),
+            Check.expectEqual(DockFigure.make(.data, figure: hot, ads: .blocking, place: place),
                               .amount(figure: "412", caption: "MB · Hotspot", tint: .data, dimmed: false, onHotspot: true))
-            let servers = MenuBarFigure(figure: "568", label: "Today", spoken: "", tooltip: "")
-            Check.expectEqual(DockFigure.make(.connections, figure: servers, ads: .blocking, connectionsCount: .companies),
-                              .amount(figure: "568", caption: L("Companies"), tint: .connections, dimmed: false,
-                                      onHotspot: false))
             let big = MenuBarFigure(figure: "1,023.9 MB", label: "Dec", spoken: "", tooltip: "")
-            Check.expectEqual(DockFigure.make(.data, figure: big, ads: .blocking, connectionsCount: .connections),
+            Check.expectEqual(DockFigure.make(.data, figure: big, ads: .blocking, place: place),
                               .amount(figure: "1.00", caption: "GB · Dec", tint: .data, dimmed: false, onHotspot: false),
                               "three figures at most, as the speeds")
-            Check.expectNil(DockFigure.make(.data, figure: nil, ads: .blocking, connectionsCount: .connections),
+            Check.expectNil(DockFigure.make(.data, figure: nil, ads: .blocking, place: place),
                             "nothing before the first reading")
-            Check.expectNil(DockFigure.make(.live, figure: data, ads: .blocking, connectionsCount: .connections))
-            Check.expectEqual(DockFigure.make(.ads, figure: nil, ads: .blocking, connectionsCount: .connections),
-                              .adBlocking(.on), "not a count")
-            Check.expectEqual(DockFigure.make(.ads, figure: nil, ads: .paused(until: Date()), connectionsCount: .connections),
-                              .adBlocking(.paused))
-            Check.expectEqual(DockFigure.make(.ads, figure: nil, ads: .offHere, connectionsCount: .connections),
-                              .adBlocking(.paused))
-            Check.expectEqual(DockFigure.make(.ads, figure: nil, ads: .off, connectionsCount: .connections),
-                              .adBlocking(.off))
-            Check.expectEqual(DockFigure.spoken(.ads, figure: nil, ads: .off), L("Ad blocking") + L(", ") + L("Off"))
+            Check.expectNil(DockFigure.make(.live, figure: data, ads: .blocking, place: place))
+            Check.expectEqual(DockFigure.make(.ads, figure: nil, ads: .blocking, place: place), .adBlocking(.on), "not a count")
+            Check.expectEqual(DockFigure.make(.ads, figure: nil, ads: .paused(until: Date()), place: place), .adBlocking(.paused))
+            Check.expectEqual(DockFigure.make(.ads, figure: nil, ads: .offHere, place: place), .adBlocking(.paused))
+            Check.expectEqual(DockFigure.make(.ads, figure: nil, ads: .off, place: place), .adBlocking(.off))
+            Check.expectEqual(DockFigure.make(.network, figure: nil, ads: .off, place: place),
+                              .network(word: place.word, symbol: "wifi", onHotspot: false))
+            Check.expectEqual(DockFigure.make(.network, figure: nil, ads: .off, place: hotspot),
+                              .network(word: hotspot.word, symbol: "personalhotspot", onHotspot: true))
+            Check.expectEqual(DockFigure.spoken(.ads, figure: nil, ads: .off, place: place),
+                              L("Ad blocking") + L(", ") + L("Off"))
+            Check.expectEqual(DockFigure.spoken(.network, figure: nil, ads: .off, place: place),
+                              L("Network") + L(", ") + place.word)
         }
 
         Check.test("the Dock icon draws each figure, in light and dark") {
             let figures: [DockFigure] = [
                 .amount(figure: "1.8", caption: "GB · Today", tint: .data, dimmed: false, onHotspot: false),
-                .amount(figure: "12,345", caption: "Connections", tint: .connections, dimmed: true, onHotspot: false),
+                .amount(figure: "1.8", caption: "GB · Today", tint: .data, dimmed: true, onHotspot: false),
                 .adBlocking(.on), .adBlocking(.paused), .adBlocking(.off),
+                .network(word: "Wi-Fi", symbol: "wifi", onHotspot: false),
+                .network(word: "Hotspot", symbol: "personalhotspot", onHotspot: true),
             ]
             for figure in figures {
                 for dark in [false, true] {
@@ -358,18 +319,33 @@ func runMenuBarPartsTests() {
                               "read small, not at 6K")
         }
 
-        Check.test("forgetting where ⌘-drags put the items") {
-            let defaults = Check.defaults("status-places")
-            defaults.set(120.0, forKey: "NSStatusItem Preferred Position NetworkMonitor.data")
-            defaults.set(true, forKey: "NSStatusItem Visible NetworkMonitor.data")
-            StatusItemPlaces.forget(in: defaults)
-            Check.expectNil(defaults.object(forKey: "NSStatusItem Preferred Position NetworkMonitor.data"))
-            Check.expectNotNil(defaults.object(forKey: "NSStatusItem Visible NetworkMonitor.data"),
-                               "only the places")
+        Check.test("each item keeps its place under a name of its own") {
             // Each item under a name of its own, Live speed's the one it
             // always had, whatever order they're made in.
             Check.expectEqual(MenuBarPart.live.autosaveName, "Item-0")
             Check.expectEqual(Set(MenuBarPart.allCases.map(\.autosaveName)).count, MenuBarPart.allCases.count)
+        }
+
+        // #956: the default colours follow the menu bar, so they read on
+        // any bar; picked colours stay possible.
+        Check.test("the speeds follow the menu bar's own colour unless colours were picked") {
+            let fresh = MenuBarColors(defaults: Check.defaults("follows-bar"))
+            Check.expectTrue(fresh.followsBar)
+            let readout = SpeedReadout(down: MenuBarTitle.downLine(1_000), up: MenuBarTitle.upLine(0),
+                                       tints: fresh.live, followsBar: fresh.followsBar)
+            Check.expectTrue(MenuBarTitle.image(readout).isTemplate, "macOS colours it as its own icons")
+            Check.expectTrue(MenuBarPartImage.oneSpeed(readout, upload: false).isTemplate)
+            let picked = SpeedReadout(down: "↓ 1", up: "↑ 0", tints: fresh.live, followsBar: false)
+            Check.expectFalse(MenuBarTitle.image(picked).isTemplate, "picked colours are drawn as picked")
+
+            let before = Check.defaults("follows-bar-picked")
+            before.set("#3FE6C8", forKey: "menuBarDownloadColor")
+            Check.expectFalse(MenuBarColors(defaults: before).followsBar, "colours picked before #956 keep showing")
+            MenuBarColors(defaults: before).followsBar = true
+            Check.expectTrue(MenuBarColors(defaults: before).followsBar, "Menu bar color chosen since is kept")
+            let offDefaults = Check.defaults("follows-bar-off")
+            MenuBarColors(defaults: offDefaults).followsBar = false
+            Check.expectFalse(MenuBarColors(defaults: offDefaults).followsBar, "kept across launches")
         }
     }
 }
