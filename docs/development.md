@@ -604,6 +604,9 @@ Worker, `Website/chat/`, which files it as an issue in the private repository
   for everyone (`limits.js`). Links, mentions and formatting are switched off in the issue.
 - **What it keeps:** the message, until a day after it's filed; who sent how many, as a hash that
   changes every day. When GitHub doesn't take one, it tries again every hour.
+- **Telling Kevin:** messages are filed with his own token, and GitHub doesn't notify you of what
+  you do yourself. So a workflow in the private repository (`.github/workflows/notify.yml`)
+  comments on each new issue and mentions him.
 - **Test it:** `node --experimental-sqlite Website/chat/test.mjs`.
 - **Change it:** `npx wrangler deploy` in `Website/chat/`. `setup.sh` makes everything from nothing and
   sets both keys; only Kevin runs it. The GitHub token lasts a year (made in December 2026): when it
