@@ -372,25 +372,22 @@
   ],
   "assets": [
     {
-      "file": "assets/brag.mp4",
+      "file": "assets/film.mp4",
       "shows": [
-        "popover",
         "popover-subprocesses",
+        "main-history",
         "connections",
         "main-shield",
-        "speed-test-result",
         "main-network"
       ],
-      "made": "1.26.7",
-      "stale": "#458"
+      "made": "1.40.0"
     },
     {
-      "file": "assets/brag-poster.jpg",
+      "file": "assets/film-poster.jpg",
       "shows": [
-        "popover"
+        "popover-subprocesses"
       ],
-      "made": "1.26.7",
-      "stale": "#458"
+      "made": "1.40.0"
     },
     {
       "file": "assets/live.mp4",

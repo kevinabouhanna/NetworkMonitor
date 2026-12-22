@@ -21,7 +21,7 @@
   const film = document.getElementById('film');
   if (film) {
     const v = film.querySelector('video');
-    document.querySelector('[data-film]').addEventListener('click', () => { film.showModal(); v.play().catch(() => {}); });
+    document.querySelectorAll('[data-film]').forEach(b => b.addEventListener('click', () => { film.showModal(); v.play().catch(() => {}); }));
     film.querySelector('button').addEventListener('click', () => film.close());
     film.addEventListener('click', e => { if (e.target === film) film.close(); });
     film.addEventListener('close', () => v.pause());
