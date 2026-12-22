@@ -65,6 +65,7 @@
     if (step === 'done') { if (focus) again.focus({ preventScroll: true }); return; }
     field.placeholder = say[step]; field.setAttribute('aria-label', say[step]);
     field.inputMode = step === 'email' ? 'email' : 'text'; field.autocapitalize = step === 'email' ? 'off' : 'sentences';
+    field.autocomplete = { name: 'given-name', email: 'email' }[step] || 'off';
     foot.textContent = say[step + 'Foot'];
     if (focus) field.focus({ preventScroll: true });
   };
@@ -73,16 +74,20 @@
   const check = () => ready ||= new Promise((ok, no) => {
     const s = document.createElement('script');
     s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
-    s.onload = () => {
+    // Whatever goes wrong, the next try starts afresh.
+    const fail = () => { clearTimeout(late); s.remove(); ready = null; no(new Error('down')); };
+    const late = setTimeout(fail, 20e3);
+    s.onload = () => { try {
       widget = turnstile.render($('.chat-check'), {
         sitekey: say.sitekey, action: 'message', execution: 'execute', appearance: 'interaction-only', theme: 'dark',
         language: document.documentElement.lang.startsWith('zh') ? 'zh-cn' : 'en',
         callback: t => settle?.(t), 'error-callback': () => { settle?.(''); return true; }, 'timeout-callback': () => settle?.(''),
         'before-interactive-callback': () => { foot.textContent = say.tick; }, 'after-interactive-callback': () => { foot.textContent = say.sending; },
       });
-      ok();
-    };
-    s.onerror = () => { s.remove(); ready = null; no(new Error('down')); };
+      if (!widget) return fail();
+      clearTimeout(late); ok();
+    } catch { fail(); } };
+    s.onerror = fail;
     document.head.append(s);
   });
   const token = async () => {
@@ -104,14 +109,14 @@
     const text = field.value.trim();
     if (!text || busy) return;
     if (step === 'name') { name = text.replace(/\s+/g, ' '); add('chat-note', say.hi.replace('{}', () => name)); check().catch(() => {}); return go('text'); }
-    if (step === 'email' && !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(text)) { foot.textContent = say.badEmail; return; }
+    if (step === 'email' && !/^[^\s@<>`]+@[^\s@<>`]+\.[^\s@<>`]+$/.test(text)) { foot.textContent = say.badEmail; return; }
     busy = true; field.readOnly = true; foot.textContent = say.sending;
     try {
       if (step === 'text') {
         ({ id } = await post('/message', { name, text, token: await token(), website: $('.chat-trap').value, lang: document.documentElement.lang.slice(0, 2) }));
         add('chat-me', text); add('chat-note', say.sent); go('email');
       } else { await post('/email', { id, email: text }); add('chat-note', say.got.replace('{}', () => text)); go('done'); }
-    } catch (err) { foot.textContent = say[{ many: 'many', check: 'check' }[err.message] || 'down']; }
+    } catch (err) { foot.textContent = say[{ many: 'many', check: 'check', late: 'late' }[err.message] || 'down']; }
     busy = false; field.readOnly = false;
   });
   // Enter sends, Shift-Enter is a new line; not while a Chinese word is being chosen.
