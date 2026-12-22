@@ -45,3 +45,85 @@
     else if (nav.classList.contains('open')) { menu(false); toggle.focus(); }
   });
 })();
+
+// The chat (#964): a first name, a message, then an email if they want an answer. Cloudflare's
+// bot check loads only once someone starts, so reading the page asks nothing of anyone.
+(() => {
+  const chat = document.querySelector('.chat');
+  if (!chat || !chat.dataset.url.startsWith('http')) return;
+  const say = chat.dataset, $ = s => chat.querySelector(s);
+  const form = $('form'), box = $('.chat-box'), field = $('textarea'), foot = $('#chat-foot');
+  const skip = $('.chat-skip'), again = $('.chat-again'), thread = $('.chat-thread');
+  const MAX = { name: 80, text: 1000, email: 254 };
+  let step, name = '', id = '', busy = false;
+
+  const add = (cls, text) => { const p = document.createElement('p'); p.className = cls; p.textContent = text; thread.append(p); return p; };
+  const fit = () => { field.style.height = '44px'; field.style.height = Math.min(field.scrollHeight, 180) + 'px'; box.classList.toggle('ready', !!field.value.trim()); };
+  const go = (next, focus = true) => {
+    step = next; field.value = ''; field.maxLength = MAX[step] || 0; fit();
+    form.hidden = step === 'done'; again.hidden = step !== 'done'; skip.hidden = step !== 'email';
+    if (step === 'done') { if (focus) again.focus({ preventScroll: true }); return; }
+    field.placeholder = say[step]; field.setAttribute('aria-label', say[step]);
+    field.inputMode = step === 'email' ? 'email' : 'text'; field.autocapitalize = step === 'email' ? 'off' : 'sentences';
+    field.autocomplete = { name: 'given-name', email: 'email' }[step] || 'off';
+    foot.textContent = say[step + 'Foot'];
+    if (focus) field.focus({ preventScroll: true });
+  };
+
+  let ready, widget, settle;
+  const check = () => ready ||= new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    // Whatever goes wrong, the next try starts afresh.
+    const fail = () => { clearTimeout(late); s.remove(); ready = null; no(new Error('down')); };
+    const late = setTimeout(fail, 20e3);
+    s.onload = () => { try {
+      widget = turnstile.render($('.chat-check'), {
+        sitekey: say.sitekey, action: 'message', execution: 'execute', appearance: 'interaction-only', theme: 'dark',
+        language: document.documentElement.lang.startsWith('zh') ? 'zh-cn' : 'en',
+        callback: t => settle?.(t), 'error-callback': () => { settle?.(''); return true; }, 'timeout-callback': () => settle?.(''),
+        'before-interactive-callback': () => { foot.textContent = say.tick; }, 'after-interactive-callback': () => { foot.textContent = say.sending; },
+      });
+      if (!widget) return fail();
+      clearTimeout(late); ok();
+    } catch { fail(); } };
+    s.onerror = fail;
+    document.head.append(s);
+  });
+  const token = async () => {
+    await check();
+    const t = await new Promise(done => { settle = done; turnstile.reset(widget); turnstile.execute(widget); setTimeout(() => done(''), 120e3); });
+    settle = null;
+    if (!t) throw new Error('check');
+    return t;
+  };
+  const post = async (path, body) => {
+    const r = await fetch(say.url + path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(20e3) });
+    const out = await r.json();
+    if (!r.ok) throw new Error(out.error);
+    return out;
+  };
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const text = field.value.trim();
+    if (!text || busy) return;
+    if (step === 'name') { name = text.replace(/\s+/g, ' '); add('chat-note', say.hi.replace('{}', () => name)); check().catch(() => {}); return go('text'); }
+    if (step === 'email' && !/^[^\s@<>`]+@[^\s@<>`]+\.[^\s@<>`]+$/.test(text)) { foot.textContent = say.badEmail; return; }
+    busy = true; field.readOnly = true; foot.textContent = say.sending;
+    try {
+      if (step === 'text') {
+        ({ id } = await post('/message', { name, text, token: await token(), website: $('.chat-trap').value, lang: document.documentElement.lang.slice(0, 2) }));
+        add('chat-me', text); add('chat-note', say.sent); go('email');
+      } else { await post('/email', { id, email: text }); add('chat-note', say.got.replace('{}', () => text)); go('done'); }
+    } catch (err) { foot.textContent = say[{ many: 'many', check: 'check', late: 'late' }[err.message] || 'down']; }
+    busy = false; field.readOnly = false;
+  });
+  // Enter sends, Shift-Enter is a new line; not while a Chinese word is being chosen.
+  field.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); form.requestSubmit(); } });
+  field.addEventListener('input', fit);
+  skip.addEventListener('click', () => { if (!busy) go('done'); });
+  again.addEventListener('click', () => go('text'));
+  $('.chat-how').hidden = false; $('.chat-nojs').hidden = true;
+  go('name', false);
+})();

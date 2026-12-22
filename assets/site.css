@@ -255,10 +255,31 @@ footer .row > span a { color: inherit; text-decoration: underline; }
 .three p { margin: 0; color: var(--text-2); }
 
 /* Roadmap */
-.letter { max-width: 760px; margin: 0 auto; }
-.letter p { font-size: clamp(23px, 2.9vw, 32px); line-height: 1.34; font-weight: 600; letter-spacing: -.012em; margin: 0 0 .8em; text-wrap: pretty; }
-.letter .eyebrow { font-size: 21px; }
-.letter .sign { font-size: 17px; font-weight: 500; color: var(--text-2); margin: 0; }
+.chat { max-width: 760px; margin: 0 auto; }
+.chat [hidden] { display: none; }
+.chat-who { display: flex; align-items: center; gap: 14px; margin: 28px 0 24px; }
+.chat-who img { border-radius: 50%; background: var(--tile); }
+.chat-who p { margin: 0; display: grid; font-size: 19px; line-height: 1.3; } .chat-who strong { font-weight: 600; } .chat-who span { font-size: 15px; color: var(--text-2); }
+.chat-thread { display: flex; flex-direction: column; gap: 8px; }
+.chat-thread p { margin: 0; max-width: min(560px, 88%); padding: 12px 18px; border-radius: 22px; font-size: 19px; line-height: 1.4; overflow-wrap: anywhere; white-space: pre-line; }
+.chat-him { align-self: flex-start; background: #2a2a2d; }
+.chat-thread .chat-me { align-self: flex-end; margin-top: 8px; background: var(--green); color: #000; border-bottom-right-radius: 6px; }
+.chat-thread .chat-note { align-self: center; padding: 8px 0 0; font-size: 15px; color: var(--text-2); text-align: center; }
+.chat-me, .chat-note { animation: chat-in .35s var(--ease); } @keyframes chat-in { from { opacity: 0; transform: translateY(8px); } }
+.chat-form { margin-top: 28px; }
+.chat-box { display: flex; align-items: flex-end; gap: 8px; padding: 6px 6px 6px 20px; border: 1px solid #6e6e73; border-radius: 29px; background: #141416; }
+.chat-box:focus-within { border-color: var(--green); }
+.chat-box textarea { flex: 1; min-width: 0; height: 44px; max-height: 180px; padding: 9px 0; border: 0; outline: 0; resize: none; background: none; color: var(--text); font: inherit; font-size: 19px; line-height: 26px; letter-spacing: inherit; }
+.chat-box textarea::placeholder { color: var(--text-2); opacity: 1; }
+.chat-box button { flex: none; width: 44px; height: 44px; padding: 12px; border: 0; border-radius: 50%; background: #8e8e93; color: #000; cursor: pointer; } .chat-box.ready button { background: var(--green); }
+.chat-box svg { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.chat-box button:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; }
+.chat-trap { position: absolute; left: -9999px; width: 1px; height: 1px; }
+.chat-check:not(:empty) { margin-top: 10px; }
+.chat-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; font-size: 15px; color: var(--text-2); } .chat-skip { color: var(--green); min-height: 44px; }
+.chat-again { display: block; margin: 24px auto 0; min-height: 44px; padding: 0 20px; border: 1px solid #6e6e73; border-radius: 22px; background: none; color: var(--text); font: inherit; font-size: 16px; cursor: pointer; }
+.chat-how { margin: 6px 0 0; font-size: 13px; line-height: 1.45; color: var(--text-2); }
+.chat-nojs { display: inline-block; margin-top: 24px; }
 .road { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 28px; margin-top: 80px; list-style: none; padding: 0; }
 .road > li { border-top: 3px solid var(--hair); padding-top: 22px; position: relative; }
 .road > li::before { content: ""; position: absolute; top: -9px; left: 0; width: 15px; height: 15px; border-radius: 50%; background: #48484a; }
@@ -297,4 +318,4 @@ footer nav { display: flex; flex-wrap: wrap; gap: 8px 22px; } footer a { color: 
 }
 .js .reveal { opacity: 0; transform: translateY(28px); transition: opacity .9s var(--ease), transform .9s var(--ease); }
 .js .reveal.in { opacity: 1; transform: none; }
-@media (prefers-reduced-motion: reduce) { .js .reveal { opacity: 1; transform: none; transition: none; } }
+@media (prefers-reduced-motion: reduce) { .js .reveal { opacity: 1; transform: none; transition: none; } .chat-me, .chat-note { animation: none; } }

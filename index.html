@@ -186,11 +186,24 @@
 
   <section id="roadmap" class="pad raised">
     <div class="wrap">
-      <div class="letter reveal">
-        <p class="eyebrow">Roadmap</p>
-        <p>NetworkMonitor never tracks you. That won’t change. It’s free, and open source.</p>
-        <p>I built it to solve my own problems. You may have them too, so I share it with everyone.</p>
-        <p class="sign">Kevin, who makes NetworkMonitor</p>
+      <div class="chat reveal" data-url="https://networkmonitor-chat.kevin-c47.workers.dev" data-sitekey="0x4AAAAAAG80TvsEPhT7v_r7" data-name="Your first name" data-name-foot="Only Kevin sees your message." data-text="Write to Kevin" data-text-foot="An idea, a problem, or just hello." data-email="Your email, if you want an answer" data-email-foot="Used for the answer, nothing else." data-hi="Hi {}. What’s on your mind?" data-sending="Sending…" data-late="That message is too old to add an email. Send another one with it." data-tick="Tick the box above to send it." data-sent="Sent. Kevin reads every message himself." data-got="Got it. Kevin will answer at {}." data-bad-email="That email doesn’t look right." data-many="That’s a lot of messages. Try again in an hour." data-check="The bot check didn’t pass. Try once more." data-down="That didn’t go through. Try again in a moment.">
+        <h2 class="h3">Talk to the person who makes it.</h2>
+        <div class="chat-who"><img src="assets/kevin.jpg?v=0d8c3a83" width="56" height="56" alt=""><p><strong>Kevin</strong><span>Makes NetworkMonitor</span></p></div>
+        <div class="chat-thread" role="log">
+          <p class="chat-him">Hi, I’m Kevin. I make NetworkMonitor on my own.</p>
+          <p class="chat-him">I built it to solve my own problems. You may have them too, so I share it with everyone.</p>
+          <p class="chat-him">It never tracks you. That won’t change.</p>
+          <p class="chat-him">What should I build next?</p>
+        </div>
+        <form class="chat-form" hidden novalidate>
+          <div class="chat-box"><textarea id="chat-say" rows="1" autocomplete="off" aria-describedby="chat-foot"></textarea><button type="submit" aria-label="Send"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 16V4M4.5 9.5 10 4l5.5 5.5"/></svg></button></div>
+          <input class="chat-trap" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <div class="chat-check"></div>
+          <div class="chat-foot"><span id="chat-foot" role="status"></span><button type="button" class="link-btn chat-skip" hidden>No, thanks</button></div>
+        </form>
+        <button type="button" class="chat-again" hidden>Send another</button>
+        <p class="chat-how" hidden>Cloudflare checks for bots and passes your message on. It’s kept in a private list on GitHub.</p>
+        <a class="more chat-nojs" href="https://github.com/kevinabouhanna/NetworkMonitor/issues">Write to me on GitHub</a>
       </div>
       <ol class="road">
         <li class="now reveal"><h3>Now</h3><ul><li>A menu bar that’s easy to read on any wallpaper</li></ul></li>
