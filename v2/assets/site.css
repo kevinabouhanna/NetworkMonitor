@@ -214,7 +214,7 @@ section { position: relative; }
 .film-card { appearance: none; position: relative; display: block; width: 100%; margin: 40px 0 0; padding: 0; border: 1px solid var(--hair); border-radius: 22px; overflow: hidden; background: #000; cursor: pointer; }
 .film-card img { width: 100%; transition: transform .6s var(--ease); }
 .film-card:hover img { transform: scale(1.015); }
-.film-card span { position: absolute; left: 6.8%; bottom: 11%; width: clamp(48px, 8vw, 84px); aspect-ratio: 1; border-radius: 50%; background: var(--green); display: grid; place-items: center; }
+.film-card span { position: absolute; left: 6.8%; bottom: 8%; width: clamp(44px, 8vw, 84px); aspect-ratio: 1; border-radius: 50%; background: var(--green); display: grid; place-items: center; }
 .film-card svg { width: 42%; height: 42%; margin-left: 7%; fill: #000; }
 
 footer .row > span a { color: inherit; text-decoration: underline; }
