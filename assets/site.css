@@ -269,7 +269,7 @@ footer .row > span a { color: inherit; text-decoration: underline; }
 .chat-form { margin-top: 28px; }
 .chat-box { display: flex; align-items: flex-end; gap: 8px; padding: 6px 6px 6px 20px; border: 1px solid #6e6e73; border-radius: 29px; background: #141416; }
 .chat-box:focus-within { border-color: var(--green); }
-.chat-box textarea { flex: 1; min-width: 0; height: 44px; max-height: 180px; padding: 9px 0; border: 0; outline: 0; resize: none; background: none; color: var(--text); font: inherit; font-size: 19px; line-height: 26px; letter-spacing: inherit; }
+.chat-box textarea { flex: 1; min-width: 0; height: 44px; overflow-y: hidden; max-height: 180px; padding: 9px 0; border: 0; outline: 0; resize: none; background: none; color: var(--text); font: inherit; font-size: 19px; line-height: 26px; letter-spacing: inherit; }
 .chat-box textarea::placeholder { color: var(--text-2); opacity: 1; }
 .chat-box button { flex: none; width: 44px; height: 44px; padding: 12px; border: 0; border-radius: 50%; background: #8e8e93; color: #000; cursor: pointer; } .chat-box.ready button { background: var(--green); }
 .chat-box svg { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
