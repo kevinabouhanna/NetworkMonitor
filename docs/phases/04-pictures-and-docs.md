@@ -7,6 +7,10 @@ the app as it is today, and the app links into its docs.
 
 ## The plans
 
+- **The website, version 2** (#959), Now, Kevin's ask (22 Dec 2026): a short home page that
+  tells a story, and a page each for Usage History, Connections, Ad blocking and Hotspot, in
+  plain words, never more than three lines under a headline; a roadmap section with a note
+  from Kevin. Kevin looks at a preview at `/v2/` first; the pictures are retaken after #956.
 - **Short videos of features on their docs pages** (#539), Later: Pause, the Connections map,
   a firewall rule and Enhanced ad blocking's switch, 10–20 seconds each. They take real work,
   so Kevin says when.
