@@ -1,18 +1,12 @@
 # Phase 1: Everyday polish
 
-**Milestone:** Phase 1: Everyday polish · **Status:** Now
+**Milestone:** Phase 1: Everyday polish · **Status:** Next
 
 **Goal:** what people touch every day feels finished: the popover never jumps, the main
 window's three lists behave the same, and the VoiceOver and keyboard work of 1.29 is checked.
 
 ## The plans
 
-- **A menu bar you can always read, and no order to set** (#956, Now), Kevin on 22 Dec 2026,
-  on 1.40.0: "The text in the menu bar is not visible … the default colors should be
-  accessible", and "forget about the priority and the reordering … The priority then would be
-  only for the app icon and the dock." The menu bar's parts are readable on light and dark
-  bars by default, picked colours stay readable, the menu bar's order goes (macOS moves menu
-  bar items), and the Dock icon keeps one choice of what it shows. Design on the issue.
 - **Only download, or only upload** (#955, Next), Kevin on 22 Dec 2026: "by default show
   download and upload, the user can filter between both … same thing for connections, and make
   sure to cover the map too … I need to see what requests came out from my end and what requests
@@ -20,6 +14,16 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
   and map, which the history already holds; and who started each connection, which isn't
   recorded today. First the research on similar apps and the design, in one artifact for Kevin
   to pick from.
+
+Done on 22 Dec 2026, in 1.41.0 beta 1:
+
+- **A menu bar you can always read, and no order to set** (#956), Kevin on 22 Dec 2026,
+  on 1.40.0: "The text in the menu bar is not visible … the default colors should be
+  accessible", and "forget about the priority and the reordering … The priority then would be
+  only for the app icon and the dock." Built: the menu bar's parts are drawn in its own colour,
+  as macOS's icons, with picked colours still a choice; the order is gone; Connections left the
+  menu bar; Ad blocking is a shield showing its state; the Dock icon shows one thing: Live
+  speed, Data used, Ad blocking, Network or the app's icon.
 
 Done on 21 Dec 2026, in 1.40.0 beta 3:
 
