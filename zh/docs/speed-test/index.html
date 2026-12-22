@@ -46,7 +46,7 @@ document.addEventListener('click', function (e) {
   <main class="page" id="content">
 <div class="markdown-heading"><h1 id="网速测试" class="heading-element">网速测试</h1><a id="网速测试" class="anchor" aria-label="Permalink: 网速测试" href="#网速测试"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <p align="center">
-  <a target="_blank" rel="noopener noreferrer nofollow" href="https://raw.githubusercontent.com/kevinabouhanna/NetworkMonitor/ddb662ffac32806943d7d89021f47d495a199058/Resources/README/zh-Hans/speed-test.png"><img src="https://raw.githubusercontent.com/kevinabouhanna/NetworkMonitor/ddb662ffac32806943d7d89021f47d495a199058/Resources/README/zh-Hans/speed-test.png" width="320" alt="网速测试完成后弹出窗口中的“实时”视图，上方是以绿色突出显示的“实时”一行和四个数字：中央显示下载速度的表盘，下载和上传速度、网络、测试用了多少流量以及测试时间，然后是延迟、抖动、下载时的延迟和上传时的延迟；“返回”和“再测一次”按钮。" style="max-width: 100%;"></a>
+  <a target="_blank" rel="noopener noreferrer nofollow" href="https://raw.githubusercontent.com/kevinabouhanna/NetworkMonitor/d6d15b7b4bbce035cf805d3e31765396da7d6e97/Resources/README/zh-Hans/speed-test.png"><img src="https://raw.githubusercontent.com/kevinabouhanna/NetworkMonitor/d6d15b7b4bbce035cf805d3e31765396da7d6e97/Resources/README/zh-Hans/speed-test.png" width="320" alt="网速测试完成后弹出窗口中的“实时”视图，上方是以绿色突出显示的“实时”一行和四个数字：中央显示下载速度的表盘，下载和上传速度、网络、测试用了多少流量以及测试时间，然后是延迟、抖动、下载时的延迟和上传时的延迟；“返回”和“再测一次”按钮。" style="max-width: 100%;"></a>
 </p>
 <p>点按弹出窗口“实时”视图中的 <strong>测试网速</strong>（隐藏“实时”时在“网络”视图中），从右键菜单中选择 <strong>测试网速</strong>，或者点按主窗口 <strong>实时</strong> 页面（⌘L）上的 <strong>立即测试</strong>。它测试的是你正在使用的连接。NetworkMonitor 会运行 <code>networkQuality</code>，这是 Apple 自 Monterey 起随每台 Mac 附带的网速测试工具，测试对象是离你最近的 Apple 服务器。</p>
 <div class="markdown-heading"><h2 id="测试结果" class="heading-element">测试结果</h2><a id="测试结果" class="anchor" aria-label="Permalink: 测试结果" href="#测试结果"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
@@ -60,7 +60,7 @@ document.addEventListener('click', function (e) {
 <li>
 <strong>是什么拖慢了速度。</strong> NetworkMonitor 本来就知道哪些应用正在使用连接。如果某个应用传输了至少 1 MB，并且至少相当于测试流量的 5%，结果会写明是哪个应用，并提醒数值可能偏低。否则，如果负载下延迟上升 100 ms 或更多，它会提示下载大文件期间通话可能会卡顿。</li>
 <li>
-<strong>Mbps 或 MB/s</strong>，与菜单栏使用同一个选项（<strong>设置 › 速度显示单位</strong>）。Mbps 与宽带的销售方式一致； MB/s 与流量累计值一致。</li>
+<strong>Mbps 或 MB/s</strong>，与菜单栏使用同一个选项（<strong>设置 › 外观</strong>，实时网速：<strong>速度显示单位</strong>）。Mbps 与宽带的销售方式一致； MB/s 与流量累计值一致。</li>
 </ul>
 <div class="markdown-heading"><h2 id="显示位置" class="heading-element">显示位置</h2><a id="显示位置" class="anchor" aria-label="Permalink: 显示位置" href="#显示位置"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <ul>
@@ -71,7 +71,7 @@ document.addEventListener('click', function (e) {
 <li>
 <strong>“网络”页面</strong> 会在原处运行测试，显示与卡片相同的表盘和数值。</li>
 <li>
-<strong>菜单栏</strong>，始终显示。测试进行期间，读数以青色显示，因此它的数值绝不会被误认为是实时速度，宽度也与平时的读数完全相同。如果你给实时速度设置的颜色接近青色（设置 › 网速颜色），测试会改用粉色、琥珀色或紫色，“设置”中会显示用的是哪种颜色。结果会保留 8 秒，然后恢复显示实时速度。如果从右键菜单开始测试，就在这里观看。</li>
+<strong>菜单栏</strong>，始终显示。测试进行期间，读数以青色显示，因此它的数值绝不会被误认为是实时速度，宽度也与平时的读数完全相同。如果你给实时速度设置的颜色接近青色（设置 › 外观，实时网速：网速颜色），测试会改用粉色、琥珀色或紫色，“设置”中会显示用的是哪种颜色。结果会保留 8 秒，然后恢复显示实时速度。如果从右键菜单开始测试，就在这里观看。</li>
 </ul>
 <p>在“网络”的设置中选择“卡片”或“紧凑”，点按“网络”页面上的齿轮图标即可打开。</p>
 <div class="markdown-heading"><h2 id="流量消耗" class="heading-element">流量消耗</h2><a id="流量消耗" class="anchor" aria-label="Permalink: 流量消耗" href="#流量消耗"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
@@ -140,7 +140,7 @@ document.addEventListener('click', function (e) {
 <p><strong>偏好设置：</strong> <code>speedTestUnit</code>（<code>bits</code> 或 <code>bytes</code>，默认为 bytes；以网速测试命名，因为这个设置最早出现在网速测试中，保留这个名称是为了让以前的选择继续有效）和 <code>speedTestStyle</code>（<code>card</code> 或 <code>compact</code>）。</p>
 <p><strong>测试</strong>（<code>SpeedTestTests.swift</code>）从不消耗流量。解析器和解码器使用从真实工具捕获的输出进行测试。运行器和控制器使用一个替代的 <code>networkQuality</code> 脚本进行测试，它会输出同类内容、写入 JSON，还可以让它失败、让它的延迟测试过程失败，或者让它运行得很慢。开发时请尽量少运行真实测试：每次都会消耗真实的流量。</p>
 
-    <p class="page-source">本页来自 <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/zh-Hans/speed-test.md">GitHub 上的文档</a>，版本 <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/ddb662ffac32806943d7d89021f47d495a199058"><code>ddb662f</code></a>。想提出修改，请<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">提交问题</a>。</p>
+    <p class="page-source">本页来自 <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/zh-Hans/speed-test.md">GitHub 上的文档</a>，版本 <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/d6d15b7b4bbce035cf805d3e31765396da7d6e97"><code>d6d15b7</code></a>。想提出修改，请<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">提交问题</a>。</p>
   </main>
 </div>
 <script>

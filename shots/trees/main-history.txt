@@ -52,5 +52,6 @@ AXWindow (AXStandardWindow) title="Usage History" 1300
   AXButton (AXCloseButton) 16x16
   AXButton (AXFullScreenButton) help="this button also has an action to zoom the window" 16x16
     AXGroup h16
+      AXGroup h16
   AXButton (AXMinimizeButton) 16x16
   AXStaticText value="Usage History" h52

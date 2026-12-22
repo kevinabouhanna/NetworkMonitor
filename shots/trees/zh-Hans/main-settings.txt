@@ -1,5 +1,5 @@
-AXWindow (AXStandardWindow) title="设置" 1300
-  AXSplitGroup 1300
+AXWindow (AXStandardWindow) title="设置" 1300x800
+  AXSplitGroup 1300x800
     AXGroup (AXHostingView) h800
       AXScrollArea h700
         AXGroup description="各部分" h168
@@ -10,106 +10,77 @@ AXWindow (AXStandardWindow) title="设置" 1300
           AXButton description="网络" 172x32
       AXButton description="设置" help="设置（⌘,）" 172x32
     AXSplitter value="#" h748
-    AXGroup (AXHostingView)
-      AXScrollArea
-        AXStaticText value="语言" h16
-        AXPopUpButton description="语言" help="NetworkMonitor 的窗口、菜单和 VoiceOver 使用的语言。“跟随系统”使用“系统设置 › 通用 › 语言与地区”中的语言。" 100x24
-        AXStaticText value="登录时启动" h16
-        AXCheckBox (AXToggle) description="登录时启动" help="登录 macOS 后自动打开 NetworkMonitor。退出应用仍然会退出；下次登录前不会再次打开。" 56x24
-        AXStaticText value="NetworkMonitor 显示在" h16
-        AXRadioGroup description="NetworkMonitor 显示在" help="菜单栏：实时网速或应用图标显示在菜单栏中，只有打开窗口时才有程序坞图标。程序坞：菜单栏中不显示任何内容；程序坞图标显示网速或应用图标，它的菜单包含菜单栏项目菜单中的所有内容。两者：既有菜单栏项目，也始终有程序坞图标，显示应用图标或网速。" 188x24
-          AXRadioButton (AXSegment) description="菜单栏" 64x24
-          AXRadioButton (AXSegment) description="程序坞" 64x24
-          AXRadioButton (AXSegment) description="两者" 64x24
-        AXHeading description="菜单栏" 40x16
+    AXGroup (AXHostingView) h748
+      AXScrollArea h748
+        AXGroup description="你的菜单栏、弹出窗口和程序坞" h580
+          AXButton description="将“已拦截”添加到菜单栏" help="将“已拦截”添加到菜单栏" 60x20
+          AXButton description="将“连接”添加到菜单栏" help="将“连接”添加到菜单栏" 48x20
+          AXButton description="将“已用流量”添加到菜单栏" help="将“已用流量”添加到菜单栏" 72x20
+          AXButton description="实时网速" value="下载 # ‹unit›每秒，上传 # ‹unit›每秒" help="实时网速" h28
+          AXGroup h124
+            AXButton description="最重要的内容" value="# 实时网速、# 已用流量、# 连接、# 已拦截" help="更改顺序" h20
+            AXButton description="实时网速" value="第 #，菜单栏" h20
+            AXButton description="已用流量" value="第 #，不显示" h20
+            AXButton description="连接" value="第 #，不显示" h20
+            AXButton description="已拦截" value="第 #，不显示" h20
+          AXButton description="程序坞图标" value="仅在有窗口打开时" 52x52
+          AXGroup description="弹出窗口" h504
+            AXButton description="实时，下载 # ‹unit›每秒，上传 # ‹unit›每秒" help="现在的网速，以及哪些应用正在使用网络" h40
+            AXButton description="打开“实时”（⌘L）" identifier="square.grid.#x#" help="打开“实时”（⌘L）" 28x28
+            AXButton description="设置" identifier="gearshape" help="设置（⌘,）" 28x28
+            AXButton description="数据，今天，# ‹unit›" help="你的应用在所有网络上使用的数据量 · 今天" h44
+            AXButton description="连接，今天，#" help="连接：一个应用与一台服务器通信计为一次 · 今天" h44
+            AXButton description="已拦截，今天，#" help="已拦截的广告、跟踪器和恶意网站 · 今天" h44
+            AXButton description="网络，以太网" help="这台 Mac 连接的网络，以及它是否是热点" 72x44
+            AXTabGroup description="图表" 164x24
+              AXRadioButton (AXTabButton) description="# 分钟" h16
+              AXRadioButton (AXTabButton) description="# 分钟" h16
+              AXRadioButton (AXTabButton) description="# 分钟" h16
+            AXStaticText value="现在 # 个应用" h12
+            AXUnknown description="下载和上传网速图表，最近 # 分钟，最高 # ‹unit›" h76
+            AXStaticText value="现在没有应用在使用网络" h16
+            AXStaticText value="网速测试、尚未测试" h32
+            AXButton description="测试网速" 64x20
+        AXHeading description="最重要的内容" 76x16
         AXStaticText value="实时网速" h16
-        AXCheckBox (AXToggle) description="实时网速" help="和以往一样显示实时网速：两种速度、仅下载或仅上传，或者显示应用图标，将指针悬停在上面时显示网速。点按它即可在弹出窗口中打开“实时”。" 56x24
-        AXStaticText value="显示" h16
-        AXRadioGroup description="实时网速、显示" 304x24
-          AXRadioButton (AXSegment) description="两种速度" 76x24
-          AXRadioButton (AXSegment) description="下载" 76x24
-          AXRadioButton (AXSegment) description="上传" 76x24
-          AXRadioButton (AXSegment) description="图标" 76x24
+        AXStaticText value="菜单栏" help="和以往一样显示实时网速：两种速度、仅下载或仅上传，或者显示应用图标，将指针悬停在上面时显示网速。点按它即可在弹出窗口中打开“实时”。" h16
+        AXRadioGroup description="“实时网速”的优先级" help="和以往一样显示实时网速：两种速度、仅下载或仅上传，或者显示应用图标，将指针悬停在上面时显示网速。点按它即可在弹出窗口中打开“实时”。" 132x24
+          AXRadioButton (AXSegment) description="#" h24
+          AXRadioButton (AXSegment) description="#" h24
+          AXRadioButton (AXSegment) description="#" h24
+          AXRadioButton (AXSegment) description="#" h24
+        AXCheckBox (AXToggle) description="菜单栏中的实时网速" help="和以往一样显示实时网速：两种速度、仅下载或仅上传，或者显示应用图标，将指针悬停在上面时显示网速。点按它即可在弹出窗口中打开“实时”。" 56x24
         AXStaticText value="已用流量" h16
-        AXCheckBox (AXToggle) description="已用流量" help="你已用了多少流量，下方注明统计的范围：今天、本次连接、本月或此网络的全部记录，可统计所有网络或仅热点。本次连接即流量历史中“连接时段”列出的那一段：换到另一个网络，或 # 分钟没有流量后重新开始，午夜不会重新开始。点按它即可在弹出窗口中打开“数据”。" 56x24
-        AXStaticText value="已拦截" h16
-        AXCheckBox (AXToggle) description="已拦截" help="广告拦截今天或本次连接中拦截了多少次，与弹出窗口的计数相同。广告拦截关闭或暂停时，显示“已关闭”或“已暂停”。点按它即可在弹出窗口中打开“已拦截”。" 56x24
+        AXStaticText value="不显示" help="你已用了多少流量，下方注明统计的范围：今天、本次连接、本月或此网络的全部记录，可统计所有网络或仅热点。本次连接即流量历史中“连接时段”列出的那一段：换到另一个网络，或 # 分钟没有流量后重新开始，午夜不会重新开始。点按它即可在弹出窗口中打开“数据”。" h16
+        AXRadioGroup description="“已用流量”的优先级" help="你已用了多少流量，下方注明统计的范围：今天、本次连接、本月或此网络的全部记录，可统计所有网络或仅热点。本次连接即流量历史中“连接时段”列出的那一段：换到另一个网络，或 # 分钟没有流量后重新开始，午夜不会重新开始。点按它即可在弹出窗口中打开“数据”。" 132x24
+          AXRadioButton (AXSegment) description="#" h24
+          AXRadioButton (AXSegment) description="#" h24
+          AXRadioButton (AXSegment) description="#" h24
+          AXRadioButton (AXSegment) description="#" h24
+        AXCheckBox (AXToggle) description="菜单栏中的已用流量" help="你已用了多少流量，下方注明统计的范围：今天、本次连接、本月或此网络的全部记录，可统计所有网络或仅热点。本次连接即流量历史中“连接时段”列出的那一段：换到另一个网络，或 # 分钟没有流量后重新开始，午夜不会重新开始。点按它即可在弹出窗口中打开“数据”。" 56x24
         AXStaticText value="连接" h16
-        AXCheckBox (AXToggle) description="连接" help="各个应用连接过多少台服务器，或这些服务器背后的公司或国家或地区，统计今天或本次连接。点按它即可在弹出窗口中打开“连接”。" 56x24
-        AXStaticText value="按住 ⌘ 拖动菜单栏中的某一项即可移动它。全部关闭时，仍会显示应用图标。按住 Control 点按或右键点按某一项，也能使用相同的选项。" h16
-        AXHeading description="更新" 28x16
-        AXStaticText value="NetworkMonitor #" h16
-        AXButton description="立即检查" 76x24
-        AXStaticText value="上次检查：今天 #" h16
-        AXStaticText value="自动检查更新" h16
-        AXCheckBox (AXToggle) description="自动检查更新" help="NetworkMonitor 每天向 GitHub 查询一次是否有新版本，使用热点时从不查询。" 56x24
-        AXStaticText value="自动安装更新" h16
-        AXCheckBox (AXToggle) description="自动安装更新" help="新版本会在后台下载，并在 NetworkMonitor 的窗口都已关闭、没有进行网速测试时安装。NetworkMonitor 会重新启动，需要几秒钟。使用热点时从不进行，而且只安装由 NetworkMonitor 签名的更新。需要打开“自动检查更新”。" 56x24
-        AXStaticText value="获取测试版" h16
-        AXCheckBox (AXToggle) description="获取测试版" help="测试版会先于其他人送到你这里，让你提前试用新功能。测试版可能有问题。关闭后，你会保留当前的测试版，直到下一个版本发布。" 56x24
-        AXStaticText value="新版本（包括测试版）会在 NetworkMonitor 的窗口都已关闭时自动安装。" h16
-        AXLink description="报告测试版的问题" 88x16
-        AXStaticText value="速度显示单位" h16
-        AXRadioGroup description="速度显示单位" help="用于菜单栏或程序坞图标，以及网速测试。已用的流量始终以 MB 和 GB 计算，与流量套餐的计算方式相同。" 116x24
-          AXRadioButton (AXSegment) description="Mbps" 60x24
-          AXRadioButton (AXSegment) description="MB/s" 60x24
-        AXStaticText value="网速刷新间隔" h16
-        AXSlider description="网速刷新间隔" 180x16
-          AXValueIndicator 20x16
-        AXHeading description="完成设置" 52x16
-        AXImage description="Wi-Fi" identifier="wifi" 20x12
-        AXStaticText value="按名称识别你的 Wi-Fi 网络" h16
-        AXButton description="打开…" 60x24
-        AXStaticText value="“流量历史”会显示“家”和“办公室”这样的名称，而不是“Wi-Fi · #f#a”。macOS 把这项权限称为“定位服务”。NetworkMonitor 还会用它为“连接”地图确定你所在的国家或地区，并且只保留国家或地区。" h32
-        AXStaticText value="在“系统设置”中，为 NetworkMonitor 打开“定位服务”。" h16
-        AXStaticText value="可选：NetworkMonitor 在你同意后能做的事。" h16
-        AXHeading description="网速颜色" 52x16
-        AXStaticText value="上方的速度" h16
-        AXRadioGroup description="上方的速度" help="凡是显示网速的地方，上方一行显示哪个速度：菜单栏中，以及程序坞图标显示网速时。实时速度和网速测试都适用。每个速度保留各自的箭头和颜色，VoiceOver 也按这个顺序朗读。" 100x24
-          AXRadioButton (AXSegment) description="下载" 52x24
-          AXRadioButton (AXSegment) description="上传" 52x24
-        AXButton description="自定义…" 72x24
-        AXStaticText value="网速测试期间" h16
-        AXStaticText value="↓" help="网速测试的数值使用自己的颜色，与这些颜色区分开，因此不会被误认为是实时速度。" h16
-        AXStaticText value="↑" help="网速测试的数值使用自己的颜色，与这些颜色区分开，因此不会被误认为是实时速度。" h16
-        AXStaticText value="用于菜单栏、程序坞图标（显示网速时），以及弹出窗口和主窗口中的“实时”。" h16
-        AXHeading description="弹出窗口" 52x16
-        AXCheckBox description="实时" help="在弹出窗口中显示“实时”" 880x16
-        AXStaticText value="从这里打开" h16
-        AXStaticText value="始终在最上方" h16
-        AXCheckBox description="数据" help="在弹出窗口中显示“数据”" 932x16
-        AXButton description="将“数据”上移" help="将“数据”上移" 24x20
-        AXButton description="将“数据”下移" help="将“数据”下移" 24x20
-        AXCheckBox description="连接" help="在弹出窗口中显示“连接”" 932x16
-        AXButton description="将“连接”上移" help="将“连接”上移" 24x20
-        AXButton description="将“连接”下移" help="将“连接”下移" 24x20
-        AXCheckBox description="已拦截" help="在弹出窗口中显示“已拦截”" 932x16
-        AXButton description="将“已拦截”上移" help="将“已拦截”上移" 24x20
-        AXButton description="将“已拦截”下移" help="将“已拦截”下移" 24x20
-        AXCheckBox description="网络" help="在弹出窗口中显示“网络”" 932x16
-        AXButton description="将“网络”上移" help="将“网络”上移" 24x20
-        AXButton description="将“网络”下移" help="将“网络”下移" 24x20
-        AXButton description="全部显示，并恢复原来的顺序" 192x24
-        AXStaticText value="弹出窗口打开时显示“实时”；隐藏“实时”时，显示第一个已显示的视图。隐藏的视图仍保留它的窗口和设置。" h16
-        AXHeading description="弹出窗口中的累计值" 116x16
-        AXStaticText value="统计开始于" h16
-        data: AXStaticText
-        AXStaticText value="采样" h16
-        data: AXStaticText
-        AXStaticText value="重新开始累计" h16
-        AXButton description="立即重置" 76x24
-        AXHeading description="各部分" 40x16
-        AXButton description="实时" help="打开“实时”的设置" 1032x16
-        AXButton description="流量历史" help="打开“流量历史”的设置" 1032x16
-        AXButton description="连接" help="打开“连接”的设置" 1032x16
-        AXButton description="广告与跟踪器" help="打开“广告与跟踪器”的设置" 1032x16
-        AXButton description="网络" help="打开“网络”的设置" 1032x16
-        AXStaticText value="也可以点按各部分中的齿轮图标打开。" h16
-        AXStaticText value="移除 NetworkMonitor 及其设置的所有内容" h16
-        AXButton description="卸载 NetworkMonitor…" 160x24
-        AXOpaqueProviderGroup (AXOpaqueProviderGrid) h0
+        AXStaticText value="不显示" help="各个应用连接过多少台服务器，或这些服务器背后的公司或国家或地区，统计今天或本次连接。点按它即可在弹出窗口中打开“连接”。" h16
+        AXRadioGroup description="“连接”的优先级" help="各个应用连接过多少台服务器，或这些服务器背后的公司或国家或地区，统计今天或本次连接。点按它即可在弹出窗口中打开“连接”。" 132x24
+          AXRadioButton (AXSegment) description="#" h24
+          AXRadioButton (AXSegment) description="#" h24
+          AXRadioButton (AXSegment) description="#" h24
+          AXRadioButton (AXSegment) description="#" h24
+        AXCheckBox (AXToggle) description="菜单栏中的连接" help="各个应用连接过多少台服务器，或这些服务器背后的公司或国家或地区，统计今天或本次连接。点按它即可在弹出窗口中打开“连接”。" 56x24
+        AXStaticText value="已拦截" h16
+        AXStaticText value="不显示" help="广告拦截今天或本次连接中拦截了多少次，与弹出窗口的计数相同。广告拦截关闭或暂停时，显示“已关闭”或“已暂停”。点按它即可在弹出窗口中打开“已拦截”。排在第一位时，程序坞图标显示一个盾牌，表示广告拦截已打开、已暂停还是已关闭。" h16
+        AXRadioGroup description="“已拦截”的优先级" help="广告拦截今天或本次连接中拦截了多少次，与弹出窗口的计数相同。广告拦截关闭或暂停时，显示“已关闭”或“已暂停”。点按它即可在弹出窗口中打开“已拦截”。排在第一位时，程序坞图标显示一个盾牌，表示广告拦截已打开、已暂停还是已关闭。" 132x24
+          AXRadioButton (AXSegment) description="#" h24
+          AXRadioButton (AXSegment) description="#" h24
+          AXRadioButton (AXSegment) description="#" h24
+          AXRadioButton (AXSegment) description="#" h24
+        AXCheckBox (AXToggle) description="菜单栏中的已拦截" help="广告拦截今天或本次连接中拦截了多少次，与弹出窗口的计数相同。广告拦截关闭或暂停时，显示“已关闭”或“已暂停”。点按它即可在弹出窗口中打开“已拦截”。排在第一位时，程序坞图标显示一个盾牌，表示广告拦截已打开、已暂停还是已关闭。" 56x24
+        AXStaticText value="菜单栏按这个顺序显示已打开的项，第一项最靠近时钟：菜单栏放不下时，macOS 会把那里的项保留得最久。全部关闭时，仍会显示应用图标。按住 Control 点按或右键点按某一项，也能使用相同的选项。" h16
   AXToolbar 1300x52
     AXButton description="边栏" help="隐藏边栏" 44x52
+    AXGroup help="外观或通用" h52
+      AXRadioGroup description="设置页面" help="外观或通用" 100x40
+        AXRadioButton (AXSegment) description="外观" 52x36
+        AXRadioButton (AXSegment) description="通用" 52x36
   AXButton (AXCloseButton) 16x16
   AXButton (AXFullScreenButton) help="此按钮也可以执行缩放窗口的操作" 16x16
     AXGroup h16

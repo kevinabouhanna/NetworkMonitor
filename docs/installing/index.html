@@ -68,10 +68,25 @@ open it, and drag <strong>NetworkMonitor</strong> into <strong>Applications</str
 <div class="highlight highlight-source-shell"><pre>brew install --cask kevinabouhanna/tap/networkmonitor</pre></div>
 <p>The ↓ ↑ readout appears in the menu bar. NetworkMonitor has no Dock icon until you
 open its window; everything starts from the readout. To have it in the Dock
-instead, or in both, choose in <strong>Settings › Show NetworkMonitor in</strong>. It
+instead, or in both, choose in <strong>Settings › Appearance</strong>: click the Dock, then <strong>Show NetworkMonitor in</strong>. It
 registers itself to start at login, which you can turn off in <strong>Settings</strong>.</p>
-<p>The first time, a welcome window lists everything NetworkMonitor can do with your OK, all
-optional (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/134">#134</a>, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/870">#870</a>):</p>
+<p>The first time, a welcome window sets it up in three steps, each with <strong>Back</strong> and <strong>Next</strong>
+(<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/940">#940</a>):</p>
+<ol>
+<li>
+<strong>What matters most to you?</strong> Click Live speed, Data used, Connections and Ads blocked in
+the order you care about them: each shows its number, and the menu bar changes behind the
+window as you click. Those you click show in the menu bar in that order, the first nearest
+the clock; the Dock shows the first. <strong>Start Over</strong> clears them; with none clicked, it's Live
+speed alone. <strong>Skip Setup</strong> keeps things as they are and goes to the permissions.</li>
+<li>
+<strong>Where should it show?</strong> Menu bar, Dock or Both, each with a small picture of what it would
+show. With the Dock or Both, the Dock icon shows your first pick.</li>
+<li>
+<strong>A few permissions</strong>, below, shown only while one is still off.</li>
+</ol>
+<p>All of it is in <strong>Settings › Appearance</strong> afterwards. The permissions step lists everything
+NetworkMonitor can do with your OK, all optional (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/134">#134</a>, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/870">#870</a>):</p>
 <ul>
 <li>
 <strong>See which websites your apps visit</strong>: a content filter that names the servers in
@@ -186,7 +201,7 @@ in the Background</strong>, for you to switch on (<a href="https://github.com/ke
 NetworkMonitor too. See <a href="../../docs/hotspot-mode/#the-helper">Hotspot mode</a> for exactly what it can
 do.</p>
 
-    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/installing.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/ddb662ffac32806943d7d89021f47d495a199058"><code>ddb662f</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
+    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/installing.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/d6d15b7b4bbce035cf805d3e31765396da7d6e97"><code>d6d15b7</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
   </main>
 </div>
 <script>
