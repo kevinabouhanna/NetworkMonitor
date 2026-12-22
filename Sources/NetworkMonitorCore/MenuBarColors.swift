@@ -112,6 +112,18 @@ public final class MenuBarColors: ObservableObject {
             didChange?()
         }
     }
+    /// The menu bar's speeds in its own colour, as macOS draws its icons
+    /// (#956): readable on any bar, light or dark, whatever the wallpaper.
+    /// The default; the colours below are then for the Dock icon and Live.
+    /// Off for anyone who picked colours of their own before it came.
+    @Published public var followsBar: Bool {
+        didSet {
+            guard followsBar != oldValue else { return }
+            if followsBar { defaults.removeObject(forKey: Keys.followsBar) } else { defaults.set(false, forKey: Keys.followsBar) }
+            didChange?()
+        }
+    }
+
     /// What a speed test is drawn in for the current live colours.
     @Published public private(set) var test: MenuBarTints
 
@@ -128,6 +140,7 @@ public final class MenuBarColors: ObservableObject {
         static let download = "menuBarDownloadColor"
         static let upload = "menuBarUploadColor"
         static let uploadFirst = "menuBarUploadFirst"
+        static let followsBar = "menuBarFollowsBar"
     }
 
     public init(defaults: UserDefaults = .standard) {
@@ -139,6 +152,9 @@ public final class MenuBarColors: ObservableObject {
         self.download = download
         self.upload = upload
         uploadFirst = defaults.bool(forKey: Keys.uploadFirst)
+        // Colours of one's own, picked before #956, keep showing in the bar.
+        let picked = defaults.string(forKey: Keys.download) != nil || defaults.string(forKey: Keys.upload) != nil
+        followsBar = defaults.object(forKey: Keys.followsBar) as? Bool ?? !picked
         test = MenuBarTints.test(clearOf: MenuBarTints(down: download, up: upload))
     }
 

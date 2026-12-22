@@ -125,8 +125,8 @@ func runKeyboardTests() {
             }
             if section == .settings {
                 // Each page, and each of Appearance's panels (#936).
-                let picks: [(String, AppearancePick)] = [("What matters most", .priority)]
-                    + MenuBarPart.allCases.map { ($0.rawValue, .part($0)) }
+                let parts: [(String, AppearancePick)] = MenuBarPart.allCases.map { ($0.rawValue, .part($0)) }
+                let picks: [(String, AppearancePick)] = parts
                     + PopoverSection.allCases.map { ("popover \($0.rawValue)", .popover($0)) }
                     + [("Dock", .dock)]
                 for (name, pick) in picks {
@@ -140,7 +140,7 @@ func runKeyboardTests() {
                 Check.test("the main window › settings › General: each stop named, once, every control reached") {
                     main.show(.settings)
                     main.appearance.page = .general
-                    defer { main.appearance.page = .appearance; main.appearance.pick = .priority }
+                    defer { main.appearance.page = .appearance; main.appearance.pick = .part(.live) }
                     settle(0.8)
                     expectNoProblems(window, "settings, General")
                 }

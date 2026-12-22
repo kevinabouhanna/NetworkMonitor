@@ -372,8 +372,8 @@ func runAccessibilityTests() {
             metering.previewHelper(nil)
             main.show(.settings)
             // Appearance (#936): the picture, and the panel of each part of it.
-            let picks: [(String, AppearancePick)] = [("What matters most", .priority)]
-                + MenuBarPart.allCases.map { ($0.title, .part($0)) }
+            let parts: [(String, AppearancePick)] = MenuBarPart.allCases.map { ($0.title, .part($0)) }
+            let picks: [(String, AppearancePick)] = parts
                 + PopoverSection.allCases.map { ("popover › \($0.title)", .popover($0)) }
                 + [("Dock", .dock)]
             for (name, pick) in picks {
@@ -381,15 +381,14 @@ func runAccessibilityTests() {
                 checkMain("Settings › Appearance › \(name)")
             }
             // The picture's controls change the settings themselves (#936).
-            if code == Localization.source { Check.test("Appearance's picture adds a part, orders the parts and the popover's views") {
+            if code == Localization.source { Check.test("Appearance's picture adds a part and orders the popover's views") {
                 let setting = AppPlacementSetting.shared
-                let before = (setting.placement, setting.parts, setting.priority, model.popoverLayout.order)
+                let before = (setting.placement, setting.parts, model.popoverLayout.order)
                 defer {
                     setting.placement = before.0
                     setting.parts = before.1
-                    setting.priority = before.2
                     model.popoverLayout.restore()
-                    main.appearance.pick = .priority
+                    main.appearance.pick = .part(.live)
                 }
                 func press(_ name: String) {
                     Check.expectTrue(AccessibilityAudit.pressOwnWindow(titled: window.title, named: name), "no \(name)")
@@ -397,22 +396,11 @@ func runAccessibilityTests() {
                 }
                 setting.placement = .menuBar
                 setting.parts = [.live]
-                setting.priority = MenuBarPart.defaultPriority
-                main.appearance.pick = .priority
+                main.appearance.pick = .part(.live)
                 RunLoop.main.run(until: Date().addingTimeInterval(0.4))
                 press(L("Add %@ to the menu bar", MenuBarPart.data.title))
                 Check.expectTrue(setting.parts.contains(.data), "the dotted + didn't add Data used")
                 Check.expectEqual(main.appearance.pick, .part(.data), "Data used's options aren't shown")
-                // A place is one switch, 1 to 4 (#946).
-                let priority = L("Priority of %@", MenuBarPart.data.title)
-                for _ in 0..<30 where !AccessibilityAudit.namesOwnWindow(titled: window.title).contains(priority) {
-                    RunLoop.main.run(until: Date().addingTimeInterval(0.1))
-                }
-                Check.expectTrue(AccessibilityAudit.pressOwnWindow(titled: window.title, named: "1",
-                                                                   within: L("Priority of %@", MenuBarPart.data.title)),
-                                 "no 1 in Data used's Priority")
-                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
-                Check.expectEqual(setting.firstPart, .data, "1 didn't make Data used first")
                 // The picture's popover is the app's own: a view chosen in it
                 // chooses its panel, and one chosen for its panel shows (#946).
                 // A slow Mac takes a while to draw it: waited for, not timed.
@@ -474,7 +462,7 @@ func runAccessibilityTests() {
                 // The page switch itself is on both.
                 let general = controls(outlineNow()).subtracting(SettingsPage.allCases.map(\.label))
                 main.appearance.page = .appearance
-                main.appearance.pick = .priority
+                main.appearance.pick = .part(.live)
                 Check.expectEqual(general.intersection(appearance.subtracting(SettingsPage.allCases.map(\.label))), [],
                                   "on both pages")
             } }
@@ -487,34 +475,42 @@ func runAccessibilityTests() {
                 Check.expectTrue(sliders.first?.contains("name=\(L("Refresh speeds every"))") == true,
                                  "the slider isn't named: \(sliders)")
             }
-            // Every part's options a click away in What matters most's card,
-            // even with nothing in the menu bar (#936).
-            if code == Localization.source { Check.test("Appearance's card names each part, with no menu bar too") {
-                let before = AppPlacementSetting.shared.placement
-                defer { AppPlacementSetting.shared.placement = before }
-                for placement in [AppPlacement.menuBar, .dock] {
-                    AppPlacementSetting.shared.placement = placement
-                    RunLoop.main.run(until: Date().addingTimeInterval(0.4))
-                    let names = namesNow()
-                    for part in MenuBarPart.allCases {
-                        Check.expectTrue(names.contains(part.title), "no \(part.title) with \(placement): \(names)")
-                    }
+            // With the Dock alone, the Dock's panel has what it shows and
+            // that one's options (#956).
+            if code == Localization.source { Check.test("the Dock's panel offers each thing it can show, with no menu bar too") {
+                let setting = AppPlacementSetting.shared
+                let before = (setting.placement, setting.dockIconInDock)
+                defer { setting.placement = before.0; setting.dockIconInDock = before.1; main.appearance.pick = .part(.live) }
+                setting.placement = .dock
+                main.appearance.pick = .dock
+                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                let names = namesNow()
+                for choice in DockChoice.allCases {
+                    Check.expectTrue(names.contains(choice.label), "no \(choice.label) in the Dock's panel: \(names)")
                 }
             } }
             // With no menu bar there's no popover to click: Data's totals
             // are Data used's then, so Reset Now is never out of reach (#946).
-            if code == Localization.source { Check.test("Reset Now is in Data used's panel with the Dock alone") {
-                let before = AppPlacementSetting.shared.placement
-                defer { AppPlacementSetting.shared.placement = before; main.appearance.pick = .priority }
-                AppPlacementSetting.shared.placement = .dock
-                main.appearance.pick = .part(.data)
+            if code == Localization.source { Check.test("Reset Now is in the Dock's panel when it shows Data used alone") {
+                let setting = AppPlacementSetting.shared
+                let before = (setting.placement, setting.dockIconInDock, setting.dockShows)
+                defer {
+                    setting.placement = before.0
+                    setting.dockIconInDock = before.1
+                    setting.dockShows = before.2
+                    main.appearance.pick = .part(.live)
+                }
+                setting.placement = .dock
+                setting.dockChoice = .shows(.data)
+                main.appearance.pick = .dock
                 RunLoop.main.run(until: Date().addingTimeInterval(0.4))
                 Check.expectTrue(namesNow().contains(L("Reset Now")), "no Reset Now with the Dock alone")
+                main.appearance.pick = .part(.data)
                 AppPlacementSetting.shared.placement = .menuBar
                 RunLoop.main.run(until: Date().addingTimeInterval(0.4))
                 Check.expectFalse(namesNow().contains(L("Reset Now")), "Reset Now in two places with the menu bar")
             } }
-            main.appearance.pick = .priority
+            main.appearance.pick = .part(.live)
             main.appearance.page = .general
             // With its Updates section (#710), as in a copy that updates itself.
             model.updates.previewsSettings = true
@@ -594,7 +590,7 @@ func runAccessibilityTests() {
             // The welcome window (#134), with its update switch (#710).
             // Its first two steps (#940): each card named, with its number
             // or whether it's chosen.
-            for step in [OnboardingStep.priority, .placement] {
+            for step in [OnboardingStep.parts, .placement] {
                 Check.test("The welcome window's \(step) step names everything VoiceOver reads\(language)") {
                     let welcome = WelcomeWindowController(filter: model.filter, wifiNames: model.wifiNames,
                                                           updates: model.updates)
@@ -608,7 +604,7 @@ func runAccessibilityTests() {
                     }
                     for problem in problems { Check.expectTrue(false, problem.description) }
                     let names = AccessibilityAudit.namesOwnWindow(titled: welcome.window.title)
-                    let cards = step == .priority ? MenuBarPart.allCases.map(\.title) : AppPlacement.allCases.map(\.label)
+                    let cards = step == .parts ? MenuBarPart.allCases.map(\.title) : AppPlacement.allCases.map(\.label)
                     for card in cards + [L("Next")] {
                         Check.expectTrue(names.contains(card), "no \(card) in \(names)")
                     }
@@ -737,7 +733,7 @@ func runAccessibilityTests() {
             } }
             AppPlacementSetting.shared.placement = placement
             AppPlacementSetting.shared.dockIconInDock = iconInDock
-            main.appearance.pick = .priority
+            main.appearance.pick = .part(.live)
             for section in MainSection.features {
                 main.show(section)
                 main.showSettings()

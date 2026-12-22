@@ -198,6 +198,29 @@ func runMenuBarColorsTests() {
             return (a * a + b * b).squareRoot()
         }
         let white = hex("#FFFFFF"), lightGrey = hex("#C8C8C8")
+
+        // #956: the default draws templates, which macOS colours black on a
+        // light bar and white on a dark one. The figure is the colour itself;
+        // the line under it keeps 0.72 of it, over the bar.
+        Check.test("the parts' default colours read at 4.5:1 or more on light and dark bars (#956)") {
+            func over(_ bar: NSColor, _ ink: NSColor, alpha: CGFloat) -> NSColor {
+                let b = bar.usingColorSpace(.sRGB)!, i = ink.usingColorSpace(.sRGB)!
+                func mix(_ x: CGFloat, _ y: CGFloat) -> CGFloat { y * alpha + x * (1 - alpha) }
+                return NSColor(srgbRed: mix(b.redComponent, i.redComponent), green: mix(b.greenComponent, i.greenComponent),
+                               blue: mix(b.blueComponent, i.blueComponent), alpha: 1)
+            }
+            let alpha = MenuBarPartImage.labelColor.alphaComponent
+            for bar in ["#F5F5F5", "#E4E2DF", "#C8C8C8"].map(hex) {
+                Check.expectTrue(contrast(hex("#000000"), bar) >= 4.5)
+                let label = contrast(over(bar, hex("#000000"), alpha: alpha), bar)
+                Check.expectTrue(label >= 4.5, "the line under a figure on \(MenuBarColors.hex(bar)): \(label)")
+            }
+            for bar in ["#1C1C1E", "#232326", "#3A3A3C"].map(hex) {
+                Check.expectTrue(contrast(white, bar) >= 4.5)
+                let label = contrast(over(bar, white, alpha: alpha), bar)
+                Check.expectTrue(label >= 4.5, "the line under a figure on \(MenuBarColors.hex(bar)): \(label)")
+            }
+        }
         /// Every colour the readout takes: its own, Block Everything's, each
         /// speed test pair's, and a sample of the wheel for colours picked.
         let everyTint: [(String, NSColor)] = {

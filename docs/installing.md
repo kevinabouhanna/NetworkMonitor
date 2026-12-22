@@ -38,11 +38,11 @@ registers itself to start at login, which you can turn off in **Settings**.
 The first time, a welcome window sets it up in three steps, each with **Back** and **Next**
 (#940):
 
-1. **What matters most to you?** Click Live speed, Data used, Connections and Ads blocked in
-   the order you care about them: each shows its number, and the menu bar changes behind the
-   window as you click. Those you click show in the menu bar in that order, the first nearest
-   the clock; the Dock shows the first. **Start Over** clears them; with none clicked, it's Live
-   speed alone. **Skip Setup** keeps things as they are and goes to the permissions.
+1. **What would you like to see?** Pick any of Live speed, Data used and Ad blocking: each
+   shows a check when picked, and the menu bar changes behind the window as you click. Each
+   you pick has its own place in the menu bar; the Dock shows the first of them. With none
+   picked, it's Live speed alone. **Skip Setup** keeps things as they are and goes to the
+   permissions.
 2. **Where should it show?** Menu bar, Dock or Both, each with a small picture of what it would
    show. With the Dock or Both, the Dock icon shows your first pick.
 3. **A few permissions**, below, shown only while one is still off.

@@ -1,18 +1,19 @@
 import AppKit
 
-/// What the Dock icon shows when the first of **What matters most** isn't
-/// Live speed (#938): Data used or Connections as a figure, big, with what it
-/// counts under it; or, for Ads blocked, whether ad blocking is working, not
-/// a count ("no one wants to see the number of ads they blocked", Kevin).
-/// The Dock has room for one thing, so it's the first.
+/// What the Dock icon shows when what matters most isn't Live speed (#938,
+/// #956): Data used as a figure, big, with what it counts under it; whether
+/// ad blocking is working, not a count ("no one wants to see the number of
+/// ads they blocked", Kevin); or the network you're on.
 public enum DockFigure: Equatable {
     /// A figure: "1.8" over "GB · TODAY", "568" over "CONNECTIONS".
     case amount(figure: String, caption: String, tint: Tint, dimmed: Bool, onHotspot: Bool)
     /// Ad blocking's state, as a shield: on, paused, or off.
     case adBlocking(AdBlocking)
+    /// The network: its sign, and Wi-Fi, Ethernet, Hotspot or Offline.
+    case network(word: String, symbol: String, onHotspot: Bool)
 
     public enum Tint: Equatable {
-        case data, connections
+        case data
     }
 
     public enum AdBlocking: Equatable {
@@ -36,15 +37,18 @@ public enum DockFigure: Equatable {
         }
     }
 
-    /// The Dock's figure for a part, from the menu bar's figure of it; nil
-    /// for Live speed, which draws the speeds, or before the first reading.
-    public static func make(_ part: MenuBarPart, figure: MenuBarFigure?, ads: MenuBarFigureText.AdsState,
-                            connectionsCount: MenuBarConnectionsCount) -> DockFigure? {
-        switch part {
+    /// The Dock's figure for what it shows, from the menu bar's figure of
+    /// it; nil for Live speed, which draws the speeds, or before the first
+    /// reading.
+    public static func make(_ shows: DockShows, figure: MenuBarFigure?, ads: MenuBarFigureText.AdsState,
+                            place: MenuBarFigureText.Place) -> DockFigure? {
+        switch shows {
         case .live:
             return nil
         case .ads:
             return .adBlocking(AdBlocking(ads))
+        case .network:
+            return .network(word: place.word, symbol: networkSymbol(place), onHotspot: place.isHotspot)
         case .data:
             guard let figure else { return nil }
             // "1.8 GB": the number big, its unit with what it counts.
@@ -52,10 +56,18 @@ public enum DockFigure: Equatable {
             let caption = [unit, figure.label].filter { !$0.isEmpty }.joined(separator: " · ")
             return .amount(figure: number, caption: caption, tint: .data, dimmed: figure.dimmed,
                            onHotspot: figure.onHotspot)
-        case .connections:
-            guard let figure else { return nil }
-            return .amount(figure: figure.figure, caption: connectionsCount.label, tint: .connections,
-                           dimmed: figure.dimmed, onHotspot: figure.onHotspot)
+        }
+    }
+
+    /// The network's sign, as macOS draws it.
+    static func networkSymbol(_ place: MenuBarFigureText.Place) -> String {
+        if place.isHotspot { return "personalhotspot" }
+        switch place.kind {
+        case .wifi:     return "wifi"
+        case .ethernet: return "cable.connector.horizontal"
+        case .hotspot:  return "personalhotspot"
+        case .other:    return "network"
+        case .offline:  return "wifi.slash"
         }
     }
 
@@ -80,28 +92,35 @@ public enum DockFigure: Equatable {
     }
 
     /// In words, for the Dock icon's menu: "Data used, Today, 1.8 GB".
-    public static func spoken(_ part: MenuBarPart, figure: MenuBarFigure?, ads: MenuBarFigureText.AdsState) -> String {
-        switch part {
+    public static func spoken(_ shows: DockShows, figure: MenuBarFigure?, ads: MenuBarFigureText.AdsState,
+                              place: MenuBarFigureText.Place) -> String {
+        switch shows {
         case .live:
-            return part.title
+            return shows.title
         case .ads:
             return [L("Ad blocking"), AdBlocking(ads).word].joined(separator: L(", "))
-        case .data, .connections:
-            return ([part.title] + (figure.map { [$0.spoken] } ?? [])).joined(separator: L(", "))
+        case .network:
+            return [L("Network"), place.word].joined(separator: L(", "))
+        case .data:
+            return ([shows.title] + (figure.map { [$0.spoken] } ?? [])).joined(separator: L(", "))
         }
     }
 
     // MARK: Drawing
 
-    /// The figure's colour: the app's, for Data and Connections, a shade
-    /// darker on light; grey while kept from the last network.
+    /// The figure's colour: the app's, for Data, a shade darker on light;
+    /// grey while kept from the last network.
     static func color(_ tint: Tint, dimmed: Bool, dark: Bool) -> NSColor {
         if dimmed { return captionColor(dark: dark) }
         switch tint {
-        case .data:        return hex(dark ? 0x5AA9FF : 0x1A6BD8)
-        case .connections: return hex(dark ? 0x45D3E8 : 0x0A8597)
+        case .data: return hex(dark ? 0x5AA9FF : 0x1A6BD8)
         }
     }
+
+    /// The colour of something working (#956): green, as macOS shows a
+    /// switch that's on and a connection that's up.
+    static func onColor(dark: Bool) -> NSColor { hex(dark ? 0x30D158 : 0x1E8E3E) }
+    static func labelColor(dark: Bool) -> NSColor { hex(dark ? 0xF2F2F7 : 0x1C1C1E) }
 
     static func captionColor(dark: Bool) -> NSColor { hex(dark ? 0xA1A1A6 : 0x55555A) }
     static func hotspotColor(dark: Bool) -> NSColor { hex(dark ? 0xFF9A3D : 0xD9570F) }
@@ -121,7 +140,32 @@ public enum DockFigure: Equatable {
                             in: box)
         case .adBlocking(let state):
             Self.drawShield(state, in: box, dark: dark, context: context)
+        case let .network(word, symbol, onHotspot):
+            Self.drawNetwork(word, symbol: symbol, color: onHotspot ? Self.hotspotColor(dark: dark) : Self.labelColor(dark: dark),
+                             in: box)
         }
+    }
+
+    /// The network's sign, large, and its name under it.
+    static func drawNetwork(_ word: String, symbol: String, color: NSColor, in box: NSRect) {
+        let text = NSAttributedString(string: word.uppercased(), attributes: [
+            .font: DockSpeedView.font(ofSize: box.height * 0.15, weight: .semibold), .kern: 0.4,
+            .foregroundColor: color,
+        ])
+        let textSize = text.size()
+        let gap = box.height * 0.06
+        let room = NSRect(x: box.minX, y: box.minY + textSize.height + gap, width: box.width,
+                          height: box.height - textSize.height - gap)
+        if let sign = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
+            .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: room.height * 0.62, weight: .semibold)
+                .applying(NSImage.SymbolConfiguration(paletteColors: [color]))) {
+            let size = sign.size
+            let scale = min(room.width / size.width, room.height / size.height, 1)
+            let drawn = NSSize(width: size.width * scale, height: size.height * scale)
+            sign.draw(in: NSRect(x: room.midX - drawn.width / 2, y: room.midY - drawn.height / 2,
+                                 width: drawn.width, height: drawn.height))
+        }
+        text.draw(at: NSPoint(x: box.midX - textSize.width / 2, y: box.minY))
     }
 
     /// The figure as large as fits, three fifths of the height at most, and
@@ -154,9 +198,10 @@ public enum DockFigure: Equatable {
                                        y: captionBaseline + captionFont.descender))
     }
 
-    /// A shield, the ad blocker's sign: red with a check while on, grey with
-    /// a pause while paused, an outline crossed out while off. Its state in
-    /// a word under it.
+    /// A shield, the ad blocker's sign (#956): green with a check while on,
+    /// orange with a pause while paused, a grey outline crossed out while
+    /// off. The shape says it as well as the colour, for anyone who can't
+    /// tell them apart, and its state is in a word under it.
     static func drawShield(_ state: AdBlocking, in box: NSRect, dark: Bool, context: CGContext) {
         let word = NSAttributedString(string: state.word.uppercased(), attributes: [
             .font: DockSpeedView.font(ofSize: box.height * 0.13, weight: .semibold), .kern: 0.4,
@@ -183,10 +228,10 @@ public enum DockFigure: Equatable {
         context.addPath(path)
         switch state {
         case .on:
-            context.setFillColor(blockedColor(dark: dark).cgColor)
+            context.setFillColor(onColor(dark: dark).cgColor)
             context.fillPath()
         case .paused:
-            context.setFillColor(grey.withAlphaComponent(0.75).cgColor)
+            context.setFillColor(hotspotColor(dark: dark).cgColor)
             context.fillPath()
         case .off:
             context.setStrokeColor(grey.cgColor)

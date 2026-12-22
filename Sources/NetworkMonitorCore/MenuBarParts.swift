@@ -9,24 +9,10 @@ import ServerDirectory
 
 /// One part of the menu bar.
 public enum MenuBarPart: String, CaseIterable, Identifiable {
-    case live, data, ads, connections
+    case live, data, ads
 
     /// What the menu bar shows after the update, as before it: the speeds.
     public static let defaults: Set<MenuBarPart> = [.live]
-
-    /// **What matters most** to begin with (#936): the speeds first, as the
-    /// menu bar and the Dock always had them, then what you've used, who
-    /// your apps talk to, and ad blocking.
-    public static let defaultPriority: [MenuBarPart] = [.live, .data, .connections, .ads]
-
-    /// An order with every part once: duplicates dropped, missing parts
-    /// added in their default place, so a stored order from another version
-    /// still reads.
-    public static func normalized(_ order: [MenuBarPart]) -> [MenuBarPart] {
-        var seen = Set<MenuBarPart>()
-        let kept = order.filter { seen.insert($0).inserted }
-        return kept + defaultPriority.filter { !seen.contains($0) }
-    }
 
     public var id: String { rawValue }
 
@@ -35,8 +21,7 @@ public enum MenuBarPart: String, CaseIterable, Identifiable {
         switch self {
         case .live:        return L("Live speed")
         case .data:        return L("Data used")
-        case .ads:         return L("Ads blocked")
-        case .connections: return L("Connections")
+        case .ads:         return L("Ad blocking")
         }
     }
 
@@ -45,8 +30,7 @@ public enum MenuBarPart: String, CaseIterable, Identifiable {
         switch self {
         case .live:        return L("Hide Live Speed from the Menu Bar")
         case .data:        return L("Hide Data Used from the Menu Bar")
-        case .ads:         return L("Hide Ads Blocked from the Menu Bar")
-        case .connections: return L("Hide Connections from the Menu Bar")
+        case .ads:         return L("Hide Ad Blocking from the Menu Bar")
         }
     }
 
@@ -56,7 +40,6 @@ public enum MenuBarPart: String, CaseIterable, Identifiable {
         case .live:        return .live
         case .data:        return .today
         case .ads:         return .blocked
-        case .connections: return .companies
         }
     }
 
@@ -67,7 +50,6 @@ public enum MenuBarPart: String, CaseIterable, Identifiable {
         case .live:        return nil
         case .data:        return MainSection.history.symbol
         case .ads:         return MainSection.ads.symbol
-        case .connections: return MainSection.connections.symbol
         }
     }
 
@@ -77,15 +59,14 @@ public enum MenuBarPart: String, CaseIterable, Identifiable {
         switch self {
         case .live:        return 12
         case .data:        return 9
-        case .ads, .connections: return 8
+        case .ads:         return 0
         }
     }
 
     /// The name macOS keeps its place in the menu bar under, after a ⌘-drag.
     /// Live speed's item is the one the app always had, so it keeps the name
     /// AppKit gave it, the app's first item's: said here, as the items are
-    /// made again in a new order (#936) and the name AppKit gives a new one
-    /// depends on what's there.
+    /// made again and the name AppKit gives a new one depends on what's there.
     public var autosaveName: String {
         self == .live ? "Item-0" : "NetworkMonitor.\(rawValue)"  // untranslated: defaults keys
     }
@@ -148,42 +129,6 @@ public enum MenuBarNetworks: String, CaseIterable, Identifiable {
     }
 }
 
-/// The time Ads blocked and Connections count over.
-public enum MenuBarSpan: String, CaseIterable, Identifiable {
-    case today, connection
-
-    public var id: String { rawValue }
-
-    public var label: String {
-        switch self {
-        case .today:      return L("Today")
-        case .connection: return L("This connection")
-        }
-    }
-
-    public var menuTitle: String {
-        switch self {
-        case .today:      return L("Today")
-        case .connection: return L("This Connection")
-        }
-    }
-}
-
-/// What Connections counts: as the popover's Connections view groups them.
-public enum MenuBarConnectionsCount: String, CaseIterable, Identifiable {
-    case connections, companies, countries
-
-    public var id: String { rawValue }
-
-    public var label: String {
-        switch self {
-        case .connections: return L("Connections")
-        case .companies:   return L("Companies")
-        case .countries:   return L("Countries")
-        }
-    }
-}
-
 // MARK: - A part's figure
 
 /// What a figure part shows: the figure, the line under it, and the same in
@@ -199,15 +144,18 @@ public struct MenuBarFigure: Equatable {
     public var spoken: String
     /// On hover.
     public var tooltip: String
+    /// Ad blocking's state, drawn as a shield with no figure (#956).
+    public var shield: DockFigure.AdBlocking?
 
     public init(figure: String, label: String, onHotspot: Bool = false, dimmed: Bool = false,
-                spoken: String, tooltip: String) {
+                spoken: String, tooltip: String, shield: DockFigure.AdBlocking? = nil) {
         self.figure = figure
         self.label = label
         self.onHotspot = onHotspot
         self.dimmed = dimmed
         self.spoken = spoken
         self.tooltip = tooltip
+        self.shield = shield
     }
 }
 
@@ -316,73 +264,24 @@ public enum MenuBarFigureText {
         case blocking
     }
 
-    public static func ads(today: Int64, connection: Int64?, span: MenuBarSpan, state: AdsState,
-                           place: Place, locale: Locale = Localization.shared.locale) -> MenuBarFigure {
+    /// Ad blocking as the menu bar shows it (#956): its state, not a count
+    /// ("No one cares about this", Kevin). A click opens its switch.
+    public static func ads(state: AdsState, place: Place, locale: Locale = Localization.shared.locale) -> MenuBarFigure {
         switch state {
         case .off:
-            return MenuBarFigure(figure: L("Off"), label: "", dimmed: true,
-                                 spoken: L("Off"), tooltip: L("Ad blocking is off. Click to turn it on."))
+            return MenuBarFigure(figure: "", label: "", spoken: L("Off"),
+                                 tooltip: L("Ad blocking is off. Click to turn it on."), shield: .off)
         case .paused(let until):
             let time = until.formatted(Date.FormatStyle(date: .omitted, time: .shortened).locale(locale))
-            return MenuBarFigure(figure: L("Paused"), label: L("to %@", time),
-                                 spoken: L("Paused until %@", time), tooltip: L("Paused until %@", time))
+            return MenuBarFigure(figure: "", label: "", spoken: L("Paused until %@", time),
+                                 tooltip: L("Paused until %@", time), shield: .paused)
         case .offHere:
-            return MenuBarFigure(figure: L("Paused"), label: place.word,
-                                 spoken: L("Paused on this network"), tooltip: L("Paused on this network"))
+            return MenuBarFigure(figure: "", label: "", spoken: L("Paused on this network"),
+                                 tooltip: L("Paused on this network"), shield: .paused)
         case .blocking:
-            break
+            return MenuBarFigure(figure: "", label: "", spoken: L("On"),
+                                 tooltip: L("Ad blocking is on. Click to turn it off."), shield: .on)
         }
-        let figure = span == .today ? today : (connection ?? 0)
-        let number = figure.formatted(.number.locale(locale))
-        let offline = span == .connection && place.isOffline
-        let label = span == .today ? L("Today") : (offline ? L("Offline") : place.word)
-        var tip = [L("Today: %@ blocked", today.formatted(.number.locale(locale)))]
-        if let connection { tip.append(L("This connection: %@", connection.formatted(.number.locale(locale)))) }
-        let what = span == .today ? L("Today") : L("This connection")
-        return MenuBarFigure(figure: number, label: label,
-                             onHotspot: span == .connection && place.isHotspot && !offline,
-                             dimmed: offline, spoken: [what, number].joined(separator: L(", ")),
-                             tooltip: tip.joined(separator: " · "))
-    }
-
-    /// Connections' figures for one span.
-    public struct ConnectionCounts: Equatable {
-        public var connections: Int
-        public var companies: Int
-        public var countries: Int
-        public init(connections: Int, companies: Int, countries: Int) {
-            self.connections = connections
-            self.companies = companies
-            self.countries = countries
-        }
-    }
-
-    public static func connections(_ counts: ConnectionCounts, count: MenuBarConnectionsCount,
-                                   span: MenuBarSpan, place: Place,
-                                   locale: Locale = Localization.shared.locale) -> MenuBarFigure {
-        func number(_ value: Int) -> String { value.formatted(.number.locale(locale)) }
-        let figure: Int
-        let noun: String
-        switch count {
-        case .connections:
-            figure = counts.connections
-            noun = L("Connections")
-        case .companies:
-            figure = counts.companies
-            noun = L("Companies")
-        case .countries:
-            figure = counts.countries
-            noun = L("Countries")
-        }
-        let offline = span == .connection && place.isOffline
-        let label = span == .today ? L("Today") : (offline ? L("Offline") : place.word)
-        let what = span == .today ? L("Today") : L("This connection")
-        let tooltip = what + L(": ") + L("%@ connections, %@ companies, %@ countries",
-                                         number(counts.connections), number(counts.companies),
-                                         number(counts.countries))
-        return MenuBarFigure(figure: number(figure), label: label,
-                             onHotspot: span == .connection && place.isHotspot && !offline, dimmed: offline,
-                             spoken: [noun, what, number(figure)].joined(separator: L(", ")), tooltip: tooltip)
     }
 }
 
@@ -412,27 +311,56 @@ public enum MenuBarPartImage {
 
     /// The whole picture's width.
     public static func width(_ figure: MenuBarFigure, part: MenuBarPart) -> CGFloat {
-        symbolSize + gap + textWidth(figure, characters: part.characters)
+        if figure.shield != nil { return shieldSide }
+        return symbolSize + gap + textWidth(figure, characters: part.characters)
     }
 
-    /// The colours for a dark or light bar: the bar's own for the figure and
-    /// its sign, a grey for the line under it, and the hotspot orange.
-    static func colors(dark: Bool) -> (figure: NSColor, label: NSColor, hotspot: NSColor) {
-        dark ? (NSColor(white: 0.96, alpha: 1), NSColor(srgbRed: 0xA1 / 255, green: 0xA1 / 255, blue: 0xA6 / 255, alpha: 1),
-                NSColor(srgbRed: 0xFF / 255, green: 0x9A / 255, blue: 0x3D / 255, alpha: 1))
-             : (NSColor(white: 0.11, alpha: 1), NSColor(srgbRed: 0x55 / 255, green: 0x55 / 255, blue: 0x5A / 255, alpha: 1),
-                NSColor(srgbRed: 0xA8 / 255, green: 0x43 / 255, blue: 0x09 / 255, alpha: 1))
+    /// Ad blocking's shield, as wide as macOS's own icons.
+    static let shieldSide: CGFloat = 18
+
+    /// The shield's sign for each state (#956): filled while it blocks, struck
+    /// through while it's off or paused. Its shape says it, not a colour, so
+    /// it reads on any bar and to anyone who can't tell colours apart.
+    public static func shieldSymbol(_ state: DockFigure.AdBlocking) -> String {
+        switch state {
+        case .on:     return "checkmark.shield.fill"
+        case .paused: return "shield.slash"
+        case .off:    return "shield.slash"
+        }
     }
+
+    /// Ad blocking's part: its shield alone, a template macOS colours.
+    public static func shield(_ state: DockFigure.AdBlocking) -> NSImage {
+        let size = NSSize(width: shieldSide, height: MenuBarTitle.menuBarHeight)
+        let image = NSImage(size: size, flipped: false) { rect in
+            guard let sign = NSImage(systemSymbolName: shieldSymbol(state), accessibilityDescription: nil)?
+                .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 14, weight: .regular)) else { return false }
+            let drawn = sign.size
+            sign.draw(in: NSRect(x: (rect.width - drawn.width) / 2, y: (rect.height - drawn.height) / 2,
+                                 width: drawn.width, height: drawn.height))
+            return true
+        }
+        image.isTemplate = true
+        return image
+    }
+
+    /// The figure and its sign in the bar's own colour, the line under it a
+    /// little lighter (#956): drawn black into a template, which macOS
+    /// colours as it does its own icons, so they read on any bar, light or
+    /// dark, whatever the Mac's appearance says. The lighter line keeps
+    /// 0.72 of the colour: on macOS's lightest bar that's still over 4.5:1.
+    static let figureColor = NSColor.black
+    static let labelColor = NSColor(white: 0, alpha: 0.72)
 
     /// The picture, drawn when shown, in the bar's appearance then, as the
     /// readout is (#672).
     public static func image(_ figure: MenuBarFigure, part: MenuBarPart) -> NSImage {
+        if let shield = figure.shield { return self.shield(shield) }
         let textWidth = textWidth(figure, characters: part.characters)
         let size = NSSize(width: symbolSize + gap + textWidth, height: MenuBarTitle.menuBarHeight)
         let symbol = part.symbol
         let image = NSImage(size: size, flipped: false) { rect in
-            let palette = colors(dark: MenuBarTitle.isDark(NSAppearance.currentDrawing()))
-            let figureColor = figure.dimmed ? palette.label : palette.figure
+            let figureColor = figure.dimmed ? labelColor : Self.figureColor
             if let symbol, let sign = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
                 .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 11, weight: .regular)
                     .applying(NSImage.SymbolConfiguration(paletteColors: [figureColor]))) {
@@ -448,7 +376,7 @@ public enum MenuBarPartImage {
                                                               .paragraphStyle: paragraph])
             }
             let top = line(figure.figure, figureColor)
-            let bottom = line(figure.label, figure.onHotspot ? palette.hotspot : palette.label)
+            let bottom = line(figure.label, labelColor)
             let lineHeight = ceil(top.size().height)
             let block = figure.label.isEmpty ? lineHeight : lineHeight * 2
             let x = symbolSize + gap
@@ -461,7 +389,7 @@ public enum MenuBarPartImage {
             return true
         }
         image.cacheMode = .never
-        image.isTemplate = false
+        image.isTemplate = true
         return image
     }
 
@@ -474,7 +402,8 @@ public enum MenuBarPartImage {
         let measured = NSAttributedString(string: text, attributes: [.font: oneLineFont]).size()
         let size = NSSize(width: ceil(measured.width), height: MenuBarTitle.menuBarHeight)
         let image = NSImage(size: size, flipped: false) { rect in
-            let tints = readout.tints.onBar(dark: MenuBarTitle.isDark(NSAppearance.currentDrawing()))
+            let tints = readout.followsBar ? MenuBarTints(down: .black, up: .black)
+                : readout.tints.onBar(dark: MenuBarTitle.isDark(NSAppearance.currentDrawing()))
             let line = NSAttributedString(string: text, attributes: [.font: oneLineFont,
                                                                      .foregroundColor: upload ? tints.up : tints.down])
             line.draw(in: NSRect(x: 0, y: (rect.height - measured.height) / 2,
@@ -482,7 +411,7 @@ public enum MenuBarPartImage {
             return true
         }
         image.cacheMode = .never
-        image.isTemplate = false
+        image.isTemplate = readout.followsBar
         return image
     }
 }
@@ -567,16 +496,7 @@ public enum MenuBarPartMenu {
             items += choices(L("Networks"), MenuBarNetworks.allCases, selected: setting.dataNetworks,
                              label: { $0.menuTitle }) { setting.dataNetworks = $0 }
         case .ads:
-            if let figure { items += [line(figure.spoken), .separator()] }
-            items += choices(L("Count"), MenuBarSpan.allCases, selected: setting.adsSpan,
-                             label: { $0.menuTitle }) { setting.adsSpan = $0 }
-        case .connections:
-            if let figure { items += [line(figure.spoken), .separator()] }
-            items += choices(L("Count"), MenuBarConnectionsCount.allCases, selected: setting.connectionsCount,
-                             label: { $0.label }) { setting.connectionsCount = $0 }
-            items.append(.separator())
-            items += choices(L("Over"), MenuBarSpan.allCases, selected: setting.connectionsSpan,
-                             label: { $0.menuTitle }) { setting.connectionsSpan = $0 }
+            if let figure { items.append(line(figure.spoken)) }
         }
         return items
     }
@@ -584,48 +504,5 @@ public enum MenuBarPartMenu {
     /// Hide, which switches the part off as Settings' switch does.
     public static func hide(_ part: MenuBarPart, setting: AppPlacementSetting) -> NSMenuItem {
         ActionMenuItem(part.hideTitle) { setting.setPart(part, shown: false) }
-    }
-}
-
-/// Where ⌘-drags put the app's menu bar items: macOS keeps each under
-/// "NSStatusItem Preferred Position <name>" in the app's defaults. Forgotten
-/// when What matters most changes (#936), so the items go in its order.
-public enum StatusItemPlaces {
-    static let prefix = "NSStatusItem Preferred Position "  // untranslated: AppKit's defaults key
-
-    public static func forget(in defaults: UserDefaults) {
-        for key in defaults.dictionaryRepresentation().keys where key.hasPrefix(prefix) {
-            defaults.removeObject(forKey: key)
-        }
-    }
-}
-
-/// What What matters most says about each part (#936): where it shows, and
-/// the footnote under the list. Kept apart from the views, for the tests.
-public enum PriorityText {
-
-    /// "Dock and menu bar", "Menu bar", "Dock" or "Not shown".
-    public static func place(_ part: MenuBarPart, in setting: AppPlacementSetting) -> String {
-        let onDock = setting.drawsOnDock && setting.firstPart == part
-        let inBar = setting.placement.showsMenuBar && setting.parts.contains(part)
-        switch (onDock, inBar) {
-        case (true, true):   return L("Dock and menu bar")
-        case (true, false):  return L("Dock")
-        case (false, true):  return L("Menu bar")
-        case (false, false): return L("Not shown")
-        }
-    }
-
-    public static func footnote(_ setting: AppPlacementSetting) -> String {
-        var lines: [String] = []
-        if setting.placement.showsMenuBar {
-            lines.append(L("The menu bar shows the parts switched on in this order, the first nearest the clock, where macOS keeps it longest when the bar is full. With every part off, the app's icon stays. Right-click a part for the same options."))
-        }
-        if setting.drawsOnDock {
-            lines.append(L("The Dock icon has room for one: it shows the first."))
-        } else if setting.placement.showsDock {
-            lines.append(L("With Dock icon set to First priority, the Dock icon shows the first."))
-        }
-        return lines.joined(separator: " ")
     }
 }

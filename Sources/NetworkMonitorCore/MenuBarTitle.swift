@@ -149,7 +149,10 @@ public enum MenuBarTitle {
         let measured = attributed(readout).size()
         let size = NSSize(width: ceil(measured.width), height: menuBarHeight)
         let image = NSImage(size: size, flipped: false) { rect in
-            let tints = readout.tints.onBar(dark: isDark(NSAppearance.currentDrawing()))
+            // In the bar's own colour (#956): drawn black, and macOS colours
+            // the template as it does its own icons.
+            let tints = readout.followsBar ? MenuBarTints(down: .black, up: .black)
+                : readout.tints.onBar(dark: isDark(NSAppearance.currentDrawing()))
             let text = attributed(SpeedReadout(down: readout.down, up: readout.up, tints: tints,
                                                uploadFirst: readout.uploadFirst))
             // Flipped-text-in-unflipped-context: the rect's origin is
@@ -161,7 +164,7 @@ public enum MenuBarTitle {
         }
         // Never kept as a bitmap, so each draw is in the bar's appearance then.
         image.cacheMode = .never
-        image.isTemplate = false
+        image.isTemplate = readout.followsBar
         return image
     }
 

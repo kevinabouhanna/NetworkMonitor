@@ -23,7 +23,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private var partsObserver: AnyCancellable?
     private var partAppearanceObservers: [MenuBarPart: NSKeyValueObservation] = [:]
     /// Follows What matters most (#936).
-    private var priorityObserver: AnyCancellable?
+    private var dockShowsObserver: AnyCancellable?
     /// What the figures count moving: the network, the lists' count, a pause.
     private var figureObservers: [AnyCancellable] = []
     /// The item the popover hangs from while it's open.
@@ -295,8 +295,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             self?.drawParts()
             self?.drawDockFigure()
         }
-        // In the order of What matters most (#936); a ⌘-drag since is kept.
-        buildItems(clearingPlaces: false)
+        // Where each sits is macOS's: a ⌘-drag is kept (#956).
+        buildItems()
     }
 
     /// Live speed's item: the one the app always had.
@@ -331,23 +331,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         return item
     }
 
-    /// Every item made again in the order of What matters most (#936). macOS
-    /// puts each new item to the left of the app's others, so the first part
-    /// is made first and sits nearest the clock, where it's kept longest when
-    /// the bar runs out of room. `clearingPlaces` forgets where ⌘-drags put
-    /// them, so the order is the list's: when the order changes, or a part
-    /// is added.
-    private func buildItems(clearingPlaces: Bool) {
+    /// Every item made again. Where each sits is macOS's, under its own
+    /// name: a ⌘-drag is kept (#956).
+    private func buildItems() {
         if popover != nil, popover.isShown { closePopover() }
         if let statusItem { NSStatusBar.system.removeStatusItem(statusItem) }
         for item in partItems.values { NSStatusBar.system.removeStatusItem(item) }
         partItems = [:]
         partsShown = [:]
         partAppearanceObservers = [:]
-        if clearingPlaces { StatusItemPlaces.forget(in: .standard) }
         partsApplied = setting.parts
         let shown = itemsShown
-        for part in setting.priority {
+        for part in MenuBarPart.allCases {
             if part == .live {
                 makeLiveItem()
                 statusItem.isVisible = shown.contains(.live)
@@ -364,7 +359,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     /// The parts whose figures are read: those in the menu bar, and the Dock
     /// icon's when it shows one (#938).
     private var figureParts: [MenuBarPart] {
-        itemsShown + (placement.drawsSpeedsOnDock(dockIcon) ? [setting.firstPart] : [])
+        itemsShown + (placement.drawsSpeedsOnDock(dockIcon) ? [setting.dockShows.part].compactMap { $0 } : [])
     }
 
     /// Clicks and right-clicks on one of the app's items come here.
@@ -395,12 +390,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     /// keeps its place under its own name.
     private func applyParts() {
         let shown = itemsShown
-        // A part to show with no item: every item is made again, in the
-        // order (#936). One switched on goes in its place in the order, so
-        // ⌘-dragged places are forgotten; one shown again by a change of
-        // placement keeps them.
+        // A part to show with no item: every item is made again, each
+        // keeping the place macOS has for it.
         if shown.contains(where: { $0 != .live && partItems[$0] == nil }) {
-            buildItems(clearingPlaces: !setting.parts.subtracting(partsApplied).isEmpty)
+            buildItems()
             return
         }
         partsApplied = setting.parts
@@ -423,7 +416,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     /// The items in the menu bar, for the placement this app is in now: set
     /// before `applyParts()`, unlike the setting while it's being switched.
     private var itemsShown: [MenuBarPart] {
-        AppPlacementSetting.itemsShown(placement, parts: setting.parts, priority: setting.priority)
+        AppPlacementSetting.itemsShown(placement, parts: setting.parts)
     }
 
     /// The figure parts' pictures, each set only when its figure changed.
@@ -449,10 +442,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
                 .merge(with: model.$connection.map { _ in "" }.dropFirst())
                 .debounce(for: .seconds(1), scheduler: DispatchQueue.main)
                 .sink { _ in figures.refresh() },
-            // The lists' count goes up between reads.
-            model.listBlocks.$today.removeDuplicates().dropFirst()
-                .receive(on: DispatchQueue.main)
-                .sink { _ in figures.adsCountChanged() },
             // Paused, resumed, turned on or off.
             model.firewall.objectWillChange
                 .debounce(for: .milliseconds(300), scheduler: DispatchQueue.main)
@@ -461,21 +450,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         let setting = setting
         partsObserver = setting.$parts.map { _ in () }
             .merge(with: setting.$dataCount.map { _ in () }, setting.$dataNetworks.map { _ in () },
-                   setting.$adsSpan.map { _ in () }, setting.$connectionsCount.map { _ in () },
-                   setting.$connectionsSpan.map { _ in () })
-            .dropFirst(6)
+                   setting.$dockShows.map { _ in () })
+            .dropFirst(4)
             // `@Published` sends before the property changes.
             .receive(on: DispatchQueue.main)
             .sink { [weak self] in self?.applyParts() }
-        // What matters most (#936): the items in its order, and the Dock's
-        // figure its first.
-        priorityObserver = setting.$priority
+        // What the Dock icon shows (#956): its figure drawn again.
+        dockShowsObserver = setting.$dockShows
             .removeDuplicates()
             .dropFirst()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
                 guard let self else { return }
-                self.buildItems(clearingPlaces: true)
                 self.dockDrawnAt = 0
                 self.drawDockReadout()
             }
@@ -1078,10 +1064,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
         if forDock, placement.drawsSpeedsOnDock(dockIcon) {
             // What the icon shows, in words (#938).
-            let first = setting.firstPart
+            let shows = setting.dockShows
             let figures = model.menuBarFigures
-            let line = first == .live ? model.menuBarSpoken
-                : DockFigure.spoken(first, figure: figures.figure(first), ads: figures.adsState)
+            let line = shows == .live ? model.menuBarSpoken
+                : DockFigure.spoken(shows, figure: shows.part.flatMap(figures.figure), ads: figures.adsState,
+                                    place: figures.place)
             let item = NSMenuItem(title: line, action: nil, keyEquivalent: "")
             item.isEnabled = false
             menu.addItem(item)
@@ -1101,7 +1088,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             case .ads:
                 addAdBlocking(to: menu)
                 menu.addItem(withTitle: L("Ads and Trackers…"), action: #selector(showAds), keyEquivalent: "b")
-            case .connections: menu.addItem(withTitle: L("Connections…"), action: #selector(showConnections), keyEquivalent: "k")
             }
             menu.addItem(MenuBarPartMenu.hide(part, setting: setting))
             menu.addItem(.separator())
@@ -1119,10 +1105,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             menu.addItem(withTitle: L("Usage History…"),
                          action: #selector(showHistory), keyEquivalent: key("y"))
         }
-        if part != .connections {
-            menu.addItem(withTitle: L("Connections…"),
-                         action: #selector(showConnections), keyEquivalent: key("k"))
-        }
+        menu.addItem(withTitle: L("Connections…"),
+                     action: #selector(showConnections), keyEquivalent: key("k"))
         if part != .ads {
             menu.addItem(withTitle: L("Ads and Trackers…"),
                          action: #selector(showAds), keyEquivalent: key("b"))
@@ -1614,7 +1598,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private func drawDockReadout() {
         guard let view = dockSpeedView else { return }
         // Another part first (#938): its figure, drawn as it's read.
-        guard setting.firstPart == .live else { return drawDockFigure() }
+        guard setting.dockShows == .live else { return drawDockFigure() }
         if view.figure != nil {
             view.figure = nil
             view.readout = nil
@@ -1644,11 +1628,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     /// ad blocking's state. Drawn only when it changed.
     private func drawDockFigure() {
         guard let view = dockSpeedView else { return }
-        let part = setting.firstPart
-        guard part != .live else { return }
+        let shows = setting.dockShows
+        guard shows != .live else { return }
         let figures = model.menuBarFigures
-        let figure = DockFigure.make(part, figure: figures.figure(part), ads: figures.adsState,
-                                     connectionsCount: setting.connectionsCount)
+        let figure = DockFigure.make(shows, figure: shows.part.flatMap(figures.figure), ads: figures.adsState,
+                                     place: figures.place)
         guard figure != view.figure || view.readout != nil else { return }
         view.readout = nil
         view.figure = figure

@@ -84,10 +84,10 @@ struct WelcomeView: View {
             VStack(spacing: 6) {
                 Image(nsImage: NSApp.applicationIconImage)
                     .resizable()
-                    .frame(width: onboarding.step == .priority ? 72 : 48,
-                           height: onboarding.step == .priority ? 72 : 48)
+                    .frame(width: onboarding.step == .parts ? 72 : 48,
+                           height: onboarding.step == .parts ? 72 : 48)
                     .accessibilityHidden(true)
-                if onboarding.step == .priority {
+                if onboarding.step == .parts {
                     Text(L("Welcome to NetworkMonitor"))
                         .font(.system(size: 20, weight: .semibold))
                 }
@@ -96,7 +96,7 @@ struct WelcomeView: View {
                     .foregroundStyle(.secondary)
                     .padding(.top, 4)
                 Text(onboarding.title)
-                    .font(.system(size: onboarding.step == .priority ? 15 : 20, weight: .semibold))
+                    .font(.system(size: onboarding.step == .parts ? 15 : 20, weight: .semibold))
                     .accessibilityAddTraits(.isHeader)
                 Text(onboarding.about)
                     .foregroundStyle(.secondary)
@@ -107,7 +107,7 @@ struct WelcomeView: View {
 
             Group {
                 switch onboarding.step {
-                case .priority:    PriorityCards(state: onboarding)
+                case .parts:       PartCards(state: onboarding)
                 case .placement:   PlacementCards(state: onboarding, placement: onboarding.placement)
                 case .permissions: permissions
                 }
@@ -116,7 +116,7 @@ struct WelcomeView: View {
             .padding(.top, 20)
 
             HStack(spacing: 12) {
-                if onboarding.step == .priority, onboarding.steps.count > 2 {
+                if onboarding.step == .parts, onboarding.steps.count > 2 {
                     Button(L("Skip Setup")) { onboarding.skip() }
                 } else if onboarding.step == .permissions {
                     Text(SetupCopy.later)
@@ -125,7 +125,7 @@ struct WelcomeView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
-                if onboarding.step != .priority {
+                if onboarding.step != .parts {
                     // "Back" alone is how VoiceOver names the chevron.backward
                     // symbol: said in full, so it's never taken for one.
                     Button(L("Back")) { onboarding.back() }
