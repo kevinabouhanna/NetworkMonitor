@@ -448,10 +448,6 @@
       "made": "1.35.1"
     },
     {
-      "file": "assets/dmg-window.png",
-      "none": "the disk image's Finder window, whose background `make dmg-background` draws"
-    },
-    {
       "file": "assets/icon-256.png",
       "none": "the app icon"
     },
