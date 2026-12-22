@@ -146,7 +146,12 @@ struct LiveSpeedSections: View {
                     // Kept open while picking, even past a ready-made pair:
                     // the pane's height mustn't change under the color panel.
                     state.customColorsShown = true
-                    colors[keyPath: line] = MenuBarColors.normalized(color)
+                    let new = MenuBarColors.normalized(color)
+                    // The panel sends its colour again while it's open: only
+                    // a new one is a choice, the menu bar's too (#968).
+                    guard MenuBarColors.hex(new) != MenuBarColors.hex(colors[keyPath: line]) else { return }
+                    if placement.drawsSpeedsInMenuBar { colors.stopFollowingBar() }
+                    colors[keyPath: line] = new
                 })
     }
 }

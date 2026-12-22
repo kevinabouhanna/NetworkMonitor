@@ -221,7 +221,7 @@ struct SpeedColorPresets: View {
                 .help(L("The speeds in the menu bar's own color, like macOS's icons"))
             }
             ForEach(MenuBarColors.presets) { preset in
-                Button { colors.choose(preset) } label: {
+                Button { colors.choose(preset, menuBarToo: offersMenuBar) } label: {
                     VStack(spacing: 4) {
                         HStack(spacing: 0) {
                             chip(preset.tints, background: Color(white: 0.12))

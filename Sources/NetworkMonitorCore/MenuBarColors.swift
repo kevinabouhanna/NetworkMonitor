@@ -198,9 +198,10 @@ public final class MenuBarColors: ObservableObject {
         return Self.presets[index]
     }
 
-    public func choose(_ preset: Preset) {
-        // A pair picked is the menu bar's colour too (#968).
-        stopFollowingBar()
+    /// `menuBarToo` while Settings offers Menu bar beside the pairs (#968):
+    /// then a pair picked is the menu bar's colour too.
+    public func choose(_ preset: Preset, menuBarToo: Bool = false) {
+        if menuBarToo { stopFollowingBar() }
         settingBoth = true
         download = preset.tints.down
         upload = preset.tints.up
@@ -215,8 +216,6 @@ public final class MenuBarColors: ObservableObject {
     private func colorsDidChange(_ color: NSColor, key: String, default: NSColor) {
         // Choosing a pair sets both, then tells once (#688).
         guard !settingBoth else { return }
-        // A colour of one's own is the menu bar's too (#968).
-        stopFollowingBar()
         save(color, key: key, default: `default`)
         let test = MenuBarTints.test(clearOf: live)
         if test != self.test { self.test = test }
@@ -226,8 +225,9 @@ public final class MenuBarColors: ObservableObject {
     private var settingBoth = false
     private var pickingColor = false
 
-    /// A colour picked is the menu bar's too (#968), redrawn with the colour.
-    private func stopFollowingBar() {
+    /// A colour picked in Settings is the menu bar's too (#968), redrawn
+    /// with the colour, once.
+    public func stopFollowingBar() {
         pickingColor = true
         followsBar = false
         pickingColor = false
