@@ -1,11 +1,18 @@
 # Phase 1: Everyday polish
 
-**Milestone:** Phase 1: Everyday polish · **Status:** Done
+**Milestone:** Phase 1: Everyday polish · **Status:** Now
 
 **Goal:** what people touch every day feels finished: the popover never jumps, the main
 window's three lists behave the same, and the VoiceOver and keyboard work of 1.29 is checked.
 
 ## The plans
+
+- **A menu bar you can always read, and no order to set** (#956, Now), Kevin on 22 Dec 2026,
+  on 1.40.0: "The text in the menu bar is not visible … the default colors should be
+  accessible", and "forget about the priority and the reordering … The priority then would be
+  only for the app icon and the dock." The menu bar's parts are readable on light and dark
+  bars by default, picked colours stay readable, the menu bar's order goes (macOS moves menu
+  bar items), and the Dock icon keeps one choice of what it shows. Design on the issue.
 
 Done on 21 Dec 2026, in 1.40.0 beta 3:
 
