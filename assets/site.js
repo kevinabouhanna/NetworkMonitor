@@ -1,4 +1,8 @@
 (() => {
+  // The language chosen with the switch is kept, from any page (#430).
+  document.querySelectorAll('a[data-lang]').forEach(a => a.addEventListener('click', () => {
+    try { localStorage.setItem('lang', a.dataset.lang); } catch (e) {}
+  }));
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const seen = 'IntersectionObserver' in window;
   const els = document.querySelectorAll('.reveal');
@@ -12,7 +16,7 @@
   // Videos play only while on screen, and wait with controls when motion is reduced.
   document.querySelectorAll('video[data-autoplay]').forEach(v => {
     if (reduce || !seen) { v.controls = true; return; }
-    new IntersectionObserver(([e]) => { e.isIntersecting ? v.play().catch(() => { v.controls = true; }) : v.pause(); }, { threshold: .35 }).observe(v);
+    new IntersectionObserver(([e]) => { e.isIntersecting ? v.play().catch(err => { if (err.name === 'NotAllowedError') v.controls = true; }) : v.pause(); }, { threshold: .35 }).observe(v);
   });
   const film = document.getElementById('film');
   if (film) {
