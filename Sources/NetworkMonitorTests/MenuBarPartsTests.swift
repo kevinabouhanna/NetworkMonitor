@@ -343,6 +343,15 @@ func runMenuBarPartsTests() {
             Check.expectFalse(MenuBarColors(defaults: before).followsBar, "colours picked before #956 keep showing")
             MenuBarColors(defaults: before).followsBar = true
             Check.expectTrue(MenuBarColors(defaults: before).followsBar, "Menu bar color chosen since is kept")
+            // #968: one choice; a pair picked is the menu bar's colour too.
+            let gold = MenuBarColors.presets.first { $0.id == "gold" }!
+            fresh.choose(gold)
+            Check.expectTrue(fresh.followsBar, "a pair picked for the Dock alone leaves the menu bar as it is")
+            fresh.choose(gold, menuBarToo: true)
+            Check.expectFalse(fresh.followsBar, "a pair picked beside Menu bar colours the menu bar")
+            fresh.followsBar = true
+            fresh.download = MenuBarColors.color(hex: "#FF0000")!
+            Check.expectTrue(fresh.followsBar, "a colour set is not by itself a choice of the menu bar's")
             let offDefaults = Check.defaults("follows-bar-off")
             MenuBarColors(defaults: offDefaults).followsBar = false
             Check.expectFalse(MenuBarColors(defaults: offDefaults).followsBar, "kept across launches")
