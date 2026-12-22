@@ -210,6 +210,15 @@ section { position: relative; }
 /* With the player's controls showing, all of it. */
 .live video[controls] { width: 100%; -webkit-mask-image: none; mask-image: none; }
 
+/* The film, as a picture with a play button. */
+.film-card { appearance: none; position: relative; display: block; width: 100%; margin: 40px 0 0; padding: 0; border: 1px solid var(--hair); border-radius: 22px; overflow: hidden; background: #000; cursor: pointer; }
+.film-card img { width: 100%; transition: transform .6s var(--ease); }
+.film-card:hover img { transform: scale(1.015); }
+.film-card span { position: absolute; left: 6.8%; bottom: 8%; width: clamp(44px, 8vw, 84px); aspect-ratio: 1; border-radius: 50%; background: var(--green); display: grid; place-items: center; }
+.film-card svg { width: 42%; height: 42%; margin-left: 7%; fill: #000; }
+
+footer .row > span a { color: inherit; text-decoration: underline; }
+
 /* Words on one side, the picture on the other */
 .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(36px, 7vw, 88px); align-items: center; }
 .split.flip > :first-child { order: 2; }
