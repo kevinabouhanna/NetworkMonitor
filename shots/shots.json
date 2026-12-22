@@ -445,6 +445,10 @@
       "made": "1.35.1"
     },
     {
+      "file": "assets/kevin.jpg",
+      "none": "Kevin's GitHub picture, in the chat"
+    },
+    {
       "file": "assets/icon-256.png",
       "none": "the app icon"
     },
