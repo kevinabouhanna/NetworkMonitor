@@ -1,18 +1,19 @@
 import Combine
 import Foundation
 
-/// Which of the popover's views show, and the order of the four buttons
-/// (#802), from Settings › General › Popover.
+/// Which of the popover's views show (#802), from Settings › Appearance.
+/// The four buttons keep one order (#970, Kevin: "forget about the priority
+/// and the reordering"): Data, Connections, Ads blocked, Network.
 ///
-/// Live is a line above the buttons rather than a button, so it can be
-/// hidden but not moved; the four under it can be both. One view always
+/// Live is a line above the buttons rather than a button. One view always
 /// shows. The popover opens on Live, or on the first view shown while Live is
 /// hidden.
 public final class PopoverLayout: ObservableObject {
     /// The four buttons as they came, and as Kevin keeps them.
     public static let defaultOrder: [PopoverSection] = [.today, .companies, .blocked, .connection]
 
-    @Published public private(set) var order: [PopoverSection]
+    /// The four buttons, always in the order they came (#970).
+    public let order: [PopoverSection] = PopoverLayout.defaultOrder
     @Published public private(set) var hidden: Set<PopoverSection>
 
     static let orderKey = "popoverOrder"
@@ -21,21 +22,13 @@ public final class PopoverLayout: ObservableObject {
 
     public init(defaults: UserDefaults? = nil) {
         self.defaults = defaults
-        let saved = (defaults?.stringArray(forKey: Self.orderKey) ?? []).compactMap(PopoverSection.init)
-        order = Self.sanitized(saved)
+        // An order saved before #970 is forgotten.
+        defaults?.removeObject(forKey: Self.orderKey)
         var hidden = Set((defaults?.stringArray(forKey: Self.hiddenKey) ?? []).compactMap(PopoverSection.init))
         if hidden.count >= PopoverSection.allCases.count { hidden = [] }
         // Live or Network holds the speed test: one of them shows.
         if hidden.contains(.live) { hidden.remove(.connection) }
         self.hidden = hidden
-    }
-
-    /// The saved order with anything unknown or repeated left out, and any
-    /// view it doesn't name added at the end, in its default place's order.
-    static func sanitized(_ saved: [PopoverSection]) -> [PopoverSection] {
-        var seen = Set<PopoverSection>()
-        let kept = saved.filter { defaultOrder.contains($0) && seen.insert($0).inserted }
-        return kept + defaultOrder.filter { !seen.contains($0) }
     }
 
     /// Every view, as Settings lists them: Live, then the four.
@@ -82,39 +75,15 @@ public final class PopoverLayout: ObservableObject {
         save()
     }
 
-    /// Moves one of the four buttons to `index` among them.
-    public func move(_ section: PopoverSection, to index: Int) {
-        guard let from = order.firstIndex(of: section) else { return }
-        let to = min(max(index, 0), order.count - 1)
-        guard from != to else { return }
-        var order = self.order
-        order.remove(at: from)
-        order.insert(section, at: to)
-        self.order = order
-        save()
-    }
+    public var isDefault: Bool { hidden.isEmpty }
 
-    public func move(_ section: PopoverSection, by offset: Int) {
-        guard let from = order.firstIndex(of: section) else { return }
-        move(section, to: from + offset)
-    }
-
-    public func canMove(_ section: PopoverSection, by offset: Int) -> Bool {
-        guard let from = order.firstIndex(of: section) else { return false }
-        return order.indices.contains(from + offset)
-    }
-
-    public var isDefault: Bool { order == Self.defaultOrder && hidden.isEmpty }
-
-    /// Every view shown, in the order they came.
+    /// Every view shown.
     public func restore() {
-        order = Self.defaultOrder
         hidden = []
         save()
     }
 
     private func save() {
-        defaults?.set(order.map(\.rawValue), forKey: Self.orderKey)
         defaults?.set(PopoverSection.allCases.filter(hidden.contains).map(\.rawValue), forKey: Self.hiddenKey)
     }
 }

@@ -118,7 +118,7 @@ func runLiveSpeedTests() {
         }
     }
 
-    Check.suite("Popover — which views show, and their order (#802)") {
+    Check.suite("Popover — which views show, in one order (#802, #970)") {
         Check.test("Live, then Data, Connections, Ads blocked and Network, to begin with") {
             let layout = PopoverLayout(defaults: Check.defaults("layout-default"))
             Check.expectEqual(layout.rows, [.live, .today, .companies, .blocked, .connection])
@@ -128,22 +128,22 @@ func runLiveSpeedTests() {
             Check.expectTrue(layout.isDefault)
         }
 
-        Check.test("the order and what's hidden survive a restart") {
+        Check.test("what's hidden survives a restart; a saved order is forgotten (#970)") {
             let defaults = Check.defaults("layout-saved")
+            defaults.set(["connection", "companies", "today", "blocked"], forKey: "popoverOrder")
             let layout = PopoverLayout(defaults: defaults)
-            layout.move(.connection, to: 0)
-            layout.move(.today, by: 1)
+            Check.expectEqual(layout.order, PopoverLayout.defaultOrder)
+            Check.expectNil(defaults.object(forKey: "popoverOrder"))
             layout.setShown(.blocked, false)
             let reopened = PopoverLayout(defaults: defaults)
-            Check.expectEqual(reopened.order, [.connection, .companies, .today, .blocked])
-            Check.expectEqual(reopened.buttons, [.connection, .companies, .today])
+            Check.expectEqual(reopened.buttons, [.today, .companies, .connection])
             Check.expectFalse(reopened.isShown(.blocked))
         }
 
         Check.test("opens on the first view shown while Live is hidden, and the speed test goes to Network") {
             let layout = PopoverLayout(defaults: Check.defaults("layout-live-hidden"))
             layout.setShown(.live, false)
-            layout.move(.companies, to: 0)
+            layout.setShown(.today, false)
             Check.expectEqual(layout.opening, .companies)
             Check.expectEqual(layout.speedTestSection, .connection)
         }
@@ -171,30 +171,9 @@ func runLiveSpeedTests() {
             Check.expectTrue(PopoverLayout(defaults: defaults).isShown(.connection), "a saved pair is mended")
         }
 
-        Check.test("Live doesn't move, and a move stays among the four") {
-            let layout = PopoverLayout(defaults: Check.defaults("layout-moves"))
-            layout.move(.live, to: 2)
-            layout.move(.today, by: -1)
-            Check.expectEqual(layout.order, PopoverLayout.defaultOrder)
-            Check.expectFalse(layout.canMove(.today, by: -1))
-            Check.expectFalse(layout.canMove(.connection, by: 1))
-            Check.expectTrue(layout.canMove(.blocked, by: 1))
-            layout.move(.today, to: 99)
-            Check.expectEqual(layout.order.last, .today)
-        }
-
-        Check.test("a saved order with unknown, repeated or missing views is mended") {
-            let defaults = Check.defaults("layout-mended")
-            defaults.set(["blocked", "nonsense", "blocked", "live", "today"], forKey: "popoverOrder")
-            defaults.set(PopoverSection.allCases.map(\.rawValue), forKey: "popoverHidden")
-            let layout = PopoverLayout(defaults: defaults)
-            Check.expectEqual(layout.order, [.blocked, .today, .companies, .connection])
-            Check.expectTrue(layout.hidden.isEmpty, "everything hidden shows everything")
-        }
-
-        Check.test("restoring shows every view in the original order") {
+        Check.test("Show All shows every view") {
             let layout = PopoverLayout(defaults: Check.defaults("layout-restore"))
-            layout.move(.connection, to: 0)
+            layout.setShown(.today, false)
             layout.setShown(.live, false)
             layout.restore()
             Check.expectTrue(layout.isDefault)
@@ -207,9 +186,9 @@ func runLiveSpeedTests() {
             Check.expectEqual(model.popoverSection, .live)
             model.setPopoverOpen(false)
             model.popoverLayout.setShown(.live, false)
-            model.popoverLayout.move(.blocked, to: 0)
+            model.popoverLayout.setShown(.today, false)
             model.setPopoverOpen(true)
-            Check.expectEqual(model.popoverSection, .blocked)
+            Check.expectEqual(model.popoverSection, .companies)
             model.setPopoverOpen(false)
             model.popoverLayout.restore()
         }

@@ -1124,7 +1124,6 @@
 "1 app now" = "现在 1 个应用";
 "%@ apps now" = "现在 %@ 个应用";
 "%@, %@ not shown" = "%@，%@ 个未显示";
-"Show All, in the Original Order" = "全部显示，并恢复原来的顺序";
 "The speed test is in Live, or in Network while Live is hidden: one of them always shows" = "网速测试位于“实时”中；隐藏“实时”时位于“网络”中：两者至少显示一个";
 "One view always shows" = "至少显示一个视图";
 "Show %@ in the popover" = "在弹出窗口中显示“%@”";
@@ -1356,11 +1355,8 @@
 "Every view" = "所有视图";
 "In the popover" = "在弹出窗口中";
 "Live is always on top. The popover opens on Live, or on the first view shown while Live is hidden." = "“实时”总在最上方。弹出窗口打开时显示“实时”；隐藏“实时”时，显示第一个已显示的视图。";
-"Place among the buttons" = "在按钮中的位置";
-"Place of %@ among the buttons" = "“%@”在按钮中的位置";
 "Settings for %@" = "“%@”的设置";
 "Settings page" = "设置页面";
-"The buttons go left to right in this order. A hidden view keeps its window and its settings." = "按钮按此顺序从左到右排列。隐藏的视图仍保留它的窗口和设置。";
 "The popover opens here, since Live is hidden. A hidden view keeps its window and its settings." = "由于“实时”已隐藏，弹出窗口在此打开。隐藏的视图仍保留它的窗口和设置。";
 "A shield: whole while ad blocking is on, struck through while it's off or paused. Click it to turn ad blocking on or off in the popover." = "一个盾牌：广告拦截开启时完整，关闭或暂停时带斜线。点按它，在弹出窗口中开启或关闭广告拦截。";
 "Ad blocking is on. Click to turn it off." = "广告拦截已开启。点按以关闭。";
@@ -1378,3 +1374,4 @@
 "Launch at Login needs the app to live in a fixed location, but it is running from:\n\n%@\n\nMove NetworkMonitor.app to /Applications (or run 'make install') and try again." = "“登录时启动”需要应用位于固定位置，但它当前运行于：\n\n%@\n\n请将 NetworkMonitor.app 移到 /Applications（或运行 make install），然后再试一次。";
 "Menu bar: the speeds in the menu bar's own color, white on a dark bar and black on a light one, like macOS's icons, readable over any wallpaper. The Dock icon and Live keep the last colors picked. A pair or Custom… puts the speeds in the menu bar in those colors too." = "菜单栏：网速使用菜单栏自身的颜色，深色菜单栏上为白色，浅色菜单栏上为黑色，与 macOS 的图标一样，在任何墙纸上都清晰可读。程序坞图标和“实时”保留上次选择的颜色。选择一组配色或“自定义…”后，菜单栏中的网速也会使用这些颜色。";
 "The speeds in the menu bar's own color, like macOS's icons" = "网速使用菜单栏自身的颜色，与 macOS 的图标一样";
+"A hidden view keeps its window and its settings." = "隐藏的视图会保留它的窗口和设置。";
