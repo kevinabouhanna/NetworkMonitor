@@ -217,6 +217,8 @@ section { position: relative; }
 .film-card span { position: absolute; left: 6.8%; bottom: 11%; width: clamp(48px, 8vw, 84px); aspect-ratio: 1; border-radius: 50%; background: var(--green); display: grid; place-items: center; }
 .film-card svg { width: 42%; height: 42%; margin-left: 7%; fill: #000; }
 
+footer .row > span a { color: inherit; text-decoration: underline; }
+
 /* Words on one side, the picture on the other */
 .split { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: clamp(36px, 7vw, 88px); align-items: center; }
 .split.flip > :first-child { order: 2; }
