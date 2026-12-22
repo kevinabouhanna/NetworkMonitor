@@ -532,6 +532,7 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
     where wanted(prefix + name) {
         let colors = world.model.menuBarColors
         let before = colors.live
+        let followed = colors.followsBar
         if let gold = MenuBarColors.presets.first(where: { $0.id == "gold" }) { colors.choose(gold) }
         world.model.popoverSection = section
         RunLoop.main.run(until: Date().addingTimeInterval(0.3))
@@ -540,6 +541,7 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
         save(popover, prefix + name, appearance: appearance)
         colors.download = before.down
         colors.upload = before.up
+        colors.followsBar = followed
     }
     // Companies and Ads blocked with their first row open (#436).
     let glance = world.model.glance

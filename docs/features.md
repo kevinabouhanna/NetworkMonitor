@@ -11,10 +11,11 @@ The menu bar shows two lines, **↓ download** over **↑ upload**, in
 is sold; MB/s matches the data totals. Amounts of data are always in MB and GB, the way
 data plans are sold. By default the speeds are in **the menu bar's own color** (#956): white on
 a dark bar and black on a light one, as macOS draws its own icons, so they're readable over
-any wallpaper, light or dark. **Speed colors**, in the same place, has **In the menu bar**:
-**Menu bar color** or **Speed colors**, the colours below it: six ready-made pairs (Green, the
-default, Teal, Blue, Gold, Pink and Violet), each made to read on a dark and a light menu bar,
-or **Custom…** for your own. They're also the Dock icon's and Live's. **Speed on top** in that
+any wallpaper, light or dark. **Speed colors**, in the same place, is one choice (#968):
+**Menu bar**, first and the default, or one of six ready-made pairs (Green, Teal, Blue, Gold,
+Pink and Violet), each made to read on a dark and a light menu bar, or **Custom…** for your
+own. A pair or your own colours colour the speeds in the menu bar too; the Dock icon and Live
+always have the last pair picked (Green to begin with). **Speed on top** in that
 section puts Download or Upload on the upper line, in the menu bar and on the Dock icon,
 including when a speed test is shown.
 
@@ -304,16 +305,15 @@ brings back a view that's hidden. Appearance and General are a switch in the win
 - **A part** (in the menu bar): **In the menu bar**, its switch, and its options: Live speed's
   Show; Data used's Count and Networks. Ad blocking has none: its switch is in the popover.
   Live speed's also has **Show speeds in** MB/s or Mbps, **Refresh speeds every**: Auto, or 1 to
-  5 seconds (#808), and **Speed colors**: **In the menu bar**, the menu bar's own color (the
-  default) or the speed colors; the speed colors themselves (the Dock icon's and Live's, in the
-  popover and the main window, and the readout's when chosen; a line under them says where they
-  show): six ready-made pairs, Custom… for your own Download and Upload, the speed test's
+  5 seconds (#808), and **Speed colors** (#968): **Menu bar**, the menu bar's own color (the
+  default), or the speed colors (the Dock icon's and Live's, in the popover and the main window,
+  and the readout's when picked; a line under them says where they show): six ready-made pairs, Custom… for your own Download and Upload, the speed test's
   colours, and **Speed on top** while both speeds show in the menu bar or on the Dock icon
 - **A view of the popover** (Live, Data, Connections, Ads blocked or Network; #946): **In the
-  popover**, its switch, and for the four buttons, **Place among the buttons**, 1 to 4. Live
-  stays on top, one view always shows, and so does Live or Network, which hold the speed test.
-  The popover opens on Live, or on the first view shown while Live is hidden. **Show All, in the
-  Original Order** puts them back (#802). Data has the **Popover totals**: Counting since,
+  popover**, its switch. The four buttons keep one order, Data, Connections, Ads blocked and
+  Network, with nothing to set (#970). Live stays on top, one view always shows, and so does Live or Network, which hold the speed test.
+  The popover opens on Live, or on the first view shown while Live is hidden. **Show All** brings
+  every view back (#802). Data has the **Popover totals**: Counting since,
   Sampling, Reset Now (with no menu bar, the Dock's panel has them while it shows Data used). Each has a row to its section's own
   settings.
 - **The Dock**: **Show NetworkMonitor in** the Menu bar, the Dock or Both; with the Dock or

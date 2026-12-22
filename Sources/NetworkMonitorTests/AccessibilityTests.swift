@@ -381,9 +381,9 @@ func runAccessibilityTests() {
                 checkMain("Settings › Appearance › \(name)")
             }
             // The picture's controls change the settings themselves (#936).
-            if code == Localization.source { Check.test("Appearance's picture adds a part and orders the popover's views") {
+            if code == Localization.source { Check.test("Appearance's picture adds a part, and the popover's views have no order to set") {
                 let setting = AppPlacementSetting.shared
-                let before = (setting.placement, setting.parts, model.popoverLayout.order)
+                let before = (setting.placement, setting.parts)
                 defer {
                     setting.placement = before.0
                     setting.parts = before.1
@@ -413,12 +413,10 @@ func runAccessibilityTests() {
                 model.popoverSection = .today
                 settle { main.appearance.pick == .popover(.today) }
                 Check.expectEqual(main.appearance.pick, .popover(.today), "the popover's Data didn't choose its panel")
-                let named = L("Place of %@ among the buttons", PopoverSection.today.title)
-                settle { AccessibilityAudit.namesOwnWindow(titled: window.title).contains(named) }
-                Check.expectTrue(AccessibilityAudit.pressOwnWindow(titled: window.title, named: "3", within: named),
-                                 "no 3 in Data's place")
-                settle { model.popoverLayout.order.firstIndex(of: .today) == 2 }
-                Check.expectEqual(model.popoverLayout.order.firstIndex(of: .today), 2, "3 didn't move the popover's Data")
+                // No order to set (#970): no 1 to 4 anywhere in Settings.
+                settle { AccessibilityAudit.namesOwnWindow(titled: window.title).contains(L("Show All")) }
+                Check.expectFalse(AccessibilityAudit.namesOwnWindow(titled: window.title)
+                                    .contains { $0.contains("among the buttons") }, "an order to set is back")
                 // Hidden, it's a dotted + under the popover, which brings it back.
                 model.popoverLayout.setShown(.today, false)
                 let add = L("Add %@ to the popover", PopoverSection.today.title)
