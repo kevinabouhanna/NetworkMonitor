@@ -3,18 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>NetworkMonitor — Live network speed and per-app data usage for your Mac</title>
-<meta name="description" content="A free, open-source macOS menu bar app. Live download and upload speed, which apps used your connection, automatic updates paused on mobile hotspots, and a speed test on demand. No telemetry, and a Dock icon only if you want one.">
+<title>NetworkMonitor — See what your Mac does online</title>
+<meta name="description" content="A free, open-source Mac app. See which apps use your data and who they talk to, block ads and trackers, and save data on your phone’s hotspot.">
 <link rel="canonical" href="https://kevinabouhanna.github.io/NetworkMonitor/">
 <link rel="alternate" hreflang="en" href="https://kevinabouhanna.github.io/NetworkMonitor/">
 <link rel="alternate" hreflang="zh-Hans" href="https://kevinabouhanna.github.io/NetworkMonitor/zh/">
 <link rel="alternate" hreflang="x-default" href="https://kevinabouhanna.github.io/NetworkMonitor/">
-<meta name="theme-color" content="#000000">
-<meta name="color-scheme" content="dark">
-<meta name="chomodo-verification" content="775cc46f8d922afb82b3de43edeb4d65f7b8b13db42a1950">
-<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=2dd491c8">
-<link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png?v=b60dbd4d">
-<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=9bc3e2d1">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="NetworkMonitor">
 <meta property="og:locale" content="en_US">
@@ -31,6 +25,11 @@
 <meta name="twitter:description" content="Live network speed in your Mac's menu bar, a per-app breakdown of your data, and updates paused on hotspots. Free and open source.">
 <meta name="twitter:image" content="https://kevinabouhanna.github.io/NetworkMonitor/assets/social-card.png?v=e878d773">
 <meta name="twitter:image:alt" content="NetworkMonitor. Every byte. Accounted for. Live network speed in your Mac's menu bar, and which app used your data. Free, open source, macOS 13 or later. Beside it, the real app: its menu bar readout and popover, with today's data, connections, ads blocked and network above a list of apps by how much data each used.">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=2dd491c8">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=9bc3e2d1">
+<link rel="stylesheet" href="assets/site.css">
 <script>document.documentElement.classList.add('js')</script>
 <script>
 // The page in the browser's language (#430): Chinese readers are sent to the
@@ -48,410 +47,8 @@
   } catch (e) {}
 })();
 </script>
-<style>
-:root {
-  /* From the app icon: Scripts/make-icon.swift */
-  --green: #51ff70;
-  --light: #e5e5e5;
-  --charcoal-top: #303033;
-  --charcoal-bottom: #17171a;
-
-  --bg: #000;
-  --bg-raised: #0b0b0c;
-  --tile: #141416;
-  --text: #f5f5f7;
-  --text-2: #a1a1a6;
-  --text-3: #6e6e73;
-  --hair: rgba(255, 255, 255, .12);
-
-  --font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Helvetica Neue", Helvetica, Arial, sans-serif;
-  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
-  --ease: cubic-bezier(.2, .7, .2, 1);
-  --gutter: max(22px, env(safe-area-inset-left));
-  --max: 1024px;
-}
-*, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; scroll-padding-top: 64px; }
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font-family: var(--font);
-  font-size: 17px;
-  line-height: 1.47;
-  letter-spacing: -.022em;
-  -webkit-font-smoothing: antialiased;
-  overflow-x: hidden;
-}
-img, video { display: block; max-width: 100%; height: auto; }
-a { color: var(--green); text-decoration: none; }
-a:hover { text-decoration: underline; }
-:focus-visible { outline: 2px solid var(--green); outline-offset: 3px; border-radius: 6px; }
-.wrap { width: min(var(--max), 100% - 2 * var(--gutter)); margin-inline: auto; }
-.center { text-align: center; }
-
-/* ---------- Local nav ---------- */
-.nav {
-  position: sticky; top: 0; z-index: 50;
-  height: 52px;
-  background: rgba(22, 22, 23, .72);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
-  border-bottom: 1px solid var(--hair);
-}
-.nav .wrap { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.brand { display: flex; align-items: center; gap: 9px; color: var(--text); font-size: 19px; font-weight: 600; letter-spacing: -.01em; }
-.brand:hover { text-decoration: none; }
-.brand img { width: 24px; height: 24px; }
-.nav-links { display: flex; align-items: center; gap: 26px; margin-left: auto; font-size: 12px; letter-spacing: -.01em; }
-.nav-links a, .nav-drop-btn { color: var(--text-2); white-space: nowrap; }
-.nav-links a:hover, .nav-drop-btn:hover, .nav-drop-btn[aria-expanded="true"] { color: var(--text); text-decoration: none; }
-.pill {
-  display: inline-block;
-  background: var(--green); color: #000;
-  font-weight: 500;
-  padding: 4px 12px; border-radius: 980px;
-}
-.pill:hover { text-decoration: none; filter: brightness(1.08); }
-.nav .pill { margin-left: 10px; font-size: 12px; letter-spacing: -.01em; white-space: nowrap; }
-.nav-drop { position: relative; }
-.nav-drop-btn, .nav-toggle { appearance: none; background: none; border: 0; padding: 0; font: inherit; letter-spacing: inherit; cursor: pointer; }
-.nav-drop-btn { display: inline-flex; align-items: center; gap: 4px; }
-.nav-drop-btn svg { width: 8px; height: 8px; transition: transform .2s var(--ease); }
-.nav-drop-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
-/* Solid, not blurred: a child of the nav's backdrop-filter can't blur the page. */
-.nav-sub {
-  position: absolute; top: calc(100% + 20px); left: 50%; min-width: 164px; padding: 6px;
-  background: #1c1c1e; border: 1px solid var(--hair); border-radius: 12px;
-  box-shadow: 0 18px 40px rgba(0, 0, 0, .55);
-  visibility: hidden; opacity: 0; transform: translate(-50%, -4px);
-  transition: opacity .14s var(--ease), transform .14s var(--ease), visibility .14s;
-}
-/* Bridges the gap under the button, so a mouse crossing it stays inside. */
-.nav-sub::before { content: ""; position: absolute; left: 0; right: 0; top: -22px; height: 22px; }
-.nav-drop-btn[aria-expanded="true"] + .nav-sub,
-html:not(.js) .nav-drop:hover .nav-sub,
-html:not(.js) .nav-drop:focus-within .nav-sub { visibility: visible; opacity: 1; transform: translate(-50%, 0); }
-.nav-sub a { display: block; padding: 7px 10px; border-radius: 7px; font-size: 13px; }
-.nav-sub a:hover { background: rgba(255, 255, 255, .08); }
-.nav-toggle { display: none; color: var(--text); }
-.nav-toggle svg { width: 18px; height: 18px; }
-.nav-toggle path { fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; transform-box: view-box; transform-origin: center; transition: transform .2s var(--ease); }
-.nav.open .bar-top { transform: rotate(45deg) translateY(3px); }
-.nav.open .bar-bottom { transform: rotate(-45deg) translateY(-3px); }
-@media (max-width: 734px) {
-  .nav .wrap { gap: 10px; }
-  .brand { margin-right: auto; }
-  .nav .pill { order: 2; margin-left: 0; }
-  .js .nav-toggle { display: inline-flex; order: 3; align-items: center; justify-content: center; width: 44px; height: 44px; margin-right: -13px; }
-  html:not(.js) .nav-links { display: none; }
-  .nav-links {
-    position: absolute; top: calc(100% + 1px); left: 0; right: 0; margin: 0;
-    flex-direction: column; align-items: stretch; gap: 0;
-    padding: 4px var(--gutter) 12px;
-    max-height: calc(100vh - 53px); max-height: calc(100dvh - 53px); overflow-y: auto; overscroll-behavior: contain;
-    background: #161617; border-bottom: 1px solid var(--hair);
-    font-size: 17px; letter-spacing: 0;
-    visibility: hidden; opacity: 0; transform: translateY(-6px);
-    transition: opacity .16s var(--ease), transform .16s var(--ease), visibility .16s;
-  }
-  .nav.open .nav-links { visibility: visible; opacity: 1; transform: none; }
-  .nav-links > a, .nav-drop-btn { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 46px; color: var(--text); }
-  .nav-links > a + a, .nav-drop + a { border-top: 1px solid var(--hair); }
-  .nav-drop { border-top: 1px solid var(--hair); }
-  .nav-drop-btn svg { width: 11px; height: 11px; color: var(--text-2); }
-  .nav-sub, .nav-drop-btn[aria-expanded="true"] + .nav-sub {
-    position: static; min-width: 0; padding: 0 0 8px; background: none; border: 0; border-radius: 0; box-shadow: none;
-    visibility: inherit; opacity: 1; transform: none; transition: none;
-  }
-  .nav-sub { display: none; }
-  .nav-drop-btn[aria-expanded="true"] + .nav-sub { display: block; }
-  .nav-sub::before { display: none; }
-  .nav-sub a { display: flex; align-items: center; min-height: 44px; padding: 0 0 0 14px; font-size: 16px; border-radius: 0; }
-  .nav-sub a:hover { background: none; }
-}
-@media (max-width: 374px) { .nav .brand img { display: none; } }
-@media (prefers-reduced-motion: reduce) {
-  .nav-links, .nav-sub, .nav-drop-btn svg, .nav-toggle path { transition: none; }
-}
-
-/* ---------- Type ---------- */
-.eyebrow { color: var(--green); font-size: 21px; line-height: 1.2; font-weight: 600; letter-spacing: .004em; margin: 0 0 14px; }
-.h1 { font-size: clamp(48px, 9vw, 96px); line-height: 1.04; font-weight: 700; letter-spacing: -.015em; margin: 0; }
-.h2 { font-size: clamp(40px, 6.4vw, 80px); line-height: 1.05; font-weight: 700; letter-spacing: -.015em; margin: 0; }
-.h3 { font-size: clamp(28px, 3.4vw, 40px); line-height: 1.1; font-weight: 700; letter-spacing: -.009em; margin: 0; }
-.h4 { font-size: 24px; line-height: 1.17; font-weight: 600; letter-spacing: .009em; margin: 0 0 8px; }
-.h1, .h2, .h3, .lead, .caption { text-wrap: balance; }
-.lead { font-size: clamp(19px, 2vw, 24px); line-height: 1.38; font-weight: 500; letter-spacing: .005em; color: var(--text-2); margin: 24px 0 0; }
-.lead strong, .copy strong { color: var(--text); font-weight: 600; }
-.copy { color: var(--text-2); font-size: 17px; line-height: 1.5; margin: 0; }
-.green { color: var(--green); }
-.grad {
-  background: linear-gradient(100deg, var(--green) 10%, #c6ffd1 60%, var(--light) 95%);
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-}
-.caption { color: var(--text-3); font-size: 14px; line-height: 1.43; letter-spacing: -.016em; margin: 18px auto 0; max-width: 560px; }
-.caption strong { color: var(--text-2); font-weight: 600; }
-
-/* ---------- Buttons ---------- */
-.ctas { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 18px 28px; margin-top: 34px; }
-.btn {
-  display: inline-block;
-  background: var(--green); color: #000;
-  font-size: 17px; font-weight: 500;
-  padding: 12px 24px; border-radius: 980px;
-  transition: filter .2s;
-}
-.btn:hover { text-decoration: none; filter: brightness(1.08); }
-.more { font-size: 19px; color: var(--green); }
-.more::after { content: " ›"; }
-
-/* ---------- Sections ---------- */
-section { position: relative; }
-.pad { padding: clamp(96px, 14vw, 160px) 0; }
-.raised { background: var(--bg-raised); }
-.divider { border-top: 1px solid var(--hair); }
-
-/* Hero */
-.hero { padding: clamp(56px, 9vw, 96px) 0 0; text-align: center; overflow: hidden; }
-.hero .h1 { max-width: 12ch; margin-inline: auto; }
-.hero .lead { max-width: 640px; margin-inline: auto; }
-.hero-meta { margin-top: 22px; color: var(--text-3); font-size: 14px; }
-.hero-meta span + span::before { content: "·"; margin: 0 10px; color: var(--text-3); }
-/* Directory badges, pasted as supplied. TryMacApps' is dark ink on transparent, so invert it for the black page */
-.featured { margin-top: 30px; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 16px 28px; }
-.featured a { display: inline-block; border-radius: 14px; opacity: .85; transition: opacity .2s; }
-.featured a:hover { opacity: 1; }
-.featured img[src*="trymacapps"] { filter: invert(1); }
-.hero-shot { margin: clamp(48px, 7vw, 80px) auto 0; width: min(780px, 100%); position: relative; }
-.hero-shot.hero-video { width: min(960px, 100%); }
-.hero-video video { display: block; width: 100%; height: auto; border-radius: 18px; border: 1px solid var(--hair); background: #000; }
-.sound {
-  position: absolute; right: 14px; bottom: 14px; display: flex; align-items: center; gap: 7px;
-  font: 500 13px/1 var(--font); color: var(--text); cursor: pointer;
-  background: rgba(22, 22, 23, .72); border: 1px solid var(--hair); border-radius: 980px; padding: 8px 12px;
-  -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
-}
-.sound:hover { background: rgba(44, 44, 46, .85); }
-.sound:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
-.sound svg { width: 15px; height: 15px; }
-.hero-shot img {
-  width: 100%;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 9%, #000 91%, transparent 100%), linear-gradient(180deg, #000 88%, transparent 100%);
-  -webkit-mask-composite: source-in;
-  mask-image: linear-gradient(90deg, transparent 0, #000 9%, #000 91%, transparent 100%), linear-gradient(180deg, #000 88%, transparent 100%);
-  mask-composite: intersect;
-}
-
-/* Problem: statement + evidence */
-.statement { max-width: 880px; }
-.statement .h2 { max-width: 16ch; }
-.evidence { max-width: 660px; margin: clamp(64px, 9vw, 110px) auto 0; text-align: center; }
-.evidence .stat { font-size: clamp(64px, 10vw, 120px); line-height: 1; font-weight: 700; letter-spacing: -.02em; }
-.evidence .stat small { font-size: .4em; font-weight: 600; letter-spacing: 0; }
-
-.issues {
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px;
-  margin-top: clamp(72px, 10vw, 120px);
-}
-.issue {
-  background: var(--tile); border-radius: 28px; padding: 32px 30px 34px;
-  min-width: 0;
-}
-.issue .num { font-family: var(--mono); font-size: 13px; color: var(--green); letter-spacing: 0; margin-bottom: 18px; display: block; }
-.issue h3 { font-size: 21px; line-height: 1.24; font-weight: 600; letter-spacing: .01em; margin: 0 0 10px; }
-.issue p { margin: 0; color: var(--text-2); font-size: 16px; line-height: 1.5; }
-@media (max-width: 1023px) { .issues { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 640px) { .issues { grid-template-columns: minmax(0, 1fr); } }
-
-/* Solution pillars */
-.solution .h2 { margin-inline: auto; }
-.solution .lead { max-width: 720px; margin-inline: auto; }
-.pillars { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 72px; text-align: left; }
-.pillar {
-  background: linear-gradient(180deg, var(--charcoal-top), var(--charcoal-bottom));
-  border-radius: 28px; padding: 34px 30px 36px; min-width: 0;
-  border: 1px solid rgba(255, 255, 255, .06);
-}
-.pillar svg { width: 44px; height: 44px; margin-bottom: 26px; }
-.pillar h3 { font-size: 24px; line-height: 1.17; font-weight: 600; margin: 0 0 10px; }
-.pillar p { margin: 0; color: var(--text-2); font-size: 16px; }
-@media (max-width: 834px) { .pillars { grid-template-columns: minmax(0, 1fr); } }
-
-/* Menu bar close-up */
-.menubar-shot { margin: 72px auto 0; width: min(652px, 100%); }
-.menubar-shot img {
-  width: 100%;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 12%, #000 90%, transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0, #000 12%, #000 90%, transparent 100%);
-}
-
-/* Video */
-.video-frame { margin: 64px auto 0; width: min(560px, 100%); position: relative; }
-.video-frame video {
-  width: 100%;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 10%, #000 90%, transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0, #000 10%, #000 90%, transparent 100%);
-}
-.rec {
-  display: flex; width: max-content; margin: 0 auto 18px; align-items: center; gap: 7px;
-  font-size: 12px; color: var(--text-2); letter-spacing: 0;
-  background: rgba(22, 22, 23, .8); border: 1px solid var(--hair);
-  padding: 5px 10px; border-radius: 980px;
-}
-.rec i { width: 7px; height: 7px; border-radius: 50%; background: #ff453a; display: block; }
-
-/* Bento */
-.bento { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 20px; margin-top: 72px; }
-.tile {
-  background: var(--tile); border-radius: 28px; padding: 38px 36px; min-width: 0; overflow: hidden;
-  display: flex; flex-direction: column;
-}
-.tile.shot { background: #000; border: 1px solid var(--hair); padding-bottom: 0; }
-.tile.shot img { margin: 32px auto 0; width: min(386px, 100%); }
-.tile .h4 { font-size: 24px; }
-.span-3 { grid-column: span 3; }
-.span-2 { grid-column: span 2; }
-.span-6 { grid-column: 1 / -1; }
-.tile .kicker { font-size: 14px; color: var(--green); font-weight: 600; margin-bottom: 10px; letter-spacing: 0; }
-@media (max-width: 834px) { .bento { grid-template-columns: minmax(0, 1fr); } .span-3, .span-2 { grid-column: auto; } }
-
-/* Hotspot */
-.hotspot-grid {
-  display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(32px, 6vw, 72px);
-  align-items: start; margin-top: 80px;
-}
-.speed-shot img { width: min(346px, 100%); margin-inline: auto; }
-/* The Connections window, at the size it opens, shadowed as Settings is. */
-.connections-shot { margin: clamp(48px, 7vw, 80px) auto clamp(56px, 8vw, 96px); width: min(1120px, 100%); }
-.connections-shot img { width: 100%; height: auto; filter: drop-shadow(0 28px 48px rgba(0, 0, 0, .55)); }
-.shield-shot { margin: clamp(48px, 7vw, 80px) auto 0; width: min(720px, 100%); }
-.shield-shot img { width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--hair); box-shadow: 0 28px 48px rgba(0, 0, 0, .55); }
-.facts { display: grid; gap: 34px; }
-.facts.two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 44px clamp(32px, 6vw, 72px); margin-top: 80px; }
-.see-pane { margin: 56px 0 0; text-align: center; }
-.facts h3 { font-size: 21px; line-height: 1.24; font-weight: 600; margin: 0 0 8px; }
-.facts p { margin: 0; color: var(--text-2); font-size: 16px; }
-.facts p.more-line { margin-top: 10px; }
-.chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-.chip {
-  font-size: 13px; letter-spacing: -.01em; color: var(--text);
-  background: #1d1d1f; border: 1px solid var(--hair);
-  padding: 5px 11px; border-radius: 980px;
-}
-.chip.dim { color: var(--text-2); background: transparent; }
-code, .code { font-family: var(--mono); font-size: .9em; letter-spacing: 0; }
-p code, li code { background: #1d1d1f; border: 1px solid var(--hair); border-radius: 6px; padding: 1px 6px; color: var(--text); }
-.fine {
-  margin-top: 72px; padding-top: 28px; border-top: 1px solid var(--hair);
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px;
-  color: var(--text-3); font-size: 13px; line-height: 1.5; letter-spacing: -.01em;
-}
-.fine b { color: var(--text-2); font-weight: 600; display: block; margin-bottom: 4px; }
-@media (max-width: 834px) { .hotspot-grid, .fine, .facts.two { grid-template-columns: minmax(0, 1fr); } }
-
-/* The main window, section by section. Every view is a capture of the app.
-   The sidebar, each section's gear, the back button and Network's lists are
-   buttons laid over it, placed in the window's points; --s turns points into
-   pixels. About's links are laid over its picture the same way, by hand. */
-.prefs-stage { position: relative; margin: 72px auto 0; width: 100%; }
-.prefs-stage::before {
-  content: ""; position: absolute; left: 50%; top: 2%; width: min(150%, 100vw); height: 75%; transform: translateX(-50%); pointer-events: none;
-  background: radial-gradient(closest-side, rgba(81, 255, 112, .10), rgba(81, 255, 112, .03) 55%, transparent 75%);
-}
-.prefs-window { position: relative; margin-inline: auto; --s: 1; filter: drop-shadow(0 28px 48px rgba(0, 0, 0, .55)); }
-.prefs-shot { width: 100%; margin-inline: auto; }
-.prefs-shot:not([data-shot="history"]), .prefs-tab, .prefs-gear, .prefs-back, .prefs-row { display: none; }
-.js .prefs-window { overflow: hidden; border-radius: calc(18px * var(--s)); transition: width .45s var(--ease), height .45s var(--ease); }
-.js .prefs-window.resizing { background: #1e1e1e; }
-.js .prefs-shot { display: block; position: absolute; top: 0; left: 50%; transform: translateX(-50%); max-width: none; opacity: 0; transition: opacity .3s ease; pointer-events: none; }
-.js .prefs-shot.on { opacity: 1; }
-.js .prefs-tab, .js .prefs-gear, .js .prefs-back, .js .prefs-row {
-  display: block; position: absolute; z-index: 1; margin: 0; padding: 0; border: 0; background: transparent; cursor: pointer;
-  left: calc(50% + var(--x) * var(--s) * 1px); top: calc(var(--y) * var(--s) * 1px);
-  width: calc(var(--w) * var(--s) * 1px); height: calc(var(--h) * var(--s) * 1px);
-  border-radius: calc(10px * var(--s)); color: transparent; font-size: 0;
-}
-.js .prefs-gear[hidden], .js .prefs-back[hidden], .js .prefs-row[hidden] { display: none; }
-.prefs-tab:not([aria-selected="true"]):hover, .prefs-gear:hover, .prefs-back:hover { background: rgba(255, 255, 255, .07); }
-.prefs-tab:focus-visible, .prefs-gear:focus-visible, .prefs-back:focus-visible, .prefs-row:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
-.prefs-caption { min-height: 2.9em; margin-top: 28px; }
-.about-shot { margin: clamp(72px, 10vw, 112px) auto 0; }
-.about-window { position: relative; width: min(284px, 100%); margin-inline: auto; filter: drop-shadow(0 22px 40px rgba(0, 0, 0, .55)); }
-.about-window img { width: 100%; height: auto; }
-.about-link {
-  position: absolute; left: calc(50% + var(--x) * 1px); top: calc(var(--y) * 1px);
-  width: calc(var(--w) * 1px); height: calc(var(--h) * 1px);
-  border-radius: 6px; color: transparent; font-size: 0;
-}
-.about-link:hover { background: rgba(255, 255, 255, .07); text-decoration: none; }
-.about-link:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
-@media (prefers-reduced-motion: reduce) { .js .prefs-window, .js .prefs-shot { transition: none; } }
-
-/* Numbers */
-.numbers { display: grid; grid-template-columns: minmax(0, 1.45fr) repeat(3, minmax(0, 1fr)); gap: 24px; margin-top: 72px; }
-.number { border-top: 1px solid var(--hair); padding-top: 22px; min-width: 0; }
-.number .big { font-size: clamp(36px, 4.2vw, 48px); line-height: 1.05; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; }
-.number p { margin: 10px 0 0; color: var(--text-2); font-size: 15px; line-height: 1.47; }
-@media (max-width: 1023px) { .numbers { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 40px; } }
-@media (max-width: 480px) { .numbers { grid-template-columns: minmax(0, 1fr); } }
-.note { margin: 56px auto 0; max-width: 680px; color: var(--text-3); font-size: 15px; text-align: center; }
-
-/* Privacy */
-.privacy-mark { width: 88px; height: 88px; margin: 0 auto 28px; }
-.privacy-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; margin-top: 72px; text-align: left; }
-.privacy-grid div { min-width: 0; }
-.privacy-grid h3 { font-size: 19px; line-height: 1.26; font-weight: 600; margin: 0 0 8px; }
-.privacy-grid p { margin: 0; color: var(--text-2); font-size: 15px; }
-@media (max-width: 1023px) { .privacy-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 40px; } }
-@media (max-width: 480px) { .privacy-grid { grid-template-columns: minmax(0, 1fr); } }
-
-/* Install */
-.install { text-align: center; }
-.install .app-icon { width: 128px; height: 128px; margin: 0 auto 28px; }
-.ways { display: grid; grid-template-columns: minmax(0, 1fr); max-width: 640px; margin: 64px auto 0; text-align: left; }
-.way { background: var(--tile); border-radius: 28px; padding: 40px 36px 36px; min-width: 0; }
-.way .kicker { font-size: 14px; color: var(--green); font-weight: 600; margin: 0 0 10px; letter-spacing: 0; }
-.way h3 { font-size: 28px; line-height: 1.14; font-weight: 700; letter-spacing: -.005em; margin: 0 0 12px; }
-.way > p { color: var(--text-2); font-size: 16px; margin: 0; }
-.way > p strong, .way .aside b { color: var(--text); font-weight: 600; }
-.way .get { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 24px; }
-.way .get .meta { font-size: 13px; color: var(--text-3); }
-.way .brew { margin: 16px 0 0; font-size: 13px; line-height: 1.5; color: var(--text-3); }
-.way .brew code { display: block; margin-top: 6px; padding: 10px 14px; background: #1d1d1f; border: 1px solid var(--hair); border-radius: 10px; color: var(--text); font-size: 14px; overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; }
-.dmg-shot { margin: 26px -14px 0; }
-.dmg-shot img { width: 100%; }
-.steps { list-style: none; counter-reset: step; margin: 22px 0 0; padding: 0; display: grid; gap: 14px; scroll-margin-top: 120px; }
-.steps li { counter-increment: step; position: relative; padding-left: 38px; color: var(--text-2); font-size: 15px; line-height: 1.5; }
-.steps li::before {
-  content: counter(step); position: absolute; left: 0; top: -1px;
-  width: 25px; height: 25px; border-radius: 50%; display: grid; place-items: center;
-  background: #1d1d1f; border: 1px solid var(--hair); color: var(--green); font-size: 13px; font-weight: 600;
-}
-.steps b { color: var(--text); font-weight: 600; }
-.way .aside { margin: 22px 0 0; padding-top: 18px; border-top: 1px solid var(--hair); font-size: 13px; line-height: 1.5; color: var(--text-3); }
-@media (max-width: 480px) { .way { padding: 32px 22px 28px; } }
-
-/* Footer */
-footer { border-top: 1px solid var(--hair); padding: 34px 0 48px; color: var(--text-3); font-size: 12px; line-height: 1.5; letter-spacing: -.01em; }
-footer .truth { color: var(--text-2); padding-bottom: 18px; border-bottom: 1px solid var(--hair); margin: 0 0 18px; }
-footer .row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px 28px; }
-footer nav { display: flex; flex-wrap: wrap; gap: 8px 22px; }
-footer a { color: var(--text-2); }
-
-/* Reveal on scroll (only when JS runs) */
-.js .reveal { opacity: 0; transform: translateY(36px); transition: opacity 1s var(--ease), transform 1s var(--ease); }
-.js .reveal.in { opacity: 1; transform: none; }
-.js .reveal.d1 { transition-delay: .08s; } .js .reveal.d2 { transition-delay: .16s; } .js .reveal.d3 { transition-delay: .24s; }
-.js .hero-shot.reveal { transform: translateY(48px) scale(.97); }
-.js .hero-shot.reveal.in { transform: none; }
-@media (prefers-reduced-motion: reduce) {
-  .js .reveal, .js .hero-shot.reveal { opacity: 1; transform: none; transition: none; }
-}
-</style>
 </head>
 <body>
-
 <nav class="nav" aria-label="NetworkMonitor">
   <div class="wrap">
     <a class="brand" href="#top"><img src="assets/favicon-64.png?v=b60dbd4d" alt="" width="24" height="24">NetworkMonitor</a>
@@ -459,814 +56,166 @@ footer a { color: var(--text-2); }
       <svg viewBox="0 0 18 18" aria-hidden="true"><path class="bar-top" d="M2 6h14"/><path class="bar-bottom" d="M2 12h14"/></svg>
     </button>
     <div class="nav-links" id="nav-links">
-      <a href="#problem">The problem</a>
       <div class="nav-drop">
         <button class="nav-drop-btn" type="button" aria-expanded="false" aria-controls="nav-features">Features
           <svg viewBox="0 0 10 10" aria-hidden="true"><path d="M1.5 3.5 5 7l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </button>
         <div class="nav-sub" id="nav-features">
-          <a href="#features">Menu bar</a>
-          <a href="#apps">App usage</a>
-          <a href="#hotspots">Hotspots</a>
-          <a href="#connections">Connections</a>
-          <a href="#shield">Ad blocker</a>
-          <a href="#speed-test">Speed test</a>
-          <a href="#settings">Main window</a>
+          <a class="usage" href="usage/"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V12M9.3 20V5M14.6 20V9M20 20v-6" stroke-width="3.4"/></svg><b>Usage History</b><small>Which apps used your data</small></a>
+          <a class="conn" href="connections/"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 2.6 4 5.6 4 9s-1 6.400-4 9c-3-2.600-4-5.600-4-9s1-6.400 4-9z"/></svg><b>Connections</b><small>Who your apps talk to</small></a>
+          <a class="block" href="blocker/"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2.800l7.500 2.700v6c0 4.700-3.100 8-7.500 9.700-4.400-1.700-7.500-5-7.500-9.700v-6z"/><path d="M12 2.800v18.400c-4.400-1.700-7.500-5-7.500-9.700v-6z" fill="currentColor"/></svg><b>Ad blocking</b><small>Fewer ads, in every app</small></a>
+          <a class="hot" href="hotspot/"><svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="1.800" fill="currentColor"/><path d="M8 16a5.600 5.600 0 0 1 0-8M16 8a5.600 5.600 0 0 1 0 8M4.900 19a10 10 0 0 1 0-14M19.100 5a10 10 0 0 1 0 14"/></svg><b>Hotspot</b><small>Save your phone’s data</small></a>
         </div>
       </div>
       <a href="#privacy">Privacy</a>
-      <a href="#install">Install</a>
-      <a href="docs/">Docs</a>
+      <a href="#roadmap">Roadmap</a>
+      <a href="docs/">Help</a>
       <a href="zh/" lang="zh-Hans" hreflang="zh-Hans" data-lang="zh-Hans">中文</a>
     </div>
-    <a class="pill" href="https://github.com/kevinabouhanna/NetworkMonitor/releases/latest/download/NetworkMonitor.dmg" data-download>Download</a>
+    <a class="pill" href="https://github.com/kevinabouhanna/NetworkMonitor/releases/latest/download/NetworkMonitor.dmg">Download</a>
   </div>
 </nav>
 
 <main id="top">
-
-  <!-- Hero -->
   <section class="hero">
     <div class="wrap">
-      <p class="eyebrow reveal">NetworkMonitor for Mac</p>
-      <h1 class="h1 reveal d1">Every byte. <span class="grad">Accounted&nbsp;for.</span></h1>
-      <p class="lead reveal d2">Live network speed in your menu bar, and a straight answer to a question macOS never answers: <strong>which app used my data?</strong></p>
-      <div class="ctas reveal d3">
-        <a class="btn" href="https://github.com/kevinabouhanna/NetworkMonitor/releases/latest/download/NetworkMonitor.dmg" data-download>Download for Mac</a>
-        <a class="more" href="https://github.com/kevinabouhanna/NetworkMonitor">View on GitHub</a>
+      <h1 class="h1 reveal">Every byte. <span class="grad">Accounted&nbsp;for.</span></h1>
+      <p class="lead reveal">See what your Mac does online. Stop what you don’t like.</p>
+      <div class="ctas reveal">
+        <a class="btn" href="https://github.com/kevinabouhanna/NetworkMonitor/releases/latest/download/NetworkMonitor.dmg">Download for Mac</a>
+        <button class="more link-btn" type="button" data-film>Watch the video</button>
       </div>
-      <p class="hero-meta reveal d3"><span>Version <!-- product-kit: version -->1.40.0<!-- /product-kit --></span><span><!-- product-kit: requires -->macOS 13 or later<!-- /product-kit --></span><span>Apple silicon and Intel</span><span>Free and open source</span></p>
-      <div class="featured reveal d3">
-        <a href="https://www.trymacapps.com" target="_blank" rel="noopener">
-          <img
-            src="https://www.trymacapps.com/badge.png"
-            alt="Featured on TryMacApps"
-            width="200"
-            height="67"
-          />
-        </a>
-        <a href="https://usefulshelf.co/?utm_source=kevinabouhanna.github.io&amp;utm_medium=referral&amp;utm_campaign=badge&amp;utm_content=lime" target="_blank" rel="nofollow noopener"><img src="https://usefulshelf.co/badge/usefulshelf.svg?theme=lime" alt="Featured on UsefulShelf" width="248" height="66"></a>
-        <a href="https://findly.tools/networkmonitor?utm_source=networkmonitor" target="_blank" rel="noopener noreferrer">
-          <img src="https://findly.tools/badges/findly-tools-badge-light.svg" alt="Featured on Findly.tools" width="175" height="55" />
-        </a>
-      </div>
+      <p class="hero-meta reveal">Free and open source · <!-- product-kit: requires -->macOS 13 or later<!-- /product-kit --></p>
     </div>
-    <figure class="hero-shot hero-video reveal" style="margin-bottom:0">
-      <video id="hero-video" src="assets/brag.mp4?v=1b1c7e0e" poster="assets/brag-poster.jpg?v=2e5826b2" width="1920" height="1080"
-             muted loop playsinline preload="auto" data-autoplay
-             aria-label="A 22-second launch video of NetworkMonitor, every frame of the app a real capture. It asks Which app used my data? over the real menu bar readout, a click opens the popover listing every app biggest first, and Warp opens down to each command. Then the Connections window shows who apps talk to, on a map; Settings blocks ads and trackers in every app; a speed test gives a fresh measurement in one click; and with Stop apps updating on hotspots switched on, Hotspot on, Updates off. It ends on Free and open source for macOS."></video>
-      <button class="sound" type="button" aria-pressed="false" hidden data-sound>
-        <svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 2.5 4.6 5.3H2v5.4h2.6L8 13.5z"/><path data-wave fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" d="M10.6 5.6a3.4 3.4 0 0 1 0 4.8M12.5 3.8a6 6 0 0 1 0 8.4" opacity=".35"/></svg>
-        <span>Sound on</span>
-      </button>
-    </figure>
-  </section>
-
-  <!-- Problem -->
-  <section id="problem" class="pad">
-    <div class="wrap">
-      <div class="statement">
-        <p class="eyebrow reveal">The problem</p>
-        <h2 class="h2 reveal d1">Your Mac spends data behind your back.</h2>
-        <p class="lead reveal d2">Apps update themselves, sync and download whenever they like. On home broadband you never notice. On a phone’s hotspot <strong>you pay for every megabyte</strong>, and macOS keeps no running tally of which app spent it.</p>
-      </div>
-
-      <div class="evidence">
-        <div class="reveal">
-          <div class="stat"><span class="green">135</span><small> MB</small></div>
-          <p class="lead" style="margin-top:18px">Caught while this page was being made. <strong>GoogleUpdater went from 13.9&nbsp;MB to 135&nbsp;MB in about two minutes</strong>, in the background, on its own.</p>
-          <p class="copy" style="margin-top:16px">On home Wi‑Fi that was harmless. On a hotspot it would have been 135&nbsp;MB of your plan, gone before you knew it had started.</p>
-        </div>
-      </div>
-
-      <h3 class="h3 reveal" style="margin-top:clamp(96px,12vw,140px)">Why it’s so hard to see.</h3>
-      <div class="issues" style="margin-top:40px">
-        <article class="issue reveal">
-          <span class="num">01</span>
-          <h3>Updaters run on their own schedule.</h3>
-          <p>Chrome, VS Code, Microsoft AutoUpdate, apps built on Sparkle, and macOS itself fetch new versions whenever they decide to. Nothing tells you when.</p>
-        </article>
-        <article class="issue reveal d1">
-          <span class="num">02</span>
-          <h3>One app hides behind a dozen names.</h3>
-          <p>A browser runs a swarm of helper processes. A terminal launches git, ssh and command-line tools. In a raw process list, one app’s traffic is scattered across names you’ve never heard of.</p>
-        </article>
-        <article class="issue reveal d2">
-          <span class="num">03</span>
-          <h3>Activity Monitor keeps a different clock.</h3>
-          <p>It counts bytes since each process started, often days ago. It can’t tell you what the network you’re on right now has used.</p>
-        </article>
-        <article class="issue reveal">
-          <span class="num">04</span>
-          <h3>Local traffic looks like internet traffic.</h3>
-          <p>AirPlay to an Apple TV, Time Machine to a NAS, Plex from your own server. All of it crosses your Wi‑Fi, and none of it touches your data plan.</p>
-        </article>
-        <article class="issue reveal d1">
-          <span class="num">05</span>
-          <h3>Hotspots are billed by the gigabyte.</h3>
-          <p>Tethering is metered. If you only find out afterwards, when your carrier sends the warning, the data is already gone.</p>
-        </article>
-        <article class="issue reveal d2">
-          <span class="num">06</span>
-          <h3>A traffic monitor sees everything.</h3>
-          <p>Whatever watches your connections is in a position to report on them. It should ask for nothing, send nothing, and let you read every line.</p>
-        </article>
-      </div>
+    <div class="stage cut duo reveal">
+      <img class="window" src="assets/connections.png?v=707b3f6f" width="2600" height="1600" alt="The main window on Connections, Today. The toolbar has List, Both and Map, Day, Week, Month and Year, a ‹ Today › stepper, search and a gear. Group by Companies, Apps or Countries, Show Traffic, Blocked or Rules, and All, Wi‑Fi and Hotspot. How much went to and from servers, with how many companies, countries, apps and servers, over a timeline by the hour. On the left, companies biggest first, each with a bar and how much it used, and servers on a cloud as Hosted on Amazon with a HOST tag. On the right, a world map with the countries reached shaded, zoom buttons, and a note on the traffic answered from nearby data centres, which isn’t placed on the map.">
+      <img class="pop" src="assets/popover-subprocesses.png?v=b071b676" width="692" height="1062" alt="The popover on Data. At the top, the Live line: the download and upload speeds now, with a small graph, then a four-squares button and a gear. Four figures: Data in blue, chosen, Connections in teal, Ads blocked in red, and Network, the connection in use. Under them, Today, Week and Month, with Today chosen, then Apps and Networks, with how much was downloaded and uploaded, then apps biggest first, each with its icon, a bar, how much it used and how much of that it uploaded. The first app with sub-processes is open, showing the commands it started beneath it, each with its own bar and figures. Open Usage History, ⌘Y, at the bottom.">
     </div>
   </section>
 
-  <!-- Solution -->
-  <section id="solution" class="pad raised solution center">
-    <div class="wrap">
-      <p class="eyebrow reveal">The solution</p>
-      <h2 class="h2 reveal d1">Meet NetworkMonitor.</h2>
-      <p class="lead reveal d2">A small menu bar app that shows your speed live, tells you exactly which apps used this connection and who they talked to, and, if you ask it to, <strong>stops them updating while you’re on a hotspot</strong>. It lives in the menu bar, or in the Dock if you’d rather, opens one window when you want the detail, and needs no account.</p>
-      <div class="pillars">
-        <div class="pillar reveal">
-          <svg viewBox="0 0 44 44" aria-hidden="true"><path d="M14 6v22" stroke="#51ff70" stroke-width="5"/><path d="M5 25l9 13 9-13z" fill="#51ff70"/><path d="M30 38V16" stroke="#e5e5e5" stroke-width="5"/><path d="M21 19l9-13 9 13z" fill="#e5e5e5"/></svg>
-          <h3>See it live.</h3>
-          <p>Download and upload speed, always in view, updated twice a second.</p>
-        </div>
-        <div class="pillar reveal d1">
-          <svg viewBox="0 0 44 44" aria-hidden="true" fill="none" stroke-linecap="round"><path d="M6 10h32" stroke="#51ff70" stroke-width="5"/><path d="M6 22h22" stroke="#e5e5e5" stroke-width="5"/><path d="M6 34h12" stroke="#e5e5e5" stroke-width="5" opacity=".55"/></svg>
-          <h3>Know who used it.</h3>
-          <p>Every app’s share of this connection, biggest first, with its own icon and bar.</p>
-        </div>
-        <div class="pillar reveal d2">
-          <svg viewBox="0 0 44 44" aria-hidden="true" fill="none" stroke-linecap="round"><circle cx="22" cy="22" r="4" fill="#51ff70"/><path d="M13.5 13.5a12 12 0 0 0 0 17M30.5 13.5a12 12 0 0 1 0 17" stroke="#51ff70" stroke-width="3.5"/><path d="M7.5 7.5a20.5 20.5 0 0 0 0 29M36.5 7.5a20.5 20.5 0 0 1 0 29" stroke="#e5e5e5" stroke-width="3.5"/></svg>
-          <h3>Stop the surprise.</h3>
-          <p>Automatic updates pause on hotspots and resume the moment you leave.</p>
-        </div>
-      </div>
-    </div>
+  <section class="pad raised">
+    <div class="wrap"><p class="statement reveal">Your Mac is always online. <span>Even when you’re not looking.</span></p></div>
   </section>
 
-  <!-- Features -->
-  <section id="features" class="pad center">
+  <section class="pad center">
     <div class="wrap">
       <p class="eyebrow reveal">In the menu bar</p>
-      <h2 class="h2 reveal d1">Two lines.<br>Twice a second.</h2>
-      <p class="lead reveal d2" style="max-width:700px;margin-inline:auto">Download in green, upload in white: the same two arrows as the icon, or <strong>colours you pick</strong>. The readout keeps a <strong>fixed width</strong>, so nothing beside it jitters as the numbers change, and it counts in bytes, the unit your data plan uses, or in bits, the unit your line is sold in. <strong>Your choice</strong>, and the speed test follows it. Rather keep the menu bar clear? Show <strong>just the icon</strong>, with the speeds when you hold the pointer over it, or show it in the <strong>Dock</strong> instead, where the whole icon can be the live speeds, or in both. And the menu bar can show more than the speed: <strong>data used</strong> today or this month, <strong>ads blocked</strong> and <strong>connections</strong>, each its own item, and a click on one opens the popover right there. Put them in <strong>the order that matters to you</strong>: the first sits nearest the clock, where macOS keeps it longest, and the Dock icon can show it too. Settings shows it all as <strong>a picture of your own menu bar, popover and Dock</strong>, on your wallpaper: click any part of it to change it.</p>
-      <figure class="menubar-shot reveal" style="margin-bottom:0">
-        <img src="assets/menubar.png?v=905a75c6" width="652" height="60" loading="lazy"
-             alt="A strip of the macOS menu bar: NetworkMonitor reads 2.61 MB/s down and 117.0 KB/s up, between the microphone icon and the volume, Bluetooth, 80% battery and Wi‑Fi icons.">
-      </figure>
-      <p class="caption reveal">The real menu bar, mid-download.</p>
+      <h2 class="h2 reveal">Your speed. Always&nbsp;in&nbsp;view.</h2>
+      <p class="lead reveal">Live download and upload, next to your clock.</p>
+      <figure class="menubar reveal"><img class="" src="assets/menubar.png?v=905a75c6" width="652" height="60" loading=lazy alt="A strip of the macOS menu bar: NetworkMonitor reads 2.61 MB/s down and 117.0 KB/s up, between the microphone icon and the volume, Bluetooth, 80% battery and Wi‑Fi icons."></figure>
     </div>
   </section>
 
-  <section id="apps" class="pad divider center" style="padding-top:clamp(80px,11vw,130px)">
+  <section class="pad center" style="padding-top:0">
     <div class="wrap">
-      <p class="eyebrow reveal">One click</p>
-      <h2 class="h2 reveal d1">It’s live.<br>Not a snapshot.</h2>
-      <p class="lead reveal d2" style="max-width:660px;margin-inline:auto">Click the readout for what your apps used today, this week or this month, who they talked to and what was blocked. <strong>The numbers move while you watch.</strong></p>
-      <div class="video-frame reveal">
-        <span class="rec"><i></i>Screen recording · 10 s</span>
-        <video id="live" src="assets/live.mp4?v=8b1b3b42" poster="assets/live-poster.jpg?v=9d4f384b" width="1040" height="990" data-autoplay
-               muted loop playsinline preload="metadata"
-               aria-label="Ten-second screen recording of NetworkMonitor's popover during a download. A click on the menu bar readout opens it on Today, Week and Month, over four figures: Data in blue, Connections in teal, what was blocked in red, and Network. Data lists apps biggest first, each with a bar. The period switches to Week, then Month, then back to Today, and the figures follow. Then Connections lists companies, the blocked figure lists the sites it stopped, and Network shows the connection, a This is a hotspot switch and the speed test."></video>
-      </div>
-      <p class="caption reveal">Ten seconds of the app, recorded off the screen: today, this week and this month, then who your apps talked to, what was blocked and the network you’re on.</p>
-
-      <div class="bento" style="text-align:left">
-        <div class="tile shot span-3 reveal">
-          <p class="kicker">Sub-processes</p>
-          <h3 class="h4">Credit where it’s due.</h3>
-          <p class="copy">Helpers fold into the app that owns them, so Chrome’s dozen helper processes are one <strong>Google Chrome</strong> row. Commands started from a terminal break out beneath it, each with its own figure.</p>
-          <img src="assets/popover-subprocesses.png?v=b071b676" width="692" height="1062" loading="lazy"
-               alt="The popover on Data. At the top, the Live line: the download and upload speeds now, with a small graph, then a four-squares button and a gear. Four figures: Data in blue, chosen, Connections in teal, Ads blocked in red, and Network, the connection in use. Under them, Today, Week and Month, with Today chosen, then Apps and Networks, with how much was downloaded and uploaded, then apps biggest first, each with its icon, a bar, how much it used and how much of that it uploaded. The first app with sub-processes is open, showing the commands it started beneath it, each with its own bar and figures. Open Usage History, ⌘Y, at the bottom.">
-        </div>
-        <div class="tile shot span-3 reveal d1">
-          <p class="kicker">System</p>
-          <h3 class="h4">macOS noise, folded away.</h3>
-          <p class="copy">Dozens of system daemons collapse into a single <strong>System</strong> row at the bottom of the list. Open it when you’re curious; ignore it when you’re not.</p>
-          <img src="assets/popover-system.png?v=f39376d4" width="692" height="1062" loading="lazy"
-               alt="The popover on Data, under the Live line and the four figures, scrolled to the bottom of its list of apps on Today, with how much was downloaded and uploaded beside Apps and Networks: the smallest apps, each with its icon, a bar, how much it used and how much of that it uploaded, and last, System, grouping macOS’s own processes, with how many, and how much they used and uploaded together.">
-        </div>
-        <div class="tile span-2 reveal">
-          <p class="kicker">Sorted live</p>
-          <h3 class="h4">Biggest first.</h3>
-          <p class="copy">Every app gets a bar for its share of the total, and the list re-sorts as apps overtake each other.</p>
-        </div>
-        <div class="tile span-2 reveal d1">
-          <p class="kicker">Today · Week · Month</p>
-          <h3 class="h4">Today, or the whole month.</h3>
-          <p class="copy">Today, Week and Month at the top of the popover set every figure under it, on every network. The Network page keeps a total of its own for the connection you’re on, from zero on each new one.</p>
-        </div>
-        <div class="tile span-2 reveal d2">
-          <p class="kicker">Internet only</p>
-          <h3 class="h4">Your LAN is free.</h3>
-          <p class="copy">AirPlay, Time Machine to a NAS, Plex from your own server: they cross your Wi‑Fi but cost no internet data, so they’re never counted against you.</p>
-        </div>
-        <div class="tile span-6 reveal">
-          <p class="kicker">Widget</p>
-          <h3 class="h4">Today, on the desktop.</h3>
-          <p class="copy"><strong>Data Today</strong> puts today’s data on the desktop or in Notification Center, hour by hour, with the busiest hour and the app behind it. The larger sizes add the apps that used the most and the last seven days, and a click opens Usage History. Add it from the widget gallery: Control-click the desktop and choose Edit Widgets.</p>
-        </div>
-      </div>
+      <h2 class="h2 reveal">Click it. <br>See everything.</h2>
+      <p class="lead reveal">Data used, connections, ads blocked and your network, in one place.</p>
+      <figure class="live reveal"><video src="assets/live.mp4?v=8b1b3b42" poster="assets/live-poster.jpg?v=9d4f384b" width="1040" height="990" data-autoplay muted loop playsinline preload="metadata" aria-label="A ten-second recording of the app: a click on the menu bar opens a panel with data used, connections, what was blocked and the network."></video></figure>
     </div>
   </section>
 
-  <!-- Hotspots -->
-  <section id="hotspots" class="pad raised">
+  <section class="pad center usage raised">
     <div class="wrap">
-      <div class="center">
-        <p class="eyebrow reveal">Hotspot mode</p>
-        <h2 class="h2 reveal d1">Hotspot on.<br><span class="grad">Updates off.</span></h2>
-        <p class="lead reveal d2" style="max-width:760px;margin-inline:auto">One setting. When you join a mobile hotspot, NetworkMonitor switches off your apps’ automatic updates, and switches them back on when you leave. <strong>Apps keep working.</strong> Chrome still browses, Slack still messages, VS Code still edits. They just don’t download new versions of themselves while you’re paying by the gigabyte.</p>
-      </div>
+      <p class="eyebrow reveal">Usage History</p>
+      <h2 class="h2 reveal">Which app used my&nbsp;data?</h2>
+      <p class="lead reveal">Every app, biggest first. Today, this month or this year.</p>
+      <a class="btn-c reveal" href="usage/">See Usage History</a>
+    </div>
+    <div class="stage reveal"><img class="window" src="assets/main/history.png?v=938ec1a0" width="2600" height="1600" loading=lazy alt="Usage History: apps by how much data they used today, beside a chart by the hour."></div>
+  </section>
 
-      <div class="facts two">
-        <div class="reveal">
-          <h3>Knows a hotspot when it joins one.</h3>
-          <p>iPhone Personal Hotspot and Android tethering, over Wi‑Fi or USB, from your phone or someone else’s. Any network you’ve put in Low Data Mode counts too. The Network page always tells you what it decided about the connection you’re on, and <b>This is a hotspot</b>, there and in the popover, settles it when it guesses wrong.</p>
-        </div>
-        <div class="reveal">
-          <h3>Covered with no special permissions.</h3>
-          <div class="chips">
-            <span class="chip">Visual Studio Code</span><span class="chip">Figma</span><span class="chip">Microsoft AutoUpdate</span><span class="chip">VLC</span><span class="chip">AppCleaner</span><span class="chip">ChatGPT</span><span class="chip">Affinity</span><span class="chip">VoiceInk</span><span class="chip">Granola</span><span class="chip">Synergy</span><span class="chip dim">any app using Sparkle</span><span class="chip dim">any app using Squirrel or electron-updater, even while it’s open</span>
-          </div>
-        </div>
-        <div class="reveal">
-          <h3>And with one switch, once.</h3>
-          <div class="chips">
-            <span class="chip">macOS system updates</span><span class="chip">App Store</span><span class="chip">Google Chrome</span><span class="chip">Claude</span><span class="chip">Claude Code</span><span class="chip">Slack</span><span class="chip">Canva</span><span class="chip">Low Data Mode</span>
-          </div>
-          <p style="margin-top:14px">These need a small helper that’s part of the app: you switch it on once in System Settings, and updates bring it along. It does exactly five things: pause, restore, turn Low Data Mode on and off, and report. The settings it touches are built into it, it answers only NetworkMonitor, and it can’t be asked to change anything else.</p>
-        </div>
-        <div class="reveal">
-          <h3>Reaches apps it’s never heard of.</h3>
-          <p>Apps are found by how they update, not from a list, so an Electron app it has never heard of is stopped too, even while it’s open. The same switch puts the hotspot in Low Data Mode, so iCloud, Photos and every app that respects it hold back, whatever you have installed. The Network page lists every app it can’t pause, with the reason, and the popover tells you if an update got through on your hotspot anyway, which app, and how much it used. A paused app that updated says so, and every update that got through stays in Usage History with the visit it happened on. With website names on, any app’s updater is also stopped at the network, whatever app it belongs to.</p>
-        </div>
-      </div>
+  <section class="pad center conn">
+    <div class="wrap">
+      <p class="eyebrow reveal">Connections</p>
+      <h2 class="h2 reveal">See who your apps talk&nbsp;to.</h2>
+      <p class="lead reveal">Every company and country, on a map. Block any of them in a click.</p>
+      <a class="btn-c reveal" href="connections/">See Connections</a>
+    </div>
+    <div class="stage reveal"><figure class="crop " style="--x:745;--y:300;--w:520;--h:290"><img class="" src="assets/connections.png?v=707b3f6f" width="2600" height="1600" loading=lazy alt="A world map with the countries this Mac’s apps reached shaded in teal."></figure></div>
+  </section>
 
-      <p class="see-pane reveal"><a class="more" href="#settings" data-pane-link="network">See the Network page</a></p>
+  <section class="pad center block raised">
+    <div class="wrap">
+      <p class="eyebrow reveal">Ad blocking</p>
+      <h2 class="h2 reveal">Fewer ads. In&nbsp;every&nbsp;app.</h2>
+      <p class="lead reveal">One switch stops ads and trackers across your Mac, not just in your browser.</p>
+      <a class="btn-c reveal" href="blocker/">See Ad blocking</a>
+    </div>
+    <div class="stage reveal"><img class="window" src="assets/main/shield.png?v=c140e30e" width="2600" height="1600" loading=lazy alt="The main window on Ads and Trackers, Today, on Overview, with Log and Rules beside it, showing the list and the chart side by side. The toolbar has List, Both and Chart, with Both chosen, Day, Week, Month and Year, a ‹ Today › stepper, search and a gear. Sites and Apps, as tabs, with Sites chosen. How many were blocked, as one total, with a Pause menu. On the left, sites busiest first, each with an arrow that opens it, the servers that were tried, a bar and how many times, some tagged ADS. On the right, a red bar chart of what was blocked, by the hour."></div>
+  </section>
 
-      <div class="fine reveal">
-        <p style="margin:0"><b>The app’s own setting first.</b>For almost every app it changes the app’s own “check for updates automatically” setting, so a manual Check for Updates… still works: it stops unattended downloads, not you. Canva, Figma and Chrome are the exception: with the helper, their update servers stay out of reach until you leave the hotspot. So do Electron apps whose update folder is locked, and, with website names on, any app’s separate updater program.</p>
-        <p style="margin:0"><b>Security updates pause too.</b>There’s no reliable way to tell a security patch from a feature release, and pretending otherwise would be worse. Leave the hotspot or turn the setting off and everything resumes.</p>
-        <p style="margin:0"><b>Puts everything back.</b>Click Uninstall NetworkMonitor… in Settings, or right-click the menu bar item and choose Uninstall NetworkMonitor…. It restores every setting exactly as it found it, then removes the helper and moves the app to the Trash.</p>
+  <section class="pad center hot">
+    <div class="wrap">
+      <p class="eyebrow reveal">Hotspot</p>
+      <h2 class="h2 reveal">Save your phone’s&nbsp;data.</h2>
+      <p class="lead reveal">On a hotspot, app updates wait until you leave. Your apps keep working.</p>
+      <a class="btn-c reveal" href="hotspot/">See Hotspot</a>
+    </div>
+    <div class="wrap"><div class="switches reveal" aria-hidden="true"><div class="sw on">Hotspot<i></i></div><div class="sw off">App updates<i></i></div></div></div>
+  </section>
+
+  <section class="pad raised">
+    <div class="wrap">
+      <h2 class="h2 center reveal">And a few nice touches.</h2>
+      <div class="tiles">
+        <div class="tile reveal"><h3>Is my internet slow?</h3><p>Test it in one click.</p><img class="shot pop" src="assets/speed-test.png?v=f9fc1d00" width="692" height="1062" loading=lazy alt="The popover’s Live view after a speed test, under the Live line, highlighted in green, and the four figures. A dial with the download speed in its centre, the download and upload speeds beneath, the network, how much the test used and when, then Ping, Jitter, Ping while downloading and Ping while uploading, and Back and Test Again buttons."></div>
+        <div class="tile reveal"><h3>Make it yours.</h3><p>Click any part of the picture to change it.</p><figure class="crop"><img class="" src="assets/main/settings.png?v=b2b3d206" width="2600" height="1600" loading=lazy alt="The main window on Settings, chosen at the bottom of the sidebar, with Appearance and General in the toolbar and Appearance chosen. Below them, a picture of this Mac’s own desktop on its wallpaper. Along the top, the menu bar: the live speeds, marked 1, beside the clock, and dotted + Data used, + Connections and + Ads blocked buttons for the parts that are off. In its corner, a What matters most card ranks Live speed, Data used, Connections and Ads blocked, 1 to 4, with where each shows: Live speed in the menu bar, the rest not shown. On the right, the app’s real popover, live: the speeds, then Data, Connections, Ads blocked and Network, a chart of the last minute with 1 min, 5 min and 15 min, the apps using the network now, and Speed test with a Test Speed button. At the bottom, the Dock. Under the picture, What matters most as a list: each part with where it shows, a 1 2 3 4 switch for its place, and a switch to show it."></figure></div>
       </div>
     </div>
   </section>
 
-  <!-- Connections -->
-  <section id="connections" class="pad">
+  <section id="privacy" class="pad center">
     <div class="wrap">
-      <div class="center">
-        <p class="eyebrow reveal">Connections</p>
-        <h2 class="h2 reveal d1">Who your apps talk to.<br><span class="grad">On a map.</span></h2>
-        <p class="lead reveal d2" style="max-width:760px;margin-inline:auto">Every app sends its data somewhere. Connections shows <strong>which companies, countries and servers</strong> each one reached, on a list, a world map, or both, for today or any day, week, month or year. Press <b>⌘K</b>, or click <b>Connections</b> in the popover.</p>
-      </div>
-
-      <figure class="connections-shot reveal">
-        <img src="assets/connections.png?v=707b3f6f" width="2600" height="1600" loading="lazy"
-             alt="The main window on Connections, Today. The toolbar has List, Both and Map, Day, Week, Month and Year, a ‹ Today › stepper, search and a gear. Group by Companies, Apps or Countries, Show Traffic, Blocked or Rules, and All, Wi‑Fi and Hotspot. How much went to and from servers, with how many companies, countries, apps and servers, over a timeline by the hour. On the left, companies biggest first, each with a bar and how much it used, and servers on a cloud as Hosted on Amazon with a HOST tag. On the right, a world map with the countries reached shaded, zoom buttons, and a note on the traffic answered from nearby data centres, which isn’t placed on the map.">
-      </figure>
-
-      <div class="facts two">
-        <div class="reveal">
-          <h3>By company, app or country.</h3>
-          <p>A company opens into the apps that reached it, the countries its servers answered from and the servers themselves. Group by app instead to see everyone one app talks to, or by country. The timeline narrows it to an hour, and the map pulses to the countries your apps are reaching right now.</p>
-        </div>
-        <div class="reveal">
-          <h3>Website names, with your OK.</h3>
-          <p>On its own, a server is only an address, and anything on a cloud reads as <em>Hosted on Amazon</em>. Allow the part of macOS made for apps like this one, and Slack shows up as slack.com instead, and Chrome’s servers by their names too. It’s offered when NetworkMonitor first opens, it’s optional, and once it’s on there’s nothing to manage.</p>
-        </div>
-        <div class="reveal">
-          <h3>Block what you choose.</h3>
-          <p>Right-click a company, app, country or server: <b>Block</b>, <b>Block on Hotspots</b>, <b>Block on</b> the network you’re on, or <b>Always Allow</b>. A server with a name is ruled by name, or its whole site, <em>*.doubleclick.net</em>. The narrowest rule wins, so blocking Meta while allowing WhatsApp does what you’d expect. A rule for an app follows its signature, so nothing put in its place inherits it. Its settings list every rule, export them for another Mac, and <b>Show: Blocked</b> lists what was stopped.</p>
-        </div>
-        <div class="reveal">
-          <h3>Or have it ask.</h3>
-          <p>Choose <b>Ask Me</b> and a small panel asks the first time an app reaches a company, naming the site: <em>Figma wants to connect to api.segment.io</em>. Answer for that site or the whole company, and allow it once, until the app quits, or always. Unanswered in 30 seconds, it goes ahead. Or <b>Only Where I Allow</b>. The local network, looking up names and the clock are never blocked, and macOS is never asked about.</p>
-        </div>
-        <div class="reveal">
-          <h3>One switch to stop it all.</h3>
-          <p><b>Block Everything</b>, in the menu bar’s right-click menu, stops every app’s connections until you turn it off, on a hotspot when a big download starts or whenever something looks wrong. Looking up names and your own network keep working, and the readout turns red so it’s never left on by mistake.</p>
-        </div>
-        <div class="reveal">
-          <h3>Ads and trackers, too.</h3>
-          <p>One switch blocks them in every app, and the servers they use are tagged here either way.</p>
-          <p class="more-line"><a class="more" href="#shield">See the ad blocker</a></p>
-        </div>
-      </div>
-
-      <p class="see-pane reveal"><a class="more" href="#settings" data-pane-link="connections" data-pane-settings>See Connections’ settings</a></p>
-
-      <div class="fine reveal">
-        <p style="margin:0"><b>Named on your Mac.</b>Countries and network owners come from DB-IP’s free data, shipped inside the app. Nothing is looked up online: asking a service about each address would tell it every server your Mac talks to.</p>
-        <p style="margin:0"><b>Where, never what.</b>It sees which server each connection goes to and the site’s name, from the app or the connection’s opening handshake, never what’s inside. Only Enhanced ad blocking, off until you switch it on, opens pages. If it stops, nothing is cut off.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- Ad blocker -->
-  <section id="shield" class="pad raised">
-    <div class="wrap">
-      <div class="center">
-        <p class="eyebrow reveal">Ad blocker</p>
-        <h2 class="h2 reveal d1">Ads and trackers.<br><span class="grad">Gone, in every app.</span></h2>
-        <p class="lead reveal d2" style="max-width:760px;margin-inline:auto">One switch blocks about 77,000 ad and tracking servers, and about 1,900 spreading malware right now, in <strong>every app on your Mac</strong>, not just your browser.</p>
-      </div>
-
-      <figure class="shield-shot reveal">
-        <img src="assets/main/shield.png?v=c140e30e" width="2600" height="1600" loading="lazy"
-             alt="The main window on Ads and Trackers, Today, on Overview, with Log and Rules beside it, showing the list and the chart side by side. The toolbar has List, Both and Chart, with Both chosen, Day, Week, Month and Year, a ‹ Today › stepper, search and a gear. Sites and Apps, as tabs, with Sites chosen. How many were blocked, as one total, with a Pause menu. On the left, sites busiest first, each with an arrow that opens it, the servers that were tried, a bar and how many times, some tagged ADS. On the right, a red bar chart of what was blocked, by the hour.">
-      </figure>
-
-      <div class="facts two">
-        <div class="reveal">
-          <h3>Every app, Chrome included.</h3>
-          <p>A browser extension only sees the browser. This works through the part of macOS made for filtering connections, so it stops what all your apps send to those servers. Chrome connects by address, so it’s matched by the site’s name in the connection’s opening handshake. And a tracker hiding behind a site’s own name, like <em>metrics.example.com</em>, is caught by the answer to your Mac’s lookup, which names the tracker it stands for.</p>
-        </div>
-        <div class="reveal">
-          <h3>Yours to control.</h3>
-          <p>It’s off until you turn it on in Ads and Trackers’ settings, behind its gear, and macOS asks you to allow the filter the first time. On top of the built-in lists it uses two it recommends, HaGeZi Normal and OISD Big, which between them block most ads and rarely break a site. Under <b>Advanced</b> in its Lists you can choose your own instead, by topic, HaGeZi, OISD, AdGuard’s and others, or add any list by its address. You can pause it all for an hour, or turn it off on a network that needs a listed site. Your own rules have the last word on ads: never block a site, always block one no list has, everywhere or in one app, or leave an app alone entirely. The malware and phishing lists still block either way, and allowing an app in Connections doesn’t let its ads through. Coming from uBlock Origin or AdGuard? Import its backup or your rules, see what comes over first, and export yours in the same format.</p>
-        </div>
-        <div class="reveal">
-          <h3>See what it stopped.</h3>
-          <p><b>Ads and Trackers</b> has a section of its own: how many were blocked in a day, week, month or year, as one total with what each list blocked behind its ⓘ, and the sites or apps most blocked, as a list, a chart or both side by side. Click a bar to see that hour or day, or open a site or app to see what’s behind it and when it was last blocked. Its <b>Log</b> shows every connection as it’s decided, and why, and each list says what it blocked, so one that blocks too much is easy to find. The popover counts them for today, this week or this month, and Connections tags each listed server <b>ADS</b> or <b>MALWARE</b>.</p>
-        </div>
-        <div class="reveal">
-          <h3>Current by itself.</h3>
-          <p>The lists are rebuilt every Monday, and the app downloads them once a week while they’re on: the same signed file for everyone, never on a hotspot. A list that suddenly lost half its sites isn’t sent out. A copy ships in the app, so they work offline. Lists you add come from their makers, weekly, on the same terms. The matching happens on your Mac, so nobody is told where your apps connect.</p>
-        </div>
-      </div>
-
-      <p class="see-pane reveal"><a class="more" href="#settings" data-pane-link="shield" data-pane-settings>See its settings</a></p>
-
-      <div class="fine reveal">
-        <p style="margin:0"><b>What it can’t block.</b>By name alone, ads served from a site’s own servers, like YouTube’s, can’t be told apart from the site, so they stay. So does anything without a name: another port, or a connection that isn’t TLS or QUIC.</p>
-        <p style="margin:0"><b>Inside pages too, if you choose.</b>Stopping a connection can leave an empty box where an ad would have been. Enhanced ad blocking, off until you switch it on, also removes ads inside pages and videos in Safari, Chrome and browsers like it, through a certificate made for your Mac only. Firefox keeps its own certificates, so it’s left alone until you tell it to use the Mac’s. It never opens banking, health, government or payment sites, or sites you always allow.</p>
-        <p style="margin:0"><b>The lists.</b>Built in: StevenBlack’s unified hosts (MIT), URLhaus by malware-filter (CC0), and, for Enhanced ad blocking, EasyList and EasyPrivacy (CC BY-SA 3.0). Any others you pick are downloaded from their makers, under their own licences.</p>
-      </div>
-    </div>
-  </section>
-
-  <!-- Speed test -->
-  <section id="speed-test" class="pad divider">
-    <div class="wrap">
-      <div class="center">
-        <p class="eyebrow reveal">Speed test</p>
-        <h2 class="h2 reveal d1">One click.<br><span class="grad">A fresh measurement.</span></h2>
-        <p class="lead reveal d2" style="max-width:760px;margin-inline:auto">Click <b>Test Speed</b> on <b>Live</b>, at the top of the popover or first in the main window, and NetworkMonitor runs the speed test Apple ships with every Mac, against Apple’s nearest servers. <strong>Download first, then upload</strong>, the way speed tests always have. Every run measures afresh. Nothing is cached.</p>
-      </div>
-
-      <div class="hotspot-grid">
-        <figure class="speed-shot reveal" style="margin:0">
-          <img src="assets/speed-test.png?v=f9fc1d00" width="692" height="1062" loading="lazy"
-               alt="The popover’s Live view after a speed test, under the Live line, highlighted in green, and the four figures. A dial with the download speed in its centre, the download and upload speeds beneath, the network, how much the test used and when, then Ping, Jitter, Ping while downloading and Ping while uploading, and Back and Test Again buttons.">
-          <figcaption class="caption" style="text-align:center">A real test, with the warning it shows when other apps use the network at the same time.</figcaption>
-        </figure>
-        <div class="facts">
-          <div class="reveal">
-            <h3>The figures every speed test shows.</h3>
-            <p>Download and upload, in Mbps or MB/s, the same unit as the menu bar. Ping and jitter on a quiet line, plus ping while downloading and while uploading: the figure that explains why a call lags whenever something else is busy.</p>
-          </div>
-          <div class="reveal">
-            <h3>Tells you what slowed it down.</h3>
-            <p>NetworkMonitor already knows which apps are using your connection. If one was competing during the test, the result names it instead of leaving you to guess.</p>
-          </div>
-          <div class="reveal">
-            <h3>Careful on a hotspot.</h3>
-            <p>A test uses real data, typically 50–500 MB. On a metered connection it asks first, and shows what the last test there cost.</p>
-          </div>
-          <div class="reveal">
-            <h3>Watch it from the menu bar.</h3>
-            <p>While it runs, the readout shows the test in cyan, or other colours if yours are close to cyan, so it’s never taken for live rates. Then it holds the result for a few seconds. Or keep your apps in view: the compact style shows the test as two lines above them.</p>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- The main window -->
-  <section id="settings" class="pad raised center">
-    <div class="wrap">
-      <p class="eyebrow reveal">The main window</p>
-      <h2 class="h2 reveal d1">One window.<br><span class="grad">Every feature.</span></h2>
-      <p class="lead reveal d2" style="max-width:720px;margin-inline:auto">Usage History, Connections, Ads and Trackers and Network are sections of one window, with Settings at the bottom of the sidebar. Each section’s gear shows its own settings in place. <strong>Click through them.</strong> Every view is the real app, captured on the Mac this page was built on.</p>
-
-      <div class="prefs-stage reveal" data-prefs>
-        <div class="prefs-window">
-          <div role="tablist" aria-label="Sections" aria-orientation="vertical">
-            <button class="prefs-tab" id="prefs-tab-history" role="tab" type="button" aria-selected="true" aria-controls="prefs-panel" data-pane="history" style="--x:-640;--y:92;--w:170;--h:32"
-                    data-caption="What every app and network used, hour by hour, for a day, week, month or year, as a list, a chart or both side by side. It stays on your Mac.">Usage History</button>
-            <button class="prefs-tab" id="prefs-tab-connections" role="tab" type="button" aria-selected="false" aria-controls="prefs-panel" tabindex="-1" data-pane="connections" style="--x:-640;--y:126;--w:170;--h:32"
-                    data-caption="Who your apps talk to, on a list and a world map, or what was blocked.">Connections</button>
-            <button class="prefs-tab" id="prefs-tab-shield" role="tab" type="button" aria-selected="false" aria-controls="prefs-panel" tabindex="-1" data-pane="shield" style="--x:-640;--y:160;--w:170;--h:32"
-                    data-caption="What was blocked in the period, by site or app, as a list, a chart or both side by side. Its Log shows each connection as it’s decided.">Ads and Trackers</button>
-            <button class="prefs-tab" id="prefs-tab-network" role="tab" type="button" aria-selected="false" aria-controls="prefs-panel" tabindex="-1" data-pane="network" style="--x:-640;--y:194;--w:170;--h:32"
-                    data-caption="The connection you’re on, whether it’s a hotspot, and what’s paused there and what can’t be. Click a list to open it.">Network</button>
-            <button class="prefs-tab" id="prefs-tab-settings" role="tab" type="button" aria-selected="false" aria-controls="prefs-panel" tabindex="-1" data-pane="settings" style="--x:-640;--y:760;--w:170;--h:32"
-                    data-caption="Appearance, a picture of your menu bar, popover and Dock to click: what matters most to you and in what order, the speeds and their colours, what the Dock icon shows. General: language, start at login, updates, and a way to each section’s settings.">Settings</button>
-          </div>
-          <div id="prefs-panel" role="tabpanel" aria-labelledby="prefs-tab-history">
-            <img class="prefs-shot on" data-shot="history" data-w="1300" data-h="800" src="assets/main/history.png?v=938ec1a0" width="2600" height="1600"
-                 alt="NetworkMonitor’s main window on Usage History. The sidebar lists Live, Usage History, chosen, Connections, Ads and Trackers and Network, with Settings at the bottom. The toolbar has List, Both and Chart, with Both chosen, Day, Week, Month and Year, a ‹ Today › stepper, a search button and a gear. Show offers Apps, Networks and Sessions, beside All, Wi‑Fi and Hotspot. Under Today, how much was used, with how much of it was downloaded and uploaded, then the list and the chart side by side: on the left, apps biggest first, each with its icon, a bar, how much it used and under that how much it uploaded, some with an arrow that opens them; on the right, a bar chart by the hour coloured by network, with uploads hanging below the line, and a legend naming each network and the uploads. At the bottom, every hour is kept on this Mac, per app and per network, with an Export CSV… button.">
-            <img class="prefs-shot" data-shot="connections" data-w="1300" data-h="800" src="assets/connections.png?v=707b3f6f" width="2600" height="1600" loading="lazy" aria-hidden="true"
-                 alt="The main window on Connections, Today. The toolbar has List, Both and Map, Day, Week, Month and Year, a ‹ Today › stepper, search and a gear. Group by Companies, Apps or Countries, Show Traffic, Blocked or Rules, and All, Wi‑Fi and Hotspot. How much went to and from servers, with how many companies, countries, apps and servers, over a timeline by the hour. On the left, companies biggest first, each with a bar and how much it used, and servers on a cloud as Hosted on Amazon with a HOST tag. On the right, a world map with the countries reached shaded, zoom buttons, and a note on the traffic answered from nearby data centres, which isn’t placed on the map.">
-            <img class="prefs-shot" data-shot="shield" data-w="1300" data-h="800" src="assets/main/shield.png?v=c140e30e" width="2600" height="1600" loading="lazy" aria-hidden="true"
-                 alt="The main window on Ads and Trackers, Today, on Overview, with Log and Rules beside it, showing the list and the chart side by side. The toolbar has List, Both and Chart, with Both chosen, Day, Week, Month and Year, a ‹ Today › stepper, search and a gear. Sites and Apps, as tabs, with Sites chosen. How many were blocked, as one total, with a Pause menu. On the left, sites busiest first, each with an arrow that opens it, the servers that were tried, a bar and how many times, some tagged ADS. On the right, a red bar chart of what was blocked, by the hour.">
-            <img class="prefs-shot" data-shot="network" data-w="1300" data-h="800" src="assets/main/network.png?v=9d951e21" width="2600" height="1600" loading="lazy" aria-hidden="true"
-                 alt="The main window on Network: the connection in use, Ethernet, and how much it used today. Under This network, a This is a hotspot switch, off, and Right now, what it’s detected as. Under Hotspots, Stop apps updating on hotspots, on, which also puts the hotspot in Low Data Mode; Paused on a hotspot and Can’t be paused, each with how many apps, both closed; and Every app’s updater, Stopped on hotspots. The speed test follows below, and the toolbar has a gear.">
-            <img class="prefs-shot" data-shot="network-apps" data-w="1300" data-h="800" src="assets/main/network-apps.png?v=de4cdb17" width="2600" height="1600" loading="lazy" aria-hidden="true"
-                 alt="The Network page with Paused on a hotspot open: one line per app found on this Mac, each with its switch, all on, NetworkMonitor itself among them.">
-            <img class="prefs-shot" data-shot="network-uncovered" data-w="1300" data-h="800" src="assets/main/network-uncovered.png?v=a57b6dbb" width="2600" height="1600" loading="lazy" aria-hidden="true"
-                 alt="The Network page with Can’t be paused open, naming the app it can’t pause. Quit these while you’re on a hotspot to be sure they don’t update; Low Data Mode slows the ones that respect it.">
-            <img class="prefs-shot" data-shot="settings" data-w="1300" data-h="800" src="assets/main/settings.png?v=b2b3d206" width="2600" height="1600" loading="lazy" aria-hidden="true"
-                 alt="The main window on Settings, chosen at the bottom of the sidebar, with Appearance and General in the toolbar and Appearance chosen. Below them, a picture of this Mac’s own desktop on its wallpaper. Along the top, the menu bar: the live speeds, marked 1, beside the clock, and dotted + Data used, + Connections and + Ads blocked buttons for the parts that are off. In its corner, a What matters most card ranks Live speed, Data used, Connections and Ads blocked, 1 to 4, with where each shows: Live speed in the menu bar, the rest not shown. On the right, the app’s real popover, live: the speeds, then Data, Connections, Ads blocked and Network, a chart of the last minute with 1 min, 5 min and 15 min, the apps using the network now, and Speed test with a Test Speed button. At the bottom, the Dock. Under the picture, What matters most as a list: each part with where it shows, a 1 2 3 4 switch for its place, and a switch to show it.">
-            <img class="prefs-shot" data-shot="history-settings" data-w="1300" data-h="800" src="assets/settings/history.png?v=6ea04227" width="2600" height="1600" loading="lazy" aria-hidden="true"
-                 alt="Usage History Settings, shown in place in the main window with a back button: how much was used today, with an Open Usage History… button, Keep history for Forever, and Clear History…. Usage History never leaves this Mac.">
-            <img class="prefs-shot" data-shot="connections-settings" data-w="1300" data-h="800" src="assets/settings/connections.png?v=f6c1bcd9" width="2600" height="1600" loading="lazy" aria-hidden="true"
-                 alt="Connections Settings, in place with a back button: how many companies today, with an Open Connections… button. Under Blocking, Let apps connect offers Anywhere, Ask Me and Only Where I Allow, with Anywhere chosen, and Your rules, with how many, and Show Rules…, Import… and Export… buttons. Under Lookups, Encrypt lookups, off, Sent to Cloudflare. Opens with List, Both or Map, with Both chosen. Countries and networks from DB-IP Lite, with its date, Update them monthly, on, and Kept as long as Usage History.">
-            <img class="prefs-shot" data-shot="shield-settings" data-w="1300" data-h="800" src="assets/settings/shield.png?v=d57fcacd" width="2600" height="1600" loading="lazy" aria-hidden="true"
-                 alt="Ads and Trackers Settings, in place with a back button: how many were blocked today, with an Open Ads and Trackers… button. Block ads and trackers and Update the lists weekly, both on. Then Enhanced ad blocking, off until it’s switched on. Under Browser extension, Not added yet, then each browser built on Chrome on this Mac, Google Chrome and Opera, each with an Add to… button, and a line saying the extension blocks inside pages in those browsers with the app’s rules, and Enhanced ad blocking leaves them alone. Then Your rules, with how many, and Show Rules…, Import… and Export… buttons. Under Lists, the built-in lists, Ads and trackers, tagged ADS, and Malware and phishing, tagged MALWARE, each with its switch, how many sites it has and how many it blocked today; Recommended, on, with HaGeZi Normal and OISD Big; and Advanced, to choose your own lists or add one by its address.">
-            <img class="prefs-shot" data-shot="network-settings" data-w="1300" data-h="800" src="assets/settings/network.png?v=3c59ea88" width="2600" height="1600" loading="lazy" aria-hidden="true"
-                 alt="Network Settings, in place with a back button: under Internet address, Look up the internet address, on, and a line saying this Mac’s own address on the network is always shown, read from the Mac, sending nothing.">
-            <button class="prefs-gear" id="prefs-gear-history" type="button" data-gear="history" style="--x:606;--y:0;--w:40;--h:52" hidden
-                    data-caption="Usage History’s settings: how long to keep it, and Clear History…. It never leaves your Mac.">Usage History Settings</button>
-            <button class="prefs-gear" id="prefs-gear-connections" type="button" data-gear="connections" style="--x:606;--y:0;--w:40;--h:52" hidden
-                    data-caption="How apps may connect, every rule you’ve made, encrypted lookups, and where the names come from.">Connections Settings</button>
-            <button class="prefs-gear" id="prefs-gear-shield" type="button" data-gear="shield" style="--x:606;--y:0;--w:40;--h:52" hidden
-                    data-caption="The switch, weekly updates, the browser extension, the lists it uses and your own rules.">Ads and Trackers Settings</button>
-            <button class="prefs-gear" id="prefs-gear-network" type="button" data-gear="network" style="--x:606;--y:0;--w:40;--h:52" hidden
-                    data-caption="Whether to look up the address websites see: once on each network you join, never on a hotspot.">Network Settings</button>
-            <button class="prefs-back" type="button" data-label="Back to %@" style="--x:-456;--y:0;--w:44;--h:52" hidden>Back to Usage History</button>
-            <button class="prefs-row" type="button" aria-expanded="false" data-row="apps" style="--x:-453;--y:407;--w:1069;--h:16" hidden>Paused on a hotspot</button>
-            <button class="prefs-row" type="button" aria-expanded="false" data-row="uncovered" style="--x:-453;--y:483;--w:1069;--h:16" hidden>Can’t be paused</button>
-          </div>
-        </div>
-      </div>
-      <p class="caption prefs-caption" aria-live="polite" data-prefs-caption>What every app and network used, hour by hour, for a day, week, month or year. It stays on your Mac.</p>
-
-      <figure class="about-shot reveal">
-        <div class="about-window">
-          <!-- About's links are placed by hand, in points: the About window reports its links' frames a line off, so site-shots leaves them alone. -->
-          <img src="assets/about.png?v=78ff4ef2" width="568" height="658" data-w="284" data-h="329" loading="lazy"
-               alt="The About NetworkMonitor window: the app icon, its name and version, and Live network speed in your menu bar, and which app used your data. Links to the website, what’s new and the source code. Free and open source, under the Apache 2.0 licence, and the copyright.">
-          <a class="about-link" href="#top" style="--x:-25;--y:198;--w:50;--h:13">Website</a>
-          <a class="about-link" href="https://github.com/kevinabouhanna/NetworkMonitor/releases/latest" style="--x:-35;--y:211;--w:69;--h:13">What’s new</a>
-          <a class="about-link" href="https://github.com/kevinabouhanna/NetworkMonitor" style="--x:-37;--y:224;--w:74;--h:13">Source code</a>
-        </div>
-        <figcaption class="caption">And About NetworkMonitor, in the menu bar’s right-click menu: the version, what’s new, the source code and the licence.</figcaption>
-      </figure>
-    </div>
-  </section>
-
-  <!-- Numbers -->
-  <section class="pad divider center">
-    <div class="wrap">
-      <p class="eyebrow reveal">Measured, not estimated</p>
-      <h2 class="h2 reveal d1">Light enough to forget.<br>Accurate enough to trust.</h2>
-      <div class="numbers" style="text-align:left">
-        <div class="number reveal"><div class="big green">99.6–100.2%</div><p>agreement with the kernel’s own byte counters, across three independent transfers.</p></div>
-        <div class="number reveal d1"><div class="big">1.2%</div><p>of one CPU core on battery, for live speed, totals and per-app tracking together. Measured on an M1 MacBook Air.</p></div>
-        <div class="number reveal d2"><div class="big">0.5%</div><p>in Low Power Mode, or on battery with the screen off or locked, when there’s no readout to draw.</p></div>
-        <div class="number reveal d3"><div class="big">1 · 3 · 10 s</div><p>between samples: plugged in, on battery, and in Low Power Mode. Same totals either way.</p></div>
-      </div>
-      <p class="note reveal">Per-app rows won’t quite add up to the connection total: some traffic is wire-level overhead that belongs to no app. The big total is the one to trust.</p>
-    </div>
-  </section>
-
-  <!-- Privacy -->
-  <section id="privacy" class="pad raised center">
-    <div class="wrap">
-      <svg class="privacy-mark reveal" viewBox="0 0 88 88" aria-hidden="true" fill="none"><rect x="18" y="38" width="52" height="40" rx="10" fill="url(#g)"/><path d="M29 38V28a15 15 0 0 1 30 0v10" stroke="#e5e5e5" stroke-width="6"/><path d="M44 51v12" stroke="#000" stroke-width="6" stroke-linecap="round"/><defs><linearGradient id="g" x1="0" y1="38" x2="0" y2="78" gradientUnits="userSpaceOnUse"><stop stop-color="#51ff70"/><stop offset="1" stop-color="#2fd152"/></linearGradient></defs></svg>
       <p class="eyebrow reveal">Privacy</p>
-      <h2 class="h2 reveal d1">It measures volume.<br>Not contents.</h2>
-      <p class="lead reveal d2" style="max-width:640px;margin-inline:auto">NetworkMonitor counts how much, and where it went, never what. Only Enhanced ad blocking, if you switch it on, opens your browsers’ pages, on your Mac, to remove their ads. <strong>Nothing about your traffic ever leaves your Mac.</strong></p>
-      <div class="privacy-grid">
-        <div class="reveal"><h3>Two permissions, both optional.</h3><p>Location, because macOS shares a Wi‑Fi network’s name no other way. Once it’s allowed, it also finds which country your Mac is in, for where the Connections map’s lines start: worked out on your Mac, sent nowhere, and only the country kept, in memory. And website names, to see and block where apps connect. Both are offered when it first opens, and each can be turned on later. Enhanced ad blocking, if you switch it on, adds a proxy and a certificate made for your Mac only: macOS asks for your password to trust it, and again to remove it. Hotspot mode’s helper is one switch in System Settings, not a password.</p></div>
-        <div class="reveal d1"><h3>Three small downloads, all yours to switch off.</h3><p>Once a month, the new country and network data, the same file for everyone; once a week, while you’ve switched them on, the ad and malware lists, and any more you pick, from where their makers publish them; once a day, whether there’s a newer version. Ours come from GitHub, signed. None happen on a hotspot, and none say anything about your traffic. Beyond those, only a speed test you start. No analytics, no telemetry, no account.</p></div>
-        <div class="reveal d2"><h3>Stays on your Mac.</h3><p>Your usage, and the servers your apps reached, live in local files on your Mac that you can delete at any time. Countries and companies are named from data inside the app. Switch on <b>Encrypt lookups</b>, and the names your Mac looks up go encrypted to Cloudflare, Quad9 or Google, instead of in the clear to whoever runs the network.</p></div>
-        <div class="reveal d3"><h3>Open source.</h3><p>Apache 2.0 licensed. <a href="https://github.com/kevinabouhanna/NetworkMonitor">Read every line</a> before you run it.</p></div>
+      <h2 class="h2 reveal">You watch your Mac. <br>We don’t watch you.</h2>
+      <p class="lead reveal">What NetworkMonitor learns about your traffic never leaves your Mac.</p>
+      <div class="three">
+        <div class="reveal"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M24 24a8 8 0 1 0 0-16 8 8 0 0 0 0 16M9 41c1-8 7-12 15-12s14 4 15 12M6 6l36 36"/></svg><h3>No account</h3><p>Nothing to sign up for.</p></div>
+        <div class="reveal"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M4 24s7-13 20-13 20 13 20 13-7 13-20 13S4 24 4 24zM24 30a6 6 0 1 0 0-12 6 6 0 0 0 0 12M7 7l34 34"/></svg><h3>No tracking</h3><p>We don’t know who you are.</p></div>
+        <div class="reveal"><svg viewBox="0 0 48 48" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" d="M17 14 6 24l11 10M31 14l11 10-11 10M27 9l-6 30"/></svg><h3>Open source</h3><p><a href="https://github.com/kevinabouhanna/NetworkMonitor">Anyone can check.</a></p></div>
       </div>
     </div>
   </section>
 
-  <!-- Install -->
-  <section id="install" class="pad install">
+  <section id="roadmap" class="pad raised">
     <div class="wrap">
-      <img class="app-icon reveal" src="assets/icon-256.png?v=82436743" width="128" height="128" alt="NetworkMonitor app icon: a green down arrow and a light up arrow on a dark rounded square.">
-      <h2 class="h2 reveal d1">Get NetworkMonitor.</h2>
-      <p class="lead reveal d2" style="max-width:640px;margin-inline:auto">Free and open source, for <strong><!-- product-kit: requires -->macOS 13 or later<!-- /product-kit --></strong> on Apple silicon and Intel.</p>
-
-      <div class="ways">
-        <article class="way reveal">
-          <h3>Download the app.</h3>
-          <p>The usual Mac way: open the disk image and drag NetworkMonitor into <strong>Applications</strong>.</p>
-          <div class="get">
-            <a class="btn" href="https://github.com/kevinabouhanna/NetworkMonitor/releases/latest/download/NetworkMonitor.dmg" data-download>Download NetworkMonitor.dmg</a>
-            <span class="meta">Version <!-- product-kit: version -->1.40.0<!-- /product-kit --> · <!-- product-kit: size -->25.4 MB<!-- /product-kit --> · Universal</span>
-          </div>
-          <p class="brew">Or with <a href="https://brew.sh">Homebrew</a>: <code>brew install --cask kevinabouhanna/tap/networkmonitor</code></p>
-          <figure class="dmg-shot" style="margin-bottom:0">
-            <img src="assets/dmg-window.png?v=5630c3c3" width="1424" height="1104" loading="lazy"
-                 alt="The NetworkMonitor disk image open in Finder: the title Install NetworkMonitor, the line Drag it into your Applications folder, and the app icon with a green arrow pointing to the Applications folder.">
-          </figure>
-          <ol class="steps" id="first-launch">
-            <li>Open <b>NetworkMonitor.dmg</b> and drag the app into <b>Applications</b>.</li>
-            <li>Open NetworkMonitor from Applications. It’s signed with an Apple Developer ID and notarized, so macOS opens it straight away.</li>
-            <li>The welcome window lists what it can do with your OK, each optional: website names, Wi‑Fi networks by name, starting at login, leaving your own network out of the total, and automatic updates. Whatever you skip waits in <b>Settings › General</b>, under <b>Finish setting up</b>.</li>
-            <li>Look for <span class="green">↓</span><span style="color:var(--light)">↑</span> in your menu bar.</li>
-          </ol>
-          <p class="aside"><b>Updating:</b> from 1.15 on, NetworkMonitor offers each new version itself, and <b>Check for Updates…</b> in its menu asks at once. Coming from 1.14 or earlier, download this version and drag it over the old one, choosing <b>Replace</b>, once. Your settings and history stay. <b>Removing:</b> right-click the menu bar item and choose <b>Uninstall NetworkMonitor…</b>, which puts back every setting it changed first. Installed with Homebrew? Then run <code>brew uninstall --cask networkmonitor</code>.</p>
-        </article>
+      <div class="letter reveal">
+        <p class="eyebrow">Roadmap</p>
+        <p>NetworkMonitor never tracks you. That won’t change. It’s free, and open source.</p>
+        <p>One day, a new feature may cost me money to run, like AI that explains your connections. If I charge for it, that’s why. And you’ll read it here first.</p>
+        <p class="sign">Kevin, who makes NetworkMonitor</p>
       </div>
-
-      <div class="ctas reveal">
-        <a class="more" href="https://github.com/kevinabouhanna/NetworkMonitor/releases/latest">What’s in version <!-- product-kit: version -->1.40.0<!-- /product-kit --></a>
-        <a class="more" href="docs/">Documentation</a>
-        <a class="more" href="https://github.com/kevinabouhanna/NetworkMonitor">View on GitHub</a>
-      </div>
+      <ol class="road">
+        <li class="now reveal"><h3>Now</h3><ul><li>A menu bar that’s easy to read on any wallpaper</li></ul></li>
+        <li class="reveal"><h3>Next</h3><ul><li>The browser extension, in the Chrome Web Store</li><li>Short how-to videos</li></ul></li>
+        <li class="reveal"><h3>Ideas for later</h3><ul><li>AI that explains your connections <span class="tag">May be paid</span></li><li>Ad blocking for every device at home</li></ul></li>
+      </ol>
     </div>
   </section>
+
+  <section id="install" class="pad get">
+    <div class="wrap">
+      <img class="app-icon reveal" src="assets/icon-256.png?v=82436743" width="128" height="128" alt="">
+      <h2 class="h2 reveal">Free for your Mac.</h2>
+      <p class="lead reveal">Download it, drag it to Applications, open it. That’s it.</p>
+      <div class="ctas reveal"><a class="btn" href="https://github.com/kevinabouhanna/NetworkMonitor/releases/latest/download/NetworkMonitor.dmg">Download for Mac</a><a class="more" href="docs/installing/">Need a hand?</a></div>
+      <p class="hero-meta">Version <!-- product-kit: version -->1.40.0<!-- /product-kit --> · <!-- product-kit: requires -->macOS 13 or later<!-- /product-kit --></p>
+      <p class="brew">Use Homebrew? <code>brew install --cask kevinabouhanna/tap/networkmonitor</code></p>
+    </div>
+  </section>
+
+  <dialog id="film" aria-label="NetworkMonitor video"><button type="button">Close</button><video src="assets/brag.mp4?v=1b1c7e0e" poster="assets/brag-poster.jpg?v=2e5826b2" width="1920" height="1080" controls playsinline preload="none"></video></dialog>
+
 </main>
 
 <footer>
-  <div class="wrap">
-    <p class="truth">Every screenshot and the recording on this page were captured from the real NetworkMonitor app running on macOS. No mockups, no renders.</p>
-    <div class="row">
-      <span>© 2026 Kevin Abou Hanna. NetworkMonitor is free software under the Apache License 2.0. macOS is a trademark of Apple Inc.</span>
-      <nav aria-label="Project links">
-        <a href="https://github.com/kevinabouhanna/NetworkMonitor">GitHub</a>
-        <a href="docs/">Documentation</a>
-        <a href="https://github.com/kevinabouhanna/NetworkMonitor/releases">Releases</a>
-        <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">Report an issue</a>
-        <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/LICENSE">License</a>
-        <a href="zh/" lang="zh-Hans" hreflang="zh-Hans" data-lang="zh-Hans">中文</a>
-      </nav>
-    </div>
+  <div class="wrap row">
+    <span>© 2026 Kevin Abou Hanna. Every screenshot is the real app. macOS is a trademark of Apple Inc.</span>
+    <nav aria-label="Project links">
+      <a href="https://github.com/kevinabouhanna/NetworkMonitor">GitHub</a><a href="docs/">Help</a><a href="https://github.com/kevinabouhanna/NetworkMonitor/releases">What’s new</a><a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">Report a problem</a><a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/LICENSE">License</a>
+    </nav>
   </div>
 </footer>
-
-<script>
-(() => {
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-  // Reveal on scroll.
-  const els = document.querySelectorAll('.reveal');
-  if (reduce || !('IntersectionObserver' in window)) {
-    els.forEach(el => el.classList.add('in'));
-  } else {
-    const io = new IntersectionObserver(entries => {
-      for (const e of entries) if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
-    }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
-    els.forEach(el => io.observe(el));
-  }
-
-  // Videos play only while they're on screen, and never on their own with Reduce
-  // Motion on: then they wait with their controls showing.
-  const autoplay = !reduce && 'IntersectionObserver' in window;
-  document.querySelectorAll('video[data-autoplay]').forEach(video => {
-    if (!autoplay) { video.controls = true; return; }
-    new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) video.play().catch(err => { if (err.name === 'NotAllowedError') video.controls = true; });
-      else video.pause();
-    }, { threshold: 0.35 }).observe(video);
-  });
-
-  // The launch video has a soundtrack. It starts muted, as browsers require, and this
-  // turns it on; with controls showing, the player's own volume does the job instead.
-  const sound = document.querySelector('[data-sound]');
-  const hero = document.getElementById('hero-video');
-  if (sound && hero && autoplay) {
-    sound.hidden = false;
-    sound.addEventListener('click', () => {
-      hero.muted = !hero.muted;
-      if (!hero.muted && hero.paused) hero.play().catch(() => {});
-      sound.setAttribute('aria-pressed', String(!hero.muted));
-      sound.querySelector('span').textContent = hero.muted ? 'Sound on' : 'Sound off';
-      sound.querySelector('[data-wave]').setAttribute('opacity', hero.muted ? '.35' : '1');
-    });
-  }
-
-  // The main window: the sidebar switches sections as the app's does, each
-  // section's gear shows its settings in place and the back button returns,
-  // and on Network each list opens on its own, so every combination is a
-  // capture of its own. The window takes each view's size and keeps its top edge.
-  const prefs = document.querySelector('[data-prefs]');
-  if (prefs) {
-    const win = prefs.querySelector('.prefs-window');
-    const panel = prefs.querySelector('[role="tabpanel"]');
-    const tabs = [...prefs.querySelectorAll('[role="tab"]')];
-    const shots = new Map([...prefs.querySelectorAll('.prefs-shot')].map(img => [img.dataset.shot, img]));
-    const gears = [...prefs.querySelectorAll('[data-gear]')];
-    const back = prefs.querySelector('.prefs-back');
-    const apps = prefs.querySelector('[data-row="apps"]');
-    const uncovered = prefs.querySelector('[data-row="uncovered"]');
-    const caption = document.querySelector('[data-prefs-caption]');
-    const state = { pane: 'history', settings: false, apps: false, uncovered: false };
-    let settle = 0;
-
-    const gearOf = pane => gears.find(g => g.dataset.gear === pane);
-    // Settings has no gear: it is the settings.
-    const inSettings = () => state.settings && !!gearOf(state.pane);
-    const shotName = () => inSettings() ? state.pane + '-settings'
-      : state.pane !== 'network' ? state.pane
-      : state.apps ? 'network-apps' : state.uncovered ? 'network-uncovered' : 'network';
-
-    function render(animate) {
-      const shot = shots.get(shotName());
-      const w = +shot.dataset.w, h = +shot.dataset.h;
-      // Points to pixels: the real size where it fits, smaller on a phone.
-      const s = Math.min(1, prefs.clientWidth / w);
-      if (animate && !reduce) {
-        win.classList.add('resizing');
-        clearTimeout(settle);
-        settle = setTimeout(() => win.classList.remove('resizing'), 500);
-      } else {
-        win.style.transition = 'none';
-      }
-      win.style.setProperty('--s', s);
-      win.style.width = w * s + 'px';
-      win.style.height = h * s + 'px';
-      shot.style.width = w * s + 'px';
-      if (!animate || reduce) { win.offsetWidth; win.style.transition = ''; }
-      for (const img of shots.values()) {
-        img.classList.toggle('on', img === shot);
-        img.setAttribute('aria-hidden', String(img !== shot));
-      }
-      const tab = tabs.find(t => t.dataset.pane === state.pane);
-      for (const t of tabs) {
-        t.setAttribute('aria-selected', String(t === tab));
-        t.tabIndex = t === tab ? 0 : -1;
-      }
-      const gear = gearOf(state.pane);
-      const settings = inSettings();
-      // Named by its tab or its gear, not an aria-label of its own: ad blockers
-      // hide a div labelled "Ads" (##div[aria-label="Ads"], #392).
-      panel.setAttribute('aria-labelledby', settings ? gear.id : tab.id);
-      caption.textContent = settings ? gear.dataset.caption : tab.dataset.caption;
-      for (const g of gears) g.hidden = settings || g !== gear;
-      back.hidden = !settings;
-      back.textContent = back.dataset.label.replace('%@', tab.textContent);
-      const rows = state.pane === 'network' && !settings;
-      apps.hidden = !rows;
-      // Open, the first list runs past the bottom of the window, over the second row.
-      uncovered.hidden = !rows || state.apps;
-      apps.setAttribute('aria-expanded', String(state.apps));
-      uncovered.setAttribute('aria-expanded', String(state.uncovered));
-    }
-
-    const choose = (pane, focus) => {
-      if (pane === state.pane && !state.settings) return;
-      state.pane = pane;
-      state.settings = false;
-      render(true);
-      if (focus) tabs.find(t => t.dataset.pane === pane).focus();
-    };
-    tabs.forEach(tab => tab.addEventListener('click', () => choose(tab.dataset.pane)));
-    // Arrow keys move along the sidebar, as in any set of tabs.
-    prefs.querySelector('[role="tablist"]').addEventListener('keydown', event => {
-      const i = tabs.findIndex(t => t.dataset.pane === state.pane);
-      const next = { ArrowDown: i + 1, ArrowRight: i + 1, ArrowUp: i - 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[event.key];
-      if (next === undefined) return;
-      event.preventDefault();
-      choose(tabs[(next + tabs.length) % tabs.length].dataset.pane, true);
-    });
-    // The gear shows the section's settings in place; Back returns to it.
-    gears.forEach(gear => gear.addEventListener('click', () => { state.settings = true; render(true); back.focus(); }));
-    back.addEventListener('click', () => { state.settings = false; render(true); gearOf(state.pane).focus(); });
-    apps.addEventListener('click', () => { state.apps = !state.apps; if (state.apps) state.uncovered = false; render(true); });
-    uncovered.addEventListener('click', () => { state.uncovered = !state.uncovered; render(true); });
-    // "See the Network page" opens it on the way down; data-pane-settings,
-    // the section's settings.
-    document.querySelectorAll('[data-pane-link]').forEach(link => {
-      link.addEventListener('click', () => {
-        state.pane = link.dataset.paneLink;
-        state.settings = link.hasAttribute('data-pane-settings');
-        render(false);
-      });
-    });
-
-    render(false);
-    // Only a change of width re-fits it: the window's own resizing changes the
-    // height, and answering that would cut the animation short.
-    let width = prefs.clientWidth;
-    if ('ResizeObserver' in window) new ResizeObserver(() => {
-      if (prefs.clientWidth === width) return;
-      width = prefs.clientWidth;
-      render(false);
-    }).observe(prefs);
-  }
-
-  // In-page links glide to their section, with Reduce Motion on too. CSS
-  // `scroll-behavior` can't do that: it is all or nothing, and this page used
-  // to switch it off under Reduce Motion, so a click there was a hard jump.
-  // With Reduce Motion on, the page skips most of the distance and glides only
-  // the last stretch, so a click still reads as movement without sweeping the
-  // whole page past.
-  const NAV_OFFSET = 64; // the sticky nav plus breathing room, as scroll-padding-top
-  const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-  let glide = 0;
-
-  function glideTo(targetY) {
-    const max = document.documentElement.scrollHeight - innerHeight;
-    const to = Math.max(0, Math.min(targetY, max));
-    let from = scrollY;
-    const tail = innerHeight * 0.6;
-    if (reduce && Math.abs(to - from) > tail) {
-      from = to - Math.sign(to - from) * tail;
-      scrollTo(0, from);
-    }
-    const distance = to - from;
-    const duration = reduce ? 450 : Math.min(1100, 600 + Math.abs(distance) * 0.04);
-    const start = performance.now();
-    const id = ++glide;
-    const step = now => {
-      if (id !== glide) return;
-      const t = Math.min(1, (now - start) / duration);
-      scrollTo(0, from + distance * ease(t));
-      if (t < 1) requestAnimationFrame(step);
-    };
-    requestAnimationFrame(step);
-    // Browsers pause animation frames for a page nobody can see, which would
-    // leave the glide stranded part-way; land it on time regardless.
-    setTimeout(() => { if (id === glide) scrollTo(0, to); }, duration + 150);
-  }
-  // The reader takes over the moment they scroll themselves.
-  for (const type of ['wheel', 'touchstart', 'keydown']) {
-    addEventListener(type, () => { glide++; }, { passive: true });
-  }
-
-  document.querySelectorAll('a[href^="#"]').forEach(link => {
-    link.addEventListener('click', event => {
-      const hash = link.getAttribute('href');
-      const target = hash === '#top' ? document.body : document.querySelector(hash);
-      if (!target) return;
-      event.preventDefault();
-      glideTo(hash === '#top' ? 0 : target.getBoundingClientRect().top + scrollY - NAV_OFFSET);
-      history.pushState(null, '', hash);
-    });
-  });
-
-  // A download starts without leaving the page, so bring the one-time
-  // first-launch steps into view unless the click came from beside them.
-  const steps = document.getElementById('first-launch');
-  document.querySelectorAll('[data-download]').forEach(link => {
-    link.addEventListener('click', () => {
-      if (link.closest('.way')) return;
-      setTimeout(() => {
-        const box = steps.getBoundingClientRect();
-        glideTo(box.top + scrollY - (innerHeight - box.height) / 2);
-      }, 150);
-    });
-  });
-
-  // The top nav. Features opens on hover with a mouse, and on a click, tap or
-  // the keyboard. On a phone, the menu button opens everything, with the
-  // features showing, so any section is one tap away.
-  const nav = document.querySelector('.nav');
-  const menuButton = nav.querySelector('.nav-toggle');
-  const features = nav.querySelector('.nav-drop');
-  const featuresButton = nav.querySelector('.nav-drop-btn');
-  const phone = matchMedia('(max-width: 734px)');
-  let pointer = '';
-  let closing;
-  const featuresOpen = () => featuresButton.getAttribute('aria-expanded') === 'true';
-  const menuOpen = () => nav.classList.contains('open');
-  const showFeatures = open => {
-    clearTimeout(closing);
-    featuresButton.setAttribute('aria-expanded', open);
-  };
-  const showMenu = open => {
-    nav.classList.toggle('open', open);
-    menuButton.setAttribute('aria-expanded', open);
-    showFeatures(open);
-  };
-  addEventListener('pointerdown', event => { pointer = event.pointerType; }, { passive: true });
-  features.addEventListener('pointerenter', event => {
-    if (event.pointerType === 'mouse' && !phone.matches) showFeatures(true);
-  });
-  features.addEventListener('pointerleave', event => {
-    if (event.pointerType === 'mouse' && !phone.matches) closing = setTimeout(() => showFeatures(false), 200);
-  });
-  featuresButton.addEventListener('click', event => {
-    // A mouse already opened it by hovering, so its click mustn't shut it.
-    const hovered = event.detail > 0 && pointer === 'mouse' && !phone.matches;
-    showFeatures(hovered || !featuresOpen());
-  });
-  features.addEventListener('focusout', event => {
-    if (!phone.matches && !features.contains(event.relatedTarget) && !features.matches(':hover')) showFeatures(false);
-  });
-  menuButton.addEventListener('click', () => showMenu(!menuOpen()));
-  nav.querySelectorAll('.nav-links a').forEach(link => {
-    link.addEventListener('click', () => showMenu(false));
-  });
-  document.addEventListener('click', event => {
-    if (!(phone.matches ? nav : features).contains(event.target)) showMenu(false);
-  });
-  document.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || !(menuOpen() || featuresOpen())) return;
-    const opener = menuOpen() ? menuButton : featuresButton;
-    showMenu(false);
-    opener.focus();
-  });
-  phone.addEventListener('change', () => showMenu(false));
-})();
-</script>
+<script src="assets/site.js"></script>
 </body>
 </html>
