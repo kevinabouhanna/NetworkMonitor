@@ -46,7 +46,7 @@
   });
 })();
 
-// The chat (#964): a first name, a message, then an email if they want an answer. Cloudflare's
+// The chat (#964): a message, then an email if they want an answer. Cloudflare's
 // bot check loads only once someone starts, so reading the page asks nothing of anyone.
 (() => {
   const chat = document.querySelector('.chat');
@@ -54,8 +54,8 @@
   const say = chat.dataset, $ = s => chat.querySelector(s);
   const form = $('form'), box = $('.chat-box'), field = $('textarea'), foot = $('#chat-foot');
   const skip = $('.chat-skip'), again = $('.chat-again'), thread = $('.chat-thread');
-  const MAX = { name: 80, text: 1000, email: 254 };
-  let step, name = '', id = '', busy = false;
+  const MAX = { text: 1000, email: 254 };
+  let step, id = '', busy = false, asked = false;
 
   const add = (cls, text) => { const p = document.createElement('p'); p.className = cls; p.textContent = text; thread.append(p); return p; };
   // Only while it's on the page: hidden, it measures 0. It scrolls only past its tallest.
@@ -66,7 +66,7 @@
     if (step === 'done') { if (focus) again.focus({ preventScroll: true }); return; }
     field.placeholder = say[step]; field.setAttribute('aria-label', say[step]);
     field.inputMode = step === 'email' ? 'email' : 'text'; field.autocapitalize = step === 'email' ? 'off' : 'sentences';
-    field.autocomplete = { name: 'given-name', email: 'email' }[step] || 'off';
+    field.autocomplete = step === 'email' ? 'email' : 'off';
     foot.textContent = say[step + 'Foot']; fit();
     if (focus) field.focus({ preventScroll: true });
   };
@@ -109,12 +109,11 @@
     e.preventDefault();
     const text = field.value.trim();
     if (!text || busy) return;
-    if (step === 'name') { name = text.replace(/\s+/g, ' '); add('chat-note', say.hi.replace('{}', () => name)); check().catch(() => {}); return go('text'); }
     if (step === 'email' && !/^[^\s@<>`]+@[^\s@<>`]+\.[^\s@<>`]+$/.test(text)) { foot.textContent = say.badEmail; return; }
     busy = true; field.readOnly = true; foot.textContent = say.sending;
     try {
       if (step === 'text') {
-        ({ id } = await post('/message', { name, text, token: await token(), website: $('.chat-trap').value, lang: document.documentElement.lang.slice(0, 2) }));
+        ({ id } = await post('/message', { text, token: await token(), website: $('.chat-trap').value, lang: document.documentElement.lang.slice(0, 2) }));
         add('chat-me', text); add('chat-note', say.sent); go('email');
       } else { await post('/email', { id, email: text }); add('chat-note', say.got.replace('{}', () => text)); go('done'); }
     } catch (err) { foot.textContent = say[{ many: 'many', check: 'check', late: 'late' }[err.message] || 'down']; }
@@ -122,9 +121,9 @@
   });
   // Enter sends, Shift-Enter is a new line; not while a Chinese word is being chosen.
   field.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && e.keyCode !== 229) { e.preventDefault(); form.requestSubmit(); } });
-  field.addEventListener('input', fit);
+  field.addEventListener('input', () => { fit(); if (!asked && step === 'text' && field.value.trim()) { asked = true; check().catch(() => {}); } });
   skip.addEventListener('click', () => { if (!busy) go('done'); });
   again.addEventListener('click', () => go('text'));
   $('.chat-how').hidden = false; $('.chat-nojs').hidden = true;
-  go('name', false);
+  go('text', false);
 })();
