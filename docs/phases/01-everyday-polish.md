@@ -7,10 +7,6 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
 
 ## The plans
 
-- **Settings you can find your way in** (#974, Now), Kevin on 23 Dec 2026, reviewing 1.41.0
-  beta 3: "I found it difficult to find the settings … I forgot that I have to click on the
-  menu bar itself in the preview to open the settings." Settings beside the picture, a tour,
-  and the welcome window setting the look. Design on the issue first.
 - **Only download, or only upload** (#955, Now), Kevin on 22 Dec 2026: "by default show
   download and upload, the user can filter between both … same thing for connections, and make
   sure to cover the map too … I need to see what requests came out from my end and what requests
@@ -24,6 +20,15 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
   and two others in one artifact with #978; built after #955, whose directions it draws.
 - **One list in Connections instead of three** (#978, Now), Kevin on 22 Dec 2026: "combine
   Companies Apps Countries in connections … lets make it simpler." Designed with #979.
+
+Done on 23 Dec 2026, in 1.41.0 beta 4:
+
+- **Settings you can find your way in** (#974), Kevin on 23 Dec 2026, reviewing 1.41.0
+  beta 3: "I found it difficult to find the settings … I forgot that I have to click on the
+  menu bar itself in the preview to open the settings." Built from his picks in the design
+  artifact: every part of Appearance named above the picture, its settings in the picture on
+  a wide window, a six-step tour (once, then Take the Tour), setup's Make it yours step with a
+  live picture, and the popover's Ad blocking as one big green switch.
 
 Done on 22 Dec 2026, in 1.41.0 beta 1:
 
