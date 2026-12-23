@@ -28,9 +28,11 @@ and what it should do.
   blocking for every device on the network, Pi-hole-style. First what it could run on, what it
   could see, what exists already and what it would cost; if it goes ahead, it becomes a phase
   of its own.
-- **A NetworkMonitor app for iPhone, starting with the hotspot** (#958, Next), research: Kevin
+- **A NetworkMonitor app for iPhone, starting with the hotspot** (#958), research: Kevin
   on 22 Dec 2026, "If we can more accurately or easily do it through the app, it would be nice."
-  What an iPhone app can really know and do about its hotspot, what that adds to the Mac's own
-  hotspot check, and which of the two leads. It ends with a page and a plan for Kevin; if it
-  goes ahead, it becomes a phase of its own, with data usage and ad blocking later, feature by
-  feature.
+  Researched on 23 Dec 2026, and waiting for Kevin's choice. Apple gives apps no tool to see,
+  count or limit the hotspot; an unofficial counter might add the data of the phone and of other
+  devices, untested on a real iPhone. The recommendation is the Mac alone for now: a plainer
+  switch to save data on a network, and a data limit. If the iPhone app goes ahead, it starts
+  with a test on a real iPhone and becomes a phase of its own, with data usage and ad blocking
+  later, feature by feature.
