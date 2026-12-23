@@ -56,23 +56,37 @@ to as it already counts their data, and Connections shows them whenever you look
 <div class="markdown-heading"><h2 id="reading-the-window" class="heading-element">Reading the window</h2><a id="reading-the-window" class="anchor" aria-label="Permalink: Reading the window" href="#reading-the-window"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <p>The toolbar holds the view (<strong>List | Both | Map</strong>), the period (<strong>Day, Week, Month, Year</strong>)
 in the middle, <strong>‹ Today ›</strong>, search (⌘F) and the gear. The row under it says what's shown
-(<strong>Traffic</strong> or <strong>Blocked</strong>), what the list is grouped by and narrowed to, and which
-networks it covers. Then the period's name, its total, and the counts.</p>
+(<strong>Traffic</strong> or <strong>Blocked</strong>), and which networks it
+covers. Then the period's name, its figures, and the counts.</p>
 <ul>
 <li>
-<strong>Group by Companies, Apps or Countries.</strong> Companies is the default, because that's the
-question: who gets your data.</li>
+<strong>The total is a switch</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/955">#955</a>): <em>3.3 GB in all</em>, <em>↓ 2.5 GB downloaded</em>, <em>↑ 803 MB
+uploaded</em>. Click one and everything follows it: the list and its order, the bars, the
+map's arcs and the chart. What moved nothing that way is left out, and each figure
+keeps its arrow so it's never read as the whole. It's one choice with Usage History's,
+the <em>Showing only</em> line names it, and the app opens on everything. <strong>Blocked</strong> and
+<strong>Rules</strong> have none: they count times, not data. Down and up are which way the data
+went, not who started the connection: that's <strong>Started by</strong>, on the date's line.</li>
 <li>
-<strong>Click a group, or its arrow,</strong> to see what's inside it, and again to close it. A
-company opens into the apps that talk to it, the countries its servers are in, and the
-servers themselves. An app opens into its companies, countries and servers. A country
-opens into its companies, apps and servers. What's open stays open while the window is,
-whichever grouping you switch to and back.</li>
+<strong>Each row's upload</strong> is under its figure, <em>↑ 37.3 MB</em>, and its bar ends in orange
+for it, the color of what goes up on the map (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/979">#979</a>).</li>
+<li>
+<strong>One list, by company</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/978">#978</a>), because that's the question: who gets your data. Under
+each company's name are the apps that talk to it and the countries its servers are in,
+the biggest two of each: <em>Google Chrome, Slack and 1 more · United States</em>.</li>
+<li>
+<strong>Click a company, or its arrow,</strong> to see what's inside it, and again to close it: its
+apps, its countries, and the servers themselves. What's open stays open while the window
+is.</li>
+<li>
+<strong>All of one app, or one country:</strong> press <strong>Filter</strong> on it inside any company, choose the
+country on the map or under it, or search for it. The list then holds every company it
+has to do with.</li>
 <li>
 <strong>Filter</strong>, the funnel at the end of each row, narrows everything to it, as in every
-list of the main window (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/593">#593</a>): a company, app or country, or a row inside one. It
-shows its word when you point at the row. Filtering Teams inside Microsoft reads
-<em>Microsoft › Teams</em>. A row filtered to is highlighted and its button reads
+list of the main window (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/593">#593</a>): a company, or an app, country or server inside
+one. It shows its word when you point at the row. Filtering Teams shows every company
+Teams talks to; filter Microsoft too for Teams with Microsoft alone. A row filtered to is highlighted and its button reads
 <strong>Filtered ✕</strong>. Filtering opens and closes nothing: the list stays as you left it.</li>
 <li>
 <strong>What the list is narrowed to is said in words</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/798">#798</a>): a line under the switches reads
@@ -91,7 +105,7 @@ apps contacted in the hour after a call, say. Click the same bar again, or its �
 <em>Showing only</em> line, for the whole period.</li>
 <li>
 <strong>Search</strong>, the magnifying glass in the toolbar, finds a company, a network's
-registered name, an app, a country or an address. A group found by something inside it
+registered name, an app, a country or an address. A company found by a server inside it
 opens to show it, and closes again when the search is cleared.</li>
 <li>
 <strong>Day, Week, Month, Year</strong>, the arrows and ⌘← ⌘→ move through time, as in every
@@ -102,6 +116,51 @@ a past period you chose stays (<a href="https://github.com/kevinabouhanna/Networ
 <strong>Under each app is who made it</strong>, read from its code signature, and the companies it
 talks to besides its maker. Hosts aren't counted: an app on Amazon's network isn't
 talking to Amazon.</li>
+</ul>
+<div class="markdown-heading"><h2 id="who-started-it" class="heading-element">Who started it</h2><a id="who-started-it" class="anchor" aria-label="Permalink: Who started it" href="#who-started-it"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>A connection moves data both ways, whoever opened it. <strong>Started by</strong>, on the date's line,
+says who did (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/955">#955</a>):</p>
+<ul>
+<li>
+<strong>Anyone</strong>, the default, is everything together. A row another device started is marked
+<strong>CAME IN</strong>.</li>
+<li>
+<strong>This Mac</strong> is only what your apps opened.</li>
+<li>
+<strong>Others</strong> is only what other devices opened to this Mac: a phone playing to AirPlay, a
+computer using a shared folder or Remote Login, a stranger reaching a file-sharing app.
+Each device is a row that says what it reached and whether it came from the internet or
+your own network, and opens into the apps it reached.</li>
+</ul>
+<p>It works with the total's three figures, the chart, the map and the <em>Showing only</em> line,
+which names it.</p>
+<ul>
+<li>
+<strong>Your own network isn't in the total,</strong> as everywhere in the app: it isn't your internet
+data. A line under the figures says how much it was. Under <strong>Others</strong> the total holds it
+too, and the same line says so. It has a line of its own under the map.</li>
+<li>
+<strong>A new device is said once.</strong> A line at the top of Connections and in the popover says
+<em>New: 192.168.1.20 reached AirPlay Receiver</em>, with <strong>Show</strong> and <strong>Dismiss</strong>, and a
+notification comes with it. It's once for each device and app on your own network, and
+once for each app from the internet, where a file-sharing app hears from strangers all
+day. macOS asks whether NetworkMonitor may notify you the first time there's something to
+say. <strong>Notify me when a new device reaches this Mac</strong>, in Connections' settings, turns the
+notification off; the line stays.</li>
+<li>
+<strong>A device goes by its address.</strong> Asking it for its name needs macOS's Local Network
+permission, which NetworkMonitor never asks for. A device can show at two addresses, one
+of them IPv6. Most IPv6 addresses change every day, so a device at one of those is said to
+be new once for each app, not once for each device.</li>
+<li>
+<strong>What it can't tell.</strong> Who started a connection is recorded from the version that brought
+this on; for an earlier day, Connections says so. Only TCP connections have a start to
+see, so calls and games over UDP count as this Mac's. AirDrop and virtual machines aren't
+told apart either. An app that listens on a high port only for a moment can be missed.</li>
+<li>
+<strong>It only watches.</strong> Nothing that comes in is stopped: rules are for what your apps open,
+so these rows have none. macOS's own firewall, in System Settings › Network › Firewall,
+is what turns devices away.</li>
 </ul>
 <div class="markdown-heading"><h2 id="the-map" class="heading-element">The map</h2><a id="the-map" class="anchor" aria-label="Permalink: The map" href="#the-map"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <p>Connections shows the list, the map, or both side by side (<strong>List | Both | Map</strong>). Both is
@@ -117,37 +176,49 @@ and Ads and Trackers' Both (<a href="https://github.com/kevinabouhanna/NetworkMo
 becomes its icon before the name is cut short; hover it, or ask VoiceOver, for its word.</p>
 <ul>
 <li>
-<strong>Countries are shaded by how much data went there</strong>, in six steps a key in the corner
-names: under 1 MB, 1–10 MB, 10–100 MB, 100 MB–1 GB, 1–10 GB, and 10 GB or more (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/797">#797</a>).
-A shade means the same amount whatever the period, and a country with a few kilobytes
-still shows beside one with gigabytes. With <strong>Blocked</strong> shown, the steps count times
-blocked, from under 10 to 100,000 or more.</li>
+<strong>Two arcs for each country</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/979">#979</a>): a solid one, teal, for what came down to your Mac,
+and a dashed one, orange, for what went up from it, each with an arrow the way the data
+went. A thicker arc is more data, and the same thickness means the same amount whatever
+the period. A ring marks where your Mac is; your own country has no arc, only its figures
+under the map. Countries nothing went to are dots.</li>
+<li>
+<strong>It follows the switches:</strong> choose ↓ or ↑ in the total and only those arcs are drawn;
+<strong>Started by</strong> leaves out the rest. A diamond in a country's place, instead of a dot, is
+where another device started a connection to this Mac.</li>
+<li>
+<strong>Under the map</strong> are your own network, which is nowhere on a map, and each country, most
+data first, with what came down and went up. Click one to show only it, and again for
+everything. Tab reaches these as one stop: ↑ and ↓ move through them, and Return filters.
+VoiceOver reads each with both figures.</li>
+<li>
+<strong>With Blocked shown</strong>, there's no direction to draw: countries are shaded by times
+blocked, in six steps a key in the corner names, from under 10 to 100,000 or more (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/797">#797</a>).</li>
 <li>
 <strong>Hover a country</strong> for a card with its top companies. <strong>Click it</strong> to narrow
 everything to it, and again to see everything.</li>
 <li>
-<strong>Narrow to a company, app or server</strong>, and lines run from your country to where its
-data went. Your country is the first of these that knows (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/231">#231</a>): <strong>Location</strong>, when
+<strong>The arcs start from your country</strong>, the first of these that knows (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/231">#231</a>): <strong>Location</strong>, when
 NetworkMonitor already has it for Wi-Fi names (it never asks for it just for this);
 your Mac's <strong>own internet address</strong>, when it holds one the internet sees, such as an
-IPv6 address; or your Mac's <strong>Region setting</strong>. Hover the ring where the lines start
+IPv6 address; or your Mac's <strong>Region setting</strong>. Hover the ring where they meet
 to see which: <em>Your Mac, in Lebanon (from Location)</em>. Nothing is looked up online:
 the place Location gives is turned into a country with the map's own outlines, and
 only the country is kept.</li>
 <li>
-<strong>Lines pulse to the countries your apps reach right now</strong> whenever the map shows
+<strong>Dots travel the arcs of the countries your apps reach right now</strong> whenever the map shows
 traffic for a period that includes now, with no switch to turn on (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/182">#182</a>). Only the
-pulses redraw on their own, and nothing runs while Connections isn't on screen
+dots redraw on their own, and nothing runs while Connections isn't on screen
 (another section, or the window closed, minimised or covered), while it shows Blocked
-or a past period, or while nothing is answering.</li>
+or a past period, or while nothing is answering. With <strong>Reduce Motion</strong> on, in System
+Settings › Accessibility, nothing moves.</li>
 <li>
 <strong>Drag to move, pinch or use the buttons to zoom.</strong> Places too small to see at the
 current zoom, and places drawn inside another country such as Réunion, show as a dot
 when something went there.</li>
 <li>
 <strong>Cloudflare, Fastly and similar networks aren't placed.</strong> They answer each address from
-whichever data centre is nearest, so no one country is where the data went. The corner
-of the map says how much went to them.</li>
+whichever data centre is nearest, so no one country is where the data went. A line
+under the map says how much went to them.</li>
 </ul>
 <p>The outlines are Natural Earth's (public domain), drawn by the app. No map service is
 used and nothing is downloaded.</p>
@@ -216,7 +287,7 @@ which shows its provider's public name instead, such as <code>cloudflare-ech.com
 <p>Right-click a company, app, country or server in Connections and choose
 <strong>Block</strong>, <strong>Block on Hotspots</strong> or <strong>Always Allow</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/114">#114</a>). The row says so beside its name.</p>
 <p><strong>Rules</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/592">#592</a>), beside Traffic and Blocked under <strong>Show</strong>, with how many there are, lists
-every rule you've made, whatever the list is grouped by and whether or not the rule caught
+every rule you've made, whether or not the rule caught
 anything:</p>
 <ul>
 <li>
@@ -239,7 +310,7 @@ site covers every name under it.</p>
 </li>
 <li>
 <p>The period and All, Wi-Fi or Hotspot still apply, since they set what each rule did; the
-toolbar's search finds a rule by what it's about, its app or its network. Group by, the
+toolbar's search finds a rule by what it's about, its app or its network. The
 chart and the map are for Traffic and Blocked, so they hide.</p>
 </li>
 <li>
@@ -264,7 +335,8 @@ through, and <em>Block Google</em> with <em>Always Allow *.youtube.com</em> lets
 it decided as it was without one.</p>
 </li>
 <li>
-<p><strong>On Hotspots</strong> means while the Mac is on a hotspot, as the Network page judges it.</p>
+<p><strong>On Hotspots</strong> means while the Mac is on a hotspot, as the Network page judges it: also
+on any network where <strong>Save data on this network</strong> is on, and not on a hotspot where you turned it off.</p>
 </li>
 <li>
 <p><strong>On "this network"</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/200">#200</a>): the menu also offers <strong>Block "…" on "Office Wi-Fi"</strong>, for the
@@ -689,8 +761,8 @@ first within each. What a <em>block</em> stops counts with the lists, as <strong
 under its rule in Rules.</p>
 <p>The overview reads <code>list_blocks</code> in History (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/250">#250</a>), so it starts from when that was added, is kept as
 long as History, and Clear History clears it.</p>
-<p><strong>Show: Blocked</strong>, beside <em>Group by</em>, lists what was blocked instead of what was sent: the same
-period, grouping, search and map, counting connections rather than bytes. Right-click one to
+<p><strong>Show: Blocked</strong> lists what was blocked instead of what was sent: the same
+period, list, search and map, counting connections rather than bytes. Right-click one to
 allow it.</p>
 <p><strong>Let apps connect</strong>, in Connections' settings, is one of three:</p>
 <ul>
@@ -759,7 +831,7 @@ touched.</li>
 CPU. The record is kept as long as Usage History (<strong>Keep history for</strong> in Usage History's
 settings) and cleared with it. The data that names servers adds about 5.5 MB to the download.</p>
 
-    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/connections.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/d6d15b7b4bbce035cf805d3e31765396da7d6e97"><code>d6d15b7</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
+    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/connections.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/1161ea9256d3615dd4e301d71294d81b4a234270"><code>1161ea9</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
   </main>
 </div>
 <script>

@@ -14,13 +14,14 @@ AXWindow (AXStandardWindow) title="Network" 1300
       AXScrollArea
         data: AXStaticText
         AXHeading description="This network" 84x16
-        AXStaticText value="This is a hotspot" h16
-        AXCheckBox (AXToggle) description="This is a hotspot" help="Pauses app updates and iCloud downloads while you're on this network. NetworkMonitor recognises an iPhone's hotspot by itself, but some phones look like ordinary Wi-Fi, or like Ethernet over USB: switch this on for those. It's remembered for this network." 56x24
+        AXStaticText value="Save data on this network" h16
+        AXCheckBox (AXToggle) description="Save data on this network" help="App updates wait while you're on this network, and Low Data Mode makes iCloud and other background downloads wait too. Turn it on once, and it turns itself on for the hotspots NetworkMonitor recognises. Some phones look like ordinary Wi-Fi, or like Ethernet over USB: turn it on for those, or for a home line with a limited plan. It's remembered for this network. If you turn it off on a hotspot, nothing waits there, and apps blocked on hotspots aren't blocked there." 56x24
         data: optional
-        AXHeading description="Hotspots" 60x16
-        AXStaticText value="Stop apps updating on hotspots" h16
+        AXHeading description="Data limit for this network" 164x16
+        AXStaticText value="Set a limit" h16
         AXCheckBox (AXSwitch) 56x24
-        AXStaticText value="Also puts the hotspot in Low Data Mode, so iCloud and other background downloads wait until you're off it." h16
+        AXStaticText value="Counts what this Mac uses here, the same as Usage History. What your phone and other devices use isn't in it. A notification comes at #% and at the limit; nothing is stopped." h16
+        AXHeading description="While saving data" 112x16
         data: AXCheckBox(AXSwitch) AXDisclosureTriangle AXStaticText
   AXToolbar 1300x52
     AXButton description="Sidebar" help="Hide Sidebar" 44x52
