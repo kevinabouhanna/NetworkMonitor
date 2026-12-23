@@ -127,7 +127,8 @@ There's no choice of neither: there'd be no way back to the app.
   speeds right now, in your speed colors, with a small graph of the last minute while
   another view is open (#802, #812). Click it for the Live view, where the popover opens.
 - **Four buttons**: **Data**, **Connections**, **Ad blocking** and **Network**, each with
-  its figure; Ad blocking's is **On**, **Paused** or **Off** (#974). Click one to see its view
+  its figure; Ad blocking's is **On**, **Paused**, **Off**, or
+  **Not on** while it waits for the content filter (#974, #991). Click one to see its view
   underneath. The colours are the same everywhere in the app: data blue, connections teal,
   blocked red, hotspots orange, and on green.
 - **Today | Week | Month**, at the top of Data and Connections, sets their
@@ -186,7 +187,7 @@ There's no choice of neither: there'd be no way back to the app.
   - a hotspot you've joined that the Mac isn't using, with how to switch behind an ⓘ;
   - on a hotspot with [Hotspot mode](hotspot-mode.md) on, an update that downloaded anyway;
   - **Everything is blocked**, with **Turn Off**, while Block Everything is on;
-  - ad blocking paused, or off on this network: click it for Ad blocking and its switch;
+  - with **Ad blocking**'s button hidden, ad blocking paused, or off on this network: click it for Ad blocking and its switch;
   - **Per-app figures paused**, in grey, if macOS's `nettop` can't be started.
     NetworkMonitor keeps retrying, and the total keeps counting regardless.
 

@@ -94,7 +94,7 @@ struct PopoverButtons: View {
                 case .blocked:
                     button(.blocked, value: blocking.word, label: L("Ad blocking"), period: nil,
                            color: blocking.color,
-                           help: L("Whether ads, trackers and malware sites are blocked"))
+                           help: blocking.help)
                 case .connection:
                     button(.connection, value: connection, label: L("Network"), period: nil,
                            color: isHotspot ? PopoverPalette.hotspot : .primary,
@@ -155,21 +155,29 @@ extension PopoverButtons {
     /// Ad blocking's button (#974): its state, in its colour.
     enum Blocking: Equatable {
         case on, paused, off
+        /// Chosen, but the content filter isn't on: why.
+        case notOn(String)
 
         var word: String {
             switch self {
             case .on:     return L("On")
             case .paused: return L("Paused")
             case .off:    return L("Off")
+            case .notOn:  return L("Not on")
             }
         }
 
         var color: Color {
             switch self {
             case .on:     return PopoverPalette.on
-            case .paused: return PopoverPalette.hotspot
+            case .paused, .notOn: return PopoverPalette.hotspot
             case .off:    return .secondary
             }
+        }
+
+        var help: String {
+            if case .notOn(let why) = self { return why }
+            return L("Whether ads, trackers and malware sites are blocked")
         }
     }
 }

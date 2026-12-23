@@ -1382,8 +1382,9 @@
 "Live speed, Data used and Ad blocking. A dotted + adds one. In the real menu bar, ⌘-drag them to move them." = "实时网速、已用流量和广告拦截。点按虚线 + 可添加一项。在真正的菜单栏中，按住 ⌘ 拖移即可移动它们。";
 "Make it yours" = "按你的喜好设置";
 "1 Hour" = "1 小时";
+"Not on" = "未打开";
 "This Network" = "此网络";
-"Pause ad blocking" = "暂停拦截广告";
+"Pause ad blocking" = "暂停广告拦截";
 "Click to block ads again" = "点按以重新拦截广告";
 "Pause Until Tomorrow" = "暂停到明天";
 "Pause for 1 Hour" = "暂停 1 小时";
