@@ -142,6 +142,7 @@ asset-check: build/site-shots
 # The website's moving Connections map (#988), drawn again from MapArcs.swift, the
 # palette and world.bin: when any of them changes.
 site-map:
+	@case "$(abspath $(SITE))" in */NetworkMonitor-site) echo "site-map: SITE=<your own gh-pages worktree>; ../NetworkMonitor-site stays as it is"; exit 2;; esac
 	@python3 -I Scripts/site-map.py $(SITE)
 
 # Each English page for people using the app (README.md, SECURITY.md, docs/)
