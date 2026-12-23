@@ -242,6 +242,18 @@ func runDataLimitTests() {
             }
         }
 
+        Check.test("the popover's button has room for what's left: no decimal from 10 up (#1018)") {
+            func short(_ used: Double) -> String {
+                DataLimitUsage(limit: DataLimit(gigabytes: 100), used: Int64(used * Double(gigabyte)),
+                               period: DateInterval(start: date(2026, 12, 1), duration: 86_400)).shortLeft
+            }
+            Check.expectEqual(short(95.7), "4.3 GB left")
+            Check.expectEqual(short(53.75), "46 GB left")
+            Check.expectEqual(short(99.51), "501 MB left")
+            Check.expectEqual(short(100.5), "At limit")
+            Check.expectEqual(short(112.5), "12 GB over")
+        }
+
         Check.test("a limit typed below what's used as the page goes is a notification (#1018)") {
             world { _, history, watch, notifier, _ in
                 watch.setOn(true)

@@ -93,12 +93,20 @@ public struct DataLimitUsage: Equatable {
     public var isReached: Bool { used >= limit.bytes }
 
     /// "4.3 GB left", "Limit reached", or "1.2 GB over".
-    public var left: String {
+    public var left: String { left(reached: L("Limit reached"), ByteFormat.bytes) }
+
+    /// The same for the popover's button, which is narrow: "498 MB left", with
+    /// a decimal only below 10 (#1018).
+    public var shortLeft: String {
+        left(reached: L("At limit")) { ByteFormat.bytes($0).replacingOccurrences(of: #"^(\d{2,})[.,]\d+"#, with: "$1", options: .regularExpression) }
+    }
+
+    private func left(reached: String, _ text: (Int64) -> String) -> String {
         let left = limit.bytes - used
-        if left > 0 { return L("%@ left", ByteFormat.bytes(left)) }
+        if left > 0 { return L("%@ left", text(left)) }
         // Just past it isn't worth a figure such as "3 KB over".
-        if Double(-left) < Double(limit.bytes) / 100 { return L("Limit reached") }
-        return L("%@ over", ByteFormat.bytes(-left))
+        if Double(-left) < Double(limit.bytes) / 100 { return reached }
+        return L("%@ over", text(-left))
     }
 
     /// The highest warning it has passed, or nil.

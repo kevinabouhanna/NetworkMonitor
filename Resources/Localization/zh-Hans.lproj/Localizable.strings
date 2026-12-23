@@ -1509,6 +1509,7 @@
 "%@ left" = "剩余 %@";
 "%@ over" = "超出 %@";
 "Limit reached" = "已达上限";
+"At limit" = "已达上限";
 "Counts what this Mac uses here, the same as Usage History. What your phone and other devices use isn't in it. A notification comes at 80% and at the limit; nothing is stopped." = "统计这台 Mac 在此网络上的用量，与流量历史一致，不包括手机和其他设备的用量。用到 80% 和达到上限时会收到通知，不会停止任何应用。";
 "Data limit reached" = "已达流量上限";
 "%@ of your data limit used" = "已用流量上限的 %@";
