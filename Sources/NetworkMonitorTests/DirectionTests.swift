@@ -33,7 +33,7 @@ func runDirectionTests() {
 
         Check.test("Connections' list is ordered by the direction, without what moved nothing that way") {
             func titles(_ direction: DataDirection) -> [String] {
-                ConnectionsReport.groups(sample, by: .companies, direction: direction, locale: english).map(\.item.title)
+                ConnectionsReport.groups(sample, direction: direction, locale: english).map(\.item.title)
             }
             Check.expectEqual(titles(.both), ["Google", "Microsoft", "Apple"])
             Check.expectEqual(titles(.down), ["Google", "Apple", "Microsoft"])
@@ -49,11 +49,12 @@ func runDirectionTests() {
             Check.expectEqual(summary.servers, 2)
         }
 
-        Check.test("the map shades by the direction, and its card agrees") {
+        Check.test("the map follows the direction, and its card agrees") {
             let up = ConnectionsReport.geography(sample, direction: .up, locale: english)
-            Check.expectEqual(up.countries, ["US": 10, "NL": 500])
+            Check.expectEqual(up.places.mapValues(\.bytesOut), ["US": 10, "NL": 500])
+            Check.expectEqual(up.ranked(.up).map(\.code), ["NL", "US"])
             let down = ConnectionsReport.geography(sample, direction: .down, locale: english)
-            Check.expectEqual(down.countries, ["US": 900, "NL": 100, "IE": 300])
+            Check.expectEqual(down.places.mapValues(\.bytesIn), ["US": 900, "NL": 100, "IE": 300])
             Check.expectEqual(ConnectionsReport.companies(inCountry: "NL", sample, direction: .up, locale: english)
                 .map(\.bytes), [500])
             Check.expectEqual(ConnectionsReport.companies(inCountry: "IE", sample, direction: .up, locale: english).count, 0)
@@ -111,8 +112,6 @@ func runDirectionTests() {
             connections.windowDidOpen()
             defer { connections.windowDidClose() }
             connections.measure = .bytes
-            // By app: GitHub's runner has no data to tell the two companies apart.
-            connections.grouping = .apps
             waitUntil { usage.report.total > 0 && !connections.groups.isEmpty }
             Check.expectEqual(usage.shown(usage.report.apps).map(\.displayName), ["Chrome", "Teams"])
 
@@ -120,7 +119,8 @@ func runDirectionTests() {
             Check.expectEqual(connections.direction, .up)
             Check.expectEqual(usage.shown(usage.report.apps).map(\.displayName), ["Teams", "Chrome"])
             Check.expectEqual(usage.bytes(of: .wifi), 510)
-            Check.expectEqual(connections.groups.first?.item.value(.up), 500)
+            // All the companies': GitHub's runner has no data to tell the two apart.
+            Check.expectEqual(connections.groups.reduce(0) { $0 + $1.item.value(.up) }, 510)
 
             connections.direction = .down
             Check.expectEqual(usage.direction, .down)

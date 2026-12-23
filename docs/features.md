@@ -160,9 +160,9 @@ There's no choice of neither: there'd be no way back to the app.
     internet, one row for all of them, sorted among the apps, with a computer for its icon
     and an ⓘ that says how it's counted (#856). It comes only from bytes no app was counted
     for, so the total doesn't change.
-- **Connections** groups who your apps talked to by **Companies**, **Countries** or
-  **Apps**. Each app talking to a server counts once. A company or country opens into its
-  apps, an app into its companies.
+- **Connections** lists the companies your apps talked to, each opening into its apps
+  (#978), with how many companies, countries and apps there were. Each app talking to a
+  server counts once.
 - **Ad blocking** is one big switch, green while ads are blocked (#974), with a shield beside
   it that says the same. Under it, three badges pause it (#600, #991): **1 Hour**, **Until Tomorrow** and
   **This Network**, which keeps it off whenever you're on that network. The one in use is lit,
@@ -241,8 +241,8 @@ network or every hotspot at once; export it as CSV. See [Usage History](usage-hi
 ## Connections
 
 Which companies your apps send data to, from which apps, in which countries, and to which
-servers: grouped by company, app or country, narrowed by clicking, searched, read hour by
-hour on a chart, split by who started each connection, and shaded on a world map that pulses to where your apps reach right now. Nothing is looked up
+servers: one list by company, narrowed to any app or country, searched, read hour by
+hour on a chart, split by who started each connection, and drawn on a world map with an arc for what comes down from each country and another for what goes up. Nothing is looked up
 online. Block a company, app, country, site or server, or have it ask the first time an app
 connects; **Rules**, beside Traffic and Blocked, lists every rule with what it did. See
 [Connections](connections.md).

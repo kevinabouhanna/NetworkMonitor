@@ -5,7 +5,8 @@ import SwiftUI
 /// popover's figures, the sidebar's icons, the charts, the bars and the map.
 ///
 /// - Data used: blue. Usage History, the popover's Data.
-/// - Connections: teal. Connections, the popover's Connections.
+/// - Connections: teal. Connections, the popover's Connections. What went up
+///   is orange there (#979).
 /// - Blocked: red. Ads and Trackers, the popover's Ads blocked.
 /// - A hotspot: orange, wherever one is marked.
 /// - The network itself, and Settings: no colour of their own.
@@ -16,6 +17,12 @@ import SwiftUI
 enum AppPalette {
     static let data = dynamic(light: 0x1A6BD8, dark: 0x5AA9FF)
     static let connections = dynamic(light: 0x0A8597, dark: 0x45D3E8)
+    /// What went up, in Connections (#979): its map's dashed arcs, and the end
+    /// of a row's bar. Set apart from the teal of what came down.
+    static let connectionsUpload = dynamic(light: 0xB8540A, dark: 0xFFA14F)
+    static func connections(_ direction: DataDirection) -> Color {
+        direction == .up ? connectionsUpload : connections
+    }
     static let blocked = dynamic(light: 0xD3302C, dark: 0xFF6B66)
     static let hotspot = dynamic(light: 0xD9570F, dark: 0xFF9A3D)
     /// On: ad blocking's switch and shield (#956, #974), the Dock's green.

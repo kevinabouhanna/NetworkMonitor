@@ -41,13 +41,10 @@ extension ConnectionsViewModel {
         if let app = rule.appKey { narrow(to: item(.app, app, rule.appTitle ?? app)) }
         switch rule.subject {
         case .company:
-            grouping = .companies
             narrow(to: item(.company, rule.key, rule.shownTitle))
         case .app:
-            grouping = .apps
             narrow(to: item(.app, rule.key, rule.shownTitle))
         case .country:
-            grouping = .countries
             narrow(to: item(.country, rule.key, rule.shownTitle))
         case .server:
             narrow(to: item(.server, rule.key, rule.shownTitle))

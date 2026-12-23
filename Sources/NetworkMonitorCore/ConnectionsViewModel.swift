@@ -5,7 +5,7 @@ import FirewallPolicy
 import ServerDirectory
 
 /// Drives the Connections window: which period and part of it, what the list
-/// is grouped by and narrowed to, and the groups that makes.
+/// is narrowed to, and the companies that makes.
 ///
 /// Every change of period, timeline span or network kind asks `UsageHistory`
 /// for the servers again, off the main thread. Grouping, narrowing and search
@@ -52,11 +52,6 @@ public final class ConnectionsViewModel: ObservableObject {
 
     @Published public private(set) var period: HistoryPeriod {
         didSet { refreshLive() }
-    }
-    /// What's open stays open while the window is (#593): each grouping's
-    /// rows have their own ids, so Companies, Apps and Countries keep theirs.
-    @Published public var grouping: ConnectionsGrouping = .companies {
-        didSet { if grouping != oldValue { rebuild() } }
     }
     /// Traffic, or the connections the filter blocked (#114). The map's
     /// pulses are traffic as it happens, so they stop while Blocked is shown.
@@ -143,7 +138,7 @@ public final class ConnectionsViewModel: ObservableObject {
     @Published public var pane: Pane {
         didSet { defaults.set(pane.rawValue, forKey: Self.paneKey) }
     }
-    /// What the map shades, for the same narrowing as the list.
+    /// What the map draws, for the same narrowing as the list.
     @Published public private(set) var geography = ConnectionsGeography()
     /// Countries a server answered from in the last `liveWindow`, while the
     /// map is live.
@@ -459,12 +454,12 @@ public final class ConnectionsViewModel: ObservableObject {
 
     // MARK: Narrowing
 
-    /// The Filter button of a row inside a group: narrows to it, and to the
-    /// group it's in, so Microsoft › Teams reads as it was chosen. On the one
-    /// filtered to, it lets it go and keeps the group (#593).
-    public func narrow(to item: ConnectionsItem, in group: ConnectionsItem? = nil) {
+    /// A row's Filter button: narrows to it, and to whatever else is chosen
+    /// already. An app or a country inside a company shows it everywhere, not
+    /// only there: it's how to see all of one (#978). On the one filtered to,
+    /// it lets it go (#593).
+    public func narrow(to item: ConnectionsItem) {
         if isChosen(item) { return clear(item.dimension) }
-        if let group { selected[group.dimension] = group }
         selected[item.dimension] = item
         showingAll.removeAll()
         rebuild()
@@ -653,15 +648,15 @@ public final class ConnectionsViewModel: ObservableObject {
 
     private func rebuild() {
         let filter = ConnectionsFilter(keys: selected.mapValues(\.key))
-        groups = ConnectionsReport.groups(connections, by: grouping, filter: filter, search: search,
+        groups = ConnectionsReport.groups(connections, filter: filter, search: search,
                                            direction: direction)
         summary = ConnectionsReport.summary(connections, filter: filter, search: search, direction: direction,
                                               startedBy: startedBy)
         geography = ConnectionsReport.geography(connections, filter: filter, search: search,
                                                  direction: direction)
         // Filtering opens and closes nothing (#593): what's open stays as the
-        // person left it. A group shown only for what's inside it opens to
-        // show it.
+        // person left it. A company shown only for a server inside it opens to
+        // show it, as one shown for an app its row has no room to name does (#978).
         let query = search.trimmingCharacters(in: .whitespaces)
         if query != openedFor {
             openedBySearch.close(in: &expanded)
@@ -672,8 +667,8 @@ public final class ConnectionsViewModel: ObservableObject {
         }
     }
 
-    /// Whether search finds a group by its own name (or its maker's, under
-    /// an app), rather than by something inside it.
+    /// Whether search finds a company by what its row says, the apps and
+    /// countries under its name included, rather than by something inside it.
     private static func matches(_ item: ConnectionsItem, _ query: String) -> Bool {
         item.title.localizedCaseInsensitiveContains(query) || item.key.localizedCaseInsensitiveContains(query)
             || (item.subtitle?.localizedCaseInsensitiveContains(query) ?? false)
@@ -691,10 +686,10 @@ public final class ConnectionsViewModel: ObservableObject {
 
     // MARK: Map
 
-    /// The country's row, for narrowing to it from the map. Nil for a country
-    /// nothing went to.
+    /// The country's row, or the Mac's own network's, for narrowing to it from
+    /// the map. Nil for a country nothing went to.
     public func countryItem(_ code: String) -> ConnectionsItem? {
-        connections.first { $0.country == code }.map { ConnectionsReport.item(for: $0, .country) }
+        connections.first { ConnectionsReport.key(of: $0, .country) == code }.map { ConnectionsReport.item(for: $0, .country) }
     }
 
     /// The companies with servers in `code`, for the map's card.

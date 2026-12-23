@@ -292,7 +292,6 @@
 "You're on %@. %@." = "你正在使用 %@。%@。";
 
 /* ConnectionsMap.swift */
-"World map of %@ countries your apps reached. The list has the same, country by country." = "世界地图，显示你的应用访问过的 %@ 个国家或地区。列表中按国家或地区列出了相同的内容。";
 "Your Mac, in %@ (from Location)" = "你的 Mac，位于%@（来自定位服务）";
 "Your Mac, in %@ (from its internet address)" = "你的 Mac，位于%@（来自它的互联网地址）";
 "Your Mac, in %@ (from your Mac's Region setting)" = "你的 Mac，位于%@（来自 Mac 的“地区”设置）";
@@ -300,12 +299,6 @@
 "Zoom out" = "缩小";
 "Zoom in" = "放大";
 "The whole world" = "显示整个世界";
-"Under 1 MB" = "不到 1 MB";
-"1–10 MB" = "1–10 MB";
-"10–100 MB" = "10–100 MB";
-"100 MB–1 GB" = "100 MB–1 GB";
-"1–10 GB" = "1–10 GB";
-"10 GB or more" = "10 GB 及以上";
 "Under 10 times" = "不到 10 次";
 "10–100 times" = "10–100 次";
 "100–1,000 times" = "100–1,000 次";
@@ -378,7 +371,6 @@
 
 /* ConnectionsView.swift */
 "Group by" = "分组方式";
-"Group the list by company, app or country. A row inside a group narrows the window to it." = "按公司、应用或国家或地区对列表分组。点按组内的一行，窗口将只显示该项。";
 "Traffic" = "流量";
 "Every connection, Wi-Fi only, or hotspots only" = "所有连接、仅 Wi-Fi 或仅热点";
 "connection blocked" = "个连接被阻止";
@@ -1371,14 +1363,12 @@
 "↓ Downloads" = "↓ 下载";
 "%@ came in" = "%@ 台连入";
 "%@ devices" = "%@ 台设备";
-"%@ devices on your own network aren't on the map." = "你自己网络上的 %@ 台设备不在地图上。";
 "%@ new devices reached your Mac" = "%@ 台新设备连接到了你的 Mac";
 "%@ on your own network, not in this total." = "%@ 在你自己的网络上，不计入此总量。";
 "%@ on your own network, part of this total but not of your data." = "%@ 在你自己的网络上，计入此总量，但不算你的流量。";
 "%@ reached %@" = "%@ 连接到了 %@";
 "%@ reached %@ apps on your Mac" = "%@ 连接到了你 Mac 上的 %@ 个应用";
 "1 device" = "1 台设备";
-"1 device on your own network isn't on the map." = "你自己网络上的 1 台设备不在地图上。";
 "A device" = "一台设备";
 "A device in %@" = "位于 %@ 的一台设备";
 "A device on the internet" = "互联网上的一台设备";
@@ -1423,7 +1413,6 @@
 "Started by" = "发起方";
 "The first time, from the internet." = "第一次，来自互联网。";
 "The first time, from your own network." = "第一次，来自你自己的网络。";
-"These networks answer each address from whichever of their data centres is nearest, so no one country is where it went. A device on your own network is where your Mac is." = "这些网络由离你最近的数据中心应答每个地址，因此无法说流量去了哪一个国家或地区。你自己网络上的设备就在你的 Mac 所在的地方。";
 "What other devices started is recorded from %@ on." = "其他设备发起的连接从 %@ 起开始记录。";
 "Who started a connection is recorded from %@ on. Before that, what came in is counted here too." = "连接由谁发起从 %@ 起开始记录。在那之前，连入的流量也算在这里。";
 "Your own network" = "你自己的网络";
@@ -1498,3 +1487,12 @@
 "to 1 company" = "连到 1 家公司";
 "↓ %@  ↑ %@" = "↓ %@  ↑ %@";
 "Ad blocking isn't on" = "广告拦截未开启";
+"Another device there started a connection to this Mac" = "那里的另一台设备向这台 Mac 发起了连接";
+"Countries on the map" = "地图上的国家或地区";
+"Down, to your Mac" = "下载，传到你的 Mac";
+"Started by another device" = "由其他设备发起";
+"These networks answer each address from whichever of their data centres is nearest, so no one country is where it went." = "这些网络会从离你最近的数据中心应答每个地址，因此无法说数据去了哪一个国家或地区。";
+"Thicker is more" = "越粗表示越多";
+"Up, from your Mac" = "上传，从你的 Mac 传出";
+"World map of %@ countries your apps reached. Under it, each country has what came down and went up." = "世界地图，显示你的应用连接过的 %@ 个国家或地区。地图下方列出每个国家或地区的下载量和上传量。";
+"another device started a connection" = "另一台设备发起了连接";

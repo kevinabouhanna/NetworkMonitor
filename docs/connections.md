@@ -16,29 +16,31 @@ to as it already counts their data, and Connections shows them whenever you look
 
 The toolbar holds the view (**List | Both | Map**), the period (**Day, Week, Month, Year**)
 in the middle, **‹ Today ›**, search (⌘F) and the gear. The row under it says what's shown
-(**Traffic** or **Blocked**), what the list is grouped by and narrowed to, and which
-networks it covers. Then the period's name, its figures, and the counts.
+(**Traffic** or **Blocked**), and which networks it
+covers. Then the period's name, its figures, and the counts.
 
 - **The total is a switch** (#955): *3.3 GB in all*, *↓ 2.5 GB downloaded*, *↑ 803 MB
   uploaded*. Click one and everything follows it: the list and its order, the bars, the
-  map's shades and the chart. What moved nothing that way is left out, and each figure
+  map's arcs and the chart. What moved nothing that way is left out, and each figure
   keeps its arrow so it's never read as the whole. It's one choice with Usage History's,
   the *Showing only* line names it, and the app opens on everything. **Blocked** and
   **Rules** have none: they count times, not data. Down and up are which way the data
   went, not who started the connection: that's **Started by**, on the date's line.
-- **Each row's upload** is under its figure, *↑ 37.3 MB*, and its bar ends in a paler part
-  for it, as in Usage History.
-- **Group by Companies, Apps or Countries.** Companies is the default, because that's the
-  question: who gets your data.
-- **Click a group, or its arrow,** to see what's inside it, and again to close it. A
-  company opens into the apps that talk to it, the countries its servers are in, and the
-  servers themselves. An app opens into its companies, countries and servers. A country
-  opens into its companies, apps and servers. What's open stays open while the window is,
-  whichever grouping you switch to and back.
+- **Each row's upload** is under its figure, *↑ 37.3 MB*, and its bar ends in orange
+  for it, the color of what goes up on the map (#979).
+- **One list, by company** (#978), because that's the question: who gets your data. Under
+  each company's name are the apps that talk to it and the countries its servers are in,
+  the biggest two of each: *Google Chrome, Slack and 1 more · United States*.
+- **Click a company, or its arrow,** to see what's inside it, and again to close it: its
+  apps, its countries, and the servers themselves. What's open stays open while the window
+  is.
+- **All of one app, or one country:** press **Filter** on it inside any company, choose the
+  country on the map or under it, or search for it. The list then holds every company it
+  has to do with.
 - **Filter**, the funnel at the end of each row, narrows everything to it, as in every
-  list of the main window (#593): a company, app or country, or a row inside one. It
-  shows its word when you point at the row. Filtering Teams inside Microsoft reads
-  *Microsoft › Teams*. A row filtered to is highlighted and its button reads
+  list of the main window (#593): a company, or an app, country or server inside
+  one. It shows its word when you point at the row. Filtering Teams shows every company
+  Teams talks to; filter Microsoft too for Teams with Microsoft alone. A row filtered to is highlighted and its button reads
   **Filtered ✕**. Filtering opens and closes nothing: the list stays as you left it.
 - **What the list is narrowed to is said in words** (#798): a line under the switches reads
   *Showing only Mon, 16 Nov · Microsoft · Teams*. Each part has its own ✕, **Show
@@ -53,7 +55,7 @@ networks it covers. Then the period's name, its figures, and the counts.
   apps contacted in the hour after a call, say. Click the same bar again, or its ✕ in the
   *Showing only* line, for the whole period.
 - **Search**, the magnifying glass in the toolbar, finds a company, a network's
-  registered name, an app, a country or an address. A group found by something inside it
+  registered name, an app, a country or an address. A company found by a server inside it
   opens to show it, and closes again when the search is cleared.
 - **Day, Week, Month, Year**, the arrows and ⌘← ⌘→ move through time, as in every
   section, and **Networks: All / Wi-Fi / Hotspot** narrows it to one kind of network.
@@ -74,14 +76,14 @@ says who did (#955):
 - **Others** is only what other devices opened to this Mac: a phone playing to AirPlay, a
   computer using a shared folder or Remote Login, a stranger reaching a file-sharing app.
   Each device is a row that says what it reached and whether it came from the internet or
-  your own network. **Group by Apps** turns that round: what was reached, and by whom.
+  your own network, and opens into the apps it reached.
 
 It works with the total's three figures, the chart, the map and the *Showing only* line,
 which names it.
 
 - **Your own network isn't in the total,** as everywhere in the app: it isn't your internet
   data. A line under the figures says how much it was. Under **Others** the total holds it
-  too, and the same line says so. It isn't on the map.
+  too, and the same line says so. It has a line of its own under the map.
 - **A new device is said once.** A line at the top of Connections and in the popover says
   *New: 192.168.1.20 reached AirPlay Receiver*, with **Show** and **Dismiss**, and a
   notification comes with it. It's once for each device and app on your own network, and
@@ -117,32 +119,41 @@ In a narrow window, a row's bar shortens before its name does, here and in Usage
 and Ads and Trackers' Both (#534). A tag beside a name (*ALWAYS ALLOWED*, *ADS*, *METERED*)
 becomes its icon before the name is cut short; hover it, or ask VoiceOver, for its word.
 
-- **Countries are shaded by how much data went there**, in six steps a key in the corner
-  names: under 1 MB, 1–10 MB, 10–100 MB, 100 MB–1 GB, 1–10 GB, and 10 GB or more (#797).
-  A shade means the same amount whatever the period, and a country with a few kilobytes
-  still shows beside one with gigabytes. With **Blocked** shown, the steps count times
-  blocked, from under 10 to 100,000 or more.
+- **Two arcs for each country** (#979): a solid one, teal, for what came down to your Mac,
+  and a dashed one, orange, for what went up from it, each with an arrow the way the data
+  went. A thicker arc is more data, and the same thickness means the same amount whatever
+  the period. A ring marks where your Mac is; your own country has no arc, only its figures
+  under the map. Countries nothing went to are dots.
+- **It follows the switches:** choose ↓ or ↑ in the total and only those arcs are drawn;
+  **Started by** leaves out the rest. A diamond in a country's place, instead of a dot, is
+  where another device started a connection to this Mac.
+- **Under the map** are your own network, which is nowhere on a map, and each country, most
+  data first, with what came down and went up. Click one to show only it, and again for
+  everything. Tab reaches these as one stop: ↑ and ↓ move through them, and Return filters.
+  VoiceOver reads each with both figures.
+- **With Blocked shown**, there's no direction to draw: countries are shaded by times
+  blocked, in six steps a key in the corner names, from under 10 to 100,000 or more (#797).
 - **Hover a country** for a card with its top companies. **Click it** to narrow
   everything to it, and again to see everything.
-- **Narrow to a company, app or server**, and lines run from your country to where its
-  data went. Your country is the first of these that knows (#231): **Location**, when
+- **The arcs start from your country**, the first of these that knows (#231): **Location**, when
   NetworkMonitor already has it for Wi-Fi names (it never asks for it just for this);
   your Mac's **own internet address**, when it holds one the internet sees, such as an
-  IPv6 address; or your Mac's **Region setting**. Hover the ring where the lines start
+  IPv6 address; or your Mac's **Region setting**. Hover the ring where they meet
   to see which: *Your Mac, in Lebanon (from Location)*. Nothing is looked up online:
   the place Location gives is turned into a country with the map's own outlines, and
   only the country is kept.
-- **Lines pulse to the countries your apps reach right now** whenever the map shows
+- **Dots travel the arcs of the countries your apps reach right now** whenever the map shows
   traffic for a period that includes now, with no switch to turn on (#182). Only the
-  pulses redraw on their own, and nothing runs while Connections isn't on screen
+  dots redraw on their own, and nothing runs while Connections isn't on screen
   (another section, or the window closed, minimised or covered), while it shows Blocked
-  or a past period, or while nothing is answering.
+  or a past period, or while nothing is answering. With **Reduce Motion** on, in System
+  Settings › Accessibility, nothing moves.
 - **Drag to move, pinch or use the buttons to zoom.** Places too small to see at the
   current zoom, and places drawn inside another country such as Réunion, show as a dot
   when something went there.
 - **Cloudflare, Fastly and similar networks aren't placed.** They answer each address from
-  whichever data centre is nearest, so no one country is where the data went. The corner
-  of the map says how much went to them.
+  whichever data centre is nearest, so no one country is where the data went. A line
+  under the map says how much went to them.
 
 The outlines are Natural Earth's (public domain), drawn by the app. No map service is
 used and nothing is downloaded.
@@ -203,7 +214,7 @@ Right-click a company, app, country or server in Connections and choose
 **Block**, **Block on Hotspots** or **Always Allow** (#114). The row says so beside its name.
 
 **Rules** (#592), beside Traffic and Blocked under **Show**, with how many there are, lists
-every rule you've made, whatever the list is grouped by and whether or not the rule caught
+every rule you've made, whether or not the rule caught
 anything:
 
 - **Grouped by what each does:** Blocked, Blocked on hotspots, Always allowed. Each rule
@@ -219,7 +230,7 @@ anything:
   `*.example.com`), choose every app or one, and **Block** or **Always Allow**. A rule for a
   site covers every name under it.
 - The period and All, Wi-Fi or Hotspot still apply, since they set what each rule did; the
-  toolbar's search finds a rule by what it's about, its app or its network. Group by, the
+  toolbar's search finds a rule by what it's about, its app or its network. The
   chart and the map are for Traffic and Blocked, so they hide.
 - Under the list, Ads and Trackers' own rules are a click away, as Connections' are from
   there.
@@ -548,8 +559,8 @@ under its rule in Rules.
 The overview reads `list_blocks` in History (#250), so it starts from when that was added, is kept as
 long as History, and Clear History clears it.
 
-**Show: Blocked**, beside *Group by*, lists what was blocked instead of what was sent: the same
-period, grouping, search and map, counting connections rather than bytes. Right-click one to
+**Show: Blocked** lists what was blocked instead of what was sent: the same
+period, list, search and map, counting connections rather than bytes. Right-click one to
 allow it.
 
 **Let apps connect**, in Connections' settings, is one of three:

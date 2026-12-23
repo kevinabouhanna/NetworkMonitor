@@ -135,7 +135,7 @@ func runAccessibilityTests() {
             Check.test("The main window reads as one: sidebar, toolbar and section\(language)") {
                 RunLoop.main.run(until: Date().addingTimeInterval(0.4))
                 let names = namesNow()
-                for name in MainSection.allCases.map(\.title) + [L("View"), L("Period"), L("Group by")] {
+                for name in MainSection.allCases.map(\.title) + [L("View"), L("Period"), L("Show")] {
                     Check.expectTrue(names.contains(name), "the main window has no \(name) in \(names)")
                 }
             }
@@ -987,20 +987,17 @@ func runAccessibilityTests() {
             }
             // Each view's other groupings, over a week (#449).
             let glance = model.glance
-            let saved = (glance.period, glance.dataGrouping, glance.connectionsGrouping, glance.adsGrouping)
+            let saved = (glance.period, glance.dataGrouping, glance.adsGrouping)
             glance.period = .week
             model.popoverSection = .today
             glance.dataGrouping = .networks
             check(popover, "The popover › today by networks, this week\(language)")
             model.popoverSection = .companies
-            for grouping in [ConnectionsGrouping.countries, .apps] {
-                glance.connectionsGrouping = grouping
-                check(popover, "The popover › companies by \(grouping.rawValue), this week\(language)")
-            }
+            check(popover, "The popover › companies, this week\(language)")
             model.popoverSection = .blocked
             glance.adsGrouping = .apps
             check(popover, "The popover › blocked by apps, this week\(language)")
-            (glance.period, glance.dataGrouping, glance.connectionsGrouping, glance.adsGrouping) = saved
+            (glance.period, glance.dataGrouping, glance.adsGrouping) = saved
             model.popoverSection = .today
 
             // The Data Today widget (#108), each size, with figures and

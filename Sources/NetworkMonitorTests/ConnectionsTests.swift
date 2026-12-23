@@ -30,7 +30,7 @@ func runConnectionsTests() {
     Check.suite("Connections — grouping") {
 
         Check.test("by company, biggest first, each opening into apps, countries and servers") {
-            let groups = ConnectionsReport.groups(sample, by: .companies, locale: english)
+            let groups = ConnectionsReport.groups(sample, locale: english)
             Check.expectEqual(groups.map(\.item.title),
                               ["Microsoft", "Google", "Hosted on Google", "Unknown network"])
             let microsoft = groups[0]
@@ -45,26 +45,44 @@ func runConnectionsTests() {
         // Google's own network and Google Cloud are different answers, and the
         // second must not read as Google.
         Check.test("keeps a host apart from the company of the same name") {
-            let groups = ConnectionsReport.groups(sample, by: .companies, locale: english)
+            let groups = ConnectionsReport.groups(sample, locale: english)
             let hosted = groups.first { $0.item.isHost }
             Check.expectEqual(hosted?.item.title, "Hosted on Google")
             Check.expectEqual(hosted?.item.total, 100)
             Check.expectEqual(groups.first { $0.item.title == "Google" }?.item.total, 450)
         }
 
-        Check.test("by app and by country, turned around") {
-            let apps = ConnectionsReport.groups(sample, by: .apps, locale: english)
-            Check.expectEqual(apps.map(\.item.title), ["Teams", "Chrome", "Mail"])
-            Check.expectEqual(apps[0].sections.map(\.dimension), [.company, .country, .server])
-            let countries = ConnectionsReport.groups(sample, by: .countries, locale: english)
-            Check.expectEqual(countries.map(\.item.title),
-                              ["United States", "Netherlands", "Ireland", "Unknown country"])
-            Check.expectEqual(countries[0].sections[0].items.map(\.title), ["Google", "Hosted on Google"])
+        Check.test("each company names its apps and countries, two of each and then how many more (#978)") {
+            let groups = ConnectionsReport.groups(sample, locale: english)
+            Check.expectEqual(groups[0].item.subtitle, "Teams · " + ["Netherlands", "Ireland"].joined(separator: L(", ")))
+            Check.expectEqual(groups[1].item.subtitle, "Chrome · United States")
+            let busy = ["A", "B", "C", "D"].enumerated().map {
+                connection($0.element, "17.0.0.\($0.offset)", Int64(400 - $0.offset), country: "US", owner: owner("Apple"))
+            }
+            Check.expectEqual(ConnectionsReport.groups(busy, locale: english).first?.item.subtitle,
+                              L("%@ and %@ more", ["A", "B"].joined(separator: L(", ")), "2") + " · United States")
+            // Two copies of curl, one name.
+            let copies = ["/usr/bin/curl", "/opt/curl"].map {
+                Connection(usage: ServerUsage(appKey: $0, address: "17.0.0.1", bytesIn: 5, bytesOut: 0,
+                                              firstSeen: reference, appName: "curl"),
+                           country: "US", owner: owner("Apple"))
+            }
+            Check.expectEqual(ConnectionsReport.groups(copies, locale: english).first?.item.subtitle, "curl · United States")
+        }
+
+        // What Group by Apps and Countries were for (#978).
+        Check.test("an app's or a country's connections are one filter away, whatever the company") {
+            let teams = ConnectionsReport.groups(sample, filter: ConnectionsFilter(keys: [.app: "Teams"]), locale: english)
+            Check.expectEqual(teams.map(\.item.title), ["Microsoft"])
+            let chrome = ConnectionsReport.groups(sample, filter: ConnectionsFilter(keys: [.app: "Chrome"]), locale: english)
+            Check.expectEqual(chrome.map(\.item.title), ["Google", "Hosted on Google"])
+            let us = ConnectionsReport.groups(sample, filter: ConnectionsFilter(keys: [.country: "US"]), locale: english)
+            Check.expectEqual(us.map(\.item.total), [450, 100])
         }
 
         Check.test("an app's servers past the hourly limit read as other servers") {
             let other = connection("Torrent", UsageHistory.otherServers, 70, country: nil, owner: nil)
-            let groups = ConnectionsReport.groups([other], by: .companies, locale: english)
+            let groups = ConnectionsReport.groups([other], locale: english)
             Check.expectEqual(groups.first?.item.title, "Other servers")
             Check.expectEqual(ConnectionsReport.summary([other]).servers, 0)
         }
@@ -74,20 +92,20 @@ func runConnectionsTests() {
 
         Check.test("a filter keeps only what matches every chip") {
             let filter = ConnectionsFilter(keys: [.company: "Microsoft", .country: "IE"])
-            let groups = ConnectionsReport.groups(sample, by: .companies, filter: filter, locale: english)
+            let groups = ConnectionsReport.groups(sample, filter: filter, locale: english)
             Check.expectEqual(groups.map(\.item.total), [300])
         }
 
         Check.test("search finds a company, a registered name, a country, an app or an address") {
             func titles(_ query: String) -> [String] {
-                ConnectionsReport.groups(sample, by: .apps, search: query, locale: english).map(\.item.title)
+                ConnectionsReport.groups(sample, search: query, locale: english).map(\.item.title)
             }
-            Check.expectEqual(titles("micro"), ["Teams"])
-            Check.expectEqual(titles("Google Inc"), ["Chrome"])
-            Check.expectEqual(titles("ireland"), ["Teams"])
-            Check.expectEqual(titles("mail"), ["Mail"])
-            Check.expectEqual(titles("100.64"), ["Mail"])
-            Check.expectEqual(titles("  "), ["Teams", "Chrome", "Mail"], "blank searches nothing out")
+            Check.expectEqual(titles("micro"), ["Microsoft"])
+            Check.expectEqual(titles("Google Inc").first, "Google")
+            Check.expectEqual(titles("ireland"), ["Microsoft"])
+            Check.expectEqual(titles("mail"), ["Unknown network"])
+            Check.expectEqual(titles("100.64"), ["Unknown network"])
+            Check.expectEqual(titles("  ").count, 4, "blank searches nothing out")
         }
 
         Check.test("the summary counts companies and countries, not placeholders") {
@@ -106,7 +124,7 @@ func runConnectionsTests() {
 
         // Cloudflare answers from whichever data centre is nearest, so the
         // country its addresses are filed under is not where the data went.
-        Check.test("the map shades countries, and keeps anycast networks off it") {
+        Check.test("the map holds countries, and keeps anycast networks off it") {
             let cloudflare = NetworkOwner(asn: 13335, registeredName: "Cloudflare, Inc.",
                                           company: Company(name: "Cloudflare", isHost: true, answersEverywhere: true))
             let extra = [
@@ -114,7 +132,7 @@ func runConnectionsTests() {
                 connection("Torrent", UsageHistory.otherServers, 90, country: nil, owner: nil),
             ]
             let geography = ConnectionsReport.geography(sample + extra)
-            Check.expectEqual(geography.countries, ["NL": 500, "IE": 300, "US": 550])
+            Check.expectEqual(geography.places.mapValues(\.bytesIn), ["NL": 500, "IE": 300, "US": 550])
             Check.expectEqual(geography.everywhere, 700)
             Check.expectEqual(geography.everywhereCompanies, ["Cloudflare"])
             Check.expectEqual(ConnectionsReport.companies(inCountry: "US", sample + extra).map(\.item.title),
@@ -223,31 +241,17 @@ func runConnectionsTests() {
         }
     }
 
-    Check.suite("Connections — the map's six steps (#797)") {
+    Check.suite("Connections — the map's six steps for Blocked (#797)") {
 
-        Check.test("each amount gets its step, at every step's edges") {
-            let mb: Int64 = 1_048_576
-            let gb: Int64 = 1_073_741_824
-            let cases: [(Int64, Int?)] = [
-                (0, nil), (1, 0), (mb - 1, 0), (mb, 1), (10 * mb - 1, 1), (10 * mb, 2),
-                (100 * mb - 1, 2), (100 * mb, 3), (gb - 1, 3), (gb, 4), (10 * gb - 1, 4), (10 * gb, 5),
-                (Int64.max, 5),
-            ]
-            for (bytes, step) in cases {
-                Check.expectEqual(MapSteps.step(bytes, .bytes), step, "\(bytes) bytes")
-            }
-            Check.expectEqual(MapSteps.step(9, .blocked), 0)
-            Check.expectEqual(MapSteps.step(10, .blocked), 1)
-            Check.expectEqual(MapSteps.step(100_000, .blocked), 5)
+        Check.test("each number of times gets its step, at every step's edges") {
+            Check.expectNil(MapSteps.step(0))
+            Check.expectEqual(MapSteps.step(1), 0)
+            Check.expectEqual(MapSteps.step(9), 0)
+            Check.expectEqual(MapSteps.step(10), 1)
+            Check.expectEqual(MapSteps.step(100_000), 5)
         }
 
-        Check.test("Russia's 55.4 MB and the United States' 43.9 GB are three steps apart") {
-            Check.expectEqual(MapSteps.step(58_090_000, .bytes), 2)
-            Check.expectEqual(MapSteps.step(47_137_000_000, .bytes), 5)
-        }
-
-        Check.test("a few kilobytes still shows: the lightest step, plainly apart from the empty land") {
-            Check.expectEqual(MapSteps.step(3_000, .bytes), 0)
+        Check.test("each shade is plainly apart from the next") {
             func oklab(_ hex: UInt32) -> [Double] {
                 func channel(_ shift: UInt32) -> Double {
                     let c = Double((hex >> shift) & 0xFF) / 255
@@ -264,10 +268,7 @@ func runConnectionsTests() {
             func distance(_ a: UInt32, _ b: UInt32) -> Double {
                 zip(oklab(a), oklab(b)).map { ($0 - $1) * ($0 - $1) }.reduce(0, +).squareRoot()
             }
-            for (name, empty, shades) in [("light", MapSteps.emptyLight, MapSteps.light),
-                                          ("dark", MapSteps.emptyDark, MapSteps.dark)] {
-                let gap = distance(empty, shades[0])
-                Check.expectTrue(gap >= 0.05, "\(name): empty land and step 0 are only \(gap) apart")
+            for (name, shades) in [("light", MapSteps.light), ("dark", MapSteps.dark)] {
                 for k in 1..<shades.count {
                     let step = distance(shades[k - 1], shades[k])
                     Check.expectTrue(step >= 0.08, "\(name): steps \(k - 1) and \(k) are only \(step) apart")
@@ -295,10 +296,56 @@ func runConnectionsTests() {
         }
 
         Check.test("the key names every step") {
-            Check.expectEqual(MapSteps.labels(.bytes).count, MapSteps.count)
-            Check.expectEqual(MapSteps.labels(.blocked).count, MapSteps.count)
-            Check.expectEqual(MapSteps.labels(.bytes).first, L("Under 1 MB"))
-            Check.expectEqual(MapSteps.labels(.bytes).last, L("10 GB or more"))
+            Check.expectEqual(MapSteps.labels.count, MapSteps.count)
+        }
+    }
+
+    Check.suite("Connections — the map's arcs (#979)") {
+
+        let geography = ConnectionsGeography(places: [
+            "US": ConnectionsPlace(bytesIn: 1_300_000_000, bytesOut: 90_000_000, cameIn: true),
+            "IE": ConnectionsPlace(bytesIn: 3_000_000, bytesOut: 41_000_000),
+            "NL": ConnectionsPlace(bytesIn: 2_000, bytesOut: 0),
+            "DE": ConnectionsPlace(bytesIn: 9_000_000, bytesOut: 9_000_000),
+        ])
+        func drawn(_ direction: DataDirection) -> [String] {
+            MapArcs.lines(geography, direction, home: "DE").map { $0.code + ($0.isUp ? "↑" : "↓") }
+        }
+
+        Check.test("each country has an arc down and an arc up, the biggest on top, none to home") {
+            Check.expectEqual(drawn(.both), ["NL↓", "IE↓", "IE↑", "US↓", "US↑"])
+            let up = MapArcs.lines(geography, .both, home: "DE").first { $0.code == "IE" && $0.isUp }
+            Check.expectEqual(up?.bytes, 41_000_000)
+        }
+
+        Check.test("one direction chosen draws only its arcs") {
+            Check.expectEqual(drawn(.down), ["NL↓", "IE↓", "US↓"])
+            Check.expectEqual(drawn(.up), ["IE↑", "US↑"])
+        }
+
+        Check.test("thicker is more, nothing is no line, and a few kilobytes still shows") {
+            let widths = [2_000, 3_000_000, 41_000_000, 1_300_000_000].map { MapArcs.width(Int64($0)) }
+            Check.expectEqual(MapArcs.width(0), 0)
+            Check.expectTrue(widths[0] >= 1, "\(widths)")
+            for k in 1..<widths.count { Check.expectTrue(widths[k] > widths[k - 1], "\(widths)") }
+            Check.expectEqual(MapArcs.width(.max), MapArcs.widest)
+        }
+
+        Check.test("the map follows Started by, and your own network is a line under it") {
+            func came(_ address: String, _ place: IncomingPlace, _ down: Int64, _ up: Int64, country: String?) -> Connection {
+                Connection(usage: ServerUsage(appKey: "Chrome", address: address, bytesIn: down, bytesOut: up,
+                                              firstSeen: reference, appName: "Chrome"),
+                           country: country, owner: nil,
+                           incoming: IncomingUsage(appKey: "Chrome", appName: "Chrome", address: address, port: 7_000,
+                                                   place: place, bytesIn: down, bytesOut: up))
+            }
+            let theirs = [came("192.168.1.42", .ownNetwork, 40, 2, country: nil),
+                          came("142.250.0.9", .internet, 5, 6, country: "US")]
+            let map = ConnectionsReport.geography(sample + theirs, locale: english)
+            Check.expectEqual(map.places["US"], ConnectionsPlace(bytesIn: 555, bytesOut: 6, cameIn: true))
+            Check.expectEqual(map.places["NL"]?.cameIn, false)
+            Check.expectEqual(map.ownNetwork, ConnectionsPlace(bytesIn: 40, bytesOut: 2, cameIn: true))
+            Check.expectEqual(ConnectionsReport.geography(theirs, locale: english).places.keys.sorted(), ["US"])
         }
     }
 

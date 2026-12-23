@@ -11,7 +11,8 @@ public struct Connection: Equatable {
     /// address is that device's, not a server's.
     public var incoming: IncomingUsage? = nil
 
-    public init(usage: ServerUsage, country: String?, owner: NetworkOwner?) {
+    public init(usage: ServerUsage, country: String?, owner: NetworkOwner?, incoming: IncomingUsage? = nil) {
+        self.incoming = incoming
         self.usage = usage
         self.country = country
         self.owner = owner
@@ -105,7 +106,7 @@ public enum StartedBy: String, CaseIterable, Identifiable {
     }
 }
 
-/// The four things a connection can be grouped by.
+/// The four things a connection is: a row's company, and what's inside it.
 public enum ConnectionsDimension: String, CaseIterable, Identifiable {
     case company, app, country, server
 
@@ -128,33 +129,6 @@ public enum ConnectionsDimension: String, CaseIterable, Identifiable {
         case .app:     return L("Apps")
         case .country: return L("Countries")
         case .server:  return L("Servers")
-        }
-    }
-}
-
-/// What the window's list is grouped by: Companies first, because which
-/// companies get your data is the question it's there to answer.
-public enum ConnectionsGrouping: String, CaseIterable, Identifiable {
-    case companies, apps, countries
-
-    public var id: String { rawValue }
-    public var label: String { dimension.plural }
-
-    public var dimension: ConnectionsDimension {
-        switch self {
-        case .companies: return .company
-        case .apps:      return .app
-        case .countries: return .country
-        }
-    }
-
-    /// The sections inside each group, in order: the other two groupings, then
-    /// the servers themselves.
-    public var sections: [ConnectionsDimension] {
-        switch self {
-        case .companies: return [.app, .country, .server]
-        case .apps:      return [.company, .country, .server]
-        case .countries: return [.company, .app, .server]
         }
     }
 }
@@ -241,15 +215,48 @@ public struct ConnectionsSummary: Equatable {
     public var total: Int64 { bytesIn + bytesOut }
 }
 
-/// What the map shades: bytes per country, and apart from them what went to
-/// networks that answer from everywhere, which no one country can stand for.
+/// What moved to and from one country, or the Mac's own network (#979).
+public struct ConnectionsPlace: Equatable {
+    public var bytesIn: Int64 = 0
+    public var bytesOut: Int64 = 0
+    /// Another device there started a connection to this Mac.
+    public var cameIn = false
+
+    public init(bytesIn: Int64 = 0, bytesOut: Int64 = 0, cameIn: Bool = false) {
+        self.bytesIn = bytesIn
+        self.bytesOut = bytesOut
+        self.cameIn = cameIn
+    }
+
+    public func value(_ direction: DataDirection) -> Int64 { direction.of(in: bytesIn, out: bytesOut) }
+
+    static func + (place: Self, connection: Connection) -> Self {
+        Self(bytesIn: place.bytesIn + connection.usage.bytesIn, bytesOut: place.bytesOut + connection.usage.bytesOut,
+             cameIn: place.cameIn || connection.incoming != nil)
+    }
+}
+
+/// What the map draws: each country's data both ways, and apart from them
+/// what went to networks that answer from everywhere, which no one country
+/// can stand for.
 public struct ConnectionsGeography: Equatable {
-    public var countries: [String: Int64] = [:]
+    public var places: [String: ConnectionsPlace] = [:]
     public var everywhere: Int64 = 0
     /// Those networks, biggest first: "Cloudflare", "Fastly".
     public var everywhereCompanies: [String] = []
-    /// Devices on the Mac's own network, which are nowhere on a map (#955).
-    public var ownNetworkDevices = 0
+    /// The Mac's own network, which is nowhere on a map (#955): a line of its
+    /// own under it.
+    public var ownNetwork: ConnectionsPlace?
+
+    public init(places: [String: ConnectionsPlace] = [:]) { self.places = places }
+
+    /// Countries, biggest first by what's shown; by code where they're even.
+    public func ranked(_ direction: DataDirection) -> [(code: String, place: ConnectionsPlace)] {
+        places.map { (code: $0.key, place: $0.value) }.sorted {
+            let (left, right) = ($0.place.value(direction), $1.place.value(direction))
+            return left != right ? left > right : $0.code < $1.code
+        }
+    }
 }
 
 /// Groups named connections into the window's list. No AppKit and no storage,
@@ -417,10 +424,14 @@ public enum ConnectionsReport {
         }
     }
 
-    /// The list: `connections` narrowed by `filter` and `search`, grouped, each
+    /// What a company opens into, in order.
+    static let sections: [ConnectionsDimension] = [.app, .country, .server]
+
+    /// The list (#978): `connections` narrowed by `filter` and `search`, by
+    /// company, naming the apps and countries of each. Each
     /// group and each section biggest first, by what went `direction` (#955);
     /// what moved nothing that way is left out.
-    public static func groups(_ connections: [Connection], by grouping: ConnectionsGrouping,
+    public static func groups(_ connections: [Connection],
                               filter: ConnectionsFilter = ConnectionsFilter(),
                               search: String = "", direction: DataDirection = .both,
                               locale: Locale = .current) -> [ConnectionsGroup] {
@@ -446,14 +457,14 @@ public enum ConnectionsReport {
         }
 
         for connection in shown {
-            let key = key(of: connection, grouping.dimension)
+            let key = key(of: connection, .company)
             if heads[key] == nil {
-                heads[key] = item(for: connection, grouping.dimension, locale: locale)
+                heads[key] = item(for: connection, .company, locale: locale)
                 order.append(key)
             }
             heads[key]?.add(connection.usage)
             note(connection, key)
-            for dimension in grouping.sections {
+            for dimension in Self.sections {
                 let child = self.key(of: connection, dimension)
                 if sections[key, default: [:]][dimension, default: [:]][child] == nil {
                     sections[key, default: [:]][dimension, default: [:]][child]
@@ -466,31 +477,50 @@ public enum ConnectionsReport {
 
         return order.compactMap { key -> ConnectionsGroup? in
             guard let head = heads[key] else { return nil }
-            let groupSections = grouping.sections.map { dimension in
+            let groupSections = Self.sections.map { dimension in
                 ConnectionsGroup.Section(
                     dimension: dimension,
                     items: (sections[key]?[dimension] ?? [:]).values
                         .map { finished($0, key + "/" + dimension.rawValue + "/" + $0.key) }
                         .sorted(by: biggestFirst))
             }
-            return ConnectionsGroup(item: finished(head, key), sections: groupSections)
+            var item = finished(head, key)
+            if item.key != unknownKey, item.key != otherKey, !item.cameIn {
+                item.subtitle = names(in: groupSections)
+            }
+            return ConnectionsGroup(item: item, sections: groupSections)
         }
         .sorted { biggestFirst($0.item, $1.item) }
+    }
+
+    /// Under a company: its apps, then its countries, the biggest two of each
+    /// named, "Google Chrome, Slack and 1 more · United States" (#978).
+    static func names(in sections: [ConnectionsGroup.Section]) -> String? {
+        let parts = [ConnectionsDimension.app, .country].compactMap { dimension -> String? in
+            // Two copies of one tool share a name: said once.
+            var seen = Set<String>()
+            let titles = (sections.first { $0.dimension == dimension }?.items.map(\.title) ?? []).filter { seen.insert($0).inserted }
+            guard !titles.isEmpty else { return nil }
+            let shown = titles.prefix(2).joined(separator: L(", "))
+            return titles.count > 2 ? L("%@ and %@ more", shown, String(titles.count - 2)) : shown
+        }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
     /// The totals for the same narrowing: both directions' bytes, which the
     /// switch between them shows, and how many moved anything `direction`.
     /// What stayed on the Mac's own network is apart, and in the total only
-    /// where the total is of what came in (#955).
+    /// where the total is of what came in (#955), or of that network alone (#979).
     public static func summary(_ connections: [Connection], filter: ConnectionsFilter = ConnectionsFilter(),
                                search: String = "", direction: DataDirection = .both,
                                startedBy: StartedBy = .anyone, locale: Locale = .current) -> ConnectionsSummary {
         let shown = narrowed(connections, filter: filter, search: search, locale: locale)
         var summary = ConnectionsSummary()
         var seen: [ConnectionsDimension: Set<String>] = [:]
+        let countsOwn = startedBy == .others || filter.keys[.country] == ownNetworkKey
         var devices = Set<String>(), apps = Set<String>()
         for connection in shown {
-            if connection.isCounted || startedBy == .others {
+            if connection.isCounted || countsOwn {
                 summary.bytesIn += connection.usage.bytesIn
                 summary.bytesOut += connection.usage.bytesOut
             }
@@ -519,29 +549,27 @@ public enum ConnectionsReport {
         return summary
     }
 
-    /// The map's shading for the same narrowing. Addresses the data places
+    /// The map for the same narrowing, each country with both directions. Addresses the data places
     /// nowhere, and an app's servers past its hourly limit, aren't on it.
     public static func geography(_ connections: [Connection], filter: ConnectionsFilter = ConnectionsFilter(),
                                  search: String = "", direction: DataDirection = .both,
                                  locale: Locale = .current) -> ConnectionsGeography {
         var geography = ConnectionsGeography()
         var everywhere: [String: Int64] = [:]
-        var atHome = Set<String>()
         for connection in narrowed(connections, filter: filter, search: search, locale: locale) {
             let bytes = connection.value(direction)
             guard bytes > 0 else { continue }
             if let incoming = connection.incoming, incoming.place.isOwnNetwork {
-                atHome.insert(deviceKey(incoming))
+                geography.ownNetwork = (geography.ownNetwork ?? ConnectionsPlace()) + connection
                 continue
             }
             if let company = connection.owner?.company, company.answersEverywhere {
                 geography.everywhere += bytes
                 everywhere[company.name, default: 0] += bytes
             } else if let country = connection.country, !connection.isOtherServers {
-                geography.countries[country, default: 0] += bytes
+                geography.places[country] = (geography.places[country] ?? ConnectionsPlace()) + connection
             }
         }
-        geography.ownNetworkDevices = atHome.count
         geography.everywhereCompanies = everywhere.sorted { $0.value > $1.value }.map(\.key)
         return geography
     }
