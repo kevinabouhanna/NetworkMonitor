@@ -4,8 +4,8 @@
 
 **Goal:** NetworkMonitor's numbers where people already are: on the desktop, in Terminal, or
 asked in plain words, or for the whole network from the router. The widget is done, data used
-in the menu bar is done, the iPhone app is decided against for now, and the other three are ideas, each starting by deciding who it's for
-and what it should do.
+in the menu bar is done, the iPhone app has a phase of its own (Phase 9), and the other three are
+ideas, each starting by deciding who it's for and what it should do.
 
 ## The plans
 
@@ -32,5 +32,5 @@ and what it should do.
   2026. Apple gives apps no tool to see, count or limit the hotspot; an unofficial counter might
   add the data of the phone and of other devices, untested on a real iPhone. Kevin chose the Mac
   only: one plain switch to save data and a data limit (#1012), then only the apps you allow at
-  the limit (#1013), both in Phase 1. If the app is taken up again, it starts with a test on a
-  real iPhone.
+  the limit (#1013), both in Phase 1. Taken up again on 24 Dec 2026, for the phone's own
+  mobile data, as [Phase 9](09-iphone-app.md).

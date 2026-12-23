@@ -41,7 +41,8 @@ Each phase ends with something people use. Phase numbers are names; the order is
 | **5. Releases people check first** | 1.31.0 out; a beta channel, so Kevin and beta users see a version before everyone; the tooling kept in order | [05-releases](phases/05-releases.md) |
 | **6. First run, name and logo** | A first run that explains every permission; a distinctive name, a stronger logo and the app's own website address | [06-first-run-and-brand](phases/06-first-run-and-brand.md) |
 | **7. The launch** | The app polished, a launch video, posts where Mac users look, and a small ads experiment | [07-launch](phases/07-launch.md) |
-| **8. Your data outside the app** | Ideas to decide: an iPhone app that starts with the hotspot, a Terminal command, asking an AI about the network, the router | [08-data-outside-the-app](phases/08-data-outside-the-app.md) |
+| **8. Your data outside the app** | Ideas to decide: a Terminal command, asking an AI about the network, the router | [08-data-outside-the-app](phases/08-data-outside-the-app.md) |
+| **9. The iPhone app** | The phone's mobile data against its plan, on the phone and on the Mac; first a test of whether it can be counted | [09-iphone-app](phases/09-iphone-app.md) |
 
 ## The roadmap
 
@@ -79,6 +80,8 @@ Why this order (13 Nov 2026, #605; reviewed the same day, #644):
 7. **Ideas last**: a Terminal command, an AI and the router, each decided before anything is
    built. The research for an iPhone app (#958) came sooner, since Kevin asked for its plan
    (22 Dec 2026); he chose the Mac only, with a data limit (#1012).
+8. **The iPhone app, beside the rest** (24 Dec 2026): once the Mac's limit was out, Kevin asked for
+   its plan and said start. Only the test on his phone (#1022) is Now; the rest waits for it.
 
 **What makes a good item** (#644): something people get, or a release that's due, named for
 what it brings. Now and Next say exactly what's being built: when an item is an umbrella with
