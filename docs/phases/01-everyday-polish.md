@@ -17,7 +17,13 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
   came in." Two filters: the data's direction, in Usage History and in Connections' list, chart
   and map, which the history already holds; and who started each connection, which isn't
   recorded today. The research on similar apps and the design are in one artifact, linked on
-  the issue; Kevin picks there, then it's built.
+  the issue. Kevin picked on 23 Dec 2026: the total is the switch, *Started by* has its own,
+  and something new coming in shows a line and one notification. Being built.
+- **A map worth looking at, showing both directions** (#979, Now), Kevin on 22 Dec 2026: "current
+  map looks boring, and it doesn't show both input and output connections". A recommended option
+  and two others in one artifact with #978; built after #955, whose directions it draws.
+- **One list in Connections instead of three** (#978, Now), Kevin on 22 Dec 2026: "combine
+  Companies Apps Countries in connections … lets make it simpler." Designed with #979.
 
 Done on 22 Dec 2026, in 1.41.0 beta 1:
 
