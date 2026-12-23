@@ -194,3 +194,113 @@ struct PopoverTotalsSection: View {
         }
     }
 }
+
+/// Data used's color in the menu bar (#1009), as Live speed has its colors:
+/// the menu bar's own first, the default, then ready-made colors, and your
+/// own behind Custom…. Kevin, 23 Dec 2026: "I should be able to change the
+/// color of data too, just like live speed."
+struct DataColorSection: View {
+    @ObservedObject var colors: MenuBarColors
+    @ObservedObject var state: SettingsPaneState
+
+    static let menuBarID = SpeedColorPresets.menuBarID
+    /// What the color well shows while Menu bar is picked.
+    static let wellStandIn = MenuBarColors.normalized(.white)
+
+    var body: some View {
+        let chosen = colors.data == nil ? Self.menuBarID : colors.dataPreset
+        let custom = state.customDataColorShown || (colors.data != nil && colors.dataPreset == nil)
+        Section {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 7), spacing: 10) {
+                choice(L("Menu bar"), id: Self.menuBarID, chosen: chosen,
+                       hint: L("Data used in the menu bar's own color, like macOS's icons")) {
+                    HStack(spacing: 0) {
+                        sample(.white, background: Color(white: 0.12))
+                        sample(.black, background: Color(white: 0.93))
+                    }
+                } action: { colors.data = nil }
+                ForEach(MenuBarColors.dataPresets, id: \.id) { preset in
+                    choice(preset.name, id: preset.id, chosen: chosen, hint: nil) {
+                        HStack(spacing: 0) {
+                            sample(preset.color, background: Color(white: 0.12))
+                            sample(MenuBarColors.readable(preset.color, onDark: false,
+                                                          lightest: MenuBarColors.lightestOnLightBar),
+                                   background: Color(white: 0.93))
+                        }
+                    } action: { colors.data = preset.color }
+                }
+            }
+            if !custom {
+                HStack {
+                    Spacer()
+                    Button(L("Custom…")) { state.customDataColorShown = true }
+                }
+            } else {
+                ExplainedRow(L("Color"), L("Drawn as picked on a dark menu bar. On a light one, as over a light wallpaper, it's drawn darker, in the same hue, so it stays readable."), docs: .menuBarReadout) {
+                    ColorPicker(L("Color"), selection: binding, supportsOpacity: false)
+                        .labelsHidden()
+                }
+                .onAppear { state.customDataColorShown = true }
+            }
+        } header: {
+            Text(L("Data used's color"))
+        } footer: {
+            SettingsFootnote(L("In the menu bar. Menu bar: its own color, white on a dark bar and black on a light one, like macOS's icons, readable over any wallpaper."))
+        }
+        .onDisappear { state.customDataColorShown = false }
+    }
+
+    /// The color well's: whatever space the color panel hands back, the
+    /// sRGB color that's saved.
+    private var binding: Binding<CGColor> {
+        Binding(get: { (colors.data ?? Self.wellStandIn).cgColor },
+                set: { picked in
+                    guard let color = NSColor(cgColor: picked) else { return }
+                    state.customDataColorShown = true
+                    let new = MenuBarColors.normalized(color)
+                    // The panel sends its color again while it's open: with
+                    // Menu bar picked, that's the well's stand-in white, never
+                    // a choice, or Menu bar wouldn't stay picked.
+                    let shown = colors.data ?? Self.wellStandIn
+                    guard MenuBarColors.hex(shown) != MenuBarColors.hex(new) else { return }
+                    colors.data = new
+                })
+    }
+
+    private func choice<Sample: View>(_ name: String, id: String, chosen: String?, hint: String?,
+                                      @ViewBuilder sample: () -> Sample,
+                                      action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 4) {
+                sample()
+                    .clipShape(RoundedRectangle(cornerRadius: 5))
+                    .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(Color.secondary.opacity(0.35)))
+                Text(name).font(.callout).lineLimit(1).minimumScaleFactor(0.8)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(5)
+            .overlay(RoundedRectangle(cornerRadius: 7)
+                .strokeBorder(chosen == id ? Color.accentColor : .clear, lineWidth: 2))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(name)
+        .accessibilityHint(hint ?? "")
+        .accessibilityAddTraits(chosen == id ? .isSelected : [])
+        .help(hint ?? name)
+    }
+
+    /// Data used's figure as the menu bar shows it, in one color.
+    private func sample(_ color: NSColor, background: Color) -> some View {
+        VStack(alignment: .trailing, spacing: 0) {
+            Text(verbatim: ByteFormat.bytes(1_200_000_000)).foregroundStyle(Color(nsColor: color))
+            Text(L("Today")).foregroundStyle(Color(nsColor: color).opacity(0.72))
+        }
+        .font(.system(size: 10, design: .monospaced))
+        .lineLimit(1).minimumScaleFactor(0.6)
+        .padding(.horizontal, 5).padding(.vertical, 4)
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .background(background)
+        .accessibilityHidden(true)
+    }
+}

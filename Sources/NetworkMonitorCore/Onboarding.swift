@@ -268,13 +268,14 @@ struct OnboardingPreview: View {
     @ObservedObject var placement: AppPlacementSetting
 
     var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { _ in
+        TimelineView(.periodic(from: .now, by: 1)) { context in
             VStack(spacing: 0) {
                 HStack(spacing: 6) {
                     Spacer(minLength: 0)
                     if placement.placement.showsMenuBar {
                         ForEach(placement.itemsShown.reversed()) { part in
-                            MenuBarPartPicture(part: part, model: model, placement: placement)
+                            MenuBarPartPicture(part: part, model: model, placement: placement,
+                                               colors: model.menuBarColors, date: context.date)
                         }
                     } else {
                         Text(L("Nothing in the menu bar"))

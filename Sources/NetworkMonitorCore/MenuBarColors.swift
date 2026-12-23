@@ -129,6 +129,35 @@ public final class MenuBarColors: ObservableObject {
     /// What a speed test is drawn in for the current live colours.
     @Published public private(set) var test: MenuBarTints
 
+    /// Data used's color in the menu bar (#1009), or nil for the menu bar's
+    /// own, as macOS draws its icons (#956): the default. Kevin, 23 Dec
+    /// 2026: "I should be able to change the color of data too, just like
+    /// live speed". Saved only while one is picked.
+    @Published public var data: NSColor? {
+        didSet {
+            guard data.map(Self.hex) != oldValue.map(Self.hex) else { return }
+            if let data { defaults.set(Self.hex(data), forKey: Keys.data) } else { defaults.removeObject(forKey: Keys.data) }
+        }
+    }
+
+    /// The colors Data used can take besides the menu bar's own: each
+    /// pair's first color, under its name.
+    public static var dataPresets: [(id: String, name: String, color: NSColor)] {
+        presets.map { ($0.id, $0.name, $0.tints.down) }
+    }
+
+    /// A figure part's color in the menu bar, or nil for the bar's own.
+    public func color(of part: MenuBarPart) -> NSColor? {
+        part == .data ? data : nil
+    }
+
+    /// The ready-made color Data used is in, or nil for the menu bar's own
+    /// or a color of one's own.
+    public var dataPreset: String? {
+        guard let data else { return nil }
+        return Self.dataPresets.first { Self.hex($0.color) == Self.hex(data) }?.id
+    }
+
     /// Called whenever the menu bar should be redrawn.
     public var didChange: (() -> Void)?
 
@@ -143,6 +172,7 @@ public final class MenuBarColors: ObservableObject {
         static let upload = "menuBarUploadColor"
         static let uploadFirst = "menuBarUploadFirst"
         static let followsBar = "menuBarFollowsBar"
+        static let data = "menuBarDataColor"
     }
 
     public init(defaults: UserDefaults = .standard) {
@@ -158,6 +188,7 @@ public final class MenuBarColors: ObservableObject {
         let picked = defaults.string(forKey: Keys.download) != nil || defaults.string(forKey: Keys.upload) != nil
         followsBar = defaults.object(forKey: Keys.followsBar) as? Bool ?? !picked
         test = MenuBarTints.test(clearOf: MenuBarTints(down: download, up: upload))
+        data = defaults.string(forKey: Keys.data).flatMap(Self.color(hex:))
     }
 
     public func reset() {

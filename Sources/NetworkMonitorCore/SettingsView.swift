@@ -1191,6 +1191,8 @@ final class SettingsPaneState: ObservableObject {
     /// Speed colors' own pickers, behind Custom… (#688). Shown anyway while
     /// the colors are no ready-made pair.
     @Published var customColorsShown = false
+    /// Data used's Custom…, the same way (#1009).
+    @Published var customDataColorShown = false
 }
 
 /// Settings › General's Finish setting up (#870), shown only while something

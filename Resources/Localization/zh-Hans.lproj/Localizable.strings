@@ -1514,3 +1514,9 @@
 "%@ of your data limit used" = "已用流量上限的 %@";
 "This Mac used %@ on %@. The limit starts again on %@." = "这台 Mac 已在“%2$@”上用了 %1$@。上限将于%3$@重新开始计算。";
 "%@ on %@. The limit starts again on %@." = "“%2$@”上%1$@。上限将于%3$@重新开始计算。";
+
+/* Data used's color (#1009) */
+"Data used's color" = "已用流量的颜色";
+"Color" = "颜色";
+"Data used in the menu bar's own color, like macOS's icons" = "已用流量使用菜单栏自身的颜色，与 macOS 的图标一样";
+"In the menu bar. Menu bar: its own color, white on a dark bar and black on a light one, like macOS's icons, readable over any wallpaper." = "显示在菜单栏中。菜单栏：使用菜单栏自身的颜色，深色菜单栏上为白色，浅色菜单栏上为黑色，与 macOS 的图标一样，在任何墙纸上都清晰可读。";
