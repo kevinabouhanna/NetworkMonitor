@@ -1,22 +1,29 @@
 import Combine
 import Foundation
 
-/// Which of the popover's views show (#802), from Settings › Appearance.
-/// The four buttons keep one order (#970, Kevin: "forget about the priority
-/// and the reordering"): Data, Connections, Ads blocked, Network.
+/// Which of the popover's views show (#802), which is on top and the
+/// buttons' order (#994), from Settings › Appearance.
 ///
-/// Live is a line above the buttons rather than a button. One view always
-/// shows. The popover opens on Live, or on the first view shown while Live is
-/// hidden.
+/// One view is on top, shown big (Live as it came); the other four are the
+/// buttons under it. Kevin dropped the 1–4 numbers that set their order
+/// (#970), and asked for dragging instead (#994): "I didn't like the 1, 2, 3,
+/// 4 approach, but I still want the feature to be able to drag". One view
+/// always shows. The popover opens on what's on top, or on the first button
+/// shown while it's hidden.
 public final class PopoverLayout: ObservableObject {
     /// The four buttons as they came, and as Kevin keeps them.
     public static let defaultOrder: [PopoverSection] = [.today, .companies, .blocked, .connection]
 
-    /// The four buttons, always in the order they came (#970).
-    public let order: [PopoverSection] = PopoverLayout.defaultOrder
+    /// What's on top, shown big (#994).
+    @Published public private(set) var top: PopoverSection
+    /// The buttons under it, in the order dragged in Settings (#994).
+    @Published public private(set) var order: [PopoverSection]
     @Published public private(set) var hidden: Set<PopoverSection>
 
+    /// The order the 1–4 numbers set, forgotten since #970.
     static let orderKey = "popoverOrder"
+    static let topKey = "popoverTop"
+    static let buttonsKey = "popoverButtons"
     static let hiddenKey = "popoverHidden"
     private let defaults: UserDefaults?
 
@@ -29,10 +36,23 @@ public final class PopoverLayout: ObservableObject {
         // Live or Network holds the speed test: one of them shows.
         if hidden.contains(.live) { hidden.remove(.connection) }
         self.hidden = hidden
+        let top = defaults?.string(forKey: Self.topKey).flatMap(PopoverSection.init) ?? .live
+        let saved = (defaults?.stringArray(forKey: Self.buttonsKey) ?? []).compactMap(PopoverSection.init)
+        let others = PopoverSection.allCases.filter { $0 != top }
+        self.top = top
+        // Anything but the other four, once each, is put back as they came.
+        self.order = Set(saved) == Set(others) && saved.count == others.count
+            ? saved : Self.standardOrder(without: top)
     }
 
-    /// Every view, as Settings lists them: Live, then the four.
-    public var rows: [PopoverSection] { [.live] + order }
+    /// The buttons as they came, with Live first among them when another
+    /// view is on top.
+    static func standardOrder(without top: PopoverSection) -> [PopoverSection] {
+        ([.live] + defaultOrder).filter { $0 != top }
+    }
+
+    /// Every view, as Settings lists them: what's on top, then the buttons.
+    public var rows: [PopoverSection] { [top] + order }
 
     public var showsLive: Bool { isShown(.live) }
     /// The buttons shown, in order.
@@ -40,8 +60,60 @@ public final class PopoverLayout: ObservableObject {
 
     public func isShown(_ section: PopoverSection) -> Bool { !hidden.contains(section) }
 
+    /// Whether what's on top shows.
+    public var showsTop: Bool { isShown(top) }
+
     /// What the popover opens on.
-    public var opening: PopoverSection { showsLive ? .live : buttons.first ?? .today }
+    public var opening: PopoverSection { showsTop ? top : buttons.first ?? .today }
+
+    // MARK: On top, and the order (#994)
+
+    /// Puts a view on top; what was there takes its place among the buttons.
+    /// A hidden view is shown.
+    public func setTop(_ section: PopoverSection) {
+        guard section != top, let index = order.firstIndex(of: section) else { return }
+        order[index] = top
+        top = section
+        hidden.remove(section)
+        save()
+    }
+
+    /// A button dropped on another, or on the top (#994): on the top, it
+    /// goes there; the top dropped on a button swaps with it; a button on
+    /// a button takes its place, the rest moving along.
+    public func drop(_ dragged: PopoverSection, on target: PopoverSection) {
+        guard dragged != target else { return }
+        if target == top { return setTop(dragged) }
+        if dragged == top { return setTop(target) }
+        guard let from = order.firstIndex(of: dragged), let to = order.firstIndex(of: target) else { return }
+        order.remove(at: from)
+        order.insert(dragged, at: to)
+        save()
+    }
+
+    /// One place left or right among the buttons, for the keyboard and
+    /// VoiceOver.
+    public func move(_ section: PopoverSection, by offset: Int) {
+        guard let from = order.firstIndex(of: section) else { return }
+        let to = from + offset
+        guard order.indices.contains(to) else { return }
+        order.swapAt(from, to)
+        save()
+    }
+
+    public func canMove(_ section: PopoverSection, by offset: Int) -> Bool {
+        guard let from = order.firstIndex(of: section) else { return false }
+        return order.indices.contains(from + offset)
+    }
+
+    /// Live on top and the buttons as they came.
+    public var isStandardArrangement: Bool { top == .live && order == Self.defaultOrder }
+
+    public func restoreArrangement() {
+        top = .live
+        order = Self.defaultOrder
+        save()
+    }
 
     /// Where the speed test is: Live, or Network while Live is hidden, so it's
     /// never out of reach in the popover.
@@ -85,5 +157,7 @@ public final class PopoverLayout: ObservableObject {
 
     private func save() {
         defaults?.set(PopoverSection.allCases.filter(hidden.contains).map(\.rawValue), forKey: Self.hiddenKey)
+        defaults?.set(top.rawValue, forKey: Self.topKey)
+        defaults?.set(order.map(\.rawValue), forKey: Self.buttonsKey)
     }
 }

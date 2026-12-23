@@ -179,6 +179,15 @@ There's no choice of neither: there'd be no way back to the app.
   ([privacy](privacy.md#what-it-sends)).
 - **Which views show** is yours to choose in **Settings › Appearance**: click the popover in
   the preview, or its name above it.
+- **What's on top** (#994): one view sits at the top of the popover, big and with more about
+  it: Live's speeds with the last minute as a line, Data's total with download, upload and the
+  apps that used the most, Connections' count with its companies and countries, Ad blocking's
+  switch, or Network's name and whether it's a hotspot. The others are the buttons under it.
+  Live is on top to begin with; the popover opens on what's on top, and the top keeps one
+  height whichever it is. In Settings › Appearance, the pointer becomes a hand over the
+  preview's buttons: drag one onto the top to put it there (what was on top takes its place),
+  or sideways to change their order. A view's settings have **Show on Top**, and **Move
+  Left** and **Move Right** for its button, which VoiceOver also offers on the button itself.
 - **Open …**, at the bottom of each view, opens that section of the main window on the same
   period: **Open Usage History** (⌘Y), **Open Connections** (⌘K), **Open Ads and Trackers**
   (⌘B) or **Open Network**. The **four squares** beside the gear do the same, and open the
@@ -320,10 +329,12 @@ it). It starts by itself the first time you open Appearance, or straight after s
   and the readout's when picked; a line under them says where they show): six ready-made pairs, Custom… for your own Download and Upload, the speed test's
   colours, and **Speed on top** while both speeds show in the menu bar or on the Dock icon
 - **A view of the popover** (Live, Data, Connections, Ad blocking or Network; #946): **In the
-  popover**, its switch. The four buttons keep one order, Data, Connections, Ad blocking and
-  Network, with nothing to set (#970). Live stays on top, one view always shows, and so does Live or Network, which hold the speed test.
-  The popover opens on Live, or on the first view shown while Live is hidden. **Show All** brings
-  every view back (#802). Data has the **Popover totals**: Counting since,
+  popover**, its switch; **On top of the popover**: **Show on Top**, or a tick while it's there;
+  **Among the buttons**: **Move Left** and **Move Right** (#994; or drag its button in the
+  preview). One view always shows, and so does Live or Network, which hold the speed test.
+  The popover opens on what's on top, or on the first button shown while it's hidden. **Show
+  All** brings every view back (#802), and **Put Back as It Came** puts Live on top and the
+  buttons in their first order. Data has the **Popover totals**: Counting since,
   Sampling, Reset Now (with no menu bar, the Dock's panel has them while it shows Data used). Each has a row to its section's own
   settings.
 - **The Dock**: **Show NetworkMonitor in** the Menu bar, the Dock or Both; with the Dock or

@@ -260,6 +260,19 @@ private func expectStill(_ style: NSScroller.Style) {
     check("Live")
     // Without both, it would pass checking nothing.
     Check.expectEqual(scrolled, [true, false], "a list that scrolls, and one that doesn't")
+    // Whichever view is on top, the popover keeps its height (#994).
+    if style == .legacy {
+        let layout = model.popoverLayout
+        defer { layout.restoreArrangement() }
+        var heights: [PopoverSection: CGFloat] = [:]
+        for top in PopoverSection.allCases {
+            layout.setTop(top)
+            model.popoverSection = top
+            RunLoop.main.run(until: Date() + 0.4)
+            heights[top] = hosting.fittingSize.height
+        }
+        Check.expectEqual(Set(heights.values).count, 1, "the popover's height with each view on top: \(heights)")
+    }
     if style == .overlay { expectNoJump(model, hosting) }
 }
 
@@ -340,7 +353,9 @@ private func expectNoJump(_ model: MonitorViewModel, _ hosting: NSView, _ look: 
     hosting.layoutSubtreeIfNeeded()
     // The period's row and the grouping's, what all but Network share. The
     // lists under them may still be filling in as they come.
-    let top = hosting.isFlipped ? 100 : hosting.bounds.height - 180
+    // Under the top (#994), as tall as it is now, more than Live's line was.
+    let header = 100 + PopoverMetrics.topHeight - PopoverMetrics.liveLineHeight
+    let top = hosting.isFlipped ? header : hosting.bounds.height - header - 80
     let band = NSRect(x: 0, y: top, width: hosting.bounds.width, height: 80)
     var wide = 0
     func frame() -> [Double] {

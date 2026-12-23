@@ -118,7 +118,7 @@ func runLiveSpeedTests() {
         }
     }
 
-    Check.suite("Popover — which views show, in one order (#802, #970)") {
+    Check.suite("Popover — which views show, what's on top and the buttons' order (#802, #970, #994)") {
         Check.test("Live, then Data, Connections, Ads blocked and Network, to begin with") {
             let layout = PopoverLayout(defaults: Check.defaults("layout-default"))
             Check.expectEqual(layout.rows, [.live, .today, .companies, .blocked, .connection])
@@ -138,6 +138,61 @@ func runLiveSpeedTests() {
             let reopened = PopoverLayout(defaults: defaults)
             Check.expectEqual(reopened.buttons, [.today, .companies, .connection])
             Check.expectFalse(reopened.isShown(.blocked))
+        }
+
+        Check.test("any view can go on top; what was there becomes a button in its place, and it opens there (#994)") {
+            let defaults = Check.defaults("layout-top")
+            let layout = PopoverLayout(defaults: defaults)
+            layout.setShown(.companies, false)
+            layout.setTop(.companies)
+            Check.expectEqual(layout.top, .companies)
+            Check.expectTrue(layout.isShown(.companies), "a hidden view put on top shows")
+            Check.expectEqual(layout.order, [.today, .live, .blocked, .connection])
+            Check.expectEqual(layout.rows, [.companies, .today, .live, .blocked, .connection])
+            Check.expectEqual(layout.opening, .companies)
+            Check.expectEqual(layout.speedTestSection, .live, "the speed test stays in Live, a button now")
+            let reopened = PopoverLayout(defaults: defaults)
+            Check.expectEqual(reopened.top, .companies)
+            Check.expectEqual(reopened.order, [.today, .live, .blocked, .connection])
+        }
+
+        Check.test("a drop on the top puts it there, the top on a button swaps, a button on a button takes its place (#994)") {
+            let layout = PopoverLayout(defaults: Check.defaults("layout-drop"))
+            layout.drop(.blocked, on: .live)
+            Check.expectEqual(layout.top, .blocked)
+            Check.expectEqual(layout.order, [.today, .companies, .live, .connection])
+            Check.expectEqual(layout.opening, .blocked, "on Ad blocking, its pauses under the switch on top")
+            layout.drop(.blocked, on: .today)
+            Check.expectEqual(layout.top, .today)
+            Check.expectEqual(layout.order, [.blocked, .companies, .live, .connection])
+            layout.drop(.connection, on: .blocked)
+            Check.expectEqual(layout.order, [.connection, .blocked, .companies, .live])
+            layout.drop(.connection, on: .live)
+            Check.expectEqual(layout.order, [.blocked, .companies, .live, .connection])
+            layout.drop(.live, on: .live)
+            Check.expectEqual(layout.order, [.blocked, .companies, .live, .connection], "dropped on itself, nothing moves")
+            layout.restoreArrangement()
+            Check.expectTrue(layout.isStandardArrangement)
+            Check.expectEqual(layout.rows, [.live, .today, .companies, .blocked, .connection])
+        }
+
+        Check.test("Move Left and Move Right go one place, and stop at the ends (#994)") {
+            let layout = PopoverLayout(defaults: Check.defaults("layout-move"))
+            Check.expectFalse(layout.canMove(.today, by: -1))
+            Check.expectFalse(layout.canMove(.live, by: 1), "what's on top isn't among the buttons")
+            layout.move(.blocked, by: -1)
+            Check.expectEqual(layout.order, [.today, .blocked, .companies, .connection])
+            layout.move(.connection, by: 1)
+            Check.expectEqual(layout.order, [.today, .blocked, .companies, .connection])
+        }
+
+        Check.test("a saved order that isn't the four other views, once each, is put back as it came (#994)") {
+            let defaults = Check.defaults("layout-bad-order")
+            defaults.set("today", forKey: "popoverTop")
+            defaults.set(["today", "companies", "blocked", "connection"], forKey: "popoverButtons")
+            let layout = PopoverLayout(defaults: defaults)
+            Check.expectEqual(layout.top, .today)
+            Check.expectEqual(layout.order, [.live, .companies, .blocked, .connection])
         }
 
         Check.test("opens on the first view shown while Live is hidden, and the speed test goes to Network") {
