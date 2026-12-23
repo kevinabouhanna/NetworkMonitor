@@ -7,10 +7,6 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
 
 ## The plans
 
-- **Appearance's names work on a real click, and it's the preview** (#992, Now), Kevin on 23
-  Dec 2026, on 1.41.0 beta 4: "I should also be able to click the chips, not only on the image
-  … let's not call it image." During the tour the dimmed page took every click, the names it
-  pointed at included; the app and the docs called the preview "the picture".
 - **Pick what's on top of the popover, and drag its buttons into order** (#994, Now), Kevin on
   23 Dec 2026: "if I drag Data on top, I have an expanded view of Data with more information",
   and on the design: "I still want the feature to be able to drag … if I hover over the item in
@@ -23,6 +19,13 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
   his pick.
 - **One list in Connections instead of three** (#978, Now), Kevin on 22 Dec 2026: "combine
   Companies Apps Countries in connections … lets make it simpler." Designed with #979.
+
+Done on 23 Dec 2026, for 1.41.0 beta 7:
+
+- **Appearance's names work on a real click, and it's the preview** (#992), Kevin on 23
+  Dec 2026, on 1.41.0 beta 4: "I should also be able to click the chips, not only on the image
+  … let's not call it image." During the tour the dimmed page took every click, the names it
+  pointed at included; the app and the docs called the preview "the picture".
 
 Done on 23 Dec 2026, in 1.41.0 beta 6:
 
