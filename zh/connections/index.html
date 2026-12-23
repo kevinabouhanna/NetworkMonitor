@@ -60,8 +60,8 @@
 
   <section class="pad center"><div class="wrap">
     <h2 class="h2 reveal">环游世界。<br>就在桌前。</h2>
-    <p class="lead reveal">颜色越亮，去往那里的数据越多。点按一个国家或地区，看看是哪些应用发送的。</p>
-    <div style="margin-top:64px" class="reveal"><figure class="crop " style="--x:745;--y:300;--w:520;--h:290"><img class="" src="../../assets/zh-Hans/connections.png" width="2600" height="1600" loading=lazy alt="世界地图，这台 Mac 的应用访问过的国家或地区以青色显示。"></figure></div>
+    <p class="lead reveal">线越粗，传输的数据越多。点按一个国家或地区，看看哪些应用在与它通信。</p>
+    <div style="margin-top:64px" class="reveal"><figure class="map"><div class="map-in"><picture><source media="(max-width: 734px)" srcset="../../assets/map-phone.svg" width="360" height="240"><img src="../../assets/map.svg" width="1040" height="500" loading=lazy alt="世界地图。这台 Mac 与应用访问过的每个国家或地区之间有两条线：青色实线表示下载，橙色虚线表示上传。线越粗，数据越多，圆点沿线移动。"></picture><canvas aria-hidden="true"></canvas></div><figcaption><span>下载，传到你的 Mac</span><span class="up">上传，从你的 Mac 传出</span></figcaption></figure></div>
   </div></section>
 
   <section class="pad raised"><div class="wrap">
@@ -110,5 +110,6 @@
   </div>
 </footer>
 <script src="../../assets/site.js" onerror="document.documentElement.classList.remove('js')"></script>
+<script src="../../assets/map.js"></script>
 </body>
 </html>
