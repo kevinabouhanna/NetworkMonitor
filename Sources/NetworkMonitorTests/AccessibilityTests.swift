@@ -462,6 +462,63 @@ func runAccessibilityTests() {
                 press(L("Done"))
                 Check.expectFalse(tour.isOn, "Done didn't end the tour")
             } }
+            // Real clicks, which land on whatever is on top (#1008): Kevin's
+            // square wallpaper, drawn to fill the preview, reached over the
+            // names and took theirs. Pressing through Accessibility never
+            // shows that.
+            if code == Localization.source { Check.test("a click on a name above the preview chooses it, whatever the wallpaper's shape (#1008)") {
+                let setting = AppPlacementSetting.shared
+                let before = (setting.placement, setting.parts, main.appearance.wallpaper, window.frame.size)
+                defer {
+                    setting.placement = before.0
+                    setting.parts = before.1
+                    main.appearance.wallpaper = before.2
+                    window.setContentSize(before.3)
+                    main.appearance.pick = .part(.live)
+                }
+                setting.placement = .menuBar
+                setting.parts = Set(MenuBarPart.allCases)
+                func click(_ name: String) {
+                    guard let frame = AccessibilityAudit.framesOwnWindow(titled: window.title)
+                        .first(where: { $0.name == name })?.frame, let screen = NSScreen.screens.first else {
+                        return Check.expectTrue(false, "no \(name) to click")
+                    }
+                    // Accessibility counts from the first screen's top.
+                    let point = window.convertPoint(fromScreen: NSPoint(x: frame.midX, y: screen.frame.maxY - frame.midY))
+                    for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                        guard let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [],
+                                                             timestamp: ProcessInfo.processInfo.systemUptime,
+                                                             windowNumber: window.windowNumber, context: nil,
+                                                             eventNumber: 0, clickCount: 1, pressure: 1) else { continue }
+                        window.sendEvent(event)
+                        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+                    }
+                    RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+                }
+                let names: [(String, AppearancePick)] = MenuBarPart.allCases.map { (L("%@: %@", L("Menu bar"), $0.title), .part($0)) }
+                    + [(L("%@: %@", L("Popover"), PopoverSection.companies.title), .popover(.companies)),
+                       (L("%@: %@", L("Dock"), L("Dock icon")), .dock)]
+                // Settings beside the popover, then under the preview.
+                for width in [1400, 1000] as [CGFloat] {
+                    window.setContentSize(NSSize(width: width, height: 750))
+                    for (shape, size) in [("wide", NSSize(width: 1600, height: 1000)), ("square", NSSize(width: 1600, height: 1600)),
+                                          ("tall", NSSize(width: 900, height: 1600))] {
+                        main.appearance.wallpaper = NSImage(size: size, flipped: false) { rect in
+                            NSColor.black.setFill()
+                            rect.fill()
+                            return true
+                        }
+                        RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                        for (name, pick) in names {
+                            main.appearance.pick = pick == .part(.live) ? .dock : .part(.live)
+                            RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+                            click(name)
+                            Check.expectEqual(main.appearance.pick, pick,
+                                              "\(name) didn't answer a click, \(Int(width)) wide, with a \(shape) wallpaper")
+                        }
+                    }
+                }
+            } }
             // Appearance and General in the toolbar, as every section's
             // switch is: over the page, a click on General did nothing (#946).
             if code == Localization.source { Check.test("Settings' toolbar switch shows General, then Appearance") {
