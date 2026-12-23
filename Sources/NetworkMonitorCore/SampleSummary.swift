@@ -22,18 +22,48 @@ public struct SampleSummary {
     /// Every process in the sample, quiet ones included, for pid-reuse cache
     /// eviction.
     public private(set) var pids = Set<Int32>()
+    /// What other devices moved over connections they opened, by app (#955).
+    public struct Incoming {
+        public let identity: AppIdentity
+        public let address: String
+        public let port: Int
+        public let place: IncomingPlace
+        public let bytes: ByteCounts
+
+        public init(identity: AppIdentity, address: String, port: Int, place: IncomingPlace, bytes: ByteCounts) {
+            self.identity = identity
+            self.address = address
+            self.port = port
+            self.place = place
+            self.bytes = bytes
+        }
+    }
+    public private(set) var incoming: [Incoming] = []
     private(set) var backgroundDownloads: [BackgroundDownloads.Sample] = []
     /// Rows from processes named like updaters, by their own name rather than
     /// the app they fold into: GoogleUpdater is an updater whether or not its
     /// row groups under Chrome, and the name is the only list-free sign.
     public private(set) var updaters: [(processName: String, appName: String, bytes: Int64)] = []
 
-    public init(_ sample: [NettopRow], identify: (NettopRow) -> AppIdentity) {
+    /// `isOwnNetwork`: whether a public address is on the Mac's own network.
+    public init(_ sample: [NettopRow], isOwnNetwork: (String) -> Bool = { _ in false },
+                identify: (NettopRow) -> AppIdentity) {
         var merged: [String: Int] = [:]
         for row in sample {
             pids.insert(row.pid)
             localIn += row.subtractableLocalIn
             localOut += row.subtractableLocalOut
+            // An app that only answers the network at home has a place in
+            // Connections and nowhere else.
+            if !row.incoming.isEmpty {
+                let identity = identify(row)
+                for (peer, bytes) in row.incoming {
+                    let place: IncomingPlace = peer.isLocal ? .ownNetwork
+                        : isOwnNetwork(peer.address) ? .ownNetworkCounted : .internet
+                    incoming.append(Incoming(identity: identity, address: peer.address, port: peer.port,
+                                             place: place, bytes: bytes))
+                }
+            }
             // Only internet bytes reach a row. An app that did nothing but talk
             // to a NAS or mirror a screen doesn't appear at all.
             let bytesIn = row.internetBytesIn, bytesOut = row.internetBytesOut

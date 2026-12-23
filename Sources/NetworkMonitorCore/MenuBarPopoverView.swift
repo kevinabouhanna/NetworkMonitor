@@ -28,11 +28,14 @@ public struct MenuBarPopoverView: View {
     var onHotspotSettings: () -> Void
     /// The main window's Live page (#812), from ⊞ while Live is shown.
     var onLive: () -> Void
+    /// Connections, on what other devices started, from the line naming a new one (#955).
+    var onIncoming: () -> Void
 
     public init(model: MonitorViewModel, onSettings: @escaping () -> Void,
                 onHistory: @escaping () -> Void, onConnections: @escaping () -> Void,
                 onAds: @escaping () -> Void = {}, onHotspotSettings: @escaping () -> Void = {},
-                onLive: @escaping () -> Void = {}) {
+                onLive: @escaping () -> Void = {}, onIncoming: @escaping () -> Void = {}) {
+        self.onIncoming = onIncoming
         self.onLive = onLive
         self.model = model
         self.speedTest = model.speedTest
@@ -434,6 +437,7 @@ public struct MenuBarPopoverView: View {
                            order: layout.buttons)
                 .padding(.horizontal, PopoverMetrics.edge)
             VStack(alignment: .leading, spacing: 2) {
+                    IncomingLine(watch: model.incoming, compact: true, onShow: onIncoming)
                     if let standby = metering.standbyHotspot {
                         StandbyHotspotLine(message: standby.message,
                                            explanation: standby.explanation(inUse: model.connection))

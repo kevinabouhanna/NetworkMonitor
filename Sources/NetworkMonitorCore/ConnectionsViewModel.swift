@@ -16,7 +16,10 @@ public final class ConnectionsViewModel: ObservableObject {
     /// One bar of the timeline.
     public struct Bin: Identifiable, Equatable {
         public let interval: DateInterval
-        public var bytes: Int64
+        public var bytesIn: Int64 = 0
+        public var bytesOut: Int64 = 0
+        public var bytes: Int64 { bytesIn + bytesOut }
+        public func value(_ direction: DataDirection) -> Int64 { direction.of(in: bytesIn, out: bytesOut) }
         public var id: Date { interval.start }
     }
 
@@ -64,6 +67,36 @@ public final class ConnectionsViewModel: ObservableObject {
             reload()
         }
     }
+    /// Download, upload or both, chosen here or in Usage History (#955).
+    @Published public private(set) var chosenDirection: DataDirection = .both {
+        didSet { if chosenDirection != oldValue { rebuild() } }
+    }
+    /// What the window shows by: Blocked counts times, which have no direction.
+    public var direction: DataDirection {
+        get { measure == .bytes ? chosenDirection : .both }
+        set { monitor.direction.value = newValue }
+    }
+    private var directionSubscription: AnyCancellable?
+    /// Anyone, this Mac or others, chosen here (#955).
+    @Published public private(set) var chosenStartedBy: StartedBy = .anyone {
+        didSet { if chosenStartedBy != oldValue { refreshLive(); choose() } }
+    }
+    /// Who started what the window shows. The filter blocks only what this
+    /// Mac opens, so Blocked has no choice of it.
+    public var startedBy: StartedBy {
+        get { measure == .bytes ? chosenStartedBy : .anyone }
+        set {
+            chosenStartedBy = newValue
+            // Seen: the line that said so has nothing more to say.
+            if newValue == .others { monitor.incoming.dismiss() }
+        }
+    }
+    /// Devices that reached this Mac in the period, for the switch.
+    @Published public private(set) var deviceCount = 0
+    /// Since when it's been recorded who started a connection.
+    @Published public private(set) var incomingSince: Date?
+    /// Devices new to this Mac: the line above the list, and the setting.
+    public var incoming: IncomingWatch { monitor.incoming }
     @Published public var search = "" {
         didSet { if search != oldValue { rebuild() } }
     }
@@ -159,6 +192,16 @@ public final class ConnectionsViewModel: ObservableObject {
         Self.format(value, measure)
     }
 
+    /// A figure of what's shown: with its arrow while it's one direction (#955).
+    public func formatShown(_ value: Int64) -> String {
+        measure == .bytes ? direction.format(value) : format(value)
+    }
+
+    /// The same in words, for VoiceOver.
+    public func spokenShown(_ value: Int64) -> String {
+        measure == .bytes ? direction.spoken(value) : format(value)
+    }
+
     public static func format(_ value: Int64, _ measure: ServerMeasure) -> String {
         switch measure {
         case .bytes:   return ByteFormat.bytes(value)
@@ -222,7 +265,13 @@ public final class ConnectionsViewModel: ObservableObject {
     /// A new month of data (#121): named afresh from it.
     private var geoSubscription: AnyCancellable?
     private var livePrune: Timer?
+    /// What's shown, by who started it: chosen from the two under it.
     private var connections: [Connection] = []
+    private var outbound: [Connection] = []
+    private var inbound: [Connection] = []
+    /// The period's hours: all the servers', what came in, and of that what
+    /// the servers' hold too.
+    private var hours: (all: [ServerHour], incoming: [ServerHour], counted: [ServerHour]) = ([], [], [])
     private var icons: [String: NSImage] = [:]
     private var generation = 0
     private var refreshTimer: Timer?
@@ -252,6 +301,8 @@ public final class ConnectionsViewModel: ObservableObject {
             self.naming.async { self.directoryOpened = false }
             self.reload()
         }
+        directionSubscription = monitor.direction.$value.removeDuplicates()
+            .sink { [weak self] in self?.chosenDirection = $0 }
         homeSubscription = homeFinder.$home.sink { [weak self] in self?.home = $0 }
     }
 
@@ -279,6 +330,7 @@ public final class ConnectionsViewModel: ObservableObject {
             // blocked is where someone looks to allow it.
             measure = firewall.mode == .onlyAllowed ? .blocked : .bytes
             showsRules = false
+            chosenStartedBy = .anyone
             reload()
         } else {
             followCalendar(reopening: true)
@@ -351,6 +403,10 @@ public final class ConnectionsViewModel: ObservableObject {
         follower.shown(period, changed: period != self.period)
         if clearing && period != self.period {
             connections = []
+            outbound = []
+            inbound = []
+            hours = ([], [], [])
+            deviceCount = 0
             appDetails = [:]
             bins = Self.timeline(for: period, hours: [], calendar: calendar)
             hasLoaded = false
@@ -431,20 +487,25 @@ public final class ConnectionsViewModel: ObservableObject {
         rebuild()
     }
 
-    /// Escape (#593): lets go of the bar picked on the timeline first, then
-    /// the narrowest chip, as they read from the right.
+    /// Escape (#593): lets go of who started it first, then of the direction,
+    /// then of the bar picked on the timeline, then the narrowest chip, as
+    /// they read from the right.
     public func goBack() {
+        if startedBy != .anyone { return startedBy = .anyone }
+        if direction != .both { return direction = .both }
         if span != nil { return clearSpan() }
         if let last = chips.last { clear(last.dimension) }
     }
 
     /// Whether there's a choice for Escape to let go of. Only then does it
     /// take Escape, so Escape still closes search the rest of the time.
-    public var canGoBack: Bool { span != nil || !selected.isEmpty }
+    public var canGoBack: Bool { startedBy != .anyone || direction != .both || span != nil || !selected.isEmpty }
 
-    /// Show everything (#798): lets go of the search, the span and every
+    /// Show everything (#798): lets go of the direction, the search, the span and every
     /// item narrowed to, at once.
     public func showEverything() {
+        startedBy = .anyone
+        direction = .both
         let hadSpan = span != nil, hadSearch = !search.isEmpty
         span = nil
         selected.removeAll()
@@ -457,7 +518,7 @@ public final class ConnectionsViewModel: ObservableObject {
     /// Whether anything narrows the list: what the band under the switches
     /// shows (#798).
     public var isNarrowed: Bool {
-        span != nil || !selected.isEmpty || !search.trimmingCharacters(in: .whitespaces).isEmpty
+        startedBy != .anyone || direction != .both || span != nil || !selected.isEmpty || !search.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
     /// A click on the row, its ▸, or → and ←: the person's from then on.
@@ -516,26 +577,88 @@ public final class ConnectionsViewModel: ObservableObject {
             self.naming.async { [weak self] in
                 guard let self else { return }
                 self.openDirectoryIfNeeded()
-                let named = report.servers.map { Connection($0, directory: self.directory) }
+                let named = StartedBy.split(report.servers, incoming: report.incoming)
+                    .map { Connection($0, directory: self.directory) }
+                let inbound = report.incoming.map { Connection($0, directory: self.directory) }
                 let details = Self.appDetails(for: named)
                 DispatchQueue.main.async {
                     guard request == self.generation else { return }
-                    self.connections = named
+                    self.outbound = named
+                    self.inbound = inbound
+                    self.hours = (report.hours, report.incomingHours, report.countedIncomingHours)
+                    self.incomingSince = report.incomingSince
                     self.appDetails = details
                     self.recordingSince = report.recordingSince
-                    self.bins = Self.timeline(for: period, hours: report.hours, calendar: self.calendar)
                     self.hasLoaded = true
-                    self.rebuild()
+                    self.choose(period)
                 }
             }
         }
     }
 
+    /// Puts together what's shown, from what each side started (#955). The
+    /// chart is of the data the totals count, so what stayed on the Mac's own
+    /// network is on it only when it's what was asked for.
+    private func choose(_ period: HistoryPeriod? = nil) {
+        switch startedBy {
+        case .anyone:  connections = outbound + inbound
+        case .thisMac: connections = outbound
+        case .others:  connections = inbound
+        }
+        deviceCount = Set(inbound.compactMap { $0.incoming.map(ConnectionsReport.deviceKey) }).count
+        if hasHours {
+            let period = period ?? self.period
+            var bins = Self.timeline(for: period, hours: startedBy == .others ? hours.incoming : hours.all, calendar: calendar)
+            if startedBy == .thisMac {
+                let less = Self.timeline(for: period, hours: hours.counted, calendar: calendar)
+                for index in bins.indices {
+                    bins[index].bytesIn = max(bins[index].bytesIn - less[index].bytesIn, 0)
+                    bins[index].bytesOut = max(bins[index].bytesOut - less[index].bytesOut, 0)
+                }
+            }
+            self.bins = bins
+        }
+        rebuild()
+    }
+    /// False for connections given directly, which come without a record.
+    private var hasHours = true
+
+    /// From the line saying a device is new, or its notification: today, on
+    /// what others started.
+    public func showIncoming() {
+        showEverything()
+        showsRules = false
+        measure = .bytes
+        // On every network, and read again: the list is up to half a minute old,
+        // and the device is newer.
+        kind = nil
+        if !isCurrent { goToPresent() }
+        startedBy = .others
+        reload()
+    }
+
+    /// Said under the total where who started a connection wasn't recorded
+    /// for all of the period; nil where it was, or doesn't matter.
+    public var startedByNote: String? {
+        guard hasLoaded, startedBy != .anyone, let since = incomingSince, since > period.start else { return nil }
+        // Today, on the day it began, says nothing worth saying.
+        guard !calendar.isDate(since, inSameDayAs: period.start) || period.scale != .day else { return nil }
+        let day = since.formatted(.dateTime.day().month(.wide).year().locale(Localization.shared.locale))
+        return startedBy == .others ? L("What other devices started is recorded from %@ on.", day)
+                                    : L("Who started a connection is recorded from %@ on. Before that, what came in is counted here too.", day)
+    }
+
+    /// Whether nothing of what others started could be recorded.
+    public var isBeforeIncoming: Bool { incomingSince.map { $0 >= period.end } ?? false }
+
     private func rebuild() {
         let filter = ConnectionsFilter(keys: selected.mapValues(\.key))
-        groups = ConnectionsReport.groups(connections, by: grouping, filter: filter, search: search)
-        summary = ConnectionsReport.summary(connections, filter: filter, search: search)
-        geography = ConnectionsReport.geography(connections, filter: filter, search: search)
+        groups = ConnectionsReport.groups(connections, by: grouping, filter: filter, search: search,
+                                           direction: direction)
+        summary = ConnectionsReport.summary(connections, filter: filter, search: search, direction: direction,
+                                              startedBy: startedBy)
+        geography = ConnectionsReport.geography(connections, filter: filter, search: search,
+                                                 direction: direction)
         // Filtering opens and closes nothing (#593): what's open stays as the
         // person left it. A group shown only for what's inside it opens to
         // show it.
@@ -559,9 +682,11 @@ public final class ConnectionsViewModel: ObservableObject {
     /// The servers to read, in place of the record: for the tests and the
     /// pictures, which have no history to read them from.
     public func showConnections(_ connections: [Connection]) {
-        self.connections = connections
+        outbound = connections.filter { $0.incoming == nil }
+        inbound = connections.filter { $0.incoming != nil }
+        hasHours = false
         hasLoaded = true
-        rebuild()
+        choose()
     }
 
     // MARK: Map
@@ -575,7 +700,8 @@ public final class ConnectionsViewModel: ObservableObject {
     /// The companies with servers in `code`, for the map's card.
     public func companies(inCountry code: String) -> [(item: ConnectionsItem, bytes: Int64)] {
         ConnectionsReport.companies(inCountry: code, connections,
-                                    filter: ConnectionsFilter(keys: selected.mapValues(\.key)), search: search)
+                                    filter: ConnectionsFilter(keys: selected.mapValues(\.key)), search: search,
+                                    direction: direction)
     }
 
     public func mapDidAppear() {
@@ -618,7 +744,7 @@ public final class ConnectionsViewModel: ObservableObject {
     public func mapDidDisappear() { mapsShown = max(0, mapsShown - 1) }
 
     private func refreshLive() {
-        isLive = windowIsVisible && mapsShown > 0 && measure == .bytes && period.contains(now)
+        isLive = windowIsVisible && mapsShown > 0 && measure == .bytes && chosenStartedBy != .others && period.contains(now)
     }
 
     /// Follows the servers each sample reaches while the map is live, and
@@ -661,12 +787,14 @@ public final class ConnectionsViewModel: ObservableObject {
     }
 
     /// The period's bars, each with the bytes of the hours inside it.
-    public static func timeline(for period: HistoryPeriod, hours: [(hour: Date, bytes: Int64)],
+    public static func timeline(for period: HistoryPeriod, hours: [ServerHour],
                                 calendar: Calendar) -> [Bin] {
-        var bins = period.bins(calendar: calendar).map { Bin(interval: $0, bytes: 0) }
+        var bins = period.bins(calendar: calendar).map { Bin(interval: $0) }
         let starts = bins.map(\.interval.start)
-        for (hour, bytes) in hours {
-            if let index = UsageHistory.binIndex(of: hour, in: starts) { bins[index].bytes += bytes }
+        for hour in hours {
+            guard let index = UsageHistory.binIndex(of: hour.hour, in: starts) else { continue }
+            bins[index].bytesIn += hour.bytesIn
+            bins[index].bytesOut += hour.bytesOut
         }
         return bins
     }

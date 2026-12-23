@@ -299,7 +299,8 @@ public final class FirewallRules: ObservableObject {
     /// Whether a row can have a rule: not "Unknown", and not "Other servers",
     /// which are many things at once.
     public static func canHaveRule(_ item: ConnectionsItem) -> Bool {
-        item.key != ConnectionsReport.unknownKey && item.key != ConnectionsReport.otherKey
+        // A rule stops what this Mac opens, not what another device does (#955).
+        !item.cameIn && item.key != ConnectionsReport.unknownKey && item.key != ConnectionsReport.otherKey
     }
 
     /// One rule per row: a new one replaces the old. With `network`, it

@@ -209,9 +209,12 @@ func runUsageRowPartitionTests() {
                 kinds["vscode\u{1}p\(i)"] = i.isMultiple(of: 2) ? [.hotspot: Int64(i) * 100]
                                                                : [.wifi: Int64(i) * 100]
             }
-            let result = UsageRow.partition(apps: apps, lastActivity: [:], now: Date(), kinds: kinds)
+            let result = UsageRow.partition(apps: apps, lastActivity: [:], now: Date(), kinds: kinds,
+                                            kindsOut: ["vscode\u{1}p10": [.hotspot: 400], "vscode\u{1}p1": [.wifi: 30]])
             let parent = result.apps.first
             Check.expectEqual(parent?.kinds, [.wifi: 2500, .hotspot: 3000])
+            Check.expectEqual(parent?.kinds(.up), [.wifi: 30, .hotspot: 400], "each direction by its own network")
+            Check.expectEqual(parent?.kinds(.down), [.wifi: 2470, .hotspot: 2600])
             // Shown: p10, p9, p8. Rolled up: p1 to p7.
             Check.expectEqual(parent?.children.last?.kinds, [.wifi: 1600, .hotspot: 1200])
         }

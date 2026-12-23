@@ -69,6 +69,8 @@ public final class TodayGlance: ObservableObject {
     private var directory: ServerDirectory?
     private var directoryOpened = false
     private var named: [Connection] = []
+    /// What other devices started from the internet.
+    private var cameIn: [Connection] = []
     private var generation = 0
     private var lastData: Date = .distantPast
 
@@ -134,13 +136,18 @@ public final class TodayGlance: ObservableObject {
                     self.directory = ServerDirectory.newest(downloaded: GeoDataUpdater.downloadedDirectory)?.directory
                     self.directoryOpened = true
                 }
-                let named = report.servers.map { Connection($0, directory: self.directory) }
-                let summary = ConnectionsReport.summary(named)
+                // As the window counts it (#955): what other devices started is
+                // in the figures, but a device isn't a company.
+                let named = StartedBy.split(report.servers, incoming: report.incoming)
+                    .map { Connection($0, directory: self.directory) }
+                let cameIn = report.incoming.filter(\.place.isCounted).map { Connection($0, directory: self.directory) }
+                let summary = ConnectionsReport.summary(named + cameIn)
                 let count = report.servers.filter { $0.address != UsageHistory.otherServers }.count
                 DispatchQueue.main.async {
                     guard request == self.generation else { return }
                     Motion.content {
                         self.named = named
+                        self.cameIn = cameIn
                         self.summary = summary
                         self.connections = count
                         self.regroup()
@@ -185,6 +192,7 @@ public final class TodayGlance: ObservableObject {
 
     /// Groups what's been read by `connectionsGrouping`, without reading again.
     private func regroup() {
-        groups = Array(ConnectionsReport.groups(named, by: connectionsGrouping).prefix(Self.rows))
+        let shown = connectionsGrouping == .companies ? named : named + cameIn
+        groups = Array(ConnectionsReport.groups(shown, by: connectionsGrouping).prefix(Self.rows))
     }
 }

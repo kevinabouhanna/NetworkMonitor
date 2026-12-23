@@ -157,29 +157,42 @@ public struct HistoryView: View {
         } else if model.filter.sessionID != nil {
             filters.append(FilterBand.Filter(id: "session", label: L("Session"), onClear: model.clearSession))
         }
+        if let label = model.direction.bandLabel {
+            filters.append(FilterBand.Filter(id: "direction", label: label, onClear: { model.direction = .both }))
+        }
         return filters
     }
 
     // MARK: Heading
 
-    /// The period's name, then the total, then what went down and up (#883),
-    /// what was metered and the daily average as one quieter line.
+    /// The period's name, then the total, what went down and what went up,
+    /// which are the switch between them (#883, #955), then what was metered and the daily average as one quieter line.
     private var heading: some View {
         var details: [String] = []
-        if report.total > 0 {
-            details.append(L("↓ %@ downloaded", ByteFormat.bytes(report.bytesIn)))
-            details.append(L("↑ %@ uploaded", ByteFormat.bytes(report.bytesOut)))
-        }
         // Only when there's some: "0 B on metered connections" says nothing.
-        if model.kind == nil && report.meteredBytes > 0 {
+        // It isn't kept by direction.
+        if model.direction == .both && model.kind == nil && report.meteredBytes > 0 {
             details.append(L("%@ on metered connections", ByteFormat.bytes(report.meteredBytes)))
         }
         if model.scale != .day {
             let days = report.period.elapsedDays(now: Date())
-            if days > 0 { details.append(L("%@ a day on average", ByteFormat.bytes(report.total / Int64(days)))) }
+            if days > 0 { details.append(L("%@ a day on average", figure(report.total, up: report.bytesOut, over: days))) }
         }
-        return PeriodHeading(title: model.title, figure: ByteFormat.bytes(report.total),
-                             caption: L("used"), details: details)
+        return PeriodHeading(title: model.title, details: details) {
+            DirectionSwitch(bytesIn: report.bytesIn, bytesOut: report.bytesOut,
+                            selection: Binding(get: { model.direction }, set: { model.direction = $0 }))
+        }
+    }
+
+    /// What of a figure is shown (#955), with its arrow when it's one direction.
+    private func value(_ total: Int64, up: Int64) -> Int64 { model.direction.of(total: total, up: up) }
+    private func figure(_ total: Int64, up: Int64, over days: Int = 1) -> String {
+        model.direction.format(value(total, up: up) / Int64(max(days, 1)))
+    }
+    /// The upload under a row's figure and at its bar's end: only beside the total.
+    private func upload(_ up: Int64) -> Int64? { model.direction == .both ? up : nil }
+    private func uploadShare(_ up: Int64, of total: Int64) -> Double {
+        model.direction == .both ? Self.share(up, of: total) : 0
     }
 
     // MARK: Legend
@@ -189,21 +202,22 @@ public struct HistoryView: View {
     private var legend: some View {
         HStack(spacing: 18) {
             ForEach(NetworkFingerprint.Kind.charted, id: \.self) { kind in
-                if let bytes = report.byKind[kind], bytes > 0 {
+                let bytes = model.bytes(of: kind)
+                if bytes > 0 {
                     HStack(spacing: 6) {
                         RoundedRectangle(cornerRadius: 2)
                             .fill(HistoryPalette.color(for: kind))
                             .frame(width: 10, height: 10)
                         Text(kind.historyLabel)
                             .foregroundStyle(.secondary)
-                        Text(ByteFormat.bytes(bytes))
+                        Text(model.direction.format(bytes))
                             .monospacedDigit()
                     }
                     .font(.system(size: 11))
                 }
             }
             // What hangs below the line (#883).
-            if report.bytesOut > 0 {
+            if model.direction == .both && report.bytesOut > 0 {
                 HStack(spacing: 6) {
                     RoundedRectangle(cornerRadius: 2)
                         .fill(HistoryPalette.color(for: mainKind, upload: true))
@@ -262,22 +276,22 @@ public struct HistoryView: View {
         case .apps:
             var rows: [KeyRow] = []
             func appRow(_ app: UsageRow, parent: String? = nil, opens: Bool? = nil) -> KeyRow {
-                KeyRow(id: app.id, spoken: Self.spoken(app.displayName, app.total, up: app.totalOut),
+                KeyRow(id: app.id, spoken: spoken(app.displayName, app.total, up: app.totalOut),
                        parent: parent, isOpen: opens, name: app.displayName,
                        isFiltered: model.filter.appKey == app.id)
             }
             for app in apps {
                 let open = model.expandedApps.contains(app.id)
                 rows.append(appRow(app, opens: app.hasChildren ? open : nil))
-                if open { rows += app.children.map { appRow($0, parent: app.id) } }
+                if open { rows += model.shown(app.children).map { appRow($0, parent: app.id) } }
             }
             if !systemRows.isEmpty {
                 // A heading over macOS's own processes: it opens, and has no
                 // Filter (#593).
                 rows.append(KeyRow(id: Self.systemID,
-                                   spoken: Self.spoken(L("System (%@)", String(systemRows.count)),
+                                   spoken: spoken(L("System (%@)", String(systemRows.count)),
                                                        report.systemTotal,
-                                                       up: systemRows.reduce(0) { $0 + $1.totalOut }),
+                                                       up: systemUp),
                                    isOpen: model.systemExpanded, isFiltered: nil))
                 if model.systemExpanded { rows += systemRows.map { appRow($0, parent: Self.systemID) } }
             }
@@ -285,13 +299,13 @@ public struct HistoryView: View {
         case .networks:
             return networks.map {
                 let name = model.networkName($0.id, defaultLabel: $0.defaultLabel)
-                return KeyRow(id: $0.id, spoken: Self.spoken(name, $0.bytes, up: $0.bytesOut), name: name,
+                return KeyRow(id: $0.id, spoken: spoken(name, $0.bytes, up: $0.bytesOut), name: name,
                               isFiltered: model.filter.networkID == $0.id)
             }
         case .sessions:
             return sessions.map {
                 let name = model.networkName($0.session.networkID, defaultLabel: $0.session.defaultLabel)
-                return KeyRow(id: String($0.session.id), spoken: Self.spoken(name, $0.bytes, up: $0.bytesOut),
+                return KeyRow(id: String($0.session.id), spoken: spoken(name, $0.bytes, up: $0.bytesOut),
                               name: name, isFiltered: model.filter.sessionID == $0.session.id)
             }
         }
@@ -302,6 +316,11 @@ public struct HistoryView: View {
     static func spoken(_ name: String, _ total: Int64, up: Int64) -> String {
         up > 0 ? L("%@, %@, %@ uploaded", name, ByteFormat.bytes(total), ByteFormat.bytes(up))
                : L("%@, %@", name, ByteFormat.bytes(total))
+    }
+
+    private func spoken(_ name: String, _ total: Int64, up: Int64) -> String {
+        model.direction == .both ? Self.spoken(name, total, up: up)
+            : L("%@, %@", name, model.direction.spoken(value(total, up: up)))
     }
 
     static func share(_ up: Int64, of total: Int64) -> Double {
@@ -347,17 +366,17 @@ public struct HistoryView: View {
 
     /// An app shows when its name or one of its parts' matches.
     private var apps: [UsageRow] {
-        report.apps.filter { matches($0.displayName) || $0.children.contains { matches($0.displayName) } }
+        model.shown(report.apps).filter { matches($0.displayName) || $0.children.contains { matches($0.displayName) } }
     }
 
-    private var systemRows: [UsageRow] { report.systemRows.filter { matches($0.displayName) } }
+    private var systemRows: [UsageRow] { model.shown(report.systemRows).filter { matches($0.displayName) } }
 
     private var networks: [HistoryReport.NetworkTotal] {
-        report.networks.filter { matches(model.networkName($0.id, defaultLabel: $0.defaultLabel)) }
+        model.shownNetworks.filter { matches(model.networkName($0.id, defaultLabel: $0.defaultLabel)) }
     }
 
     private var sessions: [HistoryReport.SessionTotal] {
-        report.sessions.filter {
+        model.shownSessions.filter {
             matches(model.networkName($0.session.networkID, defaultLabel: $0.session.defaultLabel))
         }
     }
@@ -389,11 +408,11 @@ public struct HistoryView: View {
 
     @ViewBuilder
     private var appRows: some View {
-        let largest = max((report.apps.map(\.total) + [report.systemTotal]).max() ?? 0, 1)
+        let largest = max((report.apps.map(model.value) + [systemValue]).max() ?? 0, 1)
         ForEach(apps) { row in
             appRow(row, largest: largest, indented: false)
             if model.expandedApps.contains(row.id) {
-                ForEach(row.children) { child in
+                ForEach(model.shown(row.children)) { child in
                     appRow(child, largest: largest, indented: true)
                 }
             }
@@ -404,12 +423,12 @@ public struct HistoryView: View {
                     .resizable().frame(width: 18, height: 18).accessibilityHidden(true)) },
                 title: L("System (%@)", String(systemRows.count)),
                 subtitle: nil,
-                figure: ByteFormat.bytes(report.systemTotal),
-                upload: systemRows.reduce(0) { $0 + $1.totalOut },
-                uploadShare: Self.share(systemRows.reduce(0) { $0 + $1.totalOut }, of: report.systemTotal),
-                fraction: fraction(report.systemTotal, of: largest),
+                figure: model.direction.format(systemValue),
+                upload: upload(systemUp),
+                uploadShare: uploadShare(systemUp, of: report.systemTotal),
+                fraction: fraction(systemValue, of: largest),
                 kinds: systemRows.reduce(into: [:]) {
-                    $0.merge($1.kinds, uniquingKeysWith: +)
+                    $0.merge($1.kinds(model.direction), uniquingKeysWith: +)
                 },
                 isMuted: true,
                 isSelected: false,
@@ -426,6 +445,9 @@ public struct HistoryView: View {
             }
         }
     }
+
+    private var systemUp: Int64 { report.systemRows.reduce(0) { $0 + $1.totalOut } }
+    private var systemValue: Int64 { value(report.systemTotal, up: systemUp) }
 
     private var systemSummary: UsageRow {
         UsageRow(id: "\u{1}system", displayName: "System", bytesIn: 0, bytesOut: 0,
@@ -452,11 +474,11 @@ public struct HistoryView: View {
             // log, not an app NetworkMonitor found.
             subtitle: row.id == VirtualMachines.key ? VirtualMachines.historyLine
                 : BackgroundClient.label(ofKey: row.id) != nil ? BackgroundClient.historyLine : nil,
-            figure: ByteFormat.bytes(row.total),
-            upload: row.totalOut,
-            uploadShare: Self.share(row.totalOut, of: row.total),
-            fraction: fraction(row.total, of: largest),
-            kinds: row.kinds,
+            figure: model.direction.format(model.value(row)),
+            upload: upload(row.totalOut),
+            uploadShare: uploadShare(row.totalOut, of: row.total),
+            fraction: fraction(model.value(row), of: largest),
+            kinds: row.kinds(model.direction),
             indented: indented,
             isSelected: model.filter.appKey == row.id,
             isCurrent: cursor.marks(row.id),
@@ -470,17 +492,17 @@ public struct HistoryView: View {
 
     @ViewBuilder
     private var networkRows: some View {
-        let largest = max(report.networks.first?.bytes ?? 0, 1)
+        let largest = max(networks.map { value($0.bytes, up: $0.bytesOut) }.max() ?? 0, 1)
         ForEach(networks) { network in
             HistoryListRow(
                 leading: { AnyView(KindBadge(kind: network.kind)) },
                 title: model.networkName(network.id, defaultLabel: network.defaultLabel),
                 subtitle: nil,
                 isMetered: network.isMetered,
-                figure: ByteFormat.bytes(network.bytes),
-                upload: network.bytesOut,
-                uploadShare: Self.share(network.bytesOut, of: network.bytes),
-                fraction: fraction(network.bytes, of: largest),
+                figure: figure(network.bytes, up: network.bytesOut),
+                upload: upload(network.bytesOut),
+                uploadShare: uploadShare(network.bytesOut, of: network.bytes),
+                fraction: fraction(value(network.bytes, up: network.bytesOut), of: largest),
                 barColor: HistoryPalette.color(for: network.kind),
                 isSelected: model.filter.networkID == network.id,
                 isCurrent: cursor.marks(network.id),
@@ -498,7 +520,7 @@ public struct HistoryView: View {
 
     @ViewBuilder
     private var sessionRows: some View {
-        let largest = max(report.sessions.map(\.bytes).max() ?? 0, 1)
+        let largest = max(sessions.map { value($0.bytes, up: $0.bytesOut) }.max() ?? 0, 1)
         ForEach(sessions) { total in
             let session = total.session
             let updates = report.updates(in: session.id)
@@ -509,10 +531,10 @@ public struct HistoryView: View {
                     + HistoryFormat.duration(session.end.timeIntervalSince(session.start))
                     + (updates.isEmpty ? "" : " · " + Self.gotThrough(updates.count)),
                 isMetered: session.isMetered,
-                figure: ByteFormat.bytes(total.bytes),
-                upload: total.bytesOut,
-                uploadShare: Self.share(total.bytesOut, of: total.bytes),
-                fraction: fraction(total.bytes, of: largest),
+                figure: figure(total.bytes, up: total.bytesOut),
+                upload: upload(total.bytesOut),
+                uploadShare: uploadShare(total.bytesOut, of: total.bytes),
+                fraction: fraction(value(total.bytes, up: total.bytesOut), of: largest),
                 barColor: HistoryPalette.color(for: session.kind),
                 isSelected: model.filter.sessionID == session.id,
                 isCurrent: cursor.marks(String(session.id)),
@@ -611,7 +633,12 @@ private struct HistoryChart: View {
 
     /// Downloads above the line, uploads below it, on one scale (#883).
     private var axis: HistoryAxis.Mirrored {
-        HistoryAxis.mirrored(down: report.peakDownload, up: report.peakUpload)
+        switch model.direction {
+        case .both: return HistoryAxis.mirrored(down: report.peakDownload, up: report.peakUpload)
+        // One direction alone stands on the line, whichever it is (#955).
+        case .down: return HistoryAxis.mirrored(down: report.peakDownload, up: 0)
+        case .up:   return HistoryAxis.mirrored(down: report.peakUpload, up: 0)
+        }
     }
 
     private var ticks: [Int64] { axis.ticks }
@@ -720,7 +747,8 @@ private struct HistoryChart: View {
         var result: [Segment] = []
         for bin in report.bins {
             let when = HistoryFormat.binTitle(bin.interval, scale: model.scale)
-            for isUpload in [false, true] {
+            for isUpload in [false, true] where model.direction != (isUpload ? .down : .up) {
+                let below = isUpload && model.direction == .both
                 let parts = NetworkFingerprint.Kind.charted.compactMap { kind -> (NetworkFingerprint.Kind, Int64)? in
                     let up = bin.upByKind[kind] ?? 0
                     let bytes = isUpload ? up : (bin.byKind[kind] ?? 0) - up
@@ -728,26 +756,26 @@ private struct HistoryChart: View {
                 }
                 // Uploads start a point below the line, so the two halves
                 // never touch.
-                var base = isUpload ? axisGap : 0.0
+                var base = below ? axisGap : 0.0
                 for (index, part) in parts.enumerated() {
                     let isOuter = index == parts.count - 1
                     let size = Double(part.1)
                     let near = index > 0 && size > 2 * gap ? base + gap : base
                     // A sliver still shows: a real but tiny hour is not zero.
                     let far = max(base + size, near + bytesPerPoint)
-                    let sign = isUpload ? -1.0 : 1.0
+                    let sign = below ? -1.0 : 1.0
                     let spoken = isUpload ? L("%@, %@, uploaded", when, part.0.historyLabel)
                                           : L("%@, %@, downloaded", when, part.0.historyLabel)
                     result.append(Segment(binStart: bin.interval.start, kind: part.0,
                                           low: min(sign * near, sign * far), high: max(sign * near, sign * far),
-                                          roundsTop: isOuter, isUpload: isUpload,
+                                          roundsTop: isOuter, isUpload: below,
                                           bytes: part.1, spokenName: spoken))
                     if isOuter && far - near > 2 * radius {
                         let middle = near + (far - near) / 2
                         result.append(Segment(binStart: bin.interval.start, kind: part.0,
                                               low: min(sign * near, sign * middle),
                                               high: max(sign * near, sign * middle),
-                                              roundsTop: false, isUpload: isUpload, isRepeat: true,
+                                              roundsTop: false, isUpload: below, isRepeat: true,
                                               bytes: part.1, spokenName: spoken))
                     }
                     base += size
@@ -818,7 +846,7 @@ private struct HistoryChart: View {
 
     /// Above the bar when there is room, otherwise over the top of the plot.
     private func tooltipY(for bin: HistoryReport.Bin, proxy: ChartProxy, plot: CGRect) -> CGFloat {
-        let barTop = proxy.position(forY: Double(bin.download)).map { plot.minY + $0 } ?? plot.minY
+        let barTop = proxy.position(forY: Double(model.direction == .up ? bin.upload : bin.download)).map { plot.minY + $0 } ?? plot.minY
         let height = HistoryTooltip.height(kinds: bin.byKind.filter { $0.value > 0 }.count
                                                + (bin.total > 0 ? 2 : 0))
         let above = barTop - 8 - height / 2

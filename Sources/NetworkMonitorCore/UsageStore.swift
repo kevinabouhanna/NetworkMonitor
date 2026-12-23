@@ -262,7 +262,8 @@ public final class UsageStore {
     }
 
     func recordAppSample(_ entries: [(identity: AppIdentity, bytesIn: Int64, bytesOut: Int64)],
-                         servers: [String: [String: ByteCounts]], localBytesIn: Int64, localBytesOut: Int64,
+                         servers: [String: [String: ByteCounts]], incoming: [SampleSummary.Incoming] = [],
+                         localBytesIn: Int64, localBytesOut: Int64,
                          sampledOn: String?, backgroundDownloads: BackgroundDownloads.Observation?, now: Date) {
         rolloverIfNeeded(now: now)
         guard let id = appSampleBucketID(from: sampledOn ?? currentNetwork.id) else { return }
@@ -287,6 +288,7 @@ public final class UsageStore {
                 bucket.apps[entry.identity.key] = totals
             }
         }
+        history?.recordIncoming(incoming, now: now)
         history?.recordAppSample(entries, servers: servers,
                                  localBytesIn: localBytesIn, localBytesOut: localBytesOut,
                                  backgroundDownloads: backgroundDownloads, now: now)
