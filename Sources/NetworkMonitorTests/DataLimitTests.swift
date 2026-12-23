@@ -205,10 +205,16 @@ func runDataLimitTests() {
 
         Check.test("an amount is taken as it's typed, once it's finished (#1018)") {
             for (text, value) in [("0.5", 0.5), ("0,5", 0.5), (".5", 0.5), ("50", 50), ("1.5", 1.5), (" 20 ", 20),
-                                  ("1,000", 1000), ("1.000", 1000), ("0.125", 0.125), ("5.", 5)] {
-                Check.expectEqual(DataLimit.gigabytes(from: text), value)
+                                  ("1,000", 1000), ("1.125", 1.125), ("2.500", 2.5), ("0.125", 0.125), ("0,125", 0.125),
+                                  ("5.", 5), ("1,000.5", 1000.5), ("５０", 50), ("１．５", 1.5), ("١٥", 15)] {
+                Check.expectEqual(DataLimit.gigabytes(from: text, locale: Locale(identifier: "en_US")), value)
             }
-            for text in ["", " ", "ten", "-5", "5 GB"] { Check.expectTrue(DataLimit.gigabytes(from: text) == nil, text) }
+            let german = Locale(identifier: "de_DE")
+            Check.expectEqual(DataLimit.gigabytes(from: "1.000", locale: german), 1000)
+            Check.expectEqual(DataLimit.gigabytes(from: "1,125", locale: german), 1.125)
+            for text in ["", " ", ".", ",", "ten", "-5", "5 GB", "1.5.", "0.5.", "10.5.2", "1,5,2"] {
+                Check.expectTrue(DataLimit.gigabytes(from: text) == nil, text)
+            }
             world { store, _, watch, _, _ in
                 watch.setOn(true)
                 watch.typed = "0"
@@ -224,6 +230,27 @@ func runDataLimitTests() {
                 watch.networkDidChange()
                 watch.applyTyped()
                 Check.expectEqual(watch.limit?.gigabytes, 0.5)
+            }
+            // Applied once typing pauses, with the field as it was typed.
+            world { _, _, watch, _, _ in
+                watch.setOn(true)
+                watch.typed = "0"
+                watch.typed = "0.5"
+                RunLoop.main.run(until: Date().addingTimeInterval(1.4))
+                Check.expectEqual(watch.limit?.gigabytes, 0.5)
+                Check.expectEqual(watch.typedOrLimit, "0.5")
+            }
+        }
+
+        Check.test("a limit typed below what's used as the page goes is a notification (#1018)") {
+            world { _, history, watch, notifier, _ in
+                watch.setOn(true)
+                use(history, phone, 6 * gigabyte, at: date(2026, 12, 3, 9))
+                watch.refreshNow(now: date(2026, 12, 3, 10))
+                watch.typed = "5"
+                watch.applyTyped(isShown: false)
+                watch.refreshNow(now: date(2026, 12, 3, 11))
+                Check.expectEqual(notifier.posts.map(\.title), ["Data limit reached"])
             }
         }
 

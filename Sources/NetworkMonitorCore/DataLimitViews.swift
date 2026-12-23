@@ -51,9 +51,9 @@ struct DataLimitSection: View {
                         TextField(L("Limit in gigabytes a month"),
                                   text: Binding(get: { limits.typedOrLimit }, set: { limits.typed = $0 }))
                             .focused($isTyping)
-                            .onSubmit(limits.applyTyped)
+                            .onSubmit { limits.applyTyped() }
                             .onChange(of: isTyping) { typing in if !typing { limits.applyTyped() } }
-                            .onDisappear(perform: limits.applyTyped)
+                            .onDisappear { limits.applyTyped(isShown: false) }
                             .labelsHidden()
                             .multilineTextAlignment(.trailing)
                             .textFieldStyle(.roundedBorder)
