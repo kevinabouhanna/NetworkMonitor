@@ -7,6 +7,8 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
 
 ## The plans
 
+Now, from Kevin on 1.41.0: **Settings for Live in Appearance doesn't open at first** (#1031).
+
 Now: **1.41.0 for everyone, and the website** (#1020), after Kevin's yes to beta 12 on 24 Dec 2026.
 
 Later, after the data limit (#1012), from Kevin's choice in the iPhone research (#958):
