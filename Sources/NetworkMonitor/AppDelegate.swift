@@ -62,6 +62,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     }
     /// Ask Me's questions (#129), in a panel of their own.
     private var askController: AskController?
+    /// Notification Center's one listener, for the life of the app.
+    private var notifications: SystemIncomingNotifier?
     /// The welcome window (#134), on first launch. Created when shown.
     private var welcomeController: WelcomeWindowController?
     private var welcomeCheck: AnyCancellable?
@@ -167,7 +169,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         model.browserExtension.onOpen = { [weak self] what in
             if what == "ads" { self?.showAds() } else { NSApp.activate(ignoringOtherApps: true) }
         }
-        model.incoming.notifier = SystemIncomingNotifier { [weak self] in self?.showIncoming() }
+        let notifier = SystemIncomingNotifier(onOpen: { [weak self] in self?.showIncoming() },
+                                              onOpenLimit: { [weak self] in self?.showNetwork() })
+        model.incoming.notifier = notifier
+        model.limits.notifier = notifier.limits
+        notifications = notifier
         model.start()
         askController = AskController(filter: model.filter, firewall: model.firewall)
         showUpdatesGently()

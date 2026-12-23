@@ -847,8 +847,8 @@ enum MainMetrics {
 
 // MARK: - Network
 
-/// Network (#436): the connection the Mac is on, a switch to say it's a
-/// hotspot (detection can miss a phone) and what's paused on hotspots. The
+/// Network (#436): the connection the Mac is on, the switch to save data on
+/// it and its data limit (#1012), and what's paused while data is saved. The
 /// speed test moved to Live (#812). Hotspots are here rather than behind the
 /// gear: they're what this page is about. Across the window's whole width,
 /// as Settings is (#825).
@@ -866,9 +866,9 @@ struct NetworkView: View {
                 Form {
                     Section {
                         if model.connection.kind != .offline {
-                            ExplainedRow(L("This is a hotspot"), hotspotExplanation, docs: .hotspots) {
-                                Toggle(L("This is a hotspot"),
-                                       isOn: Binding(get: { metering.verdict.isMetered }, set: metering.setHotspot))
+                            ExplainedRow(L("Save data on this network"), savingExplanation, docs: .hotspots) {
+                                Toggle(L("Save data on this network"),
+                                       isOn: Binding(get: { metering.isSaving }, set: metering.setSaving))
                                     .toggleStyle(.switch)
                                     .labelsHidden()
                             }
@@ -886,7 +886,7 @@ struct NetworkView: View {
                         } else {
                             LabeledContent(L("Right now")) {
                                 Label(metering.verdict.explanation,
-                                      systemImage: metering.verdict.isMetered
+                                      systemImage: metering.isHotspot
                                           ? "antenna.radiowaves.left.and.right" : "wifi")
                                     .foregroundStyle(metering.verdict.isMetered
                                                      ? AnyShapeStyle(.green) : AnyShapeStyle(.secondary))
@@ -902,8 +902,9 @@ struct NetworkView: View {
                     } header: {
                         Text(L("This network"))
                     } footer: {
-                        SettingsFootnote(hotspotFootnote)
+                        SettingsFootnote(savingFootnote)
                     }
+                    if model.connection.kind != .offline { DataLimitSection(limits: model.limits) }
                 }
                 .settingsForm()
                 HotspotSettingsPane(metering: metering, state: state, filter: filter)
@@ -941,7 +942,7 @@ struct NetworkView: View {
     }
 
     private var symbol: String {
-        if metering.verdict.isMetered { return "personalhotspot" }
+        if metering.isHotspot { return "personalhotspot" }
         switch model.connection.kind {
         case .ethernet: return "cable.connector"
         case .offline:  return "wifi.slash"
@@ -949,8 +950,8 @@ struct NetworkView: View {
         }
     }
 
-    private var hotspotExplanation: String {
-        L("Pauses app updates and iCloud downloads while you're on this network. NetworkMonitor recognises an iPhone's hotspot by itself, but some phones look like ordinary Wi-Fi, or like Ethernet over USB: switch this on for those. It's remembered for this network.")
+    private var savingExplanation: String {
+        L("App updates wait while you're on this network, and Low Data Mode makes iCloud and other background downloads wait too. Turn it on once, and it turns itself on for the hotspots NetworkMonitor recognises. Some phones look like ordinary Wi-Fi, or like Ethernet over USB: turn it on for those, or for a home line with a limited plan. It's remembered for this network. While it's off, nothing waits here, and apps blocked on hotspots aren't blocked here.")
     }
 
     private func tunnelExplanation(_ carrier: String) -> String {
@@ -958,27 +959,11 @@ struct NetworkView: View {
           carrier, carrier, carrier)
     }
 
-    private var hotspotFootnote: String {
-        var parts: [String] = []
-        if metering.override != nil { parts.append(L("Marked by you for this network.")) }
-        if !metering.isEnabled { parts.append(L("Stopping app updates on hotspots is off: switch it on below.")) }
-        else if metering.isSuppressing { parts.append(L("App updates are paused until you leave this network.")) }
-        return parts.isEmpty ? L("App updates pause on any network marked as a hotspot.") : parts.joined(separator: " ")
-    }
-}
-
-extension MeteringController {
-    /// The hotspot switch, in the popover and in Network (#436). On: a hotspot,
-    /// by your say. Off: back to detecting it, unless detection takes it for
-    /// one, which needs your say that it isn't.
-    public func setHotspot(_ on: Bool) {
-        if on {
-            setOverride(true)
-        } else if override == true, !detectsHotspot {
-            setOverride(nil)
-        } else {
-            setOverride(false)
-        }
+    private var savingFootnote: String {
+        if metering.isSaving { return L("App updates, iCloud and other background downloads wait until you leave this network.") }
+        return metering.isEnabled
+            ? L("Everything downloads as usual here. It turns itself on for the hotspots NetworkMonitor recognises.")
+            : L("Everything downloads as usual. Turn it on once, and it also turns itself on for the hotspots NetworkMonitor recognises.")
     }
 }
 
@@ -1027,7 +1012,7 @@ struct BackgroundHelperPane: View {
     }
 
     static var explanation: String {
-        L("Some apps, such as NoMachine and many calls, send UDP through a socket with no fixed address at the other end, so macOS's nettop can't say where it went and it counts as internet. The helper, a small background program macOS asks you to allow once in System Settings › General › Login Items & Extensions, counts only the packets between two addresses on your own network, and that much comes off. It's the same helper as Stop apps updating on hotspots.")
+        L("Some apps, such as NoMachine and many calls, send UDP through a socket with no fixed address at the other end, so macOS's nettop can't say where it went and it counts as internet. The helper, a small background program macOS asks you to allow once in System Settings › General › Login Items & Extensions, counts only the packets between two addresses on your own network, and that much comes off. It's the same helper as Save data on this network.")
     }
 
     private func allow() {

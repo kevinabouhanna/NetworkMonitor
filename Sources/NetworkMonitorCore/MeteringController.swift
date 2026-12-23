@@ -32,8 +32,13 @@ public final class MeteringController: ObservableObject {
     /// What the person said about the current network, if anything: `true`
     /// for a hotspot, `false` for not one. Network's hotspot switch.
     @Published public private(set) var override: Bool?
-    /// Whether detection alone takes this network for a hotspot.
+    /// Whether detection alone takes this network for a hotspot, or for one
+    /// in Low Data Mode: what saving data turns itself on for.
     @Published public private(set) var detectsHotspot = false
+    /// Whether it's called a hotspot (#1012): by what it is, not by whether
+    /// data is saved on it. A capped home line saving data is still Wi-Fi, and
+    /// a phone with saving off is still a hotspot.
+    @Published public private(set) var isHotspot = false
     /// A hotspot the Mac has joined but isn't using (#355). Only ever said, not
     /// acted on: pauses and History follow the connection in use.
     @Published public private(set) var standbyHotspot: StandbyHotspot?
@@ -186,8 +191,10 @@ public final class MeteringController: ObservableObject {
         // knows whether turning it off means "back to detecting" (#436).
         var detected = signals
         detected.userOverride = nil
-        let detectedHotspot = MeteredHeuristic.verdict(for: detected).isMetered
-        if detectsHotspot != detectedHotspot { detectsHotspot = detectedHotspot }
+        let detection = MeteredHeuristic.verdict(for: detected)
+        if detectsHotspot != detection.isMetered { detectsHotspot = detection.isMetered }
+        let hotspot = detection.isMetered && detection != .constrained
+        if isHotspot != hotspot { isHotspot = hotspot }
 
         let shouldSuppress = isEnabled && verdict.isMetered
         if shouldSuppress {
@@ -365,7 +372,7 @@ public final class MeteringController: ObservableObject {
     }
 
     /// Hotspot mode on without the helper (#868): the popover's notice under
-    /// "This is a hotspot", or nil.
+    /// **Save data on this network**, or nil.
     public var hotspotHelperNotice: PermissionNotice? {
         PermissionNotice.hotspotHelper(previewedHelper ?? helperState,
                                        isAvailable: previewedHelper != nil || HelperService.isAvailable,
@@ -457,6 +464,23 @@ public final class MeteringController: ObservableObject {
     /// Whether this app is included in the feature. Toggles bind to this.
     public func isSuppressionEnabled(for id: String) -> Bool {
         !excluded.contains(id)
+    }
+
+    /// Whether data is being saved on this network: the one switch, **Save
+    /// data on this network** (#1012).
+    public var isSaving: Bool { isEnabled && verdict.isMetered }
+
+    /// That switch. On also turns on saving by itself on the hotspots the app
+    /// recognises, which is off until someone has asked for it once. Off is
+    /// about this network only, and remembered for it.
+    public func setSaving(_ on: Bool) {
+        guard store.currentNetwork.id != NetworkFingerprint.offline.id else { return }
+        if on {
+            if !verdict.isMetered { setOverride(detectsHotspot ? nil : true) }
+            isEnabled = true
+        } else {
+            setOverride(detectsHotspot ? false : nil)
+        }
     }
 
     /// Called when the user marks the current network metered or not. Not

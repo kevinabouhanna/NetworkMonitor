@@ -36,15 +36,16 @@ public struct ConnectionStatus: Equatable {
             // Low Data Mode is a statement about cost, not about a phone.
             return ConnectionStatus(line: joined(L("Using %@", medium), name, L("Low Data Mode")),
                                     isHighlighted: true, medium: medium, kind: network.kind, name: name)
-        case _ where verdict.isMetered:
+        // By what it is, not by whether data is saved on it (#1012).
+        case _ where network.kind == .hotspot || (verdict.isMetered && verdict != .userMarked):
             // A tether has no Wi-Fi name, and the interface is what names it.
             let tether = network.kind == .hotspot && network.interfaceDisplayName != "Wi-Fi"
                 ? network.interfaceDisplayName : nil
             return ConnectionStatus(line: joined(L("Using hotspot"), name ?? tether),
-                                    isHighlighted: true, medium: medium, kind: network.kind, name: name ?? tether)
+                                    isHighlighted: verdict.isMetered, medium: medium, kind: network.kind, name: name ?? tether)
         default:
             return ConnectionStatus(line: joined(L("Using %@", medium), name),
-                                    isHighlighted: false, medium: medium, kind: network.kind, name: name)
+                                    isHighlighted: verdict.isMetered, medium: medium, kind: network.kind, name: name)
         }
     }
 

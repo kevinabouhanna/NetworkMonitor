@@ -16,15 +16,19 @@ Now, from Kevin's review of 1.41.0 beta 9 (23 Dec 2026):
   able to change the color of data too, just like live speed … The menu bar item in the
   preview should also reflect the selected color."
 
-Later, from Kevin's choice in the iPhone research (#958, 23 Dec 2026: the Mac only):
+Later, after the data limit (#1012), from Kevin's choice in the iPhone research (#958):
 
-- **Save data on a network: one plain switch, and a data limit** (#1012): "just like a simple one
-  that Windows has". One switch in place of *This is a hotspot* and *Stop apps updating on
-  hotspots*; an amount a month with its restart day, what the phone says is already used, what's
-  left, and a warning as it nears. The design is made and waits for Kevin's picks; then it moves
-  to Now.
 - **At the data limit, only the apps you allow** (#1013): the step after it, once the limit has
   been used for a while. Its design comes first.
+
+Built on 23 Dec 2026, for the 1.41.0 beta after beta 10:
+
+- **Save data on a network: one plain switch, and a data limit** (#1012): "just like a simple one
+  that Windows has". **Save data on this network** in place of *This is a hotspot* and *Stop
+  apps updating on hotspots*; and for each network an amount a month with its restart day, what's
+  used and left on the Network page and the popover's Network button, and a notification at 80%
+  and at the limit. It counts this Mac only: Kevin didn't want to type in what his phone used,
+  and an iPhone app that could say it is for later ("we can see what we can do").
 
 Done on 23 Dec 2026, in 1.41.0 beta 10:
 

@@ -65,7 +65,7 @@ public final class MenuBarFigures {
     /// Where the Mac is: for the figures' lines, and the Dock's Network.
     public var place: MenuBarFigureText.Place {
         MenuBarFigureText.Place(kind: model.store.currentNetwork.kind,
-                                isHotspot: model.metering.verdict.isMetered)
+                                isHotspot: model.metering.isHotspot)
     }
 
     /// Ad blocking's state now: for its shield in the menu bar and on the

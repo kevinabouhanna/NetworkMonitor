@@ -39,15 +39,15 @@ func runConnectionStatusTests() {
                               "Using hotspot · iPhone USB")
         }
 
-        Check.test("a network marked as a hotspot is called one") {
+        Check.test("ordinary Wi-Fi saving data is still Wi-Fi, in orange (#1012)") {
             let marked = ConnectionStatus.make(network: wifi, verdict: .userMarked, name: "Hotel")
-            Check.expectEqual(marked.line, "Using hotspot · Hotel")
+            Check.expectEqual(marked.line, "Using Wi-Fi · Hotel")
             Check.expectTrue(marked.isHighlighted)
         }
 
-        Check.test("a phone marked as not a hotspot isn't called one") {
+        Check.test("a phone with saving data off is still a hotspot, without the orange (#1012)") {
             let cleared = ConnectionStatus.make(network: hotspot, verdict: .userCleared, name: "Kevin's iPhone")
-            Check.expectEqual(cleared.line, "Using Wi-Fi · Kevin's iPhone")
+            Check.expectEqual(cleared.line, "Using hotspot · Kevin's iPhone")
             Check.expectFalse(cleared.isHighlighted)
         }
 
