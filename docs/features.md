@@ -176,7 +176,7 @@ There's no choice of neither: there'd be no way back to the app.
   **Show** and say yes, or turn on **Look up the internet address** in Network's settings
   ([privacy](privacy.md#what-it-sends)).
 - **Which views show** is yours to choose in **Settings › Appearance**: click the popover in
-  the picture, or its name above it.
+  the preview, or its name above it.
 - **Open …**, at the bottom of each view, opens that section of the main window on the same
   period: **Open Usage History** (⌘Y), **Open Connections** (⌘K), **Open Ads and Trackers**
   (⌘B) or **Open Network**. The **four squares** beside the gear do the same, and open the
@@ -294,12 +294,12 @@ appears when you point at the row (#185, #189). Click it and the explanation end
 more**, which opens the part of these docs that covers it, in the app's language (#230). So do
 the ⓘs in the other sections' settings, Ads and Trackers' lists and rules, and Connections' rules.
 
-**Appearance** is a picture of your Mac, on your own wallpaper (a quiet gradient when the
+**Appearance** is a preview of your Mac, on your own wallpaper (a quiet gradient when the
 wallpaper is a moving one or a folder of pictures): the menu bar with the app's parts as they
 are now, the app's own popover open under it, and the Dock. Every part also has a button with
-its name above the picture (#974): **Menu bar** Live speed, Data used and Ad blocking;
+its name above the preview (#974): **Menu bar** Live speed, Data used and Ad blocking;
 **Popover** Live, Data, Connections, Ad blocking and Network; **Dock** Dock icon. Click a name,
-or the part in the picture, and its options show: on a wide window in the picture itself,
+or the part in the preview, and its options show: on a wide window in the preview itself,
 beside the popover; on a narrower one under it. A dotted **+** in the menu bar puts a
 part that's off in it. The popover is the real one, live (#946): its buttons move between its
 views as they do from the menu bar, and the panel follows the view it shows; a dotted **+** under it

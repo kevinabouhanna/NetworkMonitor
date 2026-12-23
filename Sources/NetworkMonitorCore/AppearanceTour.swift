@@ -137,11 +137,11 @@ public enum AppearanceTourStop: Int, CaseIterable {
     public var text: String {
         switch self {
         case .names:
-            return L("Choose what to change: a part of the menu bar, a view of the popover, or the Dock. A click on it in the picture does the same.")
+            return L("Choose what to change: a part of the menu bar, a view of the popover, or the Dock. Clicking it in the preview does the same.")
         case .menuBar:
             return L("Live speed, Data used and Ad blocking. A dotted + adds one. In the real menu bar, ⌘-drag them to move them.")
         case .settings:
-            return L("What you chose has its settings here, and the picture changes as you change them.")
+            return L("What you chose has its settings here, and the preview changes as you change them.")
         case .popover:
             return L("What opens when you click NetworkMonitor in the menu bar. Click its buttons to see each view and choose which it has.")
         case .dock:
@@ -239,14 +239,15 @@ struct AppearanceTourOverlay: View {
                 let stops = AppearanceTourStop.allCases.filter { anchors[$0] != nil }
                 let hole = proxy[anchor].insetBy(dx: -6, dy: -6)
                 ZStack(alignment: .topLeading) {
-                    Path { path in
-                        path.addRect(CGRect(origin: .zero, size: proxy.size))
-                        path.addRoundedRect(in: hole, cornerSize: CGSize(width: 10, height: 10))
-                    }
-                    .fill(Color.black.opacity(0.5), style: FillStyle(eoFill: true))
-                    // The page waits while the tour is on.
-                    .contentShape(Rectangle())
-                    .onTapGesture {}
+                    let dimmed = AppearanceTour.dimmed(size: proxy.size, hole: hole)
+                    dimmed
+                        .fill(Color.black.opacity(0.5), style: FillStyle(eoFill: true))
+                        // The rest of the page waits while the tour is on;
+                        // the part it points at still takes a click (#992):
+                        // Kevin clicked the names during the tour, and
+                        // nothing happened.
+                        .contentShape(dimmed, eoFill: true)
+                        .onTapGesture {}
                     .accessibilityHidden(true)
                     RoundedRectangle(cornerRadius: 10)
                         .strokeBorder(Color.accentColor, lineWidth: 2)
@@ -319,5 +320,17 @@ struct AppearanceTourOverlay: View {
         .shadow(color: .black.opacity(0.3), radius: 16, y: 6)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(L("Tour"))
+    }
+}
+
+extension AppearanceTour {
+    /// The page, dimmed, with a hole over what the tour points at. Filled
+    /// even-odd, and taking clicks only where it's dimmed (#992): Kevin
+    /// clicked the names during the tour, and nothing happened.
+    public static func dimmed(size: CGSize, hole: CGRect) -> Path {
+        Path { path in
+            path.addRect(CGRect(origin: .zero, size: size))
+            path.addRoundedRect(in: hole, cornerSize: CGSize(width: 10, height: 10))
+        }
     }
 }

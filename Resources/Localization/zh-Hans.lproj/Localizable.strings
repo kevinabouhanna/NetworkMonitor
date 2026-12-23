@@ -1374,10 +1374,10 @@
 "Ads, trackers and malware sites are blocked in every app. Click to turn it off." = "所有 App 中的广告、跟踪器和恶意网站都会被拦截。点按即可关闭。";
 "Ads, trackers and malware sites get through" = "广告、跟踪器和恶意网站不会被拦截";
 "Any time" = "随时";
-"Choose what to change: a part of the menu bar, a view of the popover, or the Dock. A click on it in the picture does the same." = "选择要更改的部分：菜单栏中的一项、弹出窗口的一个视图，或程序坞。在图中点按它也一样。";
+"Choose what to change: a part of the menu bar, a view of the popover, or the Dock. Clicking it in the preview does the same." = "选择要更改的部分：菜单栏中的一项、弹出窗口的一个视图，或程序坞。在预览中点按它也一样。";
 "Click to block ads, trackers and malware sites in every app." = "点按即可在所有 App 中阻止广告、跟踪器和恶意网站。";
 "Every part, by name" = "每个部分都有名字";
-"How it looks. The picture above changes as you choose." = "它的外观。上方的图会随你的选择而变化。";
+"How it looks. The preview above changes as you choose." = "它的外观。上方的预览会随你的选择而变化。";
 "Its settings, beside it" = "设置就在旁边";
 "Live speed, Data used and Ad blocking. A dotted + adds one. In the real menu bar, ⌘-drag them to move them." = "实时网速、已用流量和广告拦截。点按虚线 + 可添加一项。在真正的菜单栏中，按住 ⌘ 拖移即可移动它们。";
 "Make it yours" = "按你的喜好设置";
@@ -1397,6 +1397,6 @@
 "Tour" = "导览";
 "Turn On the Content Filter" = "打开内容过滤器";
 "What opens when you click NetworkMonitor in the menu bar. Click its buttons to see each view and choose which it has." = "在菜单栏中点按 NetworkMonitor 时打开的窗口。点按其中的按钮可查看各个视图，并选择要显示哪些。";
-"What you chose has its settings here, and the picture changes as you change them." = "你选中项目的设置就在这里，更改时图也会随之变化。";
+"What you chose has its settings here, and the preview changes as you change them." = "你选中项目的设置就在这里，更改时预览也会随之变化。";
 "Whether ads, trackers and malware sites are blocked" = "是否拦截广告、跟踪器和恶意网站";
 "Your menu bar" = "你的菜单栏";
