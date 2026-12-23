@@ -7,6 +7,16 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
 
 ## The plans
 
+- **Appearance's names work on a real click, and it's the preview** (#992, Now), Kevin on 23
+  Dec 2026, on 1.41.0 beta 4: "I should also be able to click the chips, not only on the image
+  … let's not call it image." During the tour the dimmed page took every click, the names it
+  pointed at included; the app and the docs called the preview "the picture".
+- **Pick what's on top of the popover, and drag its buttons into order** (#994, Now), Kevin on
+  23 Dec 2026: "if I drag Data on top, I have an expanded view of Data with more information",
+  and on the design: "I still want the feature to be able to drag … if I hover over the item in
+  the preview, the cursor becomes a grab … do it in an accessible way." Any view on top, shown
+  big; the buttons dragged into order in Settings' preview, with Show on Top, Move Left and
+  Move Right for the keyboard and VoiceOver. The menu bar's order stays macOS's (⌘-drag).
 - **Only download, or only upload** (#955, Now), Kevin on 22 Dec 2026: "by default show
   download and upload, the user can filter between both … same thing for connections, and make
   sure to cover the map too … I need to see what requests came out from my end and what requests
