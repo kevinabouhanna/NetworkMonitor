@@ -1,13 +1,20 @@
 # Phase 1: Everyday polish
 
-**Milestone:** Phase 1: Everyday polish · **Status:** Done
+**Milestone:** Phase 1: Everyday polish · **Status:** Now
 
 **Goal:** what people touch every day feels finished: the popover never jumps, the main
 window's three lists behave the same, and the VoiceOver and keyboard work of 1.29 is checked.
 
 ## The plans
 
-Everything here is done; a new everyday request reopens the phase.
+Now, from Kevin's review of 1.41.0 beta 9 (23 Dec 2026):
+
+- **The menu bar's names answer a click with the tour off** (#1008): "if I click the chips on
+  the top (live speed, data used, ad blocking), I cannot click them. I can click them only in
+  the preview."
+- **Data used gets a color, and the preview shows the colors picked** (#1009): "I should be
+  able to change the color of data too, just like live speed … The menu bar item in the
+  preview should also reflect the selected color."
 
 Done on 23 Dec 2026, in 1.41.0 beta 10:
 

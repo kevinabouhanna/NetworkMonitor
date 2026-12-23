@@ -1,6 +1,6 @@
 # Phase 8: Your data outside the app
 
-**Milestone:** Phase 8: Your data outside the app · **Status:** Next
+**Milestone:** Phase 8: Your data outside the app · **Status:** Later
 
 **Goal:** NetworkMonitor's numbers where people already are: on the desktop, in Terminal, or
 asked in plain words, or for the whole network from the router. The widget is done, data used
