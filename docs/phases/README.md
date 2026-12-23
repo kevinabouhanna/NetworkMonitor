@@ -11,11 +11,7 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 |---|---|---|
 | 3 | #606 Keep the tooling and the plan in order | [Phase 5: Releases people check first](05-releases.md) |
 | 4 | #959 The website, version 2: less text, and a page per feature | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
-| 5.1 | #979 improve the connections map | [Phase 1: Everyday polish](01-everyday-polish.md) |
-| 5.2 | #978 combine Companies Apps Countries in connections | [Phase 1: Everyday polish](01-everyday-polish.md) |
 | 9 | #539 Short videos of features on their docs pages | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
-|  | #1003 The names above the preview answer a click on every step of the tour | [Phase 1: Everyday polish](01-everyday-polish.md) |
-|  | #1004 The popover is shorter: a tighter top card, and lines under the buttons take the list's room | [Phase 1: Everyday polish](01-everyday-polish.md) |
 
 ## Next
 
@@ -38,4 +34,5 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 
 ## Done
 
+[Phase 1: Everyday polish](01-everyday-polish.md) ·
 [Phase 2: Ad blocking that holds up](02-ad-blocking.md)
