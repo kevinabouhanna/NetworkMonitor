@@ -731,6 +731,26 @@ func runSetupTests() {
             }
         }
 
+        Check.test("Settings' tour leaves the names bright and clickable on every step (#1003)") {
+            let size = CGSize(width: 1200, height: 800)
+            // The names' row ends at 40; the tour points at the menu bar, under it.
+            let menuBar = CGRect(x: 20, y: 60, width: 1160, height: 30)
+            let clickable = AppearanceTour.clickable(size: size, hole: menuBar, from: 40)
+            for name in [CGPoint(x: 300, y: 20), CGPoint(x: 1100, y: 20)] {
+                Check.expectFalse(clickable.contains(name), "a click on a name at \(name) was taken by the tour")
+                Check.expectFalse(AppearanceTour.dimmed(size: size, hole: menuBar, from: 40)
+                                    .contains(name, eoFill: true), "the names were dimmed")
+            }
+            Check.expectFalse(clickable.contains(CGPoint(x: 300, y: 75)), "what the tour points at took no click")
+            for point in [CGPoint(x: 300, y: 50), CGPoint(x: 300, y: 400), CGPoint(x: 10, y: 75)] {
+                Check.expectTrue(clickable.contains(point), "the page at \(point) took no click during the tour")
+            }
+            // Pointing at the names themselves: nothing over them at all.
+            let names = AppearanceTour.clickable(size: size, hole: CGRect(x: 14, y: 2, width: 900, height: 44), from: 40)
+            Check.expectFalse(names.contains(CGPoint(x: 300, y: 20)))
+            Check.expectTrue(names.contains(CGPoint(x: 300, y: 400)))
+        }
+
         Check.test("Settings' tour starts by itself once, in the app only, and Done or Skip ends it for good (#974)") {
             let defaults = Check.defaults("appearance-tour")
             let tour = AppearanceTour(defaults: defaults)

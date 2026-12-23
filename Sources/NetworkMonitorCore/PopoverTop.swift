@@ -14,8 +14,10 @@ import UniformTypeIdentifiers
 
 extension PopoverMetrics {
     /// The top, whichever view is there, so the popover keeps its height
-    /// when another is put on top.
-    public static let topHeight: CGFloat = 84
+    /// when another is put on top. Two lines, as tall as the window and
+    /// Settings buttons beside it (#1004): at 84 points the popover grew by
+    /// 44 over Live's old line, and Kevin found it "too much height".
+    public static let topHeight: CGFloat = 56
 }
 
 /// Whether the popover is the one in Settings' preview, where its buttons
@@ -199,6 +201,23 @@ struct PopoverTopCard<Content: View>: View {
 }
 
 /// The small line over a big figure on top: what it is.
+/// The top's second line: what it is, small capitals, then more of it.
+struct PopoverTopLine: View {
+    let caption: String
+    let text: String
+    var body: some View {
+        HStack(alignment: .firstTextBaseline, spacing: 6) {
+            PopoverTopCaption(text: caption)
+                .layoutPriority(1)
+            Text(text)
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .truncationMode(.tail)
+        }
+    }
+}
+
 struct PopoverTopCaption: View {
     let text: String
     var body: some View {

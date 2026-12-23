@@ -7,6 +7,14 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
 
 ## The plans
 
+- **The names above the preview answer a click on every step of the tour** (#1003, Now),
+  Kevin on 23 Dec 2026, on 1.41.0 beta 8: "when I click on the chips … they are not opening.
+  They're opening only when I click from the preview". From the tour's second step the dimmed
+  page took every click outside what it pointed at; the names' row now stays bright and
+  clickable.
+- **A shorter popover** (#1004, Now), Kevin on 23 Dec 2026: "it has too much height now,
+  especially when I have the banner." The top card is two lines (56 points, not 84), and a
+  line under the buttons takes its room from a long list.
 - **A map worth looking at, showing both directions** (#979, Now), Kevin on 22 Dec 2026: "current
   map looks boring, and it doesn't show both input and output connections". A recommended option
   and two others in one artifact with #978; it draws #955's directions. Waiting for

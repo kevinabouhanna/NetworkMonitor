@@ -184,7 +184,9 @@ There's no choice of neither: there'd be no way back to the app.
   apps that used the most, Connections' count with its companies and countries, Ad blocking's
   switch, or Network's name and whether it's a hotspot. The others are the buttons under it.
   Live is on top to begin with; the popover opens on what's on top, and the top keeps one
-  height whichever it is. In Settings › Appearance, the pointer becomes a hand over the
+  height whichever it is: two lines, beside the window and Settings buttons (#1004). A line
+  under the buttons, such as a new device on your network, takes its room from a long list,
+  so the popover keeps its height. In Settings › Appearance, the pointer becomes a hand over the
   preview's buttons: drag one onto the top to put it there (what was on top takes its place),
   or sideways to change their order. A view's settings have **Show on Top**, and **Move
   Left** and **Move Right** for its button, which VoiceOver also offers on the button itself.
@@ -319,7 +321,8 @@ brings back a view that's hidden. Appearance and General are a switch in the win
 **Take the Tour**, at the end of the names, shows you around the page in six steps, each
 pointing at its part, with **Next**, **Back** and **Skip Tour** (Return goes on, Escape ends
 it). It starts by itself the first time you open Appearance, or straight after setup when
-**Show me around Settings afterwards** is on (#974).
+**Show me around Settings afterwards** is on (#974). The names stay bright and answer a click
+on every step (#1003).
 
 - **A part** (in the menu bar): **In the menu bar**, its switch, and its options: Live speed's
   Show; Data used's Count and Networks. Ad blocking has none: its switch is in the popover.
