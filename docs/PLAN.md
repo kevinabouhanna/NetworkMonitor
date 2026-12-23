@@ -77,8 +77,8 @@ Why this order (13 Nov 2026, #605; reviewed the same day, #644):
    the remade launch video (#458) and the launch itself (#577), so nothing is made twice and
    the launch posts use the name people will search for (#582).
 7. **Ideas last**: a Terminal command, an AI and the router, each decided before anything is
-   built. The research for an iPhone app (#958) comes sooner, since Kevin asked for its plan
-   (22 Dec 2026); building it is decided after.
+   built. The research for an iPhone app (#958) came sooner, since Kevin asked for its plan
+   (22 Dec 2026); he chose the Mac only, with a data limit (#1012).
 
 **What makes a good item** (#644): something people get, or a release that's due, named for
 what it brings. Now and Next say exactly what's being built: when an item is an umbrella with

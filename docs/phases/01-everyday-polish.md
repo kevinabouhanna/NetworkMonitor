@@ -16,6 +16,16 @@ Now, from Kevin's review of 1.41.0 beta 9 (23 Dec 2026):
   able to change the color of data too, just like live speed … The menu bar item in the
   preview should also reflect the selected color."
 
+Later, from Kevin's choice in the iPhone research (#958, 23 Dec 2026: the Mac only):
+
+- **Save data on a network: one plain switch, and a data limit** (#1012): "just like a simple one
+  that Windows has". One switch in place of *This is a hotspot* and *Stop apps updating on
+  hotspots*; an amount a month with its restart day, what the phone says is already used, what's
+  left, and a warning as it nears. The design is made and waits for Kevin's picks; then it moves
+  to Now.
+- **At the data limit, only the apps you allow** (#1013): the step after it, once the limit has
+  been used for a while. Its design comes first.
+
 Done on 23 Dec 2026, in 1.41.0 beta 10:
 
 - **A map that shows both directions** (#979), Kevin on 22 Dec 2026: "current map looks boring,
