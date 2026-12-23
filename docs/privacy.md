@@ -161,9 +161,9 @@ it every server your Mac talks to. The data is
   for your password to trust the certificate; switching it off asks
   for the password again and deletes the certificate and its key. See
   [Enhanced ad blocking](connections.md#enhanced-ad-blocking).
-- **Notifications**, to tell you when a new device reaches this Mac (#955). macOS asks the
-  first time that happens. Say no, or switch it off in Connections' settings, and a line in
-  Connections and the popover still says it.
+- **Notifications**, to tell you when a new device reaches this Mac (#955), and when a network's [data limit](hotspot-mode.md#a-data-limit) is
+  at 80% and used up (#1012). macOS asks the first time one is due, or when you set a limit. Say no, or switch it off in Connections' settings, and a line in
+  Connections and the popover still says it; what's left of a limit stays on the Network page.
 - **Nothing else, normally.** No Local Network, no Accessibility, no Full Disk Access.
 - **A helper, once, if you choose it.** Switching on Hotspot mode offers a small helper, and
   so does **Allow Helper…** on the Network page with Hotspot mode off (#848),

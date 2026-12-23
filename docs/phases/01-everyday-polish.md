@@ -7,25 +7,29 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
 
 ## The plans
 
-Later, from Kevin's choice in the iPhone research (#958, 23 Dec 2026: the Mac only):
+Later, after the data limit (#1012), from Kevin's choice in the iPhone research (#958):
 
-- **Save data on a network: one plain switch, and a data limit** (#1012): "just like a simple one
-  that Windows has". One switch in place of *This is a hotspot* and *Stop apps updating on
-  hotspots*; an amount a month with its restart day, what the phone says is already used, what's
-  left, and a warning as it nears. The design is made and waits for Kevin's picks; then it moves
-  to Now.
 - **At the data limit, only the apps you allow** (#1013): the step after it, once the limit has
   been used for a while. Its design comes first.
 
-Done on 23 Dec 2026, from Kevin's review of 1.41.0 beta 9:
+Done on 23 Dec 2026, in 1.41.0 beta 12:
 
-- **The names above the preview answer a click, whatever the wallpaper** (#1008): "if I click the
-  chips on the top (live speed, data used, ad blocking), I cannot click them. I can click them
-  only in the preview." A square wallpaper, drawn to fill the preview, reached over the names
-  and took their clicks.
-- **Data used gets a color, and the preview shows the colors picked** (#1009), in beta 11: "I
-  should be able to change the color of data too, just like live speed … The menu bar item in
-  the preview should also reflect the selected color."
+- **The names above the preview answer a click, whatever the wallpaper** (#1008), Kevin on
+  beta 9: "if I click the chips on the top (live speed, data used, ad blocking), I cannot click
+  them. I can click them only in the preview." A square wallpaper, drawn to fill the preview,
+  reached over the names and took their clicks.
+- **Save data on a network: one plain switch, and a data limit** (#1012): "just like a simple one
+  that Windows has". **Save data on this network** in place of *This is a hotspot* and *Stop
+  apps updating on hotspots*; and for each network an amount a month with its restart day, what's
+  used and left on the Network page and the popover's Network button, and a notification at 80%
+  and at the limit. It counts this Mac only: Kevin didn't want to type in what his phone used,
+  and an iPhone app that could say it is for later ("we can see what we can do").
+
+Done on 23 Dec 2026, in 1.41.0 beta 11, from Kevin's review of beta 9:
+
+- **Data used gets a color, and the preview shows the colors picked** (#1009): "I should be
+  able to change the color of data too, just like live speed … The menu bar item in the
+  preview should also reflect the selected color."
 
 Done on 23 Dec 2026, in 1.41.0 beta 10:
 

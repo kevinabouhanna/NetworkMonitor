@@ -424,6 +424,12 @@ func show(_ window: NSWindow, appearance: NSAppearance.Name, settle: TimeInterva
     RunLoop.main.run(until: Date().addingTimeInterval(settle))
 }
 
+/// So many gigabytes used of 10 (#1012).
+func limitUsage(_ gigabytes: Double) -> DataLimitUsage {
+    let limit = DataLimit(gigabytes: 10)
+    return DataLimitUsage(limit: limit, used: Int64(gigabytes * DataLimit.bytesPerGigabyte), period: limit.period(containing: Date()))
+}
+
 func wanted(_ name: String) -> Bool { only.map { $0.contains(name) } ?? true }
 
 /// Today, by apps, companies and sites: what the popover shows until someone
@@ -561,6 +567,27 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
         save(popover, prefix + "notice-popover-hotspot-helper-no-live", appearance: appearance)
         world.model.popoverLayout.setShown(.live, true)
         world.model.metering.previewHelper(nil)
+        world.model.popoverSection = .today
+    }
+    // Network with a data limit (#1012), and past it with everything else the
+    // view can hold: the helper's line and the speed test.
+    if wanted(prefix + "popover-connection-limit") {
+        let limits = world.model.limits
+        world.model.popoverSection = .connection
+        for (name, used) in [("popover-connection-limit", 5.7), ("popover-connection-limit-over", 11.2)] {
+            limits.preview(limitUsage(used))
+            if used > 10 {
+                world.model.metering.previewHelper(.missing)
+                world.model.popoverLayout.setShown(.live, false)
+            }
+            RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+            popover.setContentSize(host.view.fittingSize)
+            show(popover, appearance: appearance, settle: 0.8)
+            save(popover, prefix + name, appearance: appearance)
+        }
+        world.model.popoverLayout.setShown(.live, true)
+        world.model.metering.previewHelper(nil)
+        limits.preview(nil)
         world.model.popoverSection = .today
     }
     // Live and Data in another pair of speed colours (#812): the line's
@@ -901,6 +928,10 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
     shootAtMinimum("settings-min")
     main.show(.network)
     shoot("network")
+    // With a data limit (#1012).
+    world.model.limits.preview(limitUsage(5.7))
+    shoot("network-limit")
+    world.model.limits.preview(nil)
     // The helper's own section, with Hotspot mode off (#848).
     let hotspotMode = world.model.metering.isEnabled
     world.model.metering.isEnabled = false

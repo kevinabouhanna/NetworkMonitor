@@ -165,6 +165,9 @@ struct PersistedState: Codable {
     /// More than one when a router's 2.4 and 5 GHz bands are named apart.
     /// Optional, so an older store still decodes.
     var wifiNames: [String: [String]]?
+    /// Fingerprint id → the data limit set for it (#1012). Optional, so an
+    /// older store still decodes.
+    var dataLimits: [String: DataLimit]?
 
     static func empty(now: Date = Date(), calendar: Calendar = .current) -> PersistedState {
         PersistedState(dayStart: calendar.startOfDay(for: now), labels: [:], buckets: [:],
@@ -599,6 +602,18 @@ public final class UsageStore {
             overrides.removeValue(forKey: id)
         }
         state.meteredOverrides = overrides
+        dirty = true
+        save()
+    }
+
+    // MARK: Data limit
+
+    public func dataLimit(for id: String) -> DataLimit? { state.dataLimits?[id] }
+
+    public func setDataLimit(_ limit: DataLimit?, for id: String) {
+        var limits = state.dataLimits ?? [:]
+        limits[id] = limit
+        state.dataLimits = limits
         dirty = true
         save()
     }

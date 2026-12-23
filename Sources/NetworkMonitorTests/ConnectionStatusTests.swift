@@ -39,15 +39,15 @@ func runConnectionStatusTests() {
                               "Using hotspot · iPhone USB")
         }
 
-        Check.test("a network marked as a hotspot is called one") {
+        Check.test("ordinary Wi-Fi saving data is still Wi-Fi, in orange (#1012)") {
             let marked = ConnectionStatus.make(network: wifi, verdict: .userMarked, name: "Hotel")
-            Check.expectEqual(marked.line, "Using hotspot · Hotel")
+            Check.expectEqual(marked.line, "Using Wi-Fi · Hotel")
             Check.expectTrue(marked.isHighlighted)
         }
 
-        Check.test("a phone marked as not a hotspot isn't called one") {
+        Check.test("a phone with saving data off is still a hotspot, without the orange (#1012)") {
             let cleared = ConnectionStatus.make(network: hotspot, verdict: .userCleared, name: "Kevin's iPhone")
-            Check.expectEqual(cleared.line, "Using Wi-Fi · Kevin's iPhone")
+            Check.expectEqual(cleared.line, "Using hotspot · Kevin's iPhone")
             Check.expectFalse(cleared.isHighlighted)
         }
 
@@ -55,6 +55,14 @@ func runConnectionStatusTests() {
             let capped = ConnectionStatus.make(network: wifi, verdict: .constrained, name: "Home")
             Check.expectEqual(capped.line, "Using Wi-Fi · Home · Low Data Mode")
             Check.expectTrue(capped.isHighlighted)
+        }
+
+        Check.test("nor does turning saving off on one, whose kind is a hotspot's (#1012)") {
+            let capped = NetworkFingerprint.make(kind: .hotspot, gatewayMAC: "50:c7:bf:8a:94:93", interfaceName: "en0",
+                                                 isExpensive: false, isConstrained: true, gatewayIP: "192.168.1.1",
+                                                 interfaceDisplayName: "Wi-Fi", wifiName: "Home")
+            let off = ConnectionStatus.make(network: capped, verdict: .userCleared, name: "Home", isHotspot: false)
+            Check.expectEqual(off.line, "Using Wi-Fi · Home")
         }
 
         Check.test("offline says so, whatever verdict is still held") {
@@ -73,9 +81,9 @@ func runConnectionStatusTests() {
                                         wifiName: "Home", service: "Wi-Fi", isWiFi: true)
 
         func pick(_ candidates: [StandbyCandidate], inUse: NetworkFingerprint = ethernet, metered: Bool = false,
-                  override: Bool? = nil, label: String? = nil) -> StandbyHotspot? {
+                  label: String? = nil) -> StandbyHotspot? {
             StandbyHotspots.pick(candidates, inUse: inUse, inUseIsMetered: metered,
-                                 override: { _ in override }, label: { _ in label })
+                                 label: { _ in label })
         }
 
         Check.test("finds a hotspot beside the connection in use") {
@@ -88,11 +96,6 @@ func runConnectionStatusTests() {
 
         Check.test("looks past ordinary networks") {
             Check.expectEqual(pick([homeWiFi, phone])?.name, "Kevin's iPhone")
-        }
-
-        Check.test("respects what the person said about that network") {
-            Check.expectTrue(pick([phone], override: false) == nil)
-            Check.expectEqual(pick([homeWiFi], override: true)?.name, "Home")
         }
 
         Check.test("says nothing while already on a hotspot or offline") {

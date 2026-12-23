@@ -19,6 +19,8 @@ public struct MenuBarPopoverView: View {
     /// Today's companies, for the Companies button and view (#436).
     @ObservedObject var glance: TodayGlance
     @ObservedObject var filter: FilterController
+    /// The network's data limit (#1012).
+    @ObservedObject var limits: DataLimitWatch
     /// Which views show, and the buttons' order (#802).
     @ObservedObject var layout: PopoverLayout
     var onSettings: () -> Void
@@ -51,6 +53,7 @@ public struct MenuBarPopoverView: View {
         self.firewall = model.firewall
         self.glance = model.glance
         self.filter = model.filter
+        self.limits = model.limits
         self.layout = model.popoverLayout
         self.onSettings = onSettings
         self.onHistory = onHistory
@@ -319,7 +322,7 @@ public struct MenuBarPopoverView: View {
                 }
                 // As tall as the other views' grouping row, list and line,
                 // less the strip's share while it's shown.
-                PopoverConnection(metering: metering, speedTest: speedTest, status: model.connection,
+                PopoverConnection(metering: metering, speedTest: speedTest, limits: limits, status: model.connection,
                                   height: PopoverMetrics.periodRowHeight + PopoverMetrics.groupingRowHeight
                                       + listHeight + 1
                                       - (strip ? PopoverMetrics.speedStripHeight + 1 : 0),
@@ -380,7 +383,8 @@ public struct MenuBarPopoverView: View {
     }
 
     private static func symbol(_ network: HistoryReport.NetworkTotal) -> String {
-        if network.isMetered { return "personalhotspot" }
+        // By what it is: a home line saving data is still Wi-Fi (#1012).
+        if network.kind == .hotspot { return "personalhotspot" }
         switch network.kind {
         case .ethernet: return "cable.connector"
         case .offline:  return "wifi.slash"
@@ -498,7 +502,7 @@ public struct MenuBarPopoverView: View {
                 }
                 .accessibilityElement(children: .combine)
             }
-            .help(L("What the Mac is connected to, and whether it's a hotspot"))
+            .help(L("What the Mac is connected to, and whether it saves data"))
         }
     }
 
@@ -521,11 +525,13 @@ public struct MenuBarPopoverView: View {
         }
     }
 
-    /// For Network on top: what it is, and whether it's counted as a hotspot.
+    /// For Network on top: what it is, and what's left of its limit, or
+    /// whether data is saved on it (#1012).
     private var networkLine: String {
         let word = PopoverConnection.word(model.connection, metering: metering)
         if model.connection.kind == .offline { return L("Not connected") }
-        return metering.verdict.isMetered ? L("%@ · counted as a hotspot", word) : L("%@ · not a hotspot", word)
+        if let usage = limits.usage { return L("%@ · %@", word, usage.left) }
+        return metering.isSaving ? L("%@ · saving data", word) : L("%@ · not saving data", word)
     }
 
     // MARK: Header
@@ -602,8 +608,10 @@ public struct MenuBarPopoverView: View {
                            data: dataTotal,
                            connections: glance.hasLoaded ? glance.connections.formatted() : "–",
                            blocking: blocking,
-                           connection: PopoverConnection.word(model.connection, metering: metering),
+                           // What's left of a limit, in place of the word (#1012).
+                           connection: limits.usage?.left ?? PopoverConnection.word(model.connection, metering: metering),
                            isHotspot: metering.verdict.isMetered,
+                           isOverLimit: limits.usage?.isReached == true,
                            live: model.live, liveUnit: speedTest.unit,
                            liveColor: LiveTints.down(model.menuBarColors),
                            order: layout.buttons,

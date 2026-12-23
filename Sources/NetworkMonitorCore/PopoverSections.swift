@@ -77,6 +77,8 @@ struct PopoverButtons: View {
     let blocking: Blocking
     let connection: String
     let isHotspot: Bool
+    /// The network's data limit is used up (#1012): in red.
+    var isOverLimit = false
     /// Live, when another view is on top (#994): its download speed, read
     /// from Live's own readings, which redraw only what shows them.
     var live: LiveSpeed? = nil
@@ -105,8 +107,8 @@ struct PopoverButtons: View {
                            help: blocking.help)
                 case .connection:
                     button(.connection, value: connection, label: L("Network"), period: nil,
-                           color: isHotspot ? PopoverPalette.hotspot : .primary,
-                           help: L("What the Mac is connected to, and whether it's a hotspot"))
+                           color: isOverLimit ? .red : isHotspot ? PopoverPalette.hotspot : .primary,
+                           help: L("What the Mac is connected to, and whether it saves data"))
                 case .live:
                     button(.live, value: "–", label: L("Live"), period: nil, color: liveColor,
                            help: L("The speeds right now, and which apps are using the network"))
@@ -728,11 +730,12 @@ struct PopoverBlocked: View {
     }
 }
 
-/// Connection: what the Mac is on, and on every kind of network a switch to
-/// say it's a hotspot, since a phone isn't always recognised (#436).
+/// Connection: what the Mac is on, and on every kind of network the switch to
+/// save data (#1012), since a phone isn't always recognised (#436).
 struct PopoverConnection: View {
     @ObservedObject var metering: MeteringController
     @ObservedObject var speedTest: SpeedTestController
+    @ObservedObject var limits: DataLimitWatch
     let status: ConnectionStatus
     /// Above the Open row: what the other views give their grouping row,
     /// their list and the line under it, so this view is as tall as they
@@ -768,18 +771,22 @@ struct PopoverConnection: View {
                     PopoverAddresses(addresses: addresses, tunnel: tunnel)
                 }
                 if status.kind != .offline {
-                    HStack(alignment: .center, spacing: 10) {
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(L("This is a hotspot")).font(.system(size: 13, weight: .semibold))
-                            Text(subtext)
-                                .font(.system(size: 11)).foregroundStyle(.secondary)
-                                .fixedSize(horizontal: false, vertical: true)
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(alignment: .center, spacing: 10) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(L("Save data on this network")).font(.system(size: 13, weight: .semibold))
+                                Text(!metering.isSaving ? L("Everything downloads as usual")
+                                     : metering.holdsLowDataMode ? L("Updates and iCloud wait") : L("App updates wait"))
+                                    .font(.system(size: 11)).foregroundStyle(.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                            Spacer(minLength: 8)
+                            Toggle(L("Save data on this network"), isOn: Binding(get: { metering.isSaving },
+                                                                                 set: setSaving))
+                                .toggleStyle(.switch)
+                                .labelsHidden()
                         }
-                        Spacer(minLength: 8)
-                        Toggle(L("This is a hotspot"), isOn: Binding(get: { metering.verdict.isMetered },
-                                                                     set: metering.setHotspot))
-                            .toggleStyle(.switch)
-                            .labelsHidden()
+                        if let usage = limits.usage { PopoverDataLimit(usage: usage) }
                     }
                     .padding(12)
                     .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.05)))
@@ -817,6 +824,18 @@ struct PopoverConnection: View {
 
     private var isHotspot: Bool { metering.verdict.isMetered }
 
+    /// Turned on for the first time, it's the moment to ask for the helper,
+    /// as on the Network page: macOS's own updates and iCloud need it.
+    private func setSaving(_ on: Bool) {
+        let isFirst = on && !metering.isEnabled
+        metering.setSaving(on)
+        guard isFirst else { return }
+        DispatchQueue.main.async {
+            guard metering.helperState != .waitingForApproval else { return }
+            if metering.ensureHelper(userAsked: true) == .waitingForApproval { HelperService.openSystemSettings() }
+        }
+    }
+
     /// The helper notice's button, as the popover's other Allow Helper:
     /// System Settings when macOS waits for the switch, the Network page if it
     /// couldn't be asked for, which says why.
@@ -836,7 +855,7 @@ struct PopoverConnection: View {
     }
 
     private var symbol: String {
-        if isHotspot { return "personalhotspot" }
+        if metering.isHotspot { return "personalhotspot" }
         switch status.kind {
         case .ethernet: return "cable.connector"
         case .offline:  return "wifi.slash"
@@ -844,18 +863,10 @@ struct PopoverConnection: View {
         }
     }
 
-    /// What the switch does, and that you set it, once you have.
-    private var subtext: String {
-        let what = metering.isEnabled
-            ? L("Pauses app updates and iCloud downloads while you're on this network.")
-            : L("Stopping app updates on hotspots is off: switch it on in Network.")
-        return metering.override == nil ? what : what + "\n" + L("Marked by you for this network.")
-    }
-
     /// The word on the Connection button: Wi-Fi, Ethernet or Hotspot.
     static func word(_ status: ConnectionStatus, metering: MeteringController) -> String {
         if status.kind == .offline { return L("Offline") }
-        if metering.verdict.isMetered { return L("Hotspot") }
+        if metering.isHotspot { return L("Hotspot") }
         switch status.kind {
         case .ethernet:      return L("Ethernet")
         case .wifi, .hotspot: return L("Wi-Fi")

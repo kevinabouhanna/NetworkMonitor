@@ -19,9 +19,9 @@ public enum SetupCopy {
     public static var websitesSummary: String { L("Slack shows up as slack.com, not just as Amazon, whose computers it runs on. It also lets you block any app, company or country.") }
 
     /// The same switch, offered in the Network page for what it does there (#98).
-    public static var hotspotUpdatesTitle: String { L("Stop every app's updates on hotspots") }
-    public static var hotspotUpdatesSummary: String { L("Not only the apps listed here: any app's updater is stopped while you're on a hotspot. It turns on the same thing as seeing which websites your apps visit.") }
-    public static var hotspotUpdatesOn: String { L("Any app's updater is stopped while you're on a hotspot, including ones listed as can't be paused when they update with a program of their own. Choose Blocked in Connections to see them.") }
+    public static var hotspotUpdatesTitle: String { L("Stop every app's updates while saving data") }
+    public static var hotspotUpdatesSummary: String { L("Not only the apps listed here: any app's updater is stopped while data is being saved. It turns on the same thing as seeing which websites your apps visit.") }
+    public static var hotspotUpdatesOn: String { L("Any app's updater is stopped while data is being saved, including ones listed as can't be paused when they update with a program of their own. Choose Blocked in Connections to see them.") }
 
     public static var wifiTitle: String { L("Know your Wi-Fi networks by name") }
     public static var wifiSummary: String { L("Usage History calls them Home and Office, not “Wi-Fi · 3f2a”. macOS calls this Location. NetworkMonitor also uses it to find your country for the Connections map, and keeps only the country.") }
@@ -35,7 +35,7 @@ public enum SetupCopy {
     }
     /// The background helper (#870), offered beside the rest: what you get.
     public static var helperTitle: String { L("Leave your own network out of the total") }
-    public static var helperSummary: String { L("Remote desktops and calls stop counting as internet, and on a hotspot macOS's own updates pause too. A small helper macOS asks you to allow once.") }
+    public static var helperSummary: String { L("Remote desktops and calls stop counting as internet, and macOS's own updates pause too while saving data. A small helper macOS asks you to allow once.") }
     public static var helperStep: String { L("To finish, switch on NetworkMonitor in System Settings, under Allow in the Background.") }
     public static var loginTitle: String { L("Start at login") }
     public static var loginSummary: String { L("So the numbers keep counting after a restart. Quitting still quits it until your next login.") }

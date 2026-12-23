@@ -89,8 +89,8 @@ public enum MeteredHeuristic {
         /// Shown in the Network page, beside the choice that overrules it.
         public var explanation: String {
             switch self {
-            case .userMarked:          return L("You said this network is a hotspot.")
-            case .userCleared:         return L("You said this network isn't a hotspot.")
+            case .userMarked:          return L("You turned this on for this network.")
+            case .userCleared:         return L("You turned this off for this network.")
             case .expensive:           return L("macOS reports this connection as a hotspot.")
             case .androidAnnounced:    return L("An Android phone is sharing its connection.")
             case .iOSHotspotSubnet:    return L("This looks like an iPhone Personal Hotspot.")

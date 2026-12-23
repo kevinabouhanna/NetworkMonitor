@@ -2,13 +2,14 @@
 
 English · [简体中文](zh-Hans/hotspot-mode.md)
 
-One switch, on the **Network** page of the main window: **Stop apps updating on
-hotspots**. Turn it on and
-NetworkMonitor switches off automatic updates whenever you're on a mobile hotspot, then
-switches them back on when you leave. Apps keep working normally: Chrome still browses,
+One switch, on the **Network** page of the main window and in the popover's Network view:
+**Save data on this network** (#1012). Turn it on once, and NetworkMonitor switches off
+automatic updates on that network and whenever you're on a mobile hotspot it recognises,
+then switches them back on when you leave. Apps keep working normally: Chrome still browses,
 Slack still messages, VS Code still edits. They just don't download new versions of
 themselves while you're paying by the gigabyte. There's nothing to configure and no list
-to maintain. It's off until you turn it on.
+to maintain. It's off until you turn it on. Beside it, you can set a
+[data limit](#a-data-limit) for the network.
 
 ## When you turn it on
 
@@ -23,25 +24,44 @@ is off, and only the traffic counting runs. When you switch it on:
    how each one updates. It reads their files on your Mac; there's no list downloaded from
    anywhere.
 3. **The Network page shows two lists:**
-   - **Paused on a hotspot:** every app it can pause, one line each with a switch to leave
+   - **Paused while saving data:** every app it can pause, one line each with a switch to leave
      it alone. How it's paused is behind an ⓘ beside the name.
    - **Can't be paused:** every app it can't, with the reason behind the same ⓘ.
-4. **Nothing changes until you join a hotspot.** Then everything on the first list is
-   paused, and it's all put back when you leave.
+4. **Everything on the first list is paused** on this network, and later on each hotspot
+   you join. It's all put back when you leave.
 
 The lists are made again each time you open the Network page, so an app you install later
 shows up.
 
-## What counts as a hotspot
+## A data limit
 
+**Set a limit**, under **Data limit for this network** on the Network page (#1012), for a
+phone's plan or a home line with so many gigabytes a month:
+
+- **Limit** is the amount a month, and **Starts again on day** the day your plan does. In a
+  month without that day, it's the month's last. Each network has its own limit, remembered
+  with it: a phone's hotspot and your home line don't share one.
+- **What's used and what's left** are on the Network page and in the popover's Network view.
+  The popover's Network button says what's left too, such as *4.3 GB left*, in place of
+  *Hotspot* or *Wi-Fi*. Past the limit it's in red.
+- **A notification comes at 80% and at the limit**, each once a month. macOS asks you to
+  allow notifications the first time you set a limit.
+- **Nothing is stopped.** The limit warns; turn on **Save data on this network** to use less.
+- **It counts what this Mac used here**, from the start day's midnight, the same as
+  [Usage History](usage-history.md) for that network, so what was used before you set the
+  limit is in it. What the phone itself and other devices use isn't: a Mac can't see it. Leave
+  some room for them. Clearing the history clears what's counted, and a gigabyte is 1,024 MB,
+  as everywhere in NetworkMonitor, so a carrier that counts 1,000 reaches its limit about 7%
+  sooner.
+
+## What counts as a hotspot
 The first of these that applies decides. Every check is unprivileged, and **Right now**,
 on the Network page, always says which one fired.
 
-1. **You said so.** **This is a hotspot**, on the Network page and in the popover's
-   Network view, is there on every network, because some phones look like ordinary Wi-Fi
-   or like Ethernet over USB. Switch it on for a network NetworkMonitor missed, or off for
-   one it took for a hotspot. Your say is remembered for that network and beats everything
-   below.
+1. **You said so.** **Save data on this network** is there on every network, because some
+   phones look like ordinary Wi-Fi or like Ethernet over USB, and some home lines have a
+   limited plan too. Turn it on for those, or off for a hotspot where everything may
+   download. Your say is remembered for that network and beats everything below.
 2. **macOS says so.** It marks a connection as expensive, as it does for an iPhone
    hotspot it recognises.
 3. **An Android phone says so.** Android's hotspot and USB tethering mark every address
@@ -58,9 +78,13 @@ on the Network page, always says which one fired.
    Settings, such as a capped home line or hotel Wi-Fi.
 
 Everything after 3 is convention, so it fails safe: a miss means updates aren't paused,
-never that your home network is treated as a hotspot, and **This is a hotspot** settles
-any miss. The popover's Network button says *Hotspot*, in orange, whenever a connection
-counts.
+never that your home network is treated as a hotspot, and **Save data on this network** settles
+any miss. The popover's Network button is orange whenever a connection counts. It says
+*Hotspot* for what the checks below 1 recognise as one: a home line you save data on stays
+*Wi-Fi*, here and in Usage History, and a phone where you turned it off stays *Hotspot*.
+
+Rules that [block on hotspots](connections.md#blocking) follow the switch too: they apply
+wherever a connection counts, and not on a hotspot where you turned it off.
 
 These checks only decide about the connection in use. macOS sends everything over the
 connection it ranks highest, so joining a hotspot while Ethernet is plugged in leaves it
@@ -116,7 +140,7 @@ Leave it off and everything else still works. The Network page shows an **Allow�
 you change your mind, and the step in System Settings while it waits. The helper is part of
 the app, so a new version brings its helper with it and asks nothing.
 
-Each app has its own switch under **Paused on a hotspot**, on the same line as its name,
+Each app has its own switch under **Paused while saving data**, on the same line as its name,
 if you want to leave one alone. Point at the row and an ⓘ appears beside the name: it says
 how the app is paused, such as *Turns off its automatic update check* or *Blocks its update
 server*, as a tooltip or, clicked, in a popover (#185). What the helper pauses shares one
@@ -220,7 +244,7 @@ sequenceDiagram
     Mac->>W: path changes (debounced 2 s)
     W->>VM: fingerprint + signals
     VM->>M: the network changed
-    M->>M: MeteredHeuristic verdict (This is a hotspot first, own Low Data Mode flags masked)
+    M->>M: MeteredHeuristic verdict (Save data on this network first, own Low Data Mode flags masked)
     M-->>VM: verdict
     VM->>F: rules, and whether on a hotspot with Hotspot mode on (over XPC)
     alt switch on and metered
@@ -259,8 +283,8 @@ timer. Offline is ignored: a dropped connection neither lifts nor applies anythi
 **Detection** lives in `MeteredHeuristic.swift`. The verdict is an enum, not a Bool, so the
 UI can say *why*. The flags NetworkMonitor raised itself for Low Data Mode are masked out
 first; otherwise leaving a hotspot for home Wi-Fi on the same interface would judge home
-metered by our own flags and hold them forever. **This is a hotspot**, on the Network page
-and in the popover, stores a per-network override (`meteredOverrides` in `usage.json`), which beats every signal (#109).
+metered by our own flags and hold them forever. **Save data on this network**, on the
+Network page and in the popover, stores a per-network override (`meteredOverrides` in `usage.json`), which beats every signal (#109).
 
 **Writing other apps' settings:**
 
@@ -412,4 +436,4 @@ their only record is the app's journal. The helper's hourly check covers its own
   settings from its servers or through MDM, Claude Code may use those instead of
   NetworkMonitor's file, and keep updating.
 - **A phone whose maker replaced Android's tethering** may not say it's a hotspot, and
-  may use a subnet nobody can guess. Switch on **This is a hotspot** for it, once.
+  may use a subnet nobody can guess. Turn on **Save data on this network** for it, once.

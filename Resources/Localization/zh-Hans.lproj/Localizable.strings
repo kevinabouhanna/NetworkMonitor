@@ -48,7 +48,7 @@
 "On the %@ list" = "在“%@”列表中";
 "Only where you allow" = "仅允许已授权的连接";
 "Ask Me" = "询问我";
-"An update, on a hotspot" = "热点上的更新";
+"An update, while saving data" = "节省流量时的更新";
 "A rule" = "一条规则";
 "Your rule: %@ in %@" = "你的规则：%2$@ 中的 %1$@";
 "(no name)" = "（无名称）";
@@ -450,7 +450,7 @@
 /* HelperInstaller.swift */
 "This copy of NetworkMonitor is missing its helper. Download it again." = "这份 NetworkMonitor 缺少辅助程序。请重新下载。";
 "Move NetworkMonitor to your Applications folder first." = "请先将 NetworkMonitor 移到“应用程序”文件夹。";
-"NetworkMonitor needs your permission once to pause macOS updates and turn on Low Data Mode while you're on a hotspot." = "NetworkMonitor 需要你授权一次，才能在你使用热点时暂停 macOS 更新并开启低数据模式。";
+"NetworkMonitor needs your permission once to pause macOS updates and turn on Low Data Mode while saving data." = "NetworkMonitor 需要你授权一次，才能在节省流量时暂停 macOS 更新并开启低数据模式。";
 "NetworkMonitor's helper couldn't put back the settings it changed." = "NetworkMonitor 的辅助程序无法恢复它更改过的设置。";
 "This copy of NetworkMonitor is missing its uninstaller." = "这份 NetworkMonitor 缺少卸载程序。";
 "NetworkMonitor needs your permission to put back the system settings it changed and remove its helper." = "NetworkMonitor 需要你的授权，才能恢复它更改过的系统设置并移除辅助程序。";
@@ -564,8 +564,8 @@
 "No network activity yet" = "暂无网络活动";
 
 /* MeteredHeuristic.swift */
-"You said this network is a hotspot." = "你已将此网络设为热点。";
-"You said this network isn't a hotspot." = "你已将此网络设为不是热点。";
+"You turned this on for this network." = "你已为此网络打开此开关。";
+"You turned this off for this network." = "你已为此网络关闭此开关。";
 "macOS reports this connection as a hotspot." = "macOS 报告此连接是热点。";
 "An Android phone is sharing its connection." = "一台 Android 手机正在共享它的网络连接。";
 "This looks like an iPhone Personal Hotspot." = "此连接看起来来自 iPhone 个人热点。";
@@ -588,9 +588,9 @@
 /* PermissionRows.swift */
 "See which websites your apps visit" = "查看你的应用访问了哪些网站";
 "Slack shows up as slack.com, not just as Amazon, whose computers it runs on. It also lets you block any app, company or country." = "Slack 会显示为 slack.com，而不只是显示为托管它的 Amazon。你还可以借此阻止任何应用、公司或国家或地区。";
-"Stop every app's updates on hotspots" = "使用热点时停止所有应用的更新";
-"Not only the apps listed here: any app's updater is stopped while you're on a hotspot. It turns on the same thing as seeing which websites your apps visit." = "不只是这里列出的应用：使用热点时，任何应用的更新程序都会被停止。它打开的功能与“查看你的应用访问了哪些网站”相同。";
-"Any app's updater is stopped while you're on a hotspot, including ones listed as can't be paused when they update with a program of their own. Choose Blocked in Connections to see them." = "使用热点时，任何应用的更新程序都会被停止，包括那些用自己的程序更新、被列为“不能暂停”的应用。在“连接”中选择“已阻止”即可查看。";
+"Stop every app's updates while saving data" = "节省流量时停止所有应用的更新";
+"Not only the apps listed here: any app's updater is stopped while data is being saved. It turns on the same thing as seeing which websites your apps visit." = "不只是这里列出的应用：节省流量时，任何应用的更新程序都会被停止。它打开的功能与“查看你的应用访问了哪些网站”相同。";
+"Any app's updater is stopped while data is being saved, including ones listed as can't be paused when they update with a program of their own. Choose Blocked in Connections to see them." = "节省流量时，任何应用的更新程序都会被停止，包括那些用自己的程序更新、被列为“不能暂停”的应用。在“连接”中选择“已阻止”即可查看。";
 "Know your Wi-Fi networks by name" = "按名称识别你的 Wi-Fi 网络";
 "Usage History calls them Home and Office, not “Wi-Fi · 3f2a”. macOS calls this Location. NetworkMonitor also uses it to find your country for the Connections map, and keeps only the country." = "“流量历史”会显示“家”和“办公室”这样的名称，而不是“Wi-Fi · 3f2a”。macOS 把这项权限称为“定位服务”。NetworkMonitor 还会用它为“连接”地图确定你所在的国家或地区，并且只保留国家或地区。";
 "In System Settings, scroll down to Network Extensions, click ⓘ, and switch on NetworkMonitor." = "在“系统设置”中，向下滚动到“网络扩展”，点按 ⓘ，然后打开 NetworkMonitor。";
@@ -678,7 +678,6 @@
 "Done" = "完成";
 "Test Again" = "再测一次";
 "Speed test didn't finish" = "网速测试未完成";
-"Stop apps updating on hotspots" = "停止热点下的应用更新";
 "Right now" = "当前";
 "This network" = "此网络";
 
@@ -686,13 +685,12 @@
 "Traffic through %@" = "经过 %@ 的流量";
 "Counted for each app" = "计入各个应用";
 "%@ carries every app's traffic, through its tunnel (TUN mode) or as the system's proxy, so macOS counts it all as %@'s. NetworkMonitor sees which app sent each connection into it and counts those bytes for that app. %@ keeps only what it adds itself. Works with proxies such as Clash (Mihomo) and sing-box, and with VPNs." = "%@ 承载所有应用的流量（通过它的隧道，即 TUN 模式，或作为系统代理），所以 macOS 把这些流量都算作 %@ 的。NetworkMonitor 能看出每个连接是哪个应用发进去的，并把这些流量计入该应用。%@ 只保留它自己额外产生的流量。适用于 Clash（Mihomo）、sing-box 等代理，以及 VPN。";
-"Also puts the hotspot in Low Data Mode, so iCloud and other background downloads wait until you're off it." = "还会让热点进入低数据模式，这样 iCloud 和其他后台下载会等到你断开热点后再进行。";
 "Nothing on this Mac to pause." = "这台 Mac 没有可暂停的应用。";
-"Found by looking inside the apps on this Mac. They're paused only while you're on a hotspot, and put back when you leave." = "通过查看这台 Mac 上的应用内部找到。它们只在你使用热点时暂停，断开后会恢复。";
+"Found by looking inside the apps on this Mac. They're paused only while data is being saved, and put back when you leave that network." = "通过查看这台 Mac 上的应用内部找到。它们只在节省流量时暂停，离开该网络后会恢复。";
 "Can't be paused (%@)" = "不能暂停（%@）";
-"Quit these while you're on a hotspot to be sure they don't update. Low Data Mode slows the ones that respect it." = "使用热点时请退出这些应用，以确保它们不会更新。对于遵循低数据模式的应用，低数据模式会让它们放慢更新。";
+"Quit these while saving data to be sure they don't update. Low Data Mode slows the ones that respect it." = "节省流量时请退出这些应用，以确保它们不会更新。对于遵循低数据模式的应用，低数据模式会让它们放慢更新。";
 "Every app's updater" = "所有应用的更新程序";
-"Stopped on hotspots" = "使用热点时停止";
+"Stopped while saving data" = "节省流量时停止";
 "Low Data Mode is on — macOS confirms it" = "低数据模式已打开 — macOS 已确认";
 "Low Data Mode is on" = "低数据模式已打开";
 "This connection was already in Low Data Mode" = "此连接之前已处于低数据模式";
@@ -714,9 +712,9 @@
 "%@ downloaded an update anyway" = "%@ 仍下载了更新";
 "%@ downloaded an update" = "%@ 下载了更新";
 "Paused once you allow the helper below" = "允许下方的辅助程序后即会暂停";
-"Paused on a hotspot" = "使用热点时暂停";
-"Paused on a hotspot (%@)" = "使用热点时暂停（%@）";
-"Paused on a hotspot (%@ of %@)" = "使用热点时暂停（%@/%@）";
+"Paused while saving data" = "节省流量时暂停";
+"Paused while saving data (%@)" = "节省流量时暂停（%@）";
+"Paused while saving data (%@ of %@)" = "节省流量时暂停（%@/%@）";
 "paused once you quit it" = "退出后暂停";
 "NetworkMonitor can't change %@'s settings while it's open. It pauses its updates as soon as you quit it." = "%@ 打开时，NetworkMonitor 无法更改它的设置。你一退出它，NetworkMonitor 就会暂停它的更新。";
 "%@ updated anyway" = "%@ 仍然更新了";
@@ -839,23 +837,21 @@
 "Connections are counted while NetworkMonitor is running." = "NetworkMonitor 运行时会统计连接。";
 "Every hour is kept on this Mac, per app and per network" = "每小时的数据都按应用和网络保存在这台 Mac 上";
 "Every hour is kept on this Mac, per app and per network." = "每小时的数据都按应用和网络保存在这台 Mac 上。";
-"Marked by you for this network." = "已由你为此网络标记。";
 "Off" = "已关闭";
 "Offline" = "离线";
 "Open Ads and Trackers" = "打开广告与跟踪器";
 "Open Connections" = "打开“连接”";
 "Open Usage History" = "打开流量历史";
 "Open Usage History…" = "打开流量历史…";
-"Pauses app updates and iCloud downloads while you're on this network." = "连接此网络时，暂停应用更新和 iCloud 下载。";
 "Settings (⌘,)" = "设置（⌘,）";
 "Settings for Connections" = "“连接”的设置";
 "Settings for Usage History" = "流量历史的设置";
 "Settings for ads and trackers: the lists and your rules" = "广告与跟踪器的设置：列表和你的规则";
 "Switch it on below to stop ads, trackers and malware sites in every app." = "在下方打开它，即可在所有应用中拦截广告、跟踪器和恶意软件网站。";
-"This is a hotspot" = "这是热点";
+"Save data on this network" = "在此网络上节省流量";
 "Update the lists weekly" = "每周更新列表";
 "Usage History never leaves this Mac. Clearing it can't be undone." = "流量历史不会离开这台 Mac。清除后无法撤销。";
-"What the Mac is connected to, and whether it's a hotspot" = "这台 Mac 连接的网络，以及它是否是热点";
+"What the Mac is connected to, and whether it saves data" = "这台 Mac 连接的网络，以及是否在节省流量";
 "Which companies, countries and servers your apps talk to, on a list and a world map" = "以列表和世界地图显示你的应用与哪些公司、国家或地区以及服务器通信";
 "Not tested yet" = "尚未测试";
 "Test Speed" = "测试网速";
@@ -863,11 +859,10 @@
 "↓ %@  ↑ %@ · %@" = "↓ %@  ↑ %@ · %@";
 "%@ Settings" = "%@设置";
 "%@ · %@ today" = "%@ · 今天 %@";
-"App updates are paused until you leave this network." = "在你离开此网络之前，应用更新会一直暂停。";
-"App updates pause on any network marked as a hotspot." = "在任何标记为热点的网络上，应用更新都会暂停。";
+"App updates, iCloud and other background downloads wait until you leave this network." = "应用更新、iCloud 和其他后台下载会等到你离开此网络后再进行。";
 "Back to %@" = "返回%@";
 "Open Network" = "打开“网络”";
-"Pauses app updates and iCloud downloads while you're on this network. NetworkMonitor recognises an iPhone's hotspot by itself, but some phones look like ordinary Wi-Fi, or like Ethernet over USB: switch this on for those. It's remembered for this network." = "连接此网络时，暂停应用更新和 iCloud 下载。NetworkMonitor 能自动识别 iPhone 的热点，但有些手机看起来像普通 Wi-Fi，或通过 USB 连接时像以太网：遇到这些手机时请打开此开关。此设置会为此网络记住。";
+"App updates wait while you're on this network, and Low Data Mode makes iCloud and other background downloads wait too. Turn it on once, and it turns itself on for the hotspots NetworkMonitor recognises. Some phones look like ordinary Wi-Fi, or like Ethernet over USB: turn it on for those, or for a home line with a limited plan. It's remembered for this network. If you turn it off on a hotspot, nothing waits there, and apps blocked on hotspots aren't blocked there." = "连接此网络时，应用更新会等待，低数据模式也会让 iCloud 和其他后台下载等待。打开一次后，遇到 NetworkMonitor 能识别的热点时会自动打开。有些手机看起来像普通 Wi-Fi，或通过 USB 连接时像以太网：遇到这些手机，或家中宽带流量有限时，请打开此开关。此设置会为此网络记住。如果在某个热点上关闭它，那里的下载都不会等待，设为在热点上阻止的应用在那里也不会被阻止。";
 "Open the settings for %@" = "打开“%@”的设置";
 "Also behind the gear in each section." = "也可以点按各部分中的齿轮图标打开。";
 "Sections" = "各部分";
@@ -879,7 +874,7 @@
 "Paste" = "粘贴";
 "Select All" = "全选";
 "Find…" = "查找…";
-"Hotspots" = "热点";
+"While saving data" = "节省流量时";
 "Search" = "搜索";
 "Search apps and networks" = "搜索应用和网络";
 "Search apps and networks (⌘F)" = "搜索应用和网络（⌘F）";
@@ -891,8 +886,8 @@
 "Not filtering connections" = "未在过滤连接";
 "The log shows each connection as the filter decides it. It fills once ad blocking or a rule is on, and starts afresh each time NetworkMonitor opens." = "日志会在过滤器判定每个连接时显示它。打开广告拦截或某条规则后才会有内容，每次打开 NetworkMonitor 时都会重新开始。";
 "Settings for the speed test" = "网速测试的设置";
-"Stopping app updates on hotspots is off: switch it on below." = "“停止热点下的应用更新”已关闭：可在下方打开。";
-"Stopping app updates on hotspots is off: switch it on in Network." = "“停止热点下的应用更新”已关闭：可在“网络”中打开。";
+"Everything downloads as usual here. It turns itself on for the hotspots NetworkMonitor recognises." = "这里的下载照常进行。遇到 NetworkMonitor 能识别的热点时会自动打开。";
+"Everything downloads as usual. Turn it on once, and it also turns itself on for the hotspots NetworkMonitor recognises." = "一切下载照常进行。打开一次后，遇到 NetworkMonitor 能识别的热点时也会自动打开。";
 
 /* The popover's period and groupings (#449) */
 "Data" = "数据";
@@ -1161,7 +1156,7 @@
 "Leave your own network out of the total" = "总量中不含你自己网络中的流量";
 "Background helper" = "后台辅助程序";
 "Remote desktops and many calls don't say where their traffic went, so it counts as internet. The helper tells what stayed on your own network and leaves it out." = "远程桌面和许多通话不说明流量去了哪里，所以会计为互联网流量。辅助程序能分辨哪些留在你自己的网络中，并将其排除。";
-"Some apps, such as NoMachine and many calls, send UDP through a socket with no fixed address at the other end, so macOS's nettop can't say where it went and it counts as internet. The helper, a small background program macOS asks you to allow once in System Settings › General › Login Items & Extensions, counts only the packets between two addresses on your own network, and that much comes off. It's the same helper as Stop apps updating on hotspots." = "有些应用（例如 NoMachine 和许多通话）通过一个对端地址不固定的套接字发送 UDP，所以 macOS 的 nettop 无法说明它去了哪里，它会计为互联网流量。辅助程序是一个小型后台程序，macOS 会请你在“系统设置 › 通用 › 登录项与扩展”中允许一次；它只统计你自己网络中两个地址之间的数据包，并从总量中减去这么多。它和“停止热点下的应用更新”使用的是同一个辅助程序。";
+"Some apps, such as NoMachine and many calls, send UDP through a socket with no fixed address at the other end, so macOS's nettop can't say where it went and it counts as internet. The helper, a small background program macOS asks you to allow once in System Settings › General › Login Items & Extensions, counts only the packets between two addresses on your own network, and that much comes off. It's the same helper as Save data on this network." = "有些应用（例如 NoMachine 和许多通话）通过一个对端地址不固定的套接字发送 UDP，所以 macOS 的 nettop 无法说明它去了哪里，它会计为互联网流量。辅助程序是一个小型后台程序，macOS 会请你在“系统设置 › 通用 › 登录项与扩展”中允许一次；它只统计你自己网络中两个地址之间的数据包，并从总量中减去这么多。它和“在此网络上节省流量”使用的是同一个辅助程序。";
 
 /* VirtualMachines.swift */
 "Virtual machines" = "虚拟机";
@@ -1187,7 +1182,7 @@
 
 /* The welcome checklist and Finish setting up (#870). */
 "Not now? Whatever you skip stays in Settings › General, under Finish setting up. What it sees stays on your Mac." = "现在不需要？你跳过的项目会保留在“设置 › 通用”的“完成设置”中。它看到的内容只保留在你的 Mac 上。";
-"Remote desktops and calls stop counting as internet, and on a hotspot macOS's own updates pause too. A small helper macOS asks you to allow once." = "远程桌面和通话不再计为互联网流量；使用热点时，macOS 自己的更新也会暂停。这是一个小型辅助程序，macOS 会请你允许一次。";
+"Remote desktops and calls stop counting as internet, and macOS's own updates pause too while saving data. A small helper macOS asks you to allow once." = "远程桌面和通话不再计为互联网流量；节省流量时，macOS 自己的更新也会暂停。这是一个小型辅助程序，macOS 会请你允许一次。";
 "So the numbers keep counting after a restart. Quitting still quits it until your next login." = "这样重新启动后也会继续计数。退出后，它会保持退出，直到你下次登录。";
 "Finish setting up" = "完成设置";
 "Optional: what NetworkMonitor can do with your OK." = "可选：NetworkMonitor 在你同意后能做的事。";
@@ -1458,8 +1453,8 @@
 "Whether ads, trackers and malware sites are blocked" = "是否拦截广告、跟踪器和恶意网站";
 "Your menu bar" = "你的菜单栏";
 "%@ %@" = "%@ %@";
-"%@ · counted as a hotspot" = "%@ · 按热点计算";
-"%@ · not a hotspot" = "%@ · 不是热点";
+"%@ · saving data" = "%@ · 正在节省流量";
+"%@ · not saving data" = "%@ · 未节省流量";
 "Ad blocking is on" = "广告拦截已打开";
 "Ad blocking is paused" = "广告拦截已暂停";
 "Among the buttons" = "在按钮中的位置";
@@ -1496,6 +1491,29 @@
 "Up, from your Mac" = "上传，从你的 Mac 传出";
 "World map of %@ countries your apps reached. Under it, each country has what came down and went up." = "世界地图，显示你的应用连接过的 %@ 个国家或地区。地图下方列出每个国家或地区的下载量和上传量。";
 "another device started a connection" = "另一台设备发起了连接";
+
+/* Save data on this network, and its data limit (#1012). */
+"App updates wait" = "应用更新会等待";
+"App updates wait until you leave this network." = "应用更新会等到你离开此网络后再进行。";
+"You marked this network as a hotspot." = "你曾将此网络设为热点。";
+"Updates and iCloud wait" = "更新和 iCloud 会等待";
+"Everything downloads as usual" = "一切下载照常进行";
+"Data limit for this network" = "此网络的流量上限";
+"Set a limit" = "设置上限";
+"Limit" = "上限";
+"Limit in gigabytes a month" = "每月上限（GB）";
+"GB a month" = "GB/月";
+"Starts again on day" = "每月重新开始的日期";
+"%@ used" = "已用 %@";
+"%@ used of %@" = "已用 %@，共 %@";
+"%@ left" = "剩余 %@";
+"%@ over" = "超出 %@";
+"Limit reached" = "已达上限";
+"Counts what this Mac uses here, the same as Usage History. What your phone and other devices use isn't in it. A notification comes at 80% and at the limit; nothing is stopped." = "统计这台 Mac 在此网络上的用量，与流量历史一致，不包括手机和其他设备的用量。用到 80% 和达到上限时会收到通知，不会停止任何应用。";
+"Data limit reached" = "已达流量上限";
+"%@ of your data limit used" = "已用流量上限的 %@";
+"This Mac used %@ on %@. The limit starts again on %@." = "这台 Mac 已在“%2$@”上用了 %1$@。上限将于%3$@重新开始计算。";
+"%@ on %@. The limit starts again on %@." = "“%2$@”上%1$@。上限将于%3$@重新开始计算。";
 
 /* Data used's color (#1009) */
 "Data used's color" = "已用流量的颜色";
