@@ -11,9 +11,7 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 |---|---|---|
 | 3 | #606 Keep the tooling and the plan in order | [Phase 5: Releases people check first](05-releases.md) |
 | 4 | #959 The website, version 2: less text, and a page per feature | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
-| 4.6 | #991 The popover's Ad blocking holds still, and its pauses are badges | [Phase 1: Everyday polish](01-everyday-polish.md) |
-| 4.7 | #992 Appearance's names switch on a real click, and it's the preview, not the picture | [Phase 1: Everyday polish](01-everyday-polish.md) |
-| 4.8 | #994 Pick what's on top of the popover, and drag its buttons into order | [Phase 1: Everyday polish](01-everyday-polish.md) |
+| 5 | #955 Show only download or only upload, and who started each connection, in Usage History, Connections and the map | [Phase 1: Everyday polish](01-everyday-polish.md) |
 | 5.1 | #979 improve the connections map | [Phase 1: Everyday polish](01-everyday-polish.md) |
 | 5.2 | #978 combine Companies Apps Countries in connections | [Phase 1: Everyday polish](01-everyday-polish.md) |
 | 9 | #539 Short videos of features on their docs pages | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
