@@ -19,7 +19,8 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 
 | Order | Plan | Phase |
 |---|---|---|
-| 5.5 | #958 Research: a NetworkMonitor app for iPhone, starting with the hotspot | [Phase 8: Your data outside the app](08-data-outside-the-app.md) |
+| 5.5 | #1012 Save data on a network: one plain switch, and a data limit | [Phase 1: Everyday polish](01-everyday-polish.md) |
+| 5.7 | #1013 At the data limit, only the apps you allow | [Phase 1: Everyday polish](01-everyday-polish.md) |
 | 6 | #299 Chrome extension: publish to the Chrome Web Store | [Phase 3: The Chrome extension](03-chrome-extension.md) |
 | 8 | #582 Branding | [Phase 6: First run, name and logo](06-first-run-and-brand.md) |
 | 10 | #458 Remake the launch video (brag.mp4) for the redesign, in English and Chinese | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |

@@ -35,10 +35,9 @@ can't run `nettop`.
 What comes next, in order, is [the plan](PLAN.md) (#605). The ideas that were listed here
 are in it or done: widgets (#108) and a Terminal command (#77) are in its phase 8, the
 Homebrew cask shipped as a tap (#203) and moves into Homebrew's own repository with the launch
-(#529), and the Dock icon shipped in 1.29 (#69). Two ideas have no issue yet:
+(#529), the Dock icon shipped in 1.29 (#69), and a monthly data limit is in its phase 1
+(#1012). One idea has no issue yet:
 
-- **A monthly data cap, with a warning as it nears.** History has every figure it would
-  need; nothing sets a cap or warns yet.
 - **Move the tests to a real test target** once Xcode isn't a constraint. The harness
   mirrors XCTest's names so it's a rename.
 

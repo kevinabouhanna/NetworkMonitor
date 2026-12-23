@@ -4,7 +4,7 @@
 
 **Goal:** NetworkMonitor's numbers where people already are: on the desktop, in Terminal, or
 asked in plain words, or for the whole network from the router. The widget is done, data used
-in the menu bar is done, and the other four are ideas, each starting by deciding who it's for
+in the menu bar is done, the iPhone app is decided against for now, and the other three are ideas, each starting by deciding who it's for
 and what it should do.
 
 ## The plans
@@ -28,11 +28,9 @@ and what it should do.
   blocking for every device on the network, Pi-hole-style. First what it could run on, what it
   could see, what exists already and what it would cost; if it goes ahead, it becomes a phase
   of its own.
-- **A NetworkMonitor app for iPhone, starting with the hotspot** (#958), research: Kevin
-  on 22 Dec 2026, "If we can more accurately or easily do it through the app, it would be nice."
-  Researched on 23 Dec 2026, and waiting for Kevin's choice. Apple gives apps no tool to see,
-  count or limit the hotspot; an unofficial counter might add the data of the phone and of other
-  devices, untested on a real iPhone. The recommendation is the Mac alone for now: a plainer
-  switch to save data on a network, and a data limit. If the iPhone app goes ahead, it starts
-  with a test on a real iPhone and becomes a phase of its own, with data usage and ad blocking
-  later, feature by feature.
+- **A NetworkMonitor app for iPhone, starting with the hotspot** (#958), research, done on 23 Dec
+  2026. Apple gives apps no tool to see, count or limit the hotspot; an unofficial counter might
+  add the data of the phone and of other devices, untested on a real iPhone. Kevin chose the Mac
+  only: one plain switch to save data and a data limit (#1012), then only the apps you allow at
+  the limit (#1013), both in Phase 1. If the app is taken up again, it starts with a test on a
+  real iPhone.
