@@ -127,6 +127,59 @@ struct PopoverLiveLine: View {
     }
 }
 
+/// Live on top of the popover (#994): both speeds, big, and the last minute
+/// as a line. While Live's own view is shown below, with its graph, the line
+/// gives way to the minute's highest.
+struct PopoverLiveTop: View {
+    @ObservedObject var live: LiveSpeed
+    @ObservedObject var colors: MenuBarColors
+    let unit: SpeedUnit
+    let isSelected: Bool
+
+    var body: some View {
+        let down = LiveTints.down(colors), up = LiveTints.up(colors)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 12) {
+                Text("↓ " + rate(live.latest?.down)).foregroundStyle(down)
+                Text("↑ " + rate(live.latest?.up)).foregroundStyle(up)
+            }
+            .font(.system(size: 22, weight: .semibold))
+            .monospacedDigit()
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            if isSelected {
+                Text(L("Highest in the last minute: ↓ %@ ↑ %@", rate(peak(\.down)), rate(peak(\.up))))
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            } else {
+                LiveGraph(samples: samples, span: .oneMinute, now: now, top: top, down: down, up: up, lineWidth: 1.2)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 30)
+                    .accessibilityHidden(true)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(LiveSpeed.spoken(live.latest, unit: unit))
+    }
+
+    private var now: TimeInterval { live.latest?.time ?? 0 }
+    private var samples: [LiveSample] { live.samples(in: .oneMinute, now: now) }
+    private func peak(_ key: KeyPath<LiveSample, Double>) -> Double? { samples.map { $0[keyPath: key] }.max() }
+
+    private var top: Double {
+        let peak = samples.map { max($0.down, $0.up) }.max() ?? 0
+        return LiveSpeed.scale(peak: peak, unit: unit).top
+    }
+
+    private func rate(_ bytesPerSecond: Double?) -> String {
+        guard let bytesPerSecond else { return "–" }
+        return ByteFormat.speed(bytesPerSecond * 8, unit: unit)
+    }
+}
+
 /// Download and upload on one scale (#802): download an area, upload a line
 /// over it, the newest sample at the right edge.
 struct LiveGraph: View {

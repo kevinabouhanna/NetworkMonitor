@@ -381,13 +381,14 @@ func runAccessibilityTests() {
                 checkMain("Settings › Appearance › \(name)")
             }
             // The picture's controls change the settings themselves (#936).
-            if code == Localization.source { Check.test("Appearance's picture adds a part, and the popover's views have no order to set") {
+            if code == Localization.source { Check.test("Appearance's preview adds a part, and Show on Top and Move Left place the popover's views (#994)") {
                 let setting = AppPlacementSetting.shared
                 let before = (setting.placement, setting.parts)
                 defer {
                     setting.placement = before.0
                     setting.parts = before.1
                     model.popoverLayout.restore()
+                    model.popoverLayout.restoreArrangement()
                     main.appearance.pick = .part(.live)
                 }
                 func press(_ name: String) {
@@ -413,10 +414,20 @@ func runAccessibilityTests() {
                 model.popoverSection = .today
                 settle { main.appearance.pick == .popover(.today) }
                 Check.expectEqual(main.appearance.pick, .popover(.today), "the popover's Data didn't choose its panel")
-                // No order to set (#970): no 1 to 4 anywhere in Settings.
-                settle { AccessibilityAudit.namesOwnWindow(titled: window.title).contains(L("Show All")) }
-                Check.expectFalse(AccessibilityAudit.namesOwnWindow(titled: window.title)
-                                    .contains { $0.contains("among the buttons") }, "an order to set is back")
+                // Placed without dragging (#994): Data on top, then
+                // Connections one place left among the buttons.
+                settle { AccessibilityAudit.namesOwnWindow(titled: window.title).contains(L("Show on Top")) }
+                press(L("Show on Top"))
+                Check.expectEqual(model.popoverLayout.top, .today, "Show on Top didn't put Data on top")
+                model.popoverSection = .companies
+                settle { main.appearance.pick == .popover(.companies) }
+                settle { AccessibilityAudit.namesOwnWindow(titled: window.title).contains(L("Move Left")) }
+                press(L("Move Left"))
+                Check.expectEqual(model.popoverLayout.order, [.companies, .live, .blocked, .connection],
+                                  "Move Left didn't move Connections")
+                model.popoverLayout.restoreArrangement()
+                model.popoverSection = .today
+                settle { main.appearance.pick == .popover(.today) }
                 // Hidden, it's a dotted + under the popover, which brings it back.
                 model.popoverLayout.setShown(.today, false)
                 let add = L("Add %@ to the popover", PopoverSection.today.title)

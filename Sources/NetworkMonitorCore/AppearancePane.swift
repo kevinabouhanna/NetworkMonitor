@@ -408,6 +408,8 @@ struct AppearanceScene: View {
                                onConnections: actions.connections, onAds: actions.ads,
                                onHotspotSettings: actions.network, onLive: actions.live,
                                onIncoming: actions.incoming)
+                // Its buttons and top are dragged into place here (#994).
+                .environment(\.popoverArranges, true)
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.regularMaterial))
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)
@@ -666,9 +668,9 @@ struct AppearanceInspector: View {
 /// controls for one choice.
 // MARK: - The popover's views
 
-/// The options of one of the popover's views (#946): whether it shows and
-/// what's its own, with no order to set (#970); for the rest, its
-/// section's settings a click away.
+/// The options of one of the popover's views (#946): whether it shows,
+/// whether it's on top and its place among the buttons (#994), and what's
+/// its own; for the rest, its section's settings a click away.
 struct PopoverViewSections: View {
     let section: PopoverSection
     let model: MonitorViewModel
@@ -687,11 +689,49 @@ struct PopoverViewSections: View {
                     .disabled(layout.isShown(section) && !layout.canHide(section))
                     .help(layout.whyShown(section) ?? L("Show %@ in the popover", section.title))
             }
-            LabeledContent(L("Every view")) {
-                Button(L("Show All")) {
-                    withAnimation(Motion.content) { layout.restore() }
+            // On top, and the buttons' order (#994): what dragging in the
+            // preview does, for the keyboard and VoiceOver.
+            LabeledContent(L("On top of the popover")) {
+                if layout.top == section {
+                    Label(L("On Top"), systemImage: "checkmark")
+                        .foregroundStyle(.secondary)
+                } else {
+                    Button(L("Show on Top")) {
+                        withAnimation(Motion.content) { layout.setTop(section) }
+                    }
+                    .help(L("Show %@ big, at the top of the popover", section.title))
                 }
-                .disabled(layout.isDefault)
+            }
+            if layout.top != section {
+                LabeledContent(L("Among the buttons")) {
+                    HStack(spacing: 6) {
+                        Button { withAnimation(Motion.content) { layout.move(section, by: -1) } } label: {
+                            Image(systemName: "arrow.left")
+                        }
+                        .disabled(!layout.canMove(section, by: -1))
+                        .help(L("Move Left"))
+                        .accessibilityLabel(L("Move Left"))
+                        Button { withAnimation(Motion.content) { layout.move(section, by: 1) } } label: {
+                            Image(systemName: "arrow.right")
+                        }
+                        .disabled(!layout.canMove(section, by: 1))
+                        .help(L("Move Right"))
+                        .accessibilityLabel(L("Move Right"))
+                    }
+                }
+            }
+            LabeledContent(L("Every view")) {
+                HStack(spacing: 6) {
+                    Button(L("Show All")) {
+                        withAnimation(Motion.content) { layout.restore() }
+                    }
+                    .disabled(layout.isDefault)
+                    Button(L("Put Back as It Came")) {
+                        withAnimation(Motion.content) { layout.restoreArrangement() }
+                    }
+                    .disabled(layout.isStandardArrangement)
+                    .help(L("Live on top, and the buttons in their first order"))
+                }
             }
         } header: {
             Text(L("Popover: %@", section.title))
@@ -719,12 +759,12 @@ struct PopoverViewSections: View {
     }
 
     private var footnote: String {
-        if section == .live {
-            return L("Live is always on top. The popover opens on Live, or on the first view shown while Live is hidden.")
+        if section == layout.top {
+            return L("On top, shown big. The popover opens here. Drag a button onto it in the preview to put another view on top.")
         }
         return section == layout.opening
-            ? L("The popover opens here, since Live is hidden. A hidden view keeps its window and its settings.")
-            : L("A hidden view keeps its window and its settings.")
+            ? L("The popover opens here, since what's on top is hidden. A hidden view keeps its window and its settings.")
+            : L("Drag its button in the preview to change the order, or onto the top to show it there. A hidden view keeps its window and its settings.")
     }
 
     /// The section whose window the view opens, for its own settings.

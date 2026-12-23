@@ -77,8 +77,16 @@ struct PopoverButtons: View {
     let blocking: Blocking
     let connection: String
     let isHotspot: Bool
-    /// The buttons shown, in the order chosen in Settings (#802).
+    /// Live, when another view is on top (#994): its download speed, read
+    /// from Live's own readings, which redraw only what shows them.
+    var live: LiveSpeed? = nil
+    var liveUnit: SpeedUnit = .bits
+    var liveColor: Color = .primary
+    /// The buttons shown, in the order dragged in Settings (#802, #994).
     var order: [PopoverSection] = PopoverLayout.defaultOrder
+    /// In Settings' preview, the layout the buttons are dragged in (#994).
+    var arrange: PopoverLayout? = nil
+    @ObservedObject var drag = PopoverDragState()
 
     var body: some View {
         HStack(spacing: 2) {
@@ -100,7 +108,8 @@ struct PopoverButtons: View {
                            color: isHotspot ? PopoverPalette.hotspot : .primary,
                            help: L("What the Mac is connected to, and whether it's a hotspot"))
                 case .live:
-                    EmptyView()
+                    button(.live, value: "–", label: L("Live"), period: nil, color: liveColor,
+                           help: L("The speeds right now, and which apps are using the network"))
                 }
             }
         }
@@ -111,7 +120,13 @@ struct PopoverButtons: View {
         let chosen = selection == section
         return Button { withAnimation(Motion.choice) { selection = section } } label: {
             VStack(alignment: .leading, spacing: 1) {
-                Text(value)
+                Group {
+                    if section == .live, let live {
+                        PopoverLiveButtonValue(live: live, unit: liveUnit)
+                    } else {
+                        Text(value)
+                    }
+                }
                     .font(.system(size: 15, weight: .semibold))
                     .monospacedDigit()
                     .contentTransition(.numericText())
@@ -119,6 +134,9 @@ struct PopoverButtons: View {
                     .foregroundStyle(color)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
+                    // One line's height, shrunk or not: Live's speed is
+                    // longer than the others' figures (#994).
+                    .frame(height: 19, alignment: .leading)
                 Text(label)
                     .font(.system(size: 10))
                     .foregroundStyle(.secondary)
@@ -144,6 +162,7 @@ struct PopoverButtons: View {
         }
         .buttonStyle(.plain)
         .help(period.map { L("%@ · %@", help, $0.phrase) } ?? help)
+        .popoverArrangeable(section, layout: arrange, drag: drag)
         // The period is read with the number, since the switch above isn't
         // read with the buttons: "Data, This week, 38 GB".
         .accessibilityLabel(period.map { L("%@, %@, %@", label, $0.phrase, value) } ?? L("%@, %@", label, value))
@@ -308,13 +327,17 @@ public struct AdBlockingSwitch: View {
     /// Whether this build has a content filter to block with; a test can
     /// say so for a build that hasn't.
     private let buildCanBlock: Bool?
+    /// The shield and switch; not when Ad blocking is on top, which has
+    /// them (#994). Its line and pauses stay.
+    private let showsSwitch: Bool
 
     public init(firewall: FirewallRules, filter: FilterController, network: FirewallRules.CurrentNetwork?,
-                canBlock: Bool? = nil, setOn: @escaping (Bool) -> Void) {
+                canBlock: Bool? = nil, showsSwitch: Bool = true, setOn: @escaping (Bool) -> Void) {
         self.firewall = firewall
         self.filter = filter
         self.network = network
         self.buildCanBlock = canBlock
+        self.showsSwitch = showsSwitch
         self.setOn = setOn
     }
 
@@ -325,27 +348,7 @@ public struct AdBlockingSwitch: View {
 
     public var body: some View {
         VStack(spacing: 14) {
-            HStack(spacing: 18) {
-                Image(systemName: isOn ? "checkmark.shield.fill" : "shield.slash")
-                    .font(.system(size: 44, weight: .regular))
-                    .foregroundStyle(shieldColor)
-                    // The two shields aren't the same height.
-                    .frame(width: 56, height: 52)
-                    .accessibilityHidden(true)
-                Toggle(L("Ad blocking"), isOn: Binding(get: { isOn }, set: { on in
-                    withAnimation(Motion.content) { setOn(on) }
-                }))
-                .toggleStyle(.switch)
-                .labelsHidden()
-                .controlSize(.large)
-                .tint(PopoverPalette.on)
-                .scaleEffect(1.5)
-                .frame(width: 66, height: 40)
-                .disabled(!canBlock)
-                .accessibilityValue(spokenState)
-                .help(isOn ? L("Ads, trackers and malware sites are blocked in every app. Click to turn it off.")
-                           : L("Click to block ads, trackers and malware sites in every app."))
-            }
+            if showsSwitch { shieldAndSwitch }
             Group {
                 // On, but the filter isn't: the one way to start it here.
                 if isOn, filter.state != .on, filter.state.canTurnOn {
@@ -367,6 +370,30 @@ public struct AdBlockingSwitch: View {
         }
         .padding(.horizontal, 12)
         .frame(maxWidth: .infinity)
+    }
+
+    private var shieldAndSwitch: some View {
+        HStack(spacing: 18) {
+            Image(systemName: isOn ? "checkmark.shield.fill" : "shield.slash")
+                .font(.system(size: 44, weight: .regular))
+                .foregroundStyle(shieldColor)
+                // The two shields aren't the same height.
+                .frame(width: 56, height: 52)
+                .accessibilityHidden(true)
+            Toggle(L("Ad blocking"), isOn: Binding(get: { isOn }, set: { on in
+                withAnimation(Motion.content) { setOn(on) }
+            }))
+            .toggleStyle(.switch)
+            .labelsHidden()
+            .controlSize(.large)
+            .tint(PopoverPalette.on)
+            .scaleEffect(1.5)
+            .frame(width: 66, height: 40)
+            .disabled(!canBlock)
+            .accessibilityValue(spokenState)
+            .help(isOn ? L("Ads, trackers and malware sites are blocked in every app. Click to turn it off.")
+                       : L("Click to block ads, trackers and malware sites in every app."))
+        }
     }
 
     /// The ways to let ads through for a while. Off, there's nothing to pause.
@@ -675,6 +702,8 @@ struct PopoverBlocked: View {
     let blockedToday: Int64
     let setOn: (Bool) -> Void
     let onOpen: () -> Void
+    /// Its switch, but not when Ad blocking is on top with it there (#994).
+    var showsSwitch = true
 
     /// The switch first and alone (#974): Kevin, 22 Dec 2026, "No one wants
     /// to see the number of ads they blocked". What was blocked is one line
@@ -682,7 +711,8 @@ struct PopoverBlocked: View {
     var body: some View {
         VStack(spacing: 0) {
             Spacer(minLength: 8)
-            AdBlockingSwitch(firewall: firewall, filter: filter, network: network, setOn: setOn)
+            AdBlockingSwitch(firewall: firewall, filter: filter, network: network, showsSwitch: showsSwitch,
+                             setOn: setOn)
             Spacer(minLength: 8)
             // Its room stays when it has nothing to say, so the switch does too (#991).
             let saysBlocked = firewall.blocksAds(on: network) && blockedToday > 0
@@ -880,5 +910,15 @@ struct PopoverSpeedTestRow: View {
         return L("↓ %@  ↑ %@ · %@", ByteFormat.speed(result.downloadBitsPerSecond, unit: speedTest.unit),
                  ByteFormat.speed(result.uploadBitsPerSecond, unit: speedTest.unit),
                  result.finishedAt.formatted(date: .omitted, time: .shortened))
+    }
+}
+
+/// Live's button (#994): the download speed now, redrawn with each reading.
+struct PopoverLiveButtonValue: View {
+    @ObservedObject var live: LiveSpeed
+    let unit: SpeedUnit
+
+    var body: some View {
+        Text(live.latest.map { "↓ " + ByteFormat.speed($0.down * 8, unit: unit) } ?? "–")
     }
 }

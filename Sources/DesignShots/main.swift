@@ -581,6 +581,17 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
         colors.upload = before.up
         colors.followsBar = followed
     }
+    // Each view on top (#994), with Data's view open under it.
+    for top in PopoverSection.allCases where wanted(prefix + "popover-top-\(top.rawValue)") {
+        let layout = world.model.popoverLayout
+        layout.setTop(top)
+        world.model.popoverSection = top == .today ? .companies : .today
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        popover.setContentSize(host.view.fittingSize)
+        show(popover, appearance: appearance, settle: 0.8)
+        save(popover, prefix + "popover-top-\(top.rawValue)", appearance: appearance)
+        layout.restoreArrangement()
+    }
     // Companies and Ads blocked with their first row open (#436).
     let glance = world.model.glance
     for (section, id) in [(PopoverSection.companies, glance.groups.first?.item.id),
