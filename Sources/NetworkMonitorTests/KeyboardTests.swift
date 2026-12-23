@@ -343,6 +343,29 @@ func runKeyboardTests() {
             }
         }
 
+        // The data limit (#1012): its switch, amount and day are stops.
+        #if DEBUG
+        Check.test("the main window › network with a data limit: every control reached (#1012)") {
+            model.showConnectionForPictures(ConnectionStatus.make(
+            network: NetworkFingerprint(id: "gw:phone", kind: .hotspot, gatewayMAC: "phone", defaultLabel: "Hotspot",
+                                        isExpensive: true, isConstrained: false),
+            verdict: .expensive, name: "My phone"))
+            model.limits.preview(DataLimitUsage(limit: DataLimit(gigabytes: 10), used: 6_120_328_397,
+                                                period: DateInterval(start: Date(), duration: 86_400)))
+            defer {
+                model.limits.preview(nil)
+                model.refreshHeader()
+            }
+            main.show(.network)
+            settle(0.8)
+            expectNoProblems(window, "network with a data limit")
+            let stops = KeyboardTour.walk(window).stops.compactMap(\.name)
+            for name in [L("Save data on this network"), L("Set a limit"), L("Limit in gigabytes a month"), L("Starts again on day")] {
+                Check.expectTrue(stops.contains(name), "Tab never reaches \(name): \(stops)")
+            }
+        }
+        #endif
+
         // Rules (#592), with rules in them: each rule's menu, Show and −
         // are stops of their own, named after the rule, and the bar above
         // and the line below are reached.

@@ -132,7 +132,7 @@ public final class AdsLog: ObservableObject {
         case "mode":            return L("Only where you allow")
         case "everything":      return L("Block Everything")
         case "ask":             return L("Ask Me")
-        case "hotspot-updates": return L("An update, on a hotspot")
+        case "hotspot-updates": return L("An update, while saving data")
         default:
             guard let rule = rules.first(where: { $0.id == blockedBy }) else { return L("A rule") }
             return rule.appTitle.map { L("Your rule: %@ in %@", rule.title, $0) } ?? L("Your rule: %@", rule.title)

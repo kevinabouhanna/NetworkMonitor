@@ -208,9 +208,10 @@ public struct HistoryReader {
 
     /// The internet total of a span of whole hours: what a report of it would
     /// give as its total, without the apps and networks.
-    public func total(_ span: DateInterval) -> Int64 {
+    /// On one network, or on all of them.
+    public func total(_ span: DateInterval, networkID: String? = nil) -> Int64 {
         guard let database else { return 0 }
-        return UsageHistory.queryTotal(database, span)
+        return UsageHistory.queryTotal(database, span, networkID: networkID)
     }
 
     /// How many connections the lists blocked in a span of whole hours, as
@@ -1573,17 +1574,17 @@ public final class UsageHistory {
 
     /// A span's internet total, clamped hour by hour exactly as `query`
     /// clamps it.
-    static func queryTotal(_ database: SQLiteDatabase, _ span: DateInterval) -> Int64 {
+    static func queryTotal(_ database: SQLiteDatabase, _ span: DateInterval, networkID: String? = nil) -> Int64 {
         do {
             let statement = try database.prepare("""
                 SELECT SUM(MAX(MIN(t.iface_in, MAX(t.iface_in - t.local_in, t.app_in)), 0)
                          + MAX(MIN(t.iface_out, MAX(t.iface_out - t.local_out, t.app_out)), 0))
                 FROM traffic t
                 JOIN sessions s ON s.id = t.session_id
-                WHERE t.hour >= ?1 AND t.hour < ?2
+                WHERE t.hour >= ?1 AND t.hour < ?2 \(networkID == nil ? "" : "AND s.network_id = ?3")
                 """)
             statement.bind([.int(Int64(span.start.timeIntervalSince1970)),
-                            .int(Int64(span.end.timeIntervalSince1970))])
+                            .int(Int64(span.end.timeIntervalSince1970))] + (networkID.map { [.text($0)] } ?? []))
             guard try statement.step() else { return 0 }
             return statement.int64(0)
         } catch {

@@ -292,6 +292,8 @@ public final class MonitorViewModel: ObservableObject {
     public let direction = DirectionChoice()
     /// Devices that reached this Mac for the first time (#955).
     public let incoming: IncomingWatch
+    /// The data limit of the network in use (#1012).
+    public let limits: DataLimitWatch
     private let ownNetwork = OwnNetwork()
 
     public init(store: UsageStore = UsageStore(history: UsageHistory()),
@@ -304,6 +306,7 @@ public final class MonitorViewModel: ObservableObject {
                 speedRefresh: SpeedRefreshSetting = .shared) {
         self.store = store
         self.incoming = IncomingWatch(history: store.history)
+        self.limits = DataLimitWatch(store: store)
         self.metering = metering ?? MeteringController(store: store)
         self.speedTest = speedTest
         self.menuBarColors = menuBarColors
@@ -355,6 +358,7 @@ public final class MonitorViewModel: ObservableObject {
         // the connection actually in use rather than `.offline`. `start()`
         // replays any journal left by the previous run before deciding.
         metering.start()
+        limits.networkDidChange()
         // After the verdict, which says whether this network may be asked.
         addresses.networkDidChange(network: store.currentNetwork.id)
         // Allow Helper, or the switch in System Settings while the app
@@ -615,6 +619,7 @@ public final class MonitorViewModel: ObservableObject {
         nettop.stop()
         tunnelCredit.stop()
         speedTest.stop()
+        limits.stop()
         pathWatcher.stop()
         // Suppression is deliberately *not* lifted on quit. Quitting the app is
         // not the same as saying "resume updating" — the user may be quitting to
@@ -1013,6 +1018,7 @@ public final class MonitorViewModel: ObservableObject {
             let testing = speedTest.isPresented && speedTest.phase != .idle
             popoverSection = testing ? layout.speedTestSection : layout.opening
             glance.popoverWillOpen()
+            limits.refresh()
             // Where the notice is seen: the helper may have been switched on
             // or off in System Settings since it was last read (#899).
             rereadHelperNotice()
@@ -1042,6 +1048,7 @@ public final class MonitorViewModel: ObservableObject {
         if !popoverLayout.isShown(popoverSection) { popoverSection = popoverLayout.opening }
         addresses.read()
         glance.popoverWillOpen()
+        limits.refresh()
         refreshHeader()
         rebuildRows(now: Date())
     }
@@ -1102,6 +1109,7 @@ public final class MonitorViewModel: ObservableObject {
         // After the store has adopted the new fingerprint, so the verdict is
         // computed against the network just joined.
         metering.networkDidChange()
+        limits.networkDidChange()
         // After the verdict: the header and the firewall's "on a hotspot" follow
         // it, and read before it they'd describe the network just left until
         // the popover next opened.

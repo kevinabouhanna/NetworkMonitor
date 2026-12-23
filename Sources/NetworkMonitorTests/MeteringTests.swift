@@ -836,6 +836,61 @@ func runMeteringControllerTests() {
             Check.expectFalse(controller.isSuppressing)
         }
 
+        Check.test("Save data on this network: on and off on ordinary Wi-Fi, which stays Wi-Fi (#1012)") {
+            let (controller, fake, urls) = makeController(enabled: true, fingerprint: home)
+            defer { urls.forEach { try? FileManager.default.removeItem(at: $0) } }
+            controller.evaluate()
+            Check.expectFalse(controller.isSaving)
+            controller.setSaving(true)
+            Check.expectTrue(controller.isSaving)
+            Check.expectTrue(controller.isSuppressing)
+            Check.expectEqual(fake.applyCount, 1)
+            Check.expectFalse(controller.isHotspot, "a home line saving data was called a hotspot")
+            controller.setSaving(false)
+            Check.expectFalse(controller.isSaving)
+            Check.expectNil(controller.override)
+        }
+
+        Check.test("Save data turns itself on for a recognised hotspot, and off stays off there (#1012)") {
+            let (controller, _, urls) = makeController(enabled: true, fingerprint: hotspot)
+            defer { urls.forEach { try? FileManager.default.removeItem(at: $0) } }
+            controller.evaluate()
+            Check.expectTrue(controller.isSaving)
+            controller.setSaving(false)
+            Check.expectFalse(controller.isSaving)
+            Check.expectFalse(controller.isSuppressing)
+            Check.expectTrue(controller.isHotspot, "a phone with saving off stopped being a hotspot")
+            Check.expectTrue(controller.isEnabled, "off here turned it off on every hotspot")
+            controller.setSaving(true)
+            Check.expectTrue(controller.isSaving)
+            Check.expectNil(controller.override, "on again isn't back to recognising it")
+        }
+
+        Check.test("pausing that was off stays off after the update, until it's turned on (#1012)") {
+            // Pausing off, on a hotspot, and on Wi-Fi someone had marked as one.
+            for (network, marked) in [(hotspot, false), (home, true)] {
+                let (controller, fake, store, urls) = makeControllerWithStore(enabled: false, fingerprint: network)
+                defer { urls.forEach { try? FileManager.default.removeItem(at: $0) } }
+                if marked { store.setMeteredOverride(true, for: network.id) }
+                controller.evaluate()
+                Check.expectFalse(controller.isSaving)
+                Check.expectEqual(fake.applyCount, 0)
+                // Marked before the two switches became one: not "you turned
+                // this on", beside a switch that's off.
+                if marked { Check.expectEqual(controller.explanation, "You marked this network as a hotspot.") }
+                controller.setSaving(true)
+                Check.expectTrue(controller.isSaving)
+                Check.expectTrue(controller.isSuppressing)
+            }
+        }
+
+        Check.test("Save data does nothing offline (#1012)") {
+            let (controller, _, urls) = makeController(enabled: false, fingerprint: .offline)
+            defer { urls.forEach { try? FileManager.default.removeItem(at: $0) } }
+            controller.setSaving(true)
+            Check.expectFalse(controller.isEnabled)
+        }
+
         Check.test("nothing is remembered about being offline") {
             let (controller, _, urls) = makeController(enabled: true, fingerprint: .offline)
             defer { urls.forEach { try? FileManager.default.removeItem(at: $0) } }
