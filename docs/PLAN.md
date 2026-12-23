@@ -81,7 +81,7 @@ Why this order (13 Nov 2026, #605; reviewed the same day, #644):
    built. The research for an iPhone app (#958) came sooner, since Kevin asked for its plan
    (22 Dec 2026); he chose the Mac only, with a data limit (#1012).
 8. **The iPhone app, beside the rest** (24 Dec 2026): once the Mac's limit was out, Kevin asked for
-   its plan and said start. Only the test on his phone (#1022) is Now; the rest waits for it.
+   its plan and said start. The test on his phone (#1022) comes first; the rest waits for it.
 
 **What makes a good item** (#644): something people get, or a release that's due, named for
 what it brings. Now and Next say exactly what's being built: when an item is an umbrella with

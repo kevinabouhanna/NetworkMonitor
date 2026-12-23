@@ -12,7 +12,6 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 | 1 | #1020 Release 1.41.0 for everyone, and the website | [Phase 1: Everyday polish](01-everyday-polish.md) |
 | 3 | #606 Keep the tooling and the plan in order | [Phase 5: Releases people check first](05-releases.md) |
 | 4 | #959 The website, version 2: less text, and a page per feature | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
-| 5.8 | #1022 A test on a real iPhone: can its mobile data be counted? | [Phase 9: The iPhone app](09-iphone-app.md) |
 | 9 | #539 Short videos of features on their docs pages | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
 
 ## Later
@@ -20,6 +19,7 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 | Order | Plan | Phase |
 |---|---|---|
 | 5.7 | #1013 At the data limit, only the apps you allow | [Phase 1: Everyday polish](01-everyday-polish.md) |
+| 5.8 | #1022 A test on a real iPhone: can its mobile data be counted? | [Phase 9: The iPhone app](09-iphone-app.md) |
 | 5.81 | #1024 The iPhone app's design: its screen, widgets and warnings | [Phase 9: The iPhone app](09-iphone-app.md) |
 | 5.82 | #1025 The iPhone app, version 1: your mobile data against your plan | [Phase 9: The iPhone app](09-iphone-app.md) |
 | 5.83 | #1026 The Mac shows the whole plan's use, from the iPhone | [Phase 9: The iPhone app](09-iphone-app.md) |
