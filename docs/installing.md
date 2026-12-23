@@ -79,7 +79,7 @@ A feature you switch on that needs one of these says so where you use it, until 
 (#868): an orange notice with what isn't happening and the one button that fixes it. Ad
 blocking, Block Everything and your rules in Connections say when the content filter isn't
 running, with **Turn On…**, or **Open System Settings** while macOS waits for you there.
-Hotspot mode says, under **This is a hotspot** in the menu bar, when macOS's own updates
+Hotspot mode says, under **Save data on this network** in the menu bar, when macOS's own updates
 aren't paused because the background helper isn't allowed, with **Allow Helper…**. Usage History
 says when Wi-Fi networks show by a code because Location isn't allowed; that one is only an
 offer, so its ✕ closes it for good.

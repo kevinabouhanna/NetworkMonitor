@@ -11,15 +11,14 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 |---|---|---|
 | 3 | #606 Keep the tooling and the plan in order | [Phase 5: Releases people check first](05-releases.md) |
 | 4 | #959 The website, version 2: less text, and a page per feature | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
+| 5.6 | #1018 The data limit takes amounts under 1 GB, and the Network page's total stays current | [Phase 1: Everyday polish](01-everyday-polish.md) |
 | 9 | #539 Short videos of features on their docs pages | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
-|  | #1008 The menu bar's names answer a click with the tour off | [Phase 1: Everyday polish](01-everyday-polish.md) |
-|  | #1009 Data used gets a color, and the preview shows the colors picked | [Phase 1: Everyday polish](01-everyday-polish.md) |
 
 ## Later
 
 | Order | Plan | Phase |
 |---|---|---|
-| 5.5 | #958 Research: a NetworkMonitor app for iPhone, starting with the hotspot | [Phase 8: Your data outside the app](08-data-outside-the-app.md) |
+| 5.7 | #1013 At the data limit, only the apps you allow | [Phase 1: Everyday polish](01-everyday-polish.md) |
 | 6 | #299 Chrome extension: publish to the Chrome Web Store | [Phase 3: The Chrome extension](03-chrome-extension.md) |
 | 8 | #582 Branding | [Phase 6: First run, name and logo](06-first-run-and-brand.md) |
 | 10 | #458 Remake the launch video (brag.mp4) for the redesign, in English and Chinese | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |

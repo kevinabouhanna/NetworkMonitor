@@ -64,7 +64,9 @@ icon stays.
   over it, or ask VoiceOver, for its state and until when it's paused. Click it for the popover
   on Ad blocking, with its switch.
 
-Every part is drawn in the menu bar's own color, as macOS draws its icons. Data used has the
+Every part is drawn in the menu bar's own color, as macOS draws its icons, unless you pick
+one: Live speed's **Speed colors**, and **Data used's color** (#1009): **Menu bar**, one of six
+ready-made colors, or Custom… for your own, drawn darker on a light menu bar so it reads. Data used has the
 sidebar's sign beside it and keeps one width, so nothing beside it shifts as its figure grows. Counting this connection, it keeps
 its last figure, greyed, with *Offline* under it while the Mac isn't connected. VoiceOver
 reads each part's name, then its figure and what it counts: *Data used, Today, 1.8 GB, on
@@ -172,8 +174,10 @@ There's no choice of neither: there'd be no way back to the app.
   Ads and Trackers, which has what was blocked.
 - **Network** shows the connection the Mac is on; its addresses: **This Mac** on the
   network, and **Internet**, the address websites see, with where it is (country and
-  provider), each with a copy button (#803); and a **This is a hotspot** switch, on every
-  network because some phones aren't recognised. While Live is hidden, the speed test is
+  provider), each with a copy button (#803); and a **Save data on this network** switch, on every
+  network because some phones aren't recognised (#1012). With a
+  [data limit](hotspot-mode.md#a-data-limit), what's left of it is under the switch, and on
+  the Network button in place of *Wi-Fi* or *Hotspot*. While Live is hidden, the speed test is
   here. The internet address is asked of an outside service, so it's off until you click
   **Show** and say yes, or turn on **Look up the internet address** in Network's settings
   ([privacy](privacy.md#what-it-sends)).
@@ -182,7 +186,7 @@ There's no choice of neither: there'd be no way back to the app.
 - **What's on top** (#994): one view sits at the top of the popover, big and with more about
   it: Live's speeds with the last minute as a line, Data's total with download, upload and the
   apps that used the most, Connections' count with its companies and countries, Ad blocking's
-  switch, or Network's name and whether it's a hotspot. The others are the buttons under it.
+  switch, or Network's name with whether it saves data, or what's left of its limit. The others are the buttons under it.
   Live is on top to begin with; the popover opens on what's on top, and the top keeps one
   height whichever it is: two lines, beside the window and Settings buttons (#1004). A line
   under the buttons, such as a new device on your network, takes its room from a long list,
@@ -264,8 +268,10 @@ line, the result names it. On a hotspot it asks first. See [Speed test](speed-te
 
 ## Hotspot mode
 
-One switch, on the Network page, stops your apps updating while you're on a mobile hotspot,
-puts the connection in Low Data Mode, and tells you which apps it can't stop. See
+One switch, **Save data on this network**, stops your apps updating while you're on a mobile
+hotspot or any network you choose, puts the connection in Low Data Mode, and tells you which
+apps it can't stop. Beside it, a **data limit** for each network shows what this Mac has used
+and what's left, and tells you at 80% and at the limit (#1012). See
 [Hotspot mode](hotspot-mode.md).
 
 ## The main window
@@ -297,7 +303,7 @@ each row from edge to edge, its control at the right.
 | **Usage History** | The period's use by network type, then its apps, networks or sessions · Export CSV… | Keep history for · Clear History… |
 | **Connections** | Who your apps talked to, on a list and a map, or what was blocked · Rules: every rule you've made, with what each did | Website names, Turn On… while they're off · Let apps connect · Your rules: Show Rules…, Import… and Export… · Encrypt lookups · Opens with List, Both or Map · Where the names come from, and Update them monthly |
 | **Ads and Trackers** | Overview: the period, a chart, sites or apps · Log: each connection as the filter decides it · Rules: your own, with what each did | Block ads and trackers · Update the lists weekly · Your rules: Show Rules…, Import… and Export… · Lists |
-| **Network** | The connection you're on · This is a hotspot, and what it's detected as Right now · Traffic through a proxy or VPN, counted for each app ([how](accuracy-and-battery.md#through-a-proxy-or-a-vpn)) · Stop apps updating on hotspots, what's paused and what can't be paused | Look up the internet address |
+| **Network** | The connection you're on · Save data on this network, and what it's detected as Right now · Data limit for this network: what's used and left, the limit and the day it starts again · Traffic through a proxy or VPN, counted for each app ([how](accuracy-and-battery.md#through-a-proxy-or-a-vpn)) · While saving data: what's paused and what can't be paused | Look up the internet address |
 
 ## Settings
 
@@ -325,7 +331,8 @@ it). It starts by itself the first time you open Appearance, or straight after s
 on every step (#1003).
 
 - **A part** (in the menu bar): **In the menu bar**, its switch, and its options: Live speed's
-  Show; Data used's Count and Networks. Ad blocking has none: its switch is in the popover.
+  Show; Data used's Count, Networks and **Data used's color** (#1009). Ad blocking has none: its switch is in the popover.
+  The preview's menu bar shows a color as soon as it's picked, and its figures as they change.
   Live speed's also has **Show speeds in** MB/s or Mbps, **Refresh speeds every**: Auto, or 1 to
   5 seconds (#808), and **Speed colors** (#968): **Menu bar**, the menu bar's own color (the
   default), or the speed colors (the Dock icon's and Live's, in the popover and the main window,

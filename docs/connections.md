@@ -246,7 +246,8 @@ anything:
 - **A connection that opens without a name is decided once its handshake names it** (#196,
   #197): Chrome's, for example. Its first bytes wait for that, and a name never found leaves
   it decided as it was without one.
-- **On Hotspots** means while the Mac is on a hotspot, as the Network page judges it.
+- **On Hotspots** means while the Mac is on a hotspot, as the Network page judges it: also
+  on any network where **Save data on this network** is on, and not on a hotspot where you turned it off.
 - **On "this network"** (#200): the menu also offers **Block "…" on "Office Wi-Fi"**, for the
   network the Mac is on. The rule applies only there, keyed by the router's identity as
   Usage History tells networks apart, never by the Wi-Fi name; elsewhere, the next rule

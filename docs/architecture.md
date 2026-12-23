@@ -51,7 +51,7 @@ flowchart LR
     VM --> US --> H
     H -->|"read by History<br/>and Connections"| UI
     VM --> M
-    UI -->|"This is a hotspot: on or off"| M
+    UI -->|"Save data on this network: on or off"| M
     M -->|"XPC, signature checked both ways"| HP
     PK --> HP
     HP -->|"optional UDP byte counts<br/>over signed XPC"| NS
@@ -76,8 +76,12 @@ the right-click menu and the windows.
 
 **Where the rest is described:**
 - **Hotspot detection and its manual override:**
-  [Hotspot mode](hotspot-mode.md#what-counts-as-a-hotspot). **This is a hotspot**, on
-  the Network page and in the popover, beats every check.
+  [Hotspot mode](hotspot-mode.md#what-counts-as-a-hotspot). **Save data on this
+  network**, on the Network page and in the popover, beats every check.
+- **The data limit** (#1012): `DataLimitWatch` reads the network in use's total for the
+  limit's month from Usage History every 30 seconds, only while that network has a limit, and
+  posts the warnings. The limit, its start day and the last warning given are per network in
+  `usage.json` (`dataLimits`).
 - **How the helper is reached:** [Hotspot mode › The helper](hotspot-mode.md#the-helper).
   It's over XPC, the helper answers only NetworkMonitor signed by the team, and the app
   only talks to a helper signed by it.

@@ -30,6 +30,8 @@
     { "en": "Enhanced ad blocking", "text": "增强型广告拦截", "everywhere": true },
     { "en": "%@ blocked today", "text": "今天已拦截 %@ 次", "note": "a count of times, never 个广告" },
     { "en": "Hotspot mode", "where": "docs", "text": "热点模式", "note": "the docs' name for what the Network section does on a hotspot" },
+    { "en": "Save data on this network", "text": "在此网络上节省流量", "note": "the switch on the Network page and in the popover (#1012)" },
+    { "en": "Data limit for this network", "text": "此网络的流量上限", "note": "the monthly limit; a limit in running text is 流量上限 or 上限 (#1012)" },
     { "en": "hotspot", "text": "热点", "everywhere": true },
     { "en": "Personal Hotspot", "text": "个人热点", "note": "the iPhone's own name for it" },
     { "en": "Low Data Mode", "text": "低数据模式", "everywhere": true, "note": "macOS's own name for it" },

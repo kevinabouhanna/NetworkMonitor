@@ -41,6 +41,13 @@ func runAccessibilityTests() {
                                           suppressors: [], defaults: defaults)
         let model = MonitorViewModel(store: store, metering: metering)
         let connections = ConnectionsViewModel(monitor: model, defaults: defaults)
+        /// A phone's hotspot with 5.7 GB of 10 used, for the data limit (#1012).
+        let phone = ConnectionStatus.make(
+            network: NetworkFingerprint(id: "gw:phone", kind: .hotspot, gatewayMAC: "phone", defaultLabel: "Hotspot",
+                                        isExpensive: true, isConstrained: false),
+            verdict: .expensive, name: "My phone")
+        let usage = DataLimitUsage(limit: DataLimit(gigabytes: 10), used: 6_120_328_397,
+                                   period: DateInterval(start: Date(), duration: 86_400))
 
         /// Shows the window out of sight, lets SwiftUI lay it out, and audits it.
         func check(_ window: NSWindow, _ name: String) {
@@ -370,6 +377,23 @@ func runAccessibilityTests() {
                 }
             }
             metering.previewHelper(nil)
+            // On a phone, with a data limit (#1012): the switch, the amount
+            // and the day named, and what's left read.
+            #if DEBUG
+            model.showConnectionForPictures(phone)
+            model.limits.preview(usage)
+            checkMain("Network, with a data limit")
+            Check.test("Network's data limit reads its switches, fields and what's left\(language) (#1012)") {
+                let names = namesNow()
+                for name in [L("Save data on this network"), L("Set a limit"), L("Limit in gigabytes a month"),
+                             L("Starts again on day")] {
+                    Check.expectTrue(names.contains(name), "no \(name) in \(names)")
+                }
+                Check.expectTrue(names.contains { $0.contains(usage.left) }, "no \(usage.left) in \(names)")
+            }
+            model.limits.preview(nil)
+            model.refreshHeader()
+            #endif
             main.show(.settings)
             // Appearance (#936): the picture, and the panel of each part of it.
             let parts: [(String, AppearancePick)] = MenuBarPart.allCases.map { ($0.title, .part($0)) }
@@ -461,6 +485,63 @@ func runAccessibilityTests() {
                 Check.expectEqual(tour.stop, .again, "the last stop isn't Take the Tour")
                 press(L("Done"))
                 Check.expectFalse(tour.isOn, "Done didn't end the tour")
+            } }
+            // Real clicks, which land on whatever is on top (#1008): Kevin's
+            // square wallpaper, drawn to fill the preview, reached over the
+            // names and took theirs. Pressing through Accessibility never
+            // shows that.
+            if code == Localization.source { Check.test("a click on a name above the preview chooses it, whatever the wallpaper's shape (#1008)") {
+                let setting = AppPlacementSetting.shared
+                let before = (setting.placement, setting.parts, main.appearance.wallpaper, window.frame.size)
+                defer {
+                    setting.placement = before.0
+                    setting.parts = before.1
+                    main.appearance.wallpaper = before.2
+                    window.setContentSize(before.3)
+                    main.appearance.pick = .part(.live)
+                }
+                setting.placement = .menuBar
+                setting.parts = Set(MenuBarPart.allCases)
+                func click(_ name: String) {
+                    guard let frame = AccessibilityAudit.framesOwnWindow(titled: window.title)
+                        .first(where: { $0.name == name })?.frame, let screen = NSScreen.screens.first else {
+                        return Check.expectTrue(false, "no \(name) to click")
+                    }
+                    // Accessibility counts from the first screen's top.
+                    let point = window.convertPoint(fromScreen: NSPoint(x: frame.midX, y: screen.frame.maxY - frame.midY))
+                    for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                        guard let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [],
+                                                             timestamp: ProcessInfo.processInfo.systemUptime,
+                                                             windowNumber: window.windowNumber, context: nil,
+                                                             eventNumber: 0, clickCount: 1, pressure: 1) else { continue }
+                        window.sendEvent(event)
+                        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+                    }
+                    RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+                }
+                let names: [(String, AppearancePick)] = MenuBarPart.allCases.map { (L("%@: %@", L("Menu bar"), $0.title), .part($0)) }
+                    + [(L("%@: %@", L("Popover"), PopoverSection.companies.title), .popover(.companies)),
+                       (L("%@: %@", L("Dock"), L("Dock icon")), .dock)]
+                // Settings beside the popover, then under the preview.
+                for width in [1400, 1000] as [CGFloat] {
+                    window.setContentSize(NSSize(width: width, height: 750))
+                    for (shape, size) in [("wide", NSSize(width: 1600, height: 1000)), ("square", NSSize(width: 1600, height: 1600)),
+                                          ("tall", NSSize(width: 900, height: 1600))] {
+                        main.appearance.wallpaper = NSImage(size: size, flipped: false) { rect in
+                            NSColor.black.setFill()
+                            rect.fill()
+                            return true
+                        }
+                        RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                        for (name, pick) in names {
+                            main.appearance.pick = pick == .part(.live) ? .dock : .part(.live)
+                            RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+                            click(name)
+                            Check.expectEqual(main.appearance.pick, pick,
+                                              "\(name) didn't answer a click, \(Int(width)) wide, with a \(shape) wallpaper")
+                        }
+                    }
+                }
             } }
             // Appearance and General in the toolbar, as every section's
             // switch is: over the page, a click on General did nothing (#946).
@@ -883,6 +964,22 @@ func runAccessibilityTests() {
                 model.popoverSection = section
                 check(popover, "The popover › \(section.rawValue)\(language)")
             }
+            // Network with a data limit (#1012): what's left on its button.
+            #if DEBUG
+            model.popoverSection = .connection
+            model.showConnectionForPictures(phone)
+            model.limits.preview(usage)
+            check(popover, "The popover › Network with a data limit\(language)")
+            Check.test("the popover's Network button says what's left\(language) (#1012)") {
+                popover.placeOutOfSight()
+                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                let names = AccessibilityAudit.namesOwnWindow(titled: popover.title)
+                Check.expectTrue(names.contains(L("%@, %@", L("Network"), usage.left)), "no \(usage.left) in \(names)")
+                popover.orderOut(nil)
+            }
+            model.limits.preview(nil)
+            model.refreshHeader()
+            #endif
             // The notice that the total may include your own network (#848):
             // its button named, and what it does read as its hint.
             for notice: HelperOffer in [.allow, .waitingForApproval] {

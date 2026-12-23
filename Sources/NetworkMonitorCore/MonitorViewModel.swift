@@ -292,6 +292,8 @@ public final class MonitorViewModel: ObservableObject {
     public let direction = DirectionChoice()
     /// Devices that reached this Mac for the first time (#955).
     public let incoming: IncomingWatch
+    /// The data limit of the network in use (#1012).
+    public let limits: DataLimitWatch
     private let ownNetwork = OwnNetwork()
 
     public init(store: UsageStore = UsageStore(history: UsageHistory()),
@@ -304,6 +306,7 @@ public final class MonitorViewModel: ObservableObject {
                 speedRefresh: SpeedRefreshSetting = .shared) {
         self.store = store
         self.incoming = IncomingWatch(history: store.history)
+        self.limits = DataLimitWatch(store: store)
         self.metering = metering ?? MeteringController(store: store)
         self.speedTest = speedTest
         self.menuBarColors = menuBarColors
@@ -355,6 +358,7 @@ public final class MonitorViewModel: ObservableObject {
         // the connection actually in use rather than `.offline`. `start()`
         // replays any journal left by the previous run before deciding.
         metering.start()
+        limits.networkDidChange()
         // After the verdict, which says whether this network may be asked.
         addresses.networkDidChange(network: store.currentNetwork.id)
         // Allow Helper, or the switch in System Settings while the app
@@ -615,6 +619,7 @@ public final class MonitorViewModel: ObservableObject {
         nettop.stop()
         tunnelCredit.stop()
         speedTest.stop()
+        limits.stop()
         pathWatcher.stop()
         // Suppression is deliberately *not* lifted on quit. Quitting the app is
         // not the same as saying "resume updating" — the user may be quitting to
@@ -766,17 +771,7 @@ public final class MonitorViewModel: ObservableObject {
             // Accumulation never stops; only the *publishing* of it waits for
             // someone to be looking. `setPopoverOpen` calls `refreshHeader()`, so
             // the figures are current the instant the popover appears.
-            let bucket = self.store.currentBucket
-            if self.popoverIsOpen {
-                // Internet, not interface: the kernel counted the mirrored screen
-                // too, and `internetBytes*` takes it back out.
-                if self.totalBytesIn != bucket.internetBytesIn {
-                    self.totalBytesIn = bucket.internetBytesIn
-                }
-                if self.totalBytesOut != bucket.internetBytesOut {
-                    self.totalBytesOut = bucket.internetBytesOut
-                }
-            }
+            if self.popoverIsOpen || self.networkIsShownInWindow { self.publishTotals() }
 
             // Persist roughly every 15 s of ticks rather than on every sample.
             self.saveCounter += 1
@@ -988,6 +983,23 @@ public final class MonitorViewModel: ObservableObject {
         live.isWatched = popoverIsOpen || shown
     }
 
+    /// Whether the main window's Network page is on screen (#1018): its total
+    /// for today follows then too. As it goes, so does what's half typed.
+    private var networkIsShownInWindow = false
+    public func setNetworkShownInWindow(_ shown: Bool) {
+        guard shown != networkIsShownInWindow else { return }
+        networkIsShownInWindow = shown
+        if shown { publishTotals() } else { limits.applyTyped(isShown: false) }
+    }
+
+    /// Internet, not interface: the kernel counted the mirrored screen too,
+    /// and `internetBytes*` takes it back out.
+    private func publishTotals() {
+        let bucket = store.currentBucket
+        if totalBytesIn != bucket.internetBytesIn { totalBytesIn = bucket.internetBytesIn }
+        if totalBytesOut != bucket.internetBytesOut { totalBytesOut = bucket.internetBytesOut }
+    }
+
     /// Visibility no longer starts or stops anything — tracking is continuous, so
     /// the rows are already complete when the popover appears rather than filling
     /// in a second later.
@@ -1013,6 +1025,7 @@ public final class MonitorViewModel: ObservableObject {
             let testing = speedTest.isPresented && speedTest.phase != .idle
             popoverSection = testing ? layout.speedTestSection : layout.opening
             glance.popoverWillOpen()
+            limits.refresh()
             // Where the notice is seen: the helper may have been switched on
             // or off in System Settings since it was last read (#899).
             rereadHelperNotice()
@@ -1042,6 +1055,7 @@ public final class MonitorViewModel: ObservableObject {
         if !popoverLayout.isShown(popoverSection) { popoverSection = popoverLayout.opening }
         addresses.read()
         glance.popoverWillOpen()
+        limits.refresh()
         refreshHeader()
         rebuildRows(now: Date())
     }
@@ -1102,6 +1116,7 @@ public final class MonitorViewModel: ObservableObject {
         // After the store has adopted the new fingerprint, so the verdict is
         // computed against the network just joined.
         metering.networkDidChange()
+        limits.networkDidChange()
         // After the verdict: the header and the firewall's "on a hotspot" follow
         // it, and read before it they'd describe the network just left until
         // the popover next opened.

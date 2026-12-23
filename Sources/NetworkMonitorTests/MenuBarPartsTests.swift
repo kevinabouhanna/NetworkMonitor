@@ -154,6 +154,33 @@ func runMenuBarPartsTests() {
             Check.expectTrue(image.isTemplate, "in the menu bar's own colour, readable on any bar (#956)")
         }
 
+        // #1009: Data used in a color of its own, as Live speed has.
+        Check.test("Data used takes a color picked, darker on a light bar, and the bar's own by default (#1009)") {
+            let defaults = Check.defaults("data-color-1009")
+            let colors = MenuBarColors(defaults: defaults)
+            Check.expectNil(colors.data, "the menu bar's own color to begin with")
+            Check.expectNil(colors.color(of: .data))
+            let figure = MenuBarFigure(figure: "1.8 GB", label: "Today", spoken: "", tooltip: "")
+            Check.expectTrue(MenuBarPartImage.image(figure, part: .data, color: colors.color(of: .data)).isTemplate)
+            let gold = MenuBarColors.dataPresets.first { $0.id == "gold" }!
+            colors.data = gold.color
+            Check.expectEqual(colors.dataPreset, "gold")
+            Check.expectEqual(defaults.string(forKey: "menuBarDataColor"), MenuBarColors.hex(gold.color), "kept")
+            Check.expectEqual(MenuBarColors(defaults: defaults).data.map(MenuBarColors.hex),
+                              MenuBarColors.hex(gold.color), "and read back")
+            Check.expectNil(colors.color(of: .live), "the speeds keep their own")
+            let image = MenuBarPartImage.image(figure, part: .data, color: colors.color(of: .data))
+            Check.expectFalse(image.isTemplate, "drawn in the color, not the bar's")
+            let dark = MenuBarPartImage.colors(gold.color, dark: true)
+            Check.expectEqual(MenuBarColors.hex(dark.figure), MenuBarColors.hex(gold.color), "as picked on a dark bar")
+            let light = MenuBarPartImage.colors(gold.color, dark: false)
+            Check.expectTrue(MenuBarColors.oklab(light.figure).0 <= MenuBarColors.lightestOnLightBar + 0.01,
+                             "darker on a light bar, so it reads")
+            Check.expectEqual(Double(light.label.alphaComponent), 0.72, accuracy: 0.001, "its line a little lighter")
+            colors.data = nil
+            Check.expectNil(defaults.string(forKey: "menuBarDataColor"), "Menu bar again: nothing kept")
+        }
+
         Check.test("one speed alone keeps one width") {
             func width(_ down: Double) -> Double {
                 let readout = SpeedReadout(down: MenuBarTitle.downLine(down), up: MenuBarTitle.upLine(0), tints: .live)

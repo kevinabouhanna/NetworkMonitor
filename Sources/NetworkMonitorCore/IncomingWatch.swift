@@ -137,6 +137,12 @@ public protocol IncomingNotifier: AnyObject {
     func post(title: String, body: String)
     /// Whether the person said no to macOS.
     func isRefused(_ answer: @escaping (Bool) -> Void)
+    /// Asks macOS's permission now, if it was never asked, then calls back.
+    func ask(_ done: @escaping () -> Void)
+}
+
+extension IncomingNotifier {
+    public func ask(_ done: @escaping () -> Void) { done() }
 }
 
 /// Says when a device reaches this Mac for the first time (#955): a line in
@@ -289,22 +295,44 @@ public final class IncomingWatch: ObservableObject {
 /// that asks for it.
 public final class SystemIncomingNotifier: NSObject, IncomingNotifier, UNUserNotificationCenterDelegate {
     private let center = UNUserNotificationCenter.current()
-    /// A click on it: Connections, on what others started.
+    /// A click on it: where what it says is shown.
     private let onOpen: () -> Void
+    /// A click on a data limit's: Network (#1012).
+    private let onOpenLimit: () -> Void
+    /// The data limit's warnings, through this one: Notification Center tells
+    /// one object of the app about clicks.
+    public private(set) lazy var limits: IncomingNotifier = LimitNotifier(system: self)
+    private static let limitKind = "dataLimit"
 
-    public init(onOpen: @escaping () -> Void) {
+    public init(onOpen: @escaping () -> Void, onOpenLimit: @escaping () -> Void = {}) {
         self.onOpen = onOpen
+        self.onOpenLimit = onOpenLimit
         super.init()
         center.delegate = self
     }
 
-    public func post(title: String, body: String) {
+    private final class LimitNotifier: IncomingNotifier {
+        private unowned let system: SystemIncomingNotifier
+        init(system: SystemIncomingNotifier) { self.system = system }
+        func post(title: String, body: String) { system.post(title: title, body: body, kind: limitKind) }
+        func isRefused(_ answer: @escaping (Bool) -> Void) { system.isRefused(answer) }
+        func ask(_ done: @escaping () -> Void) { system.ask(done) }
+    }
+
+    public func post(title: String, body: String) { post(title: title, body: body, kind: nil) }
+
+    public func ask(_ done: @escaping () -> Void) {
+        center.requestAuthorization(options: [.alert]) { _, _ in DispatchQueue.main.async(execute: done) }
+    }
+
+    private func post(title: String, body: String, kind: String?) {
         // Asks the first time ever; afterwards it's the answer given then.
         center.requestAuthorization(options: [.alert]) { [center] allowed, _ in
             guard allowed else { return }
             let content = UNMutableNotificationContent()
             content.title = title
             content.body = body
+            if let kind { content.categoryIdentifier = kind }
             center.add(UNNotificationRequest(identifier: UUID().uuidString, content: content, trigger: nil))
         }
     }
@@ -323,7 +351,8 @@ public final class SystemIncomingNotifier: NSObject, IncomingNotifier, UNUserNot
 
     public func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
                                        withCompletionHandler done: @escaping () -> Void) {
-        DispatchQueue.main.async { self.onOpen() }
+        let isLimit = response.notification.request.content.categoryIdentifier == Self.limitKind
+        DispatchQueue.main.async { isLimit ? self.onOpenLimit() : self.onOpen() }
         done()
     }
 }

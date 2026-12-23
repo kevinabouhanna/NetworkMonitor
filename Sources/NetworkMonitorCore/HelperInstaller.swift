@@ -138,7 +138,7 @@ public enum HelperInstaller {
         }
         return runAsAdministrator(
             ["/bin/bash", script.path, "install", bundledHelper.path, NSUserName()],
-            prompt: L("NetworkMonitor needs your permission once to pause macOS updates and turn on Low Data Mode while you're on a hotspot."))
+            prompt: L("NetworkMonitor needs your permission once to pause macOS updates and turn on Low Data Mode while saving data."))
     }
 
     /// Restores everything the helper changed and removes it. Used by the app's

@@ -22,9 +22,11 @@ public struct ConnectionStatus: Equatable {
     /// - Parameter name: the name to show, if there is one: the user's, or the
     ///   Wi-Fi network's. Not a remembered Wi-Fi name, which belongs to the
     ///   router, and so would call Ethernet through that router by it.
+    /// - Parameter isHotspot: what the controller calls it: Wi-Fi in Low Data
+    ///   Mode has a hotspot's `kind` without being one. nil goes by the kind.
     public static func make(network: NetworkFingerprint,
                             verdict: MeteredHeuristic.Verdict,
-                            name: String?) -> ConnectionStatus {
+                            name: String?, isHotspot: Bool? = nil) -> ConnectionStatus {
         guard network.kind != .offline else {
             return ConnectionStatus(line: L("No connection"), isHighlighted: false, medium: nil, kind: .offline)
         }
@@ -36,15 +38,16 @@ public struct ConnectionStatus: Equatable {
             // Low Data Mode is a statement about cost, not about a phone.
             return ConnectionStatus(line: joined(L("Using %@", medium), name, L("Low Data Mode")),
                                     isHighlighted: true, medium: medium, kind: network.kind, name: name)
-        case _ where verdict.isMetered:
+        // By what it is, not by whether data is saved on it (#1012).
+        case _ where isHotspot ?? (network.kind == .hotspot) || (verdict.isMetered && verdict != .userMarked):
             // A tether has no Wi-Fi name, and the interface is what names it.
             let tether = network.kind == .hotspot && network.interfaceDisplayName != "Wi-Fi"
                 ? network.interfaceDisplayName : nil
             return ConnectionStatus(line: joined(L("Using hotspot"), name ?? tether),
-                                    isHighlighted: true, medium: medium, kind: network.kind, name: name ?? tether)
+                                    isHighlighted: verdict.isMetered, medium: medium, kind: network.kind, name: name ?? tether)
         default:
             return ConnectionStatus(line: joined(L("Using %@", medium), name),
-                                    isHighlighted: false, medium: medium, kind: network.kind, name: name)
+                                    isHighlighted: verdict.isMetered, medium: medium, kind: network.kind, name: name)
         }
     }
 
@@ -101,8 +104,8 @@ public struct StandbyHotspot: Equatable {
 }
 
 /// A connection the Mac has joined besides the one in use, with what the
-/// heuristic reads from it. Whether it's a hotspot also takes what the person
-/// said about that network, which the store holds: see `StandbyHotspots.pick`.
+/// heuristic reads from it. Whether it's a hotspot goes by
+/// those alone (#1012): see `StandbyHotspots.pick`.
 public struct StandbyCandidate: Equatable {
     public let networkID: String
     public let signals: MeteredHeuristic.Signals
@@ -187,13 +190,12 @@ public enum StandbyHotspots {
     public static func pick(_ candidates: [StandbyCandidate],
                             inUse network: NetworkFingerprint,
                             inUseIsMetered: Bool,
-                            override: (String) -> Bool?,
                             label: (String) -> String?) -> StandbyHotspot? {
         guard network.kind != .offline, !inUseIsMetered else { return nil }
         for candidate in candidates where candidate.networkID != network.id {
-            var signals = candidate.signals
-            signals.userOverride = override(candidate.networkID)
-            guard MeteredHeuristic.verdict(for: signals).isMetered else { continue }
+            // By detection alone: whether data is saved on a network says
+            // nothing about its being a phone (#1012).
+            guard MeteredHeuristic.verdict(for: candidate.signals).isMetered else { continue }
             let name = label(candidate.networkID)
                 ?? candidate.wifiName
                 ?? (candidate.isWiFi ? nil : candidate.service)

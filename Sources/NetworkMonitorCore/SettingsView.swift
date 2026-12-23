@@ -450,102 +450,19 @@ struct HotspotSettingsPane: View {
     /// What stops any app's updater on a hotspot, at the network (#98).
     @ObservedObject var filter: FilterController
 
+    /// The switch itself is on the Network page, above this (#1012): what's
+    /// here is what it pauses, once it has been turned on.
     var body: some View {
-        Form {
-            Section {
-                // One switch for the whole feature, Low Data Mode included: it
-                // serves the same purpose, and a second switch would only ask the
-                // user to make the same decision twice.
-                Toggle(L("Stop apps updating on hotspots"), isOn: $metering.isEnabled)
-                    .toggleStyle(.switch)
-                    .onChange(of: metering.isEnabled) { enabled in
-                        // Switching it on is the moment to ask for the helper —
-                        // the one thing here that needs a password. Deferred a
-                        // turn so the switch has finished drawing before the
-                        // administrator dialog takes over.
-                        guard enabled else { return }
-                        DispatchQueue.main.async { askForHelper() }
-                    }
-                // What it decided about this network, and the switch to settle
-                // it, are above it on the Network page (#436).
-            } header: {
-                Text(L("Hotspots"))
-            } footer: {
-                // Said once, plainly, because Low Data Mode does a little more
-                // than the switch's name: iCloud Photos waits too.
-                SettingsFootnote(L("Also puts the hotspot in Low Data Mode, so iCloud and other background downloads wait until you're off it."))
-            }
-
-            if metering.isEnabled {
-                Section {
-                    // Collapsed by default. "Which apps?" is a question asked
-                    // occasionally; it is not worth a dozen permanent rows.
-                    DisclosureGroup(isExpanded: $state.appsExpanded) {
-                        // A line between rows, so each switch sits with its own (#185).
-                        ForEach(Array(state.coveredItems.enumerated()), id: \.element.id) { index, item in
-                            if index > 0 { Divider() }
-                            PausedAppRow(item: item, metering: metering)
-                        }
-                        if state.coveredItems.isEmpty && state.listLoaded {
-                            Text(L("Nothing on this Mac to pause.")).foregroundStyle(.secondary)
-                        }
-                    } label: {
-                        Text(coverageSummary).togglesDisclosure($state.appsExpanded)
-                    }
-                } footer: {
-                    // Where the list comes from and when it acts, said under it
-                    // because both are the first things someone new asks.
-                    SettingsFootnote(L("Found by looking inside the apps on this Mac. They're paused only while you're on a hotspot, and put back when you leave."))
-                }
-
-                // The other half of the honesty the list above owes: what it does
-                // not reach on this Mac, found by how each app updates rather than
-                // by a list of names, each with the reason behind its ⓘ (#185).
-                if !state.uncovered.isEmpty {
-                    Section {
-                        DisclosureGroup(isExpanded: $state.uncoveredExpanded) {
-                            ForEach(Array(state.uncovered.enumerated()), id: \.element.id) { index, finding in
-                                if index > 0 { Divider() }
-                                UncoveredAppRow(name: finding.displayName, reason: uncoveredReason(finding),
-                                                isActionable: helperWouldPause(finding))
-                            }
-                        } label: {
-                            Text(L("Can't be paused (%@)", String(state.uncovered.count)))
-                                .togglesDisclosure($state.uncoveredExpanded)
-                        }
-                    } footer: {
-                        SettingsFootnote(L("Quit these while you're on a hotspot to be sure they don't update. Low Data Mode slows the ones that respect it."))
-                    }
-                }
-
-                // Every app's updater, stopped at the network: what the lists
-                // above can't promise (#98).
-                if filter.state == .on {
-                    Section {
-                        LabeledContent(L("Every app's updater")) {
-                            Text(L("Stopped on hotspots")).foregroundStyle(.secondary)
-                        }
-                    } footer: {
-                        SettingsFootnote(SetupCopy.hotspotUpdatesOn)
-                    }
-                } else if filter.state.isOffered {
-                    Section {
-                        WebsiteNamesRow(filter: filter, symbol: "arrow.down.circle",
-                                        title: SetupCopy.hotspotUpdatesTitle,
-                                        summary: SetupCopy.hotspotUpdatesSummary)
-                    }
-                }
-
-                if hasStatus {
-                    Section {
-                        lowDataModeStatus
-                        if !metering.updatesGotThrough.isEmpty { gotThrough }
-                        helperNotice
-                    }
-                }
-            }
+        VStack(spacing: 0) {
+            if metering.isEnabled { form }
         }
-        .settingsForm()
+        .onChange(of: metering.isEnabled) { enabled in
+            // Switching it on is the moment to ask for the helper — the one
+            // thing here that needs a password. Deferred a turn so the switch
+            // has finished drawing before the administrator dialog takes over.
+            guard enabled else { return }
+            DispatchQueue.main.async { askForHelper() }
+        }
         // Refreshed on each appearance rather than held, because apps get
         // installed. Off the main thread (#65): the pane shows at once with what
         // was found last time, and the re-check and the lists arrive after.
@@ -556,6 +473,80 @@ struct HotspotSettingsPane: View {
                 state.listLoaded = true
             }
         }
+    }
+
+    private var form: some View {
+        Form {
+            Section {
+                // Collapsed by default. "Which apps?" is a question asked
+                // occasionally; it is not worth a dozen permanent rows.
+                DisclosureGroup(isExpanded: $state.appsExpanded) {
+                    // A line between rows, so each switch sits with its own (#185).
+                    ForEach(Array(state.coveredItems.enumerated()), id: \.element.id) { index, item in
+                        if index > 0 { Divider() }
+                        PausedAppRow(item: item, metering: metering)
+                    }
+                    if state.coveredItems.isEmpty && state.listLoaded {
+                        Text(L("Nothing on this Mac to pause.")).foregroundStyle(.secondary)
+                    }
+                } label: {
+                    Text(coverageSummary).togglesDisclosure($state.appsExpanded)
+                }
+            } header: {
+                Text(L("While saving data"))
+            } footer: {
+                // Where the list comes from and when it acts, said under it
+                // because both are the first things someone new asks.
+                SettingsFootnote(L("Found by looking inside the apps on this Mac. They're paused only while data is being saved, and put back when you leave that network."))
+            }
+
+            // The other half of the honesty the list above owes: what it does
+            // not reach on this Mac, found by how each app updates rather than
+            // by a list of names, each with the reason behind its ⓘ (#185).
+            if !state.uncovered.isEmpty {
+                Section {
+                    DisclosureGroup(isExpanded: $state.uncoveredExpanded) {
+                        ForEach(Array(state.uncovered.enumerated()), id: \.element.id) { index, finding in
+                            if index > 0 { Divider() }
+                            UncoveredAppRow(name: finding.displayName, reason: uncoveredReason(finding),
+                                            isActionable: helperWouldPause(finding))
+                        }
+                    } label: {
+                        Text(L("Can't be paused (%@)", String(state.uncovered.count)))
+                            .togglesDisclosure($state.uncoveredExpanded)
+                    }
+                } footer: {
+                    SettingsFootnote(L("Quit these while saving data to be sure they don't update. Low Data Mode slows the ones that respect it."))
+                }
+            }
+
+            // Every app's updater, stopped at the network: what the lists
+            // above can't promise (#98).
+            if filter.state == .on {
+                Section {
+                    LabeledContent(L("Every app's updater")) {
+                        Text(L("Stopped while saving data")).foregroundStyle(.secondary)
+                    }
+                } footer: {
+                    SettingsFootnote(SetupCopy.hotspotUpdatesOn)
+                }
+            } else if filter.state.isOffered {
+                Section {
+                    WebsiteNamesRow(filter: filter, symbol: "arrow.down.circle",
+                                    title: SetupCopy.hotspotUpdatesTitle,
+                                    summary: SetupCopy.hotspotUpdatesSummary)
+                }
+            }
+
+            if hasStatus {
+                Section {
+                    lowDataModeStatus
+                    if !metering.updatesGotThrough.isEmpty { gotThrough }
+                    helperNotice
+                }
+            }
+        }
+        .settingsForm()
     }
 
     private var hasStatus: Bool {
@@ -732,20 +723,20 @@ struct HotspotSettingsPane: View {
         }
     }
 
-    /// "Paused on a hotspot (7)" when everything is on, "(6 of 7)" once one is
+    /// "Paused while saving data (7)" when everything is on, "(6 of 7)" once one is
     /// switched off. Named for when, because "Apps paused" read as happening
     /// already, on home Wi-Fi too.
     private var coverageSummary: String {
         // No count until the apps have been looked at, rather than "(0)".
-        guard state.listLoaded else { return L("Paused on a hotspot") }
+        guard state.listLoaded else { return L("Paused while saving data") }
         let total = state.coveredItems.count
         let on = state.coveredItems.filter { metering.isSuppressionEnabled(for: $0.id) }.count
-        return on == total ? L("Paused on a hotspot (%@)", String(total))
-                           : L("Paused on a hotspot (%@ of %@)", String(on), String(total))
+        return on == total ? L("Paused while saving data (%@)", String(total))
+                           : L("Paused while saving data (%@ of %@)", String(on), String(total))
     }
 }
 
-/// One row of *Paused on a hotspot*: an app, or a tier of apps that one switch
+/// One row of *Paused while saving data*: an app, or a tier of apps that one switch
 /// moves together.
 ///
 /// The name and the switch on one line, so it's plain which switch is whose,
@@ -1200,6 +1191,8 @@ final class SettingsPaneState: ObservableObject {
     /// Speed colors' own pickers, behind Custom… (#688). Shown anyway while
     /// the colors are no ready-made pair.
     @Published var customColorsShown = false
+    /// Data used's Custom…, the same way (#1009).
+    @Published var customDataColorShown = false
 }
 
 /// Settings › General's Finish setting up (#870), shown only while something
