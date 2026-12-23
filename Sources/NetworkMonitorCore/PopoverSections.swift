@@ -576,9 +576,9 @@ private final class ScrollBarStyle: ObservableObject {
     deinit { change.map(NotificationCenter.default.removeObserver) }
 }
 
-/// Connections: who the apps talked to in the period, by company, country
-/// or app, each opening into what's behind it, as Data's apps open into their
-/// parts; then Open Connections (#449).
+/// Connections: the companies the apps talked to in the period, each opening
+/// into its apps, as Data's apps open into their parts; then Open Connections
+/// (#449). One list, as the window's (#978).
 struct PopoverCompanies: View {
     @ObservedObject var glance: TodayGlance
     /// The list's height, every view's (#599).
@@ -586,17 +586,19 @@ struct PopoverCompanies: View {
     let icon: (String, String, String?) -> NSImage
     let onOpen: () -> Void
 
-    /// In the order Kevin named them (#449).
-    static let groupings: [ConnectionsGrouping] = [.companies, .countries, .apps]
-
     var body: some View {
         VStack(spacing: 0) {
-            PopoverGroupingRow(options: Self.groupings, selection: $glance.connectionsGrouping,
-                               label: { $0.label }, count: count)
-            // Overlapping while they cross (#436): stacked, the popover
-            // grew by the incoming view's height, then shrank again.
-            ZStack(alignment: .top) {
-                Group {
+            // As tall as Data's switch over its list, so the popover keeps its
+            // height from view to view (#599).
+            Text(counts)
+                .font(.system(size: 10.5))
+                .foregroundStyle(.secondary)
+                .monospacedDigit()
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, PopoverMetrics.edge)
+                .frame(height: PopoverMetrics.groupingRowHeight)
+            Group {
                     if glance.groups.isEmpty {
                         SummaryMessage(title: glance.hasLoaded ? L("No connections yet") : L("Reading…"),
                                        detail: L("Connections are counted while NetworkMonitor is running."))
@@ -626,16 +628,13 @@ struct PopoverCompanies: View {
                         }
                     }
                 }
-                .id(glance.connectionsGrouping)
-                .transition(Motion.swap)
-            }
             Divider()
             PopoverOpenRow(title: L("Open Connections"), shortcut: "⌘K", action: onOpen)
         }
     }
 
-    /// What a row opens into: a company's or a country's apps or companies,
-    /// an app's companies, as the window's first section under it.
+    /// What a row opens into: a company's apps, as the window's first section
+    /// under it.
     private func parts(of group: ConnectionsGroup) -> [ConnectionsItem] {
         Self.parts(of: group)
     }
@@ -648,24 +647,16 @@ struct PopoverCompanies: View {
         switch item.dimension {
         case .app:
             return .image(icon(item.key, item.title, item.bundlePath))
-        case .country:
-            if let flag = item.symbol { return .text(flag) }
-            return .symbol("globe", PopoverPalette.companies)
         default:
             return .symbol(item.isHost ? "server.rack" : "building.2", PopoverPalette.companies)
         }
     }
 
-    private var count: String {
+    private var counts: String {
         let summary = glance.summary
-        switch glance.connectionsGrouping {
-        case .companies:
-            return summary.companies == 1 ? L("1 company") : L("%@ companies", String(summary.companies))
-        case .countries:
-            return summary.countries == 1 ? L("1 country") : L("%@ countries", String(summary.countries))
-        case .apps:
-            return summary.apps == 1 ? L("1 app") : L("%@ apps", String(summary.apps))
-        }
+        return [summary.companies == 1 ? L("1 company") : L("%@ companies", String(summary.companies)),
+                summary.countries == 1 ? L("1 country") : L("%@ countries", String(summary.countries)),
+                summary.apps == 1 ? L("1 app") : L("%@ apps", String(summary.apps))].joined(separator: " · ")
     }
 
     /// The rows on screen, the open ones' parts included.
@@ -676,11 +667,10 @@ struct PopoverCompanies: View {
     }
 
     /// The rows this view asks the popover's height for (#436, #599): those on
-    /// screen, or the most any grouping has, so switching grouping never
-    /// shrinks the popover and grows it again.
+    /// screen, or as many as there are companies.
     static func rows(_ glance: TodayGlance) -> Int {
         let summary = glance.summary
-        return max(rowCount(glance), min(max(summary.companies, summary.countries, summary.apps), TodayGlance.rows))
+        return max(rowCount(glance), min(summary.companies, TodayGlance.rows))
     }
 
     /// Each bar is a share of all the period's traffic to servers.

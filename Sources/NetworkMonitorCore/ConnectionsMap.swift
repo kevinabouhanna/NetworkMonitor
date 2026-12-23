@@ -2,25 +2,40 @@ import AppKit
 import ServerDirectory
 import SwiftUI
 
-/// The world, shaded by how much data went to each country (#113).
+/// The world, with two arcs for each country the apps reached (#979): what
+/// came down, and what went up (`MapArcs`). For Blocked, which has no
+/// direction, countries are shaded by how often instead (`MapSteps`).
 ///
 /// Drawn by the app from Natural Earth's outlines in `Resources/Geo/world.bin`:
-/// no map tiles and no network access. Shaded for the period, and while it
-/// includes now, lines pulse to the countries answering right now (#182).
-/// Only the pulses redraw on their own, and only while there are some.
+/// no map tiles and no network access. While the period includes now, dots
+/// travel the arcs of the countries answering right now (#182). Only the dots
+/// redraw on their own, and only while there are some.
 struct ConnectionsMap: View {
     @ObservedObject var model: ConnectionsViewModel
     /// Not `@State`, which needs Xcode from the macOS 27 SDK on.
     @StateObject private var state = ConnectionsMapState()
 
     var body: some View {
+        GeometryReader { card in
+            VStack(spacing: 6) {
+                map
+                MapCountries(model: model, width: card.size.width)
+            }
+        }
+        .splitCard()
+        .onAppear { model.mapDidAppear() }
+        .onDisappear { model.mapDidDisappear() }
+    }
+
+    private var map: some View {
         GeometryReader { geometry in
             let frame = MapFrame(size: geometry.size, zoom: state.zoom, pan: state.pan)
             ZStack {
                 ZStack {
                     canvas(frame)
                     if model.isLive, let home = homeShape {
-                        LivePulses(live: model.live, frame: frame, home: home)
+                        LivePulses(live: model.live, lines: MapArcs.lines(model.geography, model.direction, home: home.code),
+                                   frame: frame, home: home)
                     }
                     homeRing(frame)
                 }
@@ -52,9 +67,7 @@ struct ConnectionsMap: View {
                 }
             }
         }
-        .splitCard()
-        .onAppear { model.mapDidAppear() }
-        .onDisappear { model.mapDidDisappear() }
+        .clipped()
     }
 
     /// Where the lines start: the Mac's country, from Location, its own
@@ -66,8 +79,8 @@ struct ConnectionsMap: View {
     /// The map in a sentence, then where its lines start, which hovering the
     /// ring shows.
     private var accessibilityLabel: String {
-        let map = L("World map of %@ countries your apps reached. The list has the same, country by country.",
-                    String(model.geography.countries.count))
+        let map = L("World map of %@ countries your apps reached. Under it, each country has what came down and went up.",
+                    String(model.geography.places.count))
         let shown = model.direction.bandLabel.map { map + " " + L("Showing only") + " " + $0 + "." } ?? map
         guard let home = model.home else { return shown }
         return shown + " " + L("%@: the lines start there.", home.description())
@@ -78,55 +91,98 @@ struct ConnectionsMap: View {
     /// Redrawn when the figures, the narrowing or the pointer change, never
     /// on a timer.
     private func canvas(_ frame: MapFrame) -> some View {
-        Canvas { context, _ in
+        Canvas { context, size in
             guard let shapes = WorldShapes.shared else { return }
             let geography = model.geography
-            let measure = model.measure
-            let picked = model.selected[.country]?.key
+            let blocked = model.measure == .blocked
+            let direction = model.direction
             let transform = frame.transform
             let border = Color(nsColor: .windowBackgroundColor)
+            func fill(_ place: ConnectionsPlace) -> Color {
+                blocked ? MapSteps.color(MapSteps.step(place.value(.both)) ?? 0) : MapArcs.reached
+            }
 
+            // Land nothing went to is dots; the rest, its own colour.
+            var quiet = Path()
+            for shape in shapes.countries where !shape.isDot && geography.places[shape.code] == nil {
+                quiet.addPath(shape.path)
+            }
+            Self.dots(in: quiet.applying(transform), size: size, context: context)
             for shape in shapes.countries where !shape.isDot {
+                guard let place = geography.places[shape.code] else { continue }
                 let path = shape.path.applying(transform)
-                context.fill(path, with: .color(Self.fill(geography.countries[shape.code] ?? 0, measure)))
+                context.fill(path, with: .color(fill(place)))
                 context.stroke(path, with: .color(border), lineWidth: 0.5)
             }
-            // Countries too small to see at this zoom, and those drawn inside
-            // another, get a dot, but only if something went there.
-            for shape in shapes.countries where !shape.code.isEmpty {
-                guard let bytes = geography.countries[shape.code], bytes > 0,
-                      shape.isDot || shape.extent * frame.scale < 4 else { continue }
-                let centre = frame.point(shape.label)
-                let dot = Path(ellipseIn: CGRect(x: centre.x - 3.5, y: centre.y - 3.5, width: 7, height: 7))
-                context.fill(dot, with: .color(Self.fill(bytes, measure)))
-                // A thin neutral ring, so the lightest step still shows over
-                // the sea without the ring reading as an amount.
-                context.stroke(dot, with: .color(Color.primary.opacity(0.3)), lineWidth: 0.75)
-            }
-            for code in [picked, state.hovered].compactMap({ $0 }) {
+            for code in [model.selected[.country]?.key, state.hovered].compactMap({ $0 }) {
                 guard let shape = shapes.byCode[code] else { continue }
                 if shape.isDot || shape.extent * frame.scale < 4 {
-                    let centre = frame.point(shape.label)
-                    context.stroke(Path(ellipseIn: CGRect(x: centre.x - 6, y: centre.y - 6, width: 12, height: 12)),
-                                   with: .color(AppPalette.connections), lineWidth: 1.5)
+                    context.stroke(Self.circle(frame.point(shape.label), 6), with: .color(AppPalette.connections), lineWidth: 1.5)
                 } else {
                     context.stroke(shape.path.applying(transform), with: .color(AppPalette.connections), lineWidth: 1.5)
                 }
             }
 
-            guard let home = homeShape else { return }
-            let origin = frame.point(home.label)
-            // Lines once the list is narrowed to a company, app or server: to
-            // where it went. Unnarrowed, every country would be a line.
-            if model.selected[.company] != nil || model.selected[.app] != nil || model.selected[.server] != nil {
-                for (code, _) in geography.countries.sorted(by: { $0.value > $1.value }).prefix(30)
-                where code != home.code {
-                    guard let shape = shapes.byCode[code] else { continue }
-                    context.stroke(Self.arc(from: origin, to: frame.point(shape.label)),
-                                   with: .color(AppPalette.connections.opacity(0.7)), lineWidth: 1.2)
+            if !blocked, let home = homeShape {
+                let origin = frame.point(home.label)
+                for line in MapArcs.lines(geography, direction, home: home.code) {
+                    guard let shape = shapes.byCode[line.code] else { continue }
+                    let there = frame.point(shape.label)
+                    let arc = line.isUp ? MapArcs.arc(from: origin, to: there, isUp: true)
+                                        : MapArcs.arc(from: there, to: origin, isUp: false)
+                    Self.draw(arc, width: MapArcs.width(line.bytes), isUp: line.isUp, in: context)
+                }
+            }
+            // Where each arc ends: a dot, or a diamond where another device
+            // started a connection to this Mac (#955). For Blocked only the
+            // countries too small to see at this zoom need one.
+            for (code, place) in geography.places {
+                guard let shape = shapes.byCode[code] else { continue }
+                let centre = frame.point(shape.label)
+                if blocked {
+                    guard shape.isDot || shape.extent * frame.scale < 4 else { continue }
+                    context.fill(Self.circle(centre, 3.5), with: .color(fill(place)))
+                    context.stroke(Self.circle(centre, 3.5), with: .color(Color.primary.opacity(0.3)), lineWidth: 0.75)
+                } else if place.cameIn {
+                    var diamond = Path()
+                    diamond.move(to: CGPoint(x: centre.x, y: centre.y - 5))
+                    for (x, y) in [(5.0, 0.0), (0, 5), (-5, 0)] { diamond.addLine(to: CGPoint(x: centre.x + x, y: centre.y + y)) }
+                    diamond.closeSubpath()
+                    context.fill(diamond, with: .color(.primary))
+                    context.stroke(diamond, with: .color(border), lineWidth: 1)
+                } else {
+                    context.fill(Self.circle(centre, 2), with: .color(.primary))
                 }
             }
         }
+    }
+
+    private static func circle(_ centre: CGPoint, _ radius: CGFloat) -> Path {
+        Path(ellipseIn: CGRect(x: centre.x - radius, y: centre.y - radius, width: radius * 2, height: radius * 2))
+    }
+
+    /// A grid of dots, seen only over `land`: as far apart at every zoom.
+    private static func dots(in land: Path, size: CGSize, context: GraphicsContext) {
+        var context = context
+        context.clip(to: land)
+        let step = MapArcs.landSpacing, dot = MapArcs.landDot
+        let area = land.boundingRect.intersection(CGRect(origin: .zero, size: size))
+        guard !area.isNull else { return }
+        var grid = Path()
+        for x in stride(from: (area.minX / step).rounded(.down) * step, through: area.maxX, by: step) {
+            for y in stride(from: (area.minY / step).rounded(.down) * step, through: area.maxY, by: step) {
+                grid.addEllipse(in: CGRect(x: x, y: y, width: dot, height: dot))
+            }
+        }
+        context.fill(grid, with: .color(.secondary.opacity(0.5)))
+    }
+
+    /// One arc and its arrow.
+    static func draw(_ arc: MapArcs.Arc, width: CGFloat, isUp: Bool, in context: GraphicsContext) {
+        let color = (isUp ? MapArcs.up : MapArcs.down).opacity(MapArcs.opacity)
+        context.stroke(arc.shaft(width), with: .color(color),
+                       style: StrokeStyle(lineWidth: width, lineCap: isUp ? .butt : .round, dash: isUp ? MapArcs.dash : []))
+        context.fill(arc.arrow(width), with: .color(color))
     }
 
     /// On top of the pulses, so they leave from under it.
@@ -138,36 +194,6 @@ struct ConnectionsMap: View {
                            with: .color(.primary.opacity(0.8)), lineWidth: 2)
         }
         .allowsHitTesting(false)
-    }
-
-    /// The step's shade (#797): six fixed steps, so a shade means the same
-    /// amount in every period, and a country with a few kilobytes still shows
-    /// beside one with gigabytes. Nothing at all: the land's own grey.
-    static func fill(_ value: Int64, _ measure: ServerMeasure) -> Color {
-        guard let step = MapSteps.step(value, measure) else { return MapSteps.empty }
-        return MapSteps.color(step)
-    }
-
-    /// A curve that bows away from the straight line, like a flight path.
-    static func arc(from start: CGPoint, to end: CGPoint) -> Path {
-        var path = Path()
-        path.move(to: start)
-        path.addQuadCurve(to: end, control: control(start, end))
-        return path
-    }
-
-    static func point(on start: CGPoint, to end: CGPoint, at t: Double) -> CGPoint {
-        let c = control(start, end), u = 1 - t
-        return CGPoint(x: u * u * start.x + 2 * u * t * c.x + t * t * end.x,
-                       y: u * u * start.y + 2 * u * t * c.y + t * t * end.y)
-    }
-
-    private static func control(_ start: CGPoint, _ end: CGPoint) -> CGPoint {
-        let dx = end.x - start.x, dy = end.y - start.y
-        // Perpendicular, a fifth of the distance, on whichever side is up.
-        var normal = CGPoint(x: -dy * 0.2, y: dx * 0.2)
-        if normal.y > 0 { normal = CGPoint(x: -normal.x, y: -normal.y) }
-        return CGPoint(x: (start.x + end.x) / 2 + normal.x, y: (start.y + end.y) / 2 + normal.y)
     }
 
     // MARK: Overlays
@@ -186,19 +212,9 @@ struct ConnectionsMap: View {
             }
             Spacer()
             HStack(alignment: .bottom) {
-                if model.geography.everywhere > 0 || model.geography.ownNetworkDevices > 0 {
-                    Text(notes)
-                        .font(.system(size: 10))
-                        .foregroundStyle(.secondary)
-                        .padding(6)
-                        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6))
-                        .frame(maxWidth: 280, alignment: .leading)
-                        .help(L("These networks answer each address from whichever of their data centres is nearest, so no one country is where it went. A device on your own network is where your Mac is."))
-                }
                 Spacer()
                 // Clicks and hover go through it to the map, as the cards'.
-                MapKey(measure: model.measure, direction: model.direction)
-                    .allowsHitTesting(false)
+                if model.measure == .blocked { MapKey().allowsHitTesting(false) }
             }
         }
         .padding(8)
@@ -213,32 +229,6 @@ struct ConnectionsMap: View {
         }
     }
 
-    /// What isn't on the map, and why.
-    private var notes: String {
-        let own = model.geography.ownNetworkDevices
-        return [model.geography.everywhere > 0 ? everywhereNote : nil,
-                own == 0 ? nil : own == 1 ? L("1 device on your own network isn't on the map.")
-                    : L("%@ devices on your own network aren't on the map.", String(own))]
-            .compactMap { $0 }.joined(separator: "\n")
-    }
-
-    private var everywhereNote: String {
-        let names = model.geography.everywhereCompanies
-        let shown: String
-        switch names.count {
-        case 0:  shown = ""
-        case 1:  shown = names[0]
-        case 2:  shown = L("%@ and %@", names[0], names[1])
-        default: shown = L("%@ and %@ and others", names[0], names[1])
-        }
-        if model.measure == .blocked {
-            return L("%@: %@ blocked, not placed on the map: they answer from many places at once.",
-                     shown, model.format(model.geography.everywhere))
-        }
-        return L("%@: %@ answered from nearby data centres, so not placed on the map.",
-                 shown, model.formatShown(model.geography.everywhere))
-    }
-
     private func zoomButton(_ symbol: String, help: String, action: @escaping () -> Void) -> some View {
         Button(action: action) { Image(systemName: symbol).frame(width: 18, height: 16) }
             .buttonStyle(.borderless)
@@ -249,14 +239,27 @@ struct ConnectionsMap: View {
     }
 
     private func card(_ code: String) -> some View {
-        let bytes = model.geography.countries[code] ?? 0
+        let place = model.geography.places[code] ?? ConnectionsPlace()
         let companies = model.companies(inCountry: code)
         return VStack(alignment: .leading, spacing: 4) {
             HStack(spacing: 5) {
                 if let flag = ConnectionsReport.flag(code) { Text(flag) }
                 Text(ConnectionsReport.countryName(code)).font(.system(size: 12, weight: .semibold))
                 Spacer(minLength: 8)
-                Text(model.formatShown(bytes)).font(.system(size: 11)).monospacedDigit()
+                if model.measure == .blocked || model.direction != .both {
+                    Text(model.formatShown(place.value(model.direction))).font(.system(size: 11)).monospacedDigit()
+                }
+            }
+            if model.measure == .bytes, model.direction == .both, place.value(.both) > 0 {
+                HStack(spacing: 10) {
+                    Text(DataDirection.down.format(place.bytesIn)).foregroundStyle(MapArcs.down)
+                    Text(DataDirection.up.format(place.bytesOut)).foregroundStyle(MapArcs.up)
+                }
+                .font(.system(size: 11)).monospacedDigit()
+            }
+            if place.cameIn {
+                Text(L("Another device there started a connection to this Mac"))
+                    .font(.system(size: 10)).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
             }
             if companies.isEmpty {
                 Text(model.measure == .blocked ? L("Nothing blocked here") : L("Nothing went here")).font(.system(size: 10)).foregroundStyle(.secondary)
@@ -330,18 +333,11 @@ struct ConnectionsMap: View {
     }
 }
 
-/// What each shade means (#797): the six steps, deepest at the top.
+/// What each of Blocked's shades means (#797): the six steps, deepest at the top.
 private struct MapKey: View {
-    let measure: ServerMeasure
-    /// Said over the steps while it's only one (#955).
-    var direction: DataDirection = .both
-
     var body: some View {
-        let labels = MapSteps.labels(measure)
+        let labels = MapSteps.labels
         VStack(alignment: .leading, spacing: 2) {
-            if let only = direction.bandLabel {
-                Text(only).font(.system(size: 10, weight: .semibold)).fixedSize()
-            }
             ForEach(Array(labels.enumerated().reversed()), id: \.offset) { step, label in
                 HStack(spacing: 5) {
                     RoundedRectangle(cornerRadius: 2)
@@ -363,34 +359,37 @@ private struct MapKey: View {
     }
 }
 
-/// Lines to the countries answering right now, each with a pulse travelling
-/// out on its own beat (#182). A layer of its own over the countries, so only
-/// this redraws each frame, and only while a country other than home answers.
+/// A dot travelling the arcs of the countries answering right now, each on
+/// its own beat (#182). A layer of its own over the arcs, so only this redraws
+/// each frame, and only while one of the countries drawn answers. With Reduce
+/// Motion on, nothing moves.
 private struct LivePulses: View {
     @ObservedObject var live: LiveCountries
+    let lines: [MapArcs.Line]
     let frame: MapFrame
     let home: WorldShapes.Shape
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        if live.countries.keys.contains(where: { $0 != home.code }) {
-            TimelineView(.periodic(from: .now, by: 1.0 / 20)) { timeline in
+        let moving = lines.filter { live.countries[$0.code] != nil }
+        if !moving.isEmpty, !reduceMotion {
+            TimelineView(.periodic(from: .now, by: 1 / MapArcs.framesPerSecond)) { timeline in
                 Canvas { context, _ in
                     guard let shapes = WorldShapes.shared else { return }
                     let now = timeline.date
-                    let time = now.timeIntervalSinceReferenceDate
                     let origin = frame.point(home.label)
-                    for (code, seen) in live.countries where code != home.code {
-                        guard let shape = shapes.byCode[code] else { continue }
-                        let destination = frame.point(shape.label)
+                    for line in moving {
+                        guard let shape = shapes.byCode[line.code], let seen = live.countries[line.code] else { continue }
+                        let there = frame.point(shape.label)
+                        let arc = line.isUp ? MapArcs.arc(from: origin, to: there, isUp: true)
+                                            : MapArcs.arc(from: there, to: origin, isUp: false)
                         let fade = max(0, 1 - now.timeIntervalSince(seen) / ConnectionsViewModel.liveWindow)
-                        let arc = ConnectionsMap.arc(from: origin, to: destination)
-                        context.stroke(arc, with: .color(.orange.opacity(0.35 * fade)), lineWidth: 1)
-                        let beat = Double(abs(code.hashValue % 100)) / 100
-                        let progress = (time / 1.6 + beat).truncatingRemainder(dividingBy: 1)
-                        let position = ConnectionsMap.point(on: origin, to: destination, at: progress)
-                        context.fill(Path(ellipseIn: CGRect(x: position.x - 2.5, y: position.y - 2.5,
-                                                            width: 5, height: 5)),
-                                     with: .color(.orange.opacity(fade)))
+                        let place = arc.point(MapArcs.progress(line.code, isUp: line.isUp,
+                                                               at: now.timeIntervalSinceReferenceDate))
+                        let size = max(MapArcs.dot, MapArcs.width(line.bytes) + 1)
+                        context.fill(Path(ellipseIn: CGRect(x: place.x - size / 2, y: place.y - size / 2,
+                                                            width: size, height: size)),
+                                     with: .color(.primary.opacity(fade)))
                     }
                 }
             }

@@ -431,7 +431,6 @@ func wanted(_ name: String) -> Bool { only.map { $0.contains(name) } ?? true }
 func resetPopoverChoices(_ glance: TodayGlance) {
     glance.period = .today
     glance.dataGrouping = .apps
-    glance.connectionsGrouping = .companies
     glance.adsGrouping = .sites
 }
 
@@ -610,8 +609,7 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
     for (name, section, period, set) in [
         ("popover-today-networks-week", PopoverSection.today, PopoverPeriod.week,
          { glance.dataGrouping = .networks } as () -> Void),
-        ("popover-companies-countries-month", .companies, .month, { glance.connectionsGrouping = .countries }),
-        ("popover-companies-apps", .companies, .today, { glance.connectionsGrouping = .apps }),
+        ("popover-companies-month", .companies, .month, {}),
     ] where wanted(prefix + name) {
         world.model.popoverSection = section
         glance.period = period
@@ -740,9 +738,6 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
     world.connections.startedBy = .others
     shoot("connections-others", settle: 1.0)
     shootAtMinimum("connections-others-min", settle: 1.0)
-    world.connections.grouping = .apps
-    shoot("connections-others-apps", settle: 1.0)
-    world.connections.grouping = .companies
     world.connections.startedBy = .anyone
     // The chart in the map's place, in Both and Map (#798).
     world.connections.pane = .chart
@@ -769,7 +764,7 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
         world.connections.toggleFilter(group.item)
         shoot("lists-connections-filtered", settle: 1.5)
         if let item = group.sections.first(where: { !$0.items.isEmpty })?.items.first {
-            world.connections.narrow(to: item, in: group.item)
+            world.connections.narrow(to: item)
             shoot("lists-connections-narrowed", settle: 1.5)
             world.connections.clear(item.dimension)
         }
@@ -1077,7 +1072,9 @@ func tourKeyboard(_ world: World) -> Int32 {
     }
     for (name, section, list, firstOpenable) in [
         ("history-keys", MainSection.history, L("Apps"), { world.historyModel.report.apps.first { $0.hasChildren }?.displayName }),
-        ("connections-keys", .connections, world.connections.grouping.label, { world.connections.groups.first?.item.title }),
+        ("connections-keys", .connections, ConnectionsDimension.company.plural(world.connections.startedBy), { world.connections.groups.first?.item.title }),
+        // The countries under its map (#979): nothing in them opens.
+        ("map-keys", .connections, L("Countries on the map"), { nil }),
         // The same keys in all three lists (#593).
         ("ads-keys", .ads, world.ads.grouping.label, { world.ads.report.sites.first { !$0.children.isEmpty }?.title }),
     ] as [(String, MainSection, String, () -> String?)] where wanted(name) {

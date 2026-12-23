@@ -4,9 +4,9 @@ import ServerDirectory
 import SwiftUI
 
 /// The Connections window: which companies, countries and servers your apps
-/// talk to.
+/// talk to, in one list by company (#978).
 ///
-/// One column, read top to bottom like History: what it's grouped by and which
+/// One column, read top to bottom like History: what's shown and which
 /// period, what it's narrowed to, how much, and then who, with the map or the
 /// chart of when beside it (#798). The list doubles as the filter: a row's
 /// Filter narrows the window to it, and the line saying "Showing only …"
@@ -79,20 +79,10 @@ public struct ConnectionsView: View {
 
     // MARK: Scope
 
-    /// What the list is grouped by and narrowed to, in one labelled row under
-    /// the toolbar. The view, the period and search are in the toolbar itself
+    /// What's shown and on which networks, in one row under the toolbar. The view, the period and search are in the toolbar itself
     /// (`ConnectionsWindowController`).
     private var scopeBar: some View {
         HStack(spacing: 10) {
-            // Rules aren't grouped (#592).
-            if !model.showsRules {
-                LabelledControl(L("Group by")) {
-                    GlassSegmented(name: L("Group by"), options: ConnectionsGrouping.allCases,
-                                   selection: Binding(get: { model.grouping }, set: { model.grouping = $0 }),
-                                   label: { $0.dimension.plural(model.startedBy) }, size: .small,
-                                   help: L("Group the list by company, app or country. A row inside a group narrows the window to it."))
-                }
-            }
             // What was blocked (#114), and your rules, with how many (#592): in
             // every build, as Ads and Trackers' Overview · Log · Rules is (#638).
             LabelledControl(L("Show")) {
@@ -224,11 +214,13 @@ public struct ConnectionsView: View {
 
     /// What the total leaves out, or holds that your data doesn't.
     private func headerNote(_ summary: ConnectionsSummary) -> String? {
+        // Of nothing else, there's nothing to tell apart (#979).
+        let onlyOwn = model.selected[.country]?.key == ConnectionsReport.ownNetworkKey
         let own = model.direction.of(in: summary.ownNetworkIn, out: summary.ownNetworkOut)
         var parts: [String] = []
         if own > 0 {
             let bytes = model.direction.format(own)
-            parts.append(model.startedBy == .others
+            parts.append(model.startedBy == .others || onlyOwn
                 ? L("%@ on your own network, part of this total but not of your data.", bytes)
                 : L("%@ on your own network, not in this total.", bytes))
         }
@@ -285,7 +277,7 @@ public struct ConnectionsView: View {
                     }
                 }
                 // One stop, the arrow keys moving through it (#546).
-                .listKeys(keyRows, cursor: cursor, name: model.grouping.dimension.plural(model.startedBy), proxy: proxy,
+                .listKeys(keyRows, cursor: cursor, name: ConnectionsDimension.company.plural(model.startedBy), proxy: proxy,
                           open: { row, open in model.setExpanded(row.id, open) },
                           filter: filter)
             }
@@ -335,7 +327,7 @@ public struct ConnectionsView: View {
         guard let group = model.groups.first(where: { $0.id == parent }) else { return }
         for section in group.sections {
             if let item = section.items.first(where: { Self.rowID($0, in: group, section) == row.id }) {
-                return model.narrow(to: item, in: group.item)
+                return model.narrow(to: item)
             }
         }
     }
@@ -411,7 +403,7 @@ public struct ConnectionsView: View {
                            isSelected: model.isChosen(item),
                            isCurrent: cursor.marks(id),
                            onToggleDisclosure: {},
-                           onFilter: { cursor.id = id; model.narrow(to: item, in: group.item) },
+                           onFilter: { cursor.id = id; model.narrow(to: item) },
                            onClick: { cursor.id = id },
                            direction: model.direction, showsUpload: model.measure == .bytes && model.direction == .both,
                        showsCameIn: model.startedBy == .anyone,
@@ -868,9 +860,9 @@ private struct ConnectionsRow: View {
         let width = max(3, barWidth * min(max(fraction, 0), 1))
         let share = showsUpload && item.total > 0 ? Double(item.bytesOut) / Double(item.total) : 0
         return HStack(spacing: 0) {
-            Rectangle().fill(AppPalette.connections).frame(width: width * (1 - share))
-            // Paler for what went up, as in Usage History (#883).
-            Rectangle().fill(AppPalette.connections.opacity(PopoverMetrics.uploadOpacity))
+            Rectangle().fill(AppPalette.connections(direction)).frame(width: width * (1 - share))
+            // Orange for what went up, as on the map (#979).
+            Rectangle().fill(AppPalette.connectionsUpload)
         }
         .frame(width: width, height: 6)
         .clipShape(RoundedRectangle(cornerRadius: 2))
@@ -998,8 +990,8 @@ private struct ConnectionsChart: View {
 
     private func color(for index: Int) -> Color {
         let picked = model.dragging ?? model.span
-        guard let picked else { return AppPalette.connections.opacity(0.75) }
-        return picked.contains(index) ? AppPalette.connections : Color.secondary.opacity(0.3)
+        guard let picked else { return AppPalette.connections(model.direction).opacity(0.75) }
+        return picked.contains(index) ? AppPalette.connections(model.direction) : Color.secondary.opacity(0.3)
     }
 }
 

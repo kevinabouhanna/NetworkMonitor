@@ -273,13 +273,13 @@ func runFilterTests() {
             let usage = ServerUsage(appKey: "Slack", address: "3.65.102.105", bytesIn: 10, bytesOut: 0,
                                     firstSeen: Date(), appName: "Slack", name: "wss-primary.slack.com")
             let named = Connection(usage: usage, country: "DE", owner: amazon)
-            let groups = ConnectionsReport.groups([named], by: .companies)
+            let groups = ConnectionsReport.groups([named])
             Check.expectEqual(groups.first?.item.title, "Slack")
             Check.expectEqual(groups.first?.item.isHost, false)
             let server = groups.first?.sections.first { $0.dimension == .server }?.items.first
             Check.expectEqual(server?.title, "wss-primary.slack.com")
             Check.expectTrue(server?.subtitle?.contains("3.65.102.105") ?? false, "the address underneath")
-            Check.expectEqual(ConnectionsReport.groups([named], by: .companies, search: "wss-primary").count, 1)
+            Check.expectEqual(ConnectionsReport.groups([named], search: "wss-primary").count, 1)
         }
     }
 
@@ -366,12 +366,12 @@ func runFilterTests() {
                 Check.expectEqual(row?.otherNames, ["apis.google.com", "fonts.gstatic.com"])
 
                 guard let row else { return }
-                let groups = ConnectionsReport.groups([Connection(usage: row, country: nil, owner: nil)], by: .apps)
+                let groups = ConnectionsReport.groups([Connection(usage: row, country: nil, owner: nil)])
                 let server = groups.first?.sections.first { $0.dimension == .server }?.items.first
                 Check.expectTrue(server?.subtitle?.hasPrefix("Also apis.google.com and 1 more") ?? false,
                                  server?.subtitle ?? "no subtitle")
                 Check.expectEqual(ConnectionsReport.groups([Connection(usage: row, country: nil, owner: nil)],
-                                                           by: .apps, search: "gstatic").count, 1)
+                                                           search: "gstatic").count, 1)
             }
         }
 

@@ -39,12 +39,10 @@ func runPopoverPeriodTests() {
             Check.expectEqual(glance.period, .today)
             glance.period = .month
             glance.dataGrouping = .networks
-            glance.connectionsGrouping = .countries
             glance.adsGrouping = .apps
             let reopened = TodayGlance(history: { nil }, defaults: store)
             Check.expectEqual(reopened.period, .month)
             Check.expectEqual(reopened.dataGrouping, .networks)
-            Check.expectEqual(reopened.connectionsGrouping, .countries)
             Check.expectEqual(reopened.adsGrouping, .apps)
         }
 

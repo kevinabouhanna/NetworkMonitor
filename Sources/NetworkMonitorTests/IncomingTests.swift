@@ -129,7 +129,7 @@ func runIncomingTests() {
         }
 
         Check.test("each device is a row that says what it reached and from where") {
-            let rows = ConnectionsReport.groups(own + theirs, by: .companies, locale: english).map(\.item)
+            let rows = ConnectionsReport.groups(own + theirs, locale: english).map(\.item)
             guard let phone = rows.first(where: { $0.title == "192.168.1.42" }) else {
                 return Check.expectTrue(false, "no device in \(rows.map(\.title))")
             }
@@ -140,18 +140,10 @@ func runIncomingTests() {
             Check.expectEqual(rows.filter { !$0.cameIn }.count, 1)
         }
 
-        Check.test("by app it says who reached it, by country your own network has a row") {
-            let apps = ConnectionsReport.groups(theirs, by: .apps, locale: english).map(\.item)
-            Check.expectEqual(apps.first?.title, L("AirPlay Receiver"))
-            Check.expectEqual(apps.first?.subtitle, L("Reached by %@, on your own network", "192.168.1.42"))
-            let countries = ConnectionsReport.groups(theirs, by: .countries, locale: english).map(\.item)
-            Check.expectEqual(countries.first?.title, L("Your own network"))
-        }
-
-        Check.test("your own network isn't on the map, which says so") {
+        Check.test("your own network isn't on the map, and has its own line") {
             let map = ConnectionsReport.geography(theirs, locale: english)
-            Check.expectEqual(map.ownNetworkDevices, 1)
-            Check.expectEqual(map.countries, [:])
+            Check.expectEqual(map.ownNetwork?.bytesIn, 5_000)
+            Check.expectTrue(map.places.isEmpty)
         }
     }
 
@@ -339,7 +331,6 @@ func runIncomingTests() {
             glance.refresh()
             waitUntil { glance.hasLoaded }
             Check.expectEqual(glance.summary.total, 1_360, "all of it, as in the window")
-            glance.connectionsGrouping = .companies
             Check.expectFalse(glance.groups.contains { $0.item.cameIn })
         }
 

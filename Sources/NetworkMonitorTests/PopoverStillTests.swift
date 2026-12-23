@@ -123,13 +123,12 @@ private func expectStill(_ style: NSScroller.Style) {
                                       suppressors: [], defaults: Check.defaults("popover-still"))
     let model = MonitorViewModel(store: store, metering: metering)
     let glance = model.glance
-    let saved = (model.firewall.lists, glance.period, glance.dataGrouping, glance.connectionsGrouping, glance.adsGrouping)
+    let saved = (model.firewall.lists, glance.period, glance.dataGrouping, glance.adsGrouping)
     model.firewall.lists = [.ads]
     glance.period = .today
     defer {
         model.firewall.lists = saved.0
-        (glance.period, glance.dataGrouping, glance.connectionsGrouping, glance.adsGrouping) =
-            (saved.1, saved.2, saved.3, saved.4)
+        (glance.period, glance.dataGrouping, glance.adsGrouping) = (saved.1, saved.2, saved.3)
     }
     glance.refresh()
     let deadline = Date() + 5
@@ -241,11 +240,8 @@ private func expectStill(_ style: NSScroller.Style) {
                              "\(figure) beside a full bar is at \(seen), \(ideal) wide whole")
         }
     }
-    for grouping in ConnectionsGrouping.allCases {
-        model.popoverSection = .companies
-        glance.connectionsGrouping = grouping
-        check("Connections › \(grouping.label)")
-    }
+    model.popoverSection = .companies
+    check("Connections")
     // Ad blocking is its switch, with no list (#974).
     model.popoverSection = .blocked
     check("Ad blocking", hasSwitch: false)

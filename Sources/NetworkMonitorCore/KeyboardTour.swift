@@ -315,7 +315,9 @@ public enum KeyboardTour {
         if role == "AXCheckBox" {
             return (AccessibilityAudit.value(e, kAXValueAttribute) as? NSNumber).map { $0.intValue == 1 ? "on" : "off" }
         }
-        if let s = AccessibilityAudit.string(e, kAXValueAttribute), !s.isEmpty, s.count <= 40 { return s }
+        // A list's is the row its keys are on, however much that says (#979).
+        if let s = AccessibilityAudit.string(e, kAXValueAttribute), !s.isEmpty,
+           s.count <= 40 || role == "AXScrollArea" { return s }
         if let s = AccessibilityAudit.string(e, "AXValueDescription"), !s.isEmpty { return s }
         return nil
     }

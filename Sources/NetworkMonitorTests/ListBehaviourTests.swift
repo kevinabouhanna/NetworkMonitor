@@ -127,10 +127,11 @@ func runListBehaviourTests() {
                       .first(where: { $0.key == "IE" }) else {
                 return Check.expectTrue(false, "no Ireland under Microsoft")
             }
-            model.narrow(to: ireland, in: group.item)
+            model.toggleFilter(group.item)
+            model.narrow(to: ireland)
             Check.expectEqual(model.chips.map(\.title), ["Microsoft", ireland.title])
             Check.expectTrue(model.isChosen(ireland))
-            model.narrow(to: ireland, in: group.item)
+            model.narrow(to: ireland)
             Check.expectEqual(model.chips.map(\.title), ["Microsoft"])
         }
 
@@ -140,7 +141,8 @@ func runListBehaviourTests() {
                   let teams = group.sections.first(where: { $0.dimension == .app })?.items.first else {
                 return Check.expectTrue(false, "no Teams under Microsoft")
             }
-            model.narrow(to: teams, in: group.item)
+            model.toggleFilter(group.item)
+            model.narrow(to: teams)
             model.goBack()
             Check.expectEqual(model.chips.map(\.title), ["Microsoft"])
             model.goBack()
@@ -158,15 +160,40 @@ func runListBehaviourTests() {
             Check.expectFalse(model.expanded.contains(google.id), "it opened by itself")
         }
 
-        Check.test("what's open stays open across groupings") {
+        // What Group by Apps and Countries were for (#978): Google's row in
+        // the United States shows all of it, not only Google's.
+        Check.test("an app or a country inside a company filters to all of it, not only there") {
             reset()
-            guard let google = model.groups.first(where: { $0.item.title == "Google" })?.item else {
-                return Check.expectTrue(false, "no Google")
+            model.showConnections(sample + [
+                connection("Teams", "17.0.0.1", 60, country: "US", owner: owner("Apple"))])
+            guard let google = model.groups.first(where: { $0.item.title == "Google" }),
+                  let states = google.sections.first(where: { $0.dimension == .country })?.items.first,
+                  let teams = model.groups.first(where: { $0.item.title == "Microsoft" })?
+                      .sections.first(where: { $0.dimension == .app })?.items.first else {
+                return Check.expectTrue(false, "no United States or Teams")
             }
-            model.setExpanded(google.id, true)
-            model.grouping = .apps
-            model.grouping = .companies
-            Check.expectTrue(model.expanded.contains(google.id), "switching grouping closed it")
+            model.narrow(to: states)
+            Check.expectEqual(model.groups.map(\.item.title), ["Google", "Apple"])
+            model.narrow(to: states)
+            model.narrow(to: teams)
+            Check.expectEqual(model.groups.map(\.item.title), ["Microsoft", "Apple"])
+        }
+
+        Check.test("a country chosen under the map, and your own network, narrow the list (#979)") {
+            reset()
+            let phone = IncomingUsage(appKey: "Chrome", appName: "Chrome", address: "192.168.1.42", port: 7000,
+                                      place: .ownNetwork, bytesIn: 40, bytesOut: 2)
+            model.showConnections(sample + [Connection(phone, directory: nil)])
+            guard let states = model.countryItem("US"), let home = model.countryItem(ConnectionsReport.ownNetworkKey) else {
+                return Check.expectTrue(false, "no United States or own network to choose")
+            }
+            model.narrow(to: states)
+            Check.expectEqual(model.groups.map(\.item.title), ["Google"])
+            model.narrow(to: states)
+            model.narrow(to: home)
+            Check.expectEqual(model.groups.map(\.item.title), ["192.168.1.42"])
+            Check.expectEqual(model.summary.total, 42, "the total says 0 over a row with data")
+            Check.expectNil(model.countryItem("FR"))
         }
 
         Check.test("Show everything lets go of the search and every item at once (#798)") {
@@ -175,7 +202,8 @@ func runListBehaviourTests() {
                   let teams = group.sections.first(where: { $0.dimension == .app })?.items.first else {
                 return Check.expectTrue(false, "no Teams under Microsoft")
             }
-            model.narrow(to: teams, in: group.item)
+            model.toggleFilter(group.item)
+            model.narrow(to: teams)
             model.search = "Tea"
             Check.expectTrue(model.isNarrowed)
             model.showEverything()
@@ -207,14 +235,16 @@ func runListBehaviourTests() {
             Check.expectEqual(ConnectionsViewModel(monitor: monitor, defaults: defaults).pane, .map)
         }
 
-        // "e" is in Teams' and Chrome's names, and only in what's inside
-        // Safari (Google, the United States).
-        Check.test("search opens a group found by what's inside it, and closes it once cleared") {
+        // A company's row names its apps and countries, so only one found by a
+        // server inside it has anything to open for (#978).
+        Check.test("search opens a company found by a server inside it, and closes it once cleared") {
             reset()
-            model.grouping = .apps
-            model.search = "e"
+            model.search = "teams"
+            Check.expectEqual(model.groups.map(\.item.title), ["Microsoft"])
+            Check.expectTrue(model.expanded.isEmpty, "opened for what its row already says")
+            model.search = "142.250.0.2"
             let open = Set(model.groups.filter { model.expanded.contains($0.id) }.map(\.item.title))
-            Check.expectEqual(open, ["Safari"])
+            Check.expectEqual(open, ["Google"])
             model.search = ""
             Check.expectTrue(model.expanded.isEmpty, "still open: \(model.expanded)")
         }

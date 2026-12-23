@@ -18,18 +18,14 @@ public final class TodayGlance: ObservableObject {
     @Published public var dataGrouping: PopoverDataGrouping = .apps {
         didSet { remember(dataGrouping.rawValue, Keys.data) }
     }
-    @Published public var connectionsGrouping: ConnectionsGrouping = .companies {
-        didSet { remember(connectionsGrouping.rawValue, Keys.connections); if connectionsGrouping != oldValue { regroup() } }
-    }
     @Published public var adsGrouping: PopoverAdsGrouping = .sites {
         didSet { remember(adsGrouping.rawValue, Keys.ads) }
     }
 
     /// The period's apps, networks and totals, as Usage History reports them.
     @Published public private(set) var report: HistoryReport?
-    /// The biggest companies, countries or apps, by `connectionsGrouping`,
-    /// each with what it opens into: a company or country into its apps or
-    /// companies, an app into its companies.
+    /// The biggest companies, each opening into its apps, as the window's one
+    /// list (#978).
     @Published public private(set) var groups: [ConnectionsGroup] = []
     /// The period's traffic to servers: companies, countries, apps.
     @Published public private(set) var summary = ConnectionsSummary()
@@ -58,7 +54,6 @@ public final class TodayGlance: ObservableObject {
     private enum Keys {
         static let period = "popoverPeriod"
         static let data = "popoverDataGrouping"
-        static let connections = "popoverConnectionsGrouping"
         static let ads = "popoverAdsGrouping"
     }
 
@@ -68,9 +63,6 @@ public final class TodayGlance: ObservableObject {
     private let naming = DispatchQueue(label: "com.networkmonitor.glance")  // untranslated: queue label
     private var directory: ServerDirectory?
     private var directoryOpened = false
-    private var named: [Connection] = []
-    /// What other devices started from the internet.
-    private var cameIn: [Connection] = []
     private var generation = 0
     private var lastData: Date = .distantPast
 
@@ -85,8 +77,6 @@ public final class TodayGlance: ObservableObject {
         if let defaults {
             period = defaults.string(forKey: Keys.period).flatMap(PopoverPeriod.init) ?? .today
             dataGrouping = defaults.string(forKey: Keys.data).flatMap(PopoverDataGrouping.init) ?? .apps
-            connectionsGrouping = defaults.string(forKey: Keys.connections).flatMap(ConnectionsGrouping.init)
-                ?? .companies
             adsGrouping = defaults.string(forKey: Keys.ads).flatMap(PopoverAdsGrouping.init) ?? .sites
         }
     }
@@ -142,15 +132,14 @@ public final class TodayGlance: ObservableObject {
                     .map { Connection($0, directory: self.directory) }
                 let cameIn = report.incoming.filter(\.place.isCounted).map { Connection($0, directory: self.directory) }
                 let summary = ConnectionsReport.summary(named + cameIn)
+                let groups = Array(ConnectionsReport.groups(named).prefix(Self.rows))
                 let count = report.servers.filter { $0.address != UsageHistory.otherServers }.count
                 DispatchQueue.main.async {
                     guard request == self.generation else { return }
                     Motion.content {
-                        self.named = named
-                        self.cameIn = cameIn
                         self.summary = summary
                         self.connections = count
-                        self.regroup()
+                        self.groups = groups
                         self.hasLoaded = true
                     }
                 }
@@ -188,11 +177,5 @@ public final class TodayGlance: ObservableObject {
             guard let self, report.period.scale == self.period.scale else { return }
             Motion.content { self.report = report }
         }
-    }
-
-    /// Groups what's been read by `connectionsGrouping`, without reading again.
-    private func regroup() {
-        let shown = connectionsGrouping == .companies ? named : named + cameIn
-        groups = Array(ConnectionsReport.groups(shown, by: connectionsGrouping).prefix(Self.rows))
     }
 }
