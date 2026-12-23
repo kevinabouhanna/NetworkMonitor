@@ -727,6 +727,11 @@ out lines that come and go with the Mac's state, such as Hotspot's "already in L
 Mode". The popover opens on the Retina screen (`-popoverScreen retina`), since on a 1x
 main screen it would be captured at half resolution.
 
+The moving Connections map isn't a capture (#988): `make site-map SITE=<site worktree>` draws
+it as the app does, from `MapArcs.swift`, `AppPalette.swift` and `world.bin`, with made-up
+amounts. Run it when one of those changes. It writes `assets/map.svg`, `map-phone.svg` and the
+arcs in `map.js`, whose dots stop off screen and with Reduce Motion.
+
 The speed test result costs 70–200 MB to take, so its entry has `when: popover`: it's
 retaken only when the popover's tree differs from the one it was last taken with (kept in
 `shots/trees/<name>.base.txt`), or when named, and a check never runs it.
