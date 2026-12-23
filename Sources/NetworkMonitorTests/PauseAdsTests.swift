@@ -89,8 +89,9 @@ func runPauseAdsTests() {
                                   styleMask: [.titled], backing: .buffered, defer: false)
             window.title = "Ad blocking switch"
             window.setContentSize(NSSize(width: 320, height: 220))
+            // As a build with the filter: this one may have none.
             window.contentView = NSHostingView(rootView: AdBlockingSwitch(firewall: firewall, filter: filter,
-                                                                          network: office) { on in
+                                                                          network: office, canBlock: true) { on in
                 firewall.setAdBlocking(on, network: office)
             })
             window.placeOutOfSight()

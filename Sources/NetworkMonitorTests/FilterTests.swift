@@ -711,6 +711,7 @@ func runSetupTests() {
             Check.expectEqual(state.step, .permissions, "Skip Setup goes to what's left")
             let nothingToAllow = OnboardingState(placement: placement, offersPermissions: false)
             Check.expectEqual(nothingToAllow.steps, [.parts, .placement, .look])
+            Check.expectFalse(nothingToAllow.steps.contains(.permissions), "no Skip Setup with nothing to allow")
             nothingToAllow.next()
             nothingToAllow.next()
             Check.expectTrue(nothingToAllow.isLast, "Done on Make it yours, with nothing to allow")
@@ -742,6 +743,11 @@ func runSetupTests() {
             // bar) is skipped.
             tour.next(among: [.names, .settings, .dock, .again])
             Check.expectEqual(tour.stop, .settings)
+            // Its part gone from the page: on to the next there, or the end.
+            tour.skipMissing(among: [.names, .dock, .again])
+            Check.expectEqual(tour.stop, .dock)
+            tour.skipMissing(among: [.names])
+            Check.expectFalse(tour.isOn, "a tour on with nothing to point at")
             tour.finish()
             let setup = Check.defaults("appearance-tour-setup")
             let fresh = AppearanceTour(defaults: setup)

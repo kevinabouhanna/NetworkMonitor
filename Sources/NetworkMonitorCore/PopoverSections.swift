@@ -293,18 +293,23 @@ public struct AdBlockingSwitch: View {
     let network: FirewallRules.CurrentNetwork?
     /// Turned on: the lists, and the content filter if it isn't on yet.
     let setOn: (Bool) -> Void
+    /// Whether this build has a content filter to block with; a test can
+    /// say so for a build that hasn't.
+    private let buildCanBlock: Bool?
 
     public init(firewall: FirewallRules, filter: FilterController, network: FirewallRules.CurrentNetwork?,
-                setOn: @escaping (Bool) -> Void) {
+                canBlock: Bool? = nil, setOn: @escaping (Bool) -> Void) {
         self.firewall = firewall
         self.filter = filter
         self.network = network
+        self.buildCanBlock = canBlock
         self.setOn = setOn
     }
 
-    private var isOn: Bool { firewall.blocksAds(on: network) }
+    /// Never on in a build that can't block: it would say On and block nothing.
+    private var isOn: Bool { canBlock && firewall.blocksAds(on: network) }
     private var state: FirewallRules.ListsState { firewall.listsState(on: network) }
-    private var canBlock: Bool { filter.state != .unavailable }
+    private var canBlock: Bool { buildCanBlock ?? (filter.state != .unavailable) }
 
     public var body: some View {
         VStack(spacing: 14) {
@@ -323,6 +328,7 @@ public struct AdBlockingSwitch: View {
                 .tint(PopoverPalette.on)
                 .scaleEffect(1.5)
                 .frame(width: 66, height: 40)
+                .disabled(!canBlock)
                 .accessibilityValue(spokenState)
                 .help(isOn ? L("Ads, trackers and malware sites are blocked in every app. Click to turn it off.")
                            : L("Click to block ads, trackers and malware sites in every app."))
@@ -333,10 +339,12 @@ public struct AdBlockingSwitch: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
             if isOn {
+                // On, but the filter isn't: the one way to start it here.
+                if filter.state != .on, filter.state.canTurnOn {
+                    Button(L("Turn On the Content Filter")) { filter.turnOn() }
+                        .controlSize(.small)
+                }
                 pauseChoices
-            } else if canBlock, !firewall.lists.isEmpty, state == .blocking, filter.state.canTurnOn {
-                Button(L("Turn On the Content Filter")) { filter.turnOn() }
-                    .controlSize(.small)
             }
         }
         .padding(.horizontal, 16)
@@ -381,7 +389,7 @@ public struct AdBlockingSwitch: View {
         }
     }
 
-    private var lineIsWarning: Bool { isOn && filter.state != .on && canBlock }
+    private var lineIsWarning: Bool { isOn && filter.state != .on }
 
     private var spokenState: String {
         if isOn { return L("On") }

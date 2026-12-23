@@ -142,7 +142,7 @@ struct WelcomeView: View {
             }
 
             HStack(spacing: 12) {
-                if onboarding.step == .parts, onboarding.steps.count > 2 {
+                if onboarding.step == .parts, onboarding.steps.contains(.permissions) {
                     Button(L("Skip Setup")) { onboarding.skip() }
                 } else if onboarding.step == .permissions {
                     Text(SetupCopy.later)

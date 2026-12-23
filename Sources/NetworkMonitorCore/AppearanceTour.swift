@@ -189,6 +189,13 @@ public final class AppearanceTour: ObservableObject {
         self.stop = stops[index - 1]
     }
 
+    /// The stop's part is gone from the page (the popover, once nothing
+    /// shows in the menu bar): on to the next one there, or the end.
+    public func skipMissing(among stops: [AppearanceTourStop]) {
+        guard let stop, !stops.contains(stop) else { return }
+        if let later = stops.first(where: { $0.rawValue > stop.rawValue }) { self.stop = later } else { finish() }
+    }
+
     /// Done or Skip: it won't start by itself again.
     public func finish() {
         stop = nil
@@ -252,6 +259,11 @@ struct AppearanceTourOverlay: View {
                         .offset(Self.cardOrigin(beside: hole, in: proxy.size))
                 }
                 .transition(.opacity)
+            } else if tour.isOn {
+                // Its part went from the page: never a tour on with no card.
+                Color.clear.onAppear {
+                    tour.skipMissing(among: AppearanceTourStop.allCases.filter { anchors[$0] != nil })
+                }
             }
         }
     }
