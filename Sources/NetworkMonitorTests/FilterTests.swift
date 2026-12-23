@@ -6,6 +6,7 @@ import NetworkExtension
 import NetworkMonitorCore
 import ServerDirectory
 import SQLite3
+import SwiftUI
 import SystemExtensions
 
 func runFilterTests() {
@@ -715,6 +716,15 @@ func runSetupTests() {
             nothingToAllow.next()
             nothingToAllow.next()
             Check.expectTrue(nothingToAllow.isLast, "Done on Make it yours, with nothing to allow")
+        }
+
+        Check.test("Settings' tour takes clicks only where it dims: what it points at still answers (#992)") {
+            let hole = CGRect(x: 100, y: 40, width: 600, height: 30)
+            let dimmed = AppearanceTour.dimmed(size: CGSize(width: 1200, height: 800), hole: hole)
+            Check.expectFalse(dimmed.contains(CGPoint(x: 300, y: 55), eoFill: true),
+                              "a click on a name the tour points at was taken by the dimmed page")
+            Check.expectTrue(dimmed.contains(CGPoint(x: 300, y: 400), eoFill: true),
+                             "the rest of the page took clicks during the tour")
         }
 
         Check.test("Settings' tour starts by itself once, in the app only, and Done or Skip ends it for good (#974)") {
