@@ -47,17 +47,21 @@ document.addEventListener('click', function (e) {
 <div class="markdown-heading"><h1 id="features" class="heading-element">Features</h1><a id="features" class="anchor" aria-label="Permalink: Features" href="#features"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <p>Everything NetworkMonitor does, and where to find it.</p>
 <div class="markdown-heading"><h2 id="the-menu-bar-readout" class="heading-element">The menu bar readout</h2><a id="the-menu-bar-readout" class="anchor" aria-label="Permalink: The menu bar readout" href="#the-menu-bar-readout"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
-<p>The menu bar shows two lines, with <strong>↓ download</strong> in green over <strong>↑ upload</strong> in light grey by default, in
+<p>The menu bar shows two lines, <strong>↓ download</strong> over <strong>↑ upload</strong>, in
 <strong>MB/s</strong> or <strong>Mbps</strong> (<strong>Settings › Appearance</strong>, click Live speed: <strong>Show speeds in</strong>). Mbps matches how your line
 is sold; MB/s matches the data totals. Amounts of data are always in MB and GB, the way
-data plans are sold. Pick other colours under <strong>Speed colors</strong>, in the same place: six ready-made
-pairs (Green, the default, Teal, Blue, Gold, Pink and Violet), each made to read on a dark
-and a light menu bar, or <strong>Custom…</strong> for your own. <strong>Speed on top</strong> in that
+data plans are sold. By default the speeds are in <strong>the menu bar's own color</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/956">#956</a>): white on
+a dark bar and black on a light one, as macOS draws its own icons, so they're readable over
+any wallpaper, light or dark. <strong>Speed colors</strong>, in the same place, is one choice (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/968">#968</a>):
+<strong>Menu bar</strong>, first and the default, or one of six ready-made pairs (Green, Teal, Blue, Gold,
+Pink and Violet), each made to read on a dark and a light menu bar, or <strong>Custom…</strong> for your
+own. A pair or your own colours colour the speeds in the menu bar too; the Dock icon and Live
+always have the last pair picked (Green to begin with). <strong>Speed on top</strong> in that
 section puts Download or Upload on the upper line, in the menu bar and on the Dock icon,
 including when a speed test is shown.</p>
-<p>The readout <strong>follows the menu bar</strong>: on a light one, as over a light wallpaper, each colour is
-drawn darker in the same hue so it stays readable, and it switches by itself when the
-wallpaper changes. On a dark menu bar the colours are drawn as picked.</p>
+<p>In speed colors, the readout <strong>follows the menu bar</strong>: on a light one, as over a light
+wallpaper, each colour is drawn darker in the same hue so it stays readable, and it switches by
+itself when the wallpaper changes. On a dark menu bar the colours are drawn as picked.</p>
 <p>The readout keeps a <strong>fixed width</strong>, so nothing beside it in the menu bar jumps around as
 the numbers change. It updates up to twice a second, less often on battery and in Low Power
 Mode (see <a href="../../docs/accuracy-and-battery/#battery">battery</a>), each figure smoothed a little. For a
@@ -71,16 +75,14 @@ looks like the live rates.</p>
 <p>VoiceOver reads it in the order shown. With the default order,
 it says <em>NetworkMonitor, Download 1.2 megabytes per
 second, upload 30 kilobytes per second</em>, or <em>Speed test: download …</em> while a test shows (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/497">#497</a>).</p>
-<p><strong>The menu bar, in parts</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/923">#923</a>): <strong>Settings › Appearance › What matters most</strong> lists four parts in
-your order (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/936">#936</a>), each with its place, 1 to 4, as one switch (or drag a row onto another; <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/946">#946</a>)
-and, with the menu bar, a switch, and any of them
-can show, alone or together. The menu bar shows the parts that are on in that order, the
-first nearest the clock, where macOS keeps it longest when the bar is full; changing the
-order, or switching a part on, puts them back in it, whatever ⌘-drags did. With the Dock
-icon set to <strong>First priority</strong>, the Dock shows the first. Each is a menu bar item of its own: it
-has its own right-click menu, ⌘-drag moves it, VoiceOver reads it on its own, and a full menu
-bar hides one part rather than the whole app. Only <strong>Live speed</strong> is on to begin with, and first, so the
-menu bar and the Dock look as they did; with every part off, the app's icon stays.</p>
+<p><strong>The menu bar, in parts</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/923">#923</a>): <strong>Settings › Appearance</strong> shows your menu bar with the
+app's parts in it: <strong>Live speed</strong>, <strong>Data used</strong> and <strong>Ad blocking</strong>, any of them, alone or
+together. A dotted <strong>+</strong> puts one that's off in the menu bar; click one for its options and its
+switch. Each is a menu bar item of its own: it has its own right-click menu, ⌘-drag moves it
+where you like, as with macOS's own icons (the app keeps no order of its own; <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/956">#956</a>), VoiceOver
+reads it on its own, and a full menu bar hides one part rather than the whole app. Only <strong>Live
+speed</strong> is on to begin with, so the menu bar looks as it did; with every part off, the app's
+icon stays.</p>
 <ul>
 <li>
 <strong>Live speed</strong>: the readout above. <strong>Show</strong> chooses <strong>Both speeds</strong>, <strong>Download</strong> or
@@ -97,17 +99,15 @@ time</strong> on this network, as far back as Usage History keeps it. <strong>Ne
 <strong>Hotspots only</strong>, which says <em>Hotspot</em> under the figure in the hotspot orange. Click it
 for the popover on Data; hold the pointer over it for today, this connection and this month.</li>
 <li>
-<strong>Ads blocked</strong>: how many times ad blocking stopped something, <strong>Today</strong> or on <strong>This
-connection</strong>, as the popover counts them (Ads and Trackers keeps its counts by the hour, so
-This connection counts from the start of the hour the connection began). It says <em>Off</em> while ad blocking is off, and
-<em>Paused</em> with until when while it's paused. Click it for the popover on Ads blocked.</li>
-<li>
-<strong>Connections</strong>: how many servers the apps talked to, or the <strong>Companies</strong> or
-<strong>Countries</strong> behind them, <strong>Today</strong> or on <strong>This connection</strong>. Click it for the popover on
-Connections.</li>
+<strong>Ad blocking</strong>: not a count, a shield that says whether ad blocking is working (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/956">#956</a>):
+whole, with a check, while it's on; struck through while it's off or paused. Hold the pointer
+over it, or ask VoiceOver, for its state and until when it's paused. Click it for the popover
+on Ad blocking, with its switch.</li>
 </ul>
-<p>Each figure part has the sidebar's sign beside it, in the menu bar's own color, and keeps one
-width, so nothing beside it shifts as its figure grows. A part counting this connection keeps
+<p>Every part is drawn in the menu bar's own color, as macOS draws its icons, unless you pick
+one: Live speed's <strong>Speed colors</strong>, and <strong>Data used's color</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/1009">#1009</a>): <strong>Menu bar</strong>, one of six
+ready-made colors, or Custom… for your own, drawn darker on a light menu bar so it reads. Data used has the
+sidebar's sign beside it and keeps one width, so nothing beside it shifts as its figure grows. Counting this connection, it keeps
 its last figure, greyed, with <em>Offline</em> under it while the Mac isn't connected. VoiceOver
 reads each part's name, then its figure and what it counts: <em>Data used, Today, 1.8 GB, on
 every network</em>.</p>
@@ -117,7 +117,7 @@ every network</em>.</p>
 <li>
 <strong>Right-click</strong> (or Control-click) a part for its own menu: what it shows now, as a line to
 read, its options (the same as in Settings, so changing one in either changes both), its
-window (Usage History…, Ads and Trackers… with Pause Ad Blocking, Connections…, or for Live
+window (Usage History…, Ads and Trackers… with Pause Ad Blocking, or for Live
 speed its Show, Speed on Top and Speeds In, and <strong>Test Internet Speed</strong> with the last
 result), and <strong>Hide</strong> it from the menu bar. Under that, the app's items, without what the
 part's section already has: <strong>Test Internet Speed</strong>, the last result, <strong>Block Everything</strong>
@@ -134,17 +134,18 @@ at once.</p>
 <p><strong>Menu bar</strong>, the default: the readout above, and a Dock icon only while a window is open.</p>
 </li>
 <li>
-<p><strong>Dock</strong>: nothing in the menu bar. A <strong>Dock icon</strong> choice appears under it (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/523">#523</a>):</p>
+<p><strong>Dock</strong>: nothing in the menu bar. A <strong>Dock icon shows</strong> choice appears under it (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/523">#523</a>):</p>
 <ul>
 <li>
-<strong>First priority</strong>, Dock's default: the whole Dock icon shows the first of <strong>What
-matters most</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/938">#938</a>), which the Dock has room for. <strong>Data used</strong> first: its figure, big,
-in the data blue, with its unit and what it counts under it (<em>1.8</em> over <em>GB · Today</em>),
-the caption in the hotspot orange when it counts hotspots. <strong>Connections</strong> first: the
-count, in the connections teal, with what it counts under it. <strong>Ads blocked</strong> first: not a
-count, but a shield that says whether ad blocking is working: red with a check while it's
-on, grey with a pause while it's paused, an outline crossed out while it's off. These
-change every 15 seconds, as the menu bar's parts are read. <strong>Live speed</strong> first: the
+<strong>Live speed</strong>, Dock's default, <strong>Data used</strong>, <strong>Ad blocking</strong> or <strong>Network</strong>: what matters
+most to you, one thing, which is all the Dock has room for (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/938">#938</a>, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/956">#956</a>). <strong>Data used</strong>: its
+figure, big, in the data blue, with its unit and what it counts under it (<em>1.8</em> over
+<em>GB · Today</em>), the caption in the hotspot orange when it counts hotspots. <strong>Ad blocking</strong>:
+not a count, but a shield that says whether ad blocking is working: green with a check
+while it's on, orange with a pause while it's paused, a grey outline crossed out while it's
+off, with the word under it. <strong>Network</strong>: the sign of the network you're on, Wi-Fi,
+Ethernet or a hotspot (in the hotspot orange), with its name under it. These change every
+15 seconds. <strong>Live speed</strong>: the
 whole Dock icon shows the live speeds, download over upload by default,
 drawn like the app's icon: its shape and lighting, near black in dark mode and near
 white in light. Under it, <strong>Appearance</strong> chooses which (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/807">#807</a>): <strong>System</strong>, the default,
@@ -159,14 +160,15 @@ readout would, at most once a second, in the order <strong>Speed on top</strong>
 <strong>App icon</strong>: NetworkMonitor's own icon, with no speeds.</li>
 </ul>
 <p>Click the icon for the main window, on the section it was last on. Its menu has what the
-readout's right-click menu has, the Dock's own Quit included; with First priority it
+readout's right-click menu has, the Dock's own Quit included; unless it's the app's icon it
 starts with what the icon shows in words, which is how VoiceOver reads it there. There's no popover in this
 mode: a speed test that needs your OK on a hotspot asks on the <strong>Live</strong> page.</p>
 </li>
 <li>
 <p><strong>Both</strong>: the readout in the menu bar, and a Dock icon all the time. The same <strong>Dock
-icon</strong> choice appears under it, with <strong>App icon</strong> to begin with, so the Dock icon is the
-app's until you choose <strong>First priority</strong>. Dock and Both each keep their own choice.</p>
+icon shows</strong> choice appears under it, with <strong>App icon</strong> to begin with, so the Dock icon is
+the app's until you choose another. Dock and Both each keep their own App icon or not; what
+it shows otherwise is one choice for both.</p>
 </li>
 </ul>
 <p>There's no choice of neither: there'd be no way back to the app.</p>
@@ -177,11 +179,13 @@ app's until you choose <strong>First priority</strong>. Dock and Both each keep 
 speeds right now, in your speed colors, with a small graph of the last minute while
 another view is open (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/802">#802</a>, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/812">#812</a>). Click it for the Live view, where the popover opens.</li>
 <li>
-<strong>Four buttons</strong>: <strong>Data</strong>, <strong>Connections</strong>, <strong>Ads blocked</strong> and <strong>Network</strong>, each with
-its figure. Click one to see its view underneath. The colours are the same everywhere in
-the app: data blue, connections teal, blocked red, hotspots orange.</li>
+<strong>Four buttons</strong>: <strong>Data</strong>, <strong>Connections</strong>, <strong>Ad blocking</strong> and <strong>Network</strong>, each with
+its figure; Ad blocking's is <strong>On</strong>, <strong>Paused</strong>, <strong>Off</strong>, or
+<strong>Not on</strong> while it waits for the content filter (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/974">#974</a>, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/991">#991</a>). Click one to see its view
+underneath. The colours are the same everywhere in the app: data blue, connections teal,
+blocked red, hotspots orange, and on green.</li>
 <li>
-<strong>Today | Week | Month</strong>, at the top of Data, Connections and Ads blocked, sets their
+<strong>Today | Week | Month</strong>, at the top of Data and Connections, sets their
 period: today, this week or this month so far, on every network, read from Usage History.
 It sets what their buttons count too, and the popover opens on the period you chose last.
 Live and Network are about now, so they don't have it (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/812">#812</a>).</li>
@@ -222,27 +226,42 @@ for, so the total doesn't change.</li>
 </ul>
 </li>
 <li>
-<strong>Connections</strong> groups who your apps talked to by <strong>Companies</strong>, <strong>Countries</strong> or
-<strong>Apps</strong>. Each app talking to a server counts once. A company or country opens into its
-apps, an app into its companies.</li>
+<strong>Connections</strong> lists the companies your apps talked to, each opening into its apps
+(<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/978">#978</a>), with how many companies, countries and apps there were. Each app talking to a
+server counts once.</li>
 <li>
-<strong>Ads blocked</strong> opens on a bar that says whether ad blocking is on now, with <strong>Pause</strong>:
-<strong>For 1 Hour</strong>, <strong>Until Tomorrow</strong> or <strong>Whenever on</strong> <em>this network</em>, as in the window. While
-it's paused the bar says until when, with <strong>Resume</strong>; while it's off on this network,
-<strong>Turn On Here</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/600">#600</a>). Under it, the <strong>Sites</strong> or the <strong>Apps</strong>, busiest first. A site
-opens into the apps that tried it, an app into the sites it tried. While ad blocking is
-off, it offers <strong>Turn On</strong>.</li>
+<strong>Ad blocking</strong> is one big switch, green while ads are blocked (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/974">#974</a>), with a shield beside
+it that says the same. Under it, three badges pause it (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/600">#600</a>, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/991">#991</a>): <strong>1 Hour</strong>, <strong>Until Tomorrow</strong> and
+<strong>This Network</strong>, which keeps it off whenever you're on that network. The one in use is lit,
+and the line under the switch says until when; click it again, or the switch, to turn ad
+blocking back on. Switched off, it keeps the lists
+you chose, to put back when you turn it on. One quiet line, <em>188 blocked today ›</em>, opens
+Ads and Trackers, which has what was blocked.</li>
 <li>
 <strong>Network</strong> shows the connection the Mac is on; its addresses: <strong>This Mac</strong> on the
 network, and <strong>Internet</strong>, the address websites see, with where it is (country and
-provider), each with a copy button (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/803">#803</a>); and a <strong>This is a hotspot</strong> switch, on every
-network because some phones aren't recognised. While Live is hidden, the speed test is
+provider), each with a copy button (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/803">#803</a>); and a <strong>Save data on this network</strong> switch, on every
+network because some phones aren't recognised (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/1012">#1012</a>). With a
+<a href="../../docs/hotspot-mode/#a-data-limit">data limit</a>, what's left of it is under the switch, and on
+the Network button in place of <em>Wi-Fi</em> or <em>Hotspot</em>. While Live is hidden, the speed test is
 here. The internet address is asked of an outside service, so it's off until you click
 <strong>Show</strong> and say yes, or turn on <strong>Look up the internet address</strong> in Network's settings
 (<a href="../../docs/privacy/#what-it-sends">privacy</a>).</li>
 <li>
-<strong>Which views show, and the buttons' order</strong>, are yours to choose in <strong>Settings ›
-Appearance</strong>: click the popover in the picture.</li>
+<strong>Which views show</strong> is yours to choose in <strong>Settings › Appearance</strong>: click the popover in
+the preview, or its name above it.</li>
+<li>
+<strong>What's on top</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/994">#994</a>): one view sits at the top of the popover, big and with more about
+it: Live's speeds with the last minute as a line, Data's total with download, upload and the
+apps that used the most, Connections' count with its companies and countries, Ad blocking's
+switch, or Network's name with whether it saves data, or what's left of its limit. The others are the buttons under it.
+Live is on top to begin with; the popover opens on what's on top, and the top keeps one
+height whichever it is: two lines, beside the window and Settings buttons (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/1004">#1004</a>). A line
+under the buttons, such as a new device on your network, takes its room from a long list,
+so the popover keeps its height. In Settings › Appearance, the pointer becomes a hand over the
+preview's buttons: drag one onto the top to put it there (what was on top takes its place),
+or sideways to change their order. A view's settings have <strong>Show on Top</strong>, and <strong>Move
+Left</strong> and <strong>Move Right</strong> for its button, which VoiceOver also offers on the button itself.</li>
 <li>
 <strong>Open …</strong>, at the bottom of each view, opens that section of the main window on the same
 period: <strong>Open Usage History</strong> (⌘Y), <strong>Open Connections</strong> (⌘K), <strong>Open Ads and Trackers</strong>
@@ -255,8 +274,7 @@ period: <strong>Open Usage History</strong> (⌘Y), <strong>Open Connections</st
 <li>on a hotspot with <a href="../../docs/hotspot-mode/">Hotspot mode</a> on, an update that downloaded anyway;</li>
 <li>
 <strong>Everything is blocked</strong>, with <strong>Turn Off</strong>, while Block Everything is on;</li>
-<li>ad blocking paused, or off on this network: click it for Ads blocked and its
-<strong>Resume</strong>;</li>
+<li>with <strong>Ad blocking</strong>'s button hidden, ad blocking paused, or off on this network: click it for Ad blocking and its switch;</li>
 <li>
 <strong>Per-app figures paused</strong>, in grey, if macOS's <code>nettop</code> can't be started.
 NetworkMonitor keeps retrying, and the total keeps counting regardless.</li>
@@ -298,8 +316,8 @@ month or year; see each visit to a network as a session; narrow everything to on
 network or every hotspot at once; export it as CSV. See <a href="../../docs/usage-history/">Usage History</a>.</p>
 <div class="markdown-heading"><h2 id="connections" class="heading-element">Connections</h2><a id="connections" class="anchor" aria-label="Permalink: Connections" href="#connections"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <p>Which companies your apps send data to, from which apps, in which countries, and to which
-servers: grouped by company, app or country, narrowed by clicking, searched, read hour by
-hour on a chart, and shaded on a world map that pulses to where your apps reach right now. Nothing is looked up
+servers: one list by company, narrowed to any app or country, searched, read hour by
+hour on a chart, split by who started each connection, and drawn on a world map with an arc for what comes down from each country and another for what goes up. Nothing is looked up
 online. Block a company, app, country, site or server, or have it ask the first time an app
 connects; <strong>Rules</strong>, beside Traffic and Blocked, lists every rule with what it did. See
 <a href="../../docs/connections/">Connections</a>.</p>
@@ -315,8 +333,10 @@ pages and videos in your browsers (<a href="https://github.com/kevinabouhanna/Ne
 ping, jitter, and ping under load, in Mbps or MB/s. If another app was competing for the
 line, the result names it. On a hotspot it asks first. See <a href="../../docs/speed-test/">Speed test</a>.</p>
 <div class="markdown-heading"><h2 id="hotspot-mode" class="heading-element">Hotspot mode</h2><a id="hotspot-mode" class="anchor" aria-label="Permalink: Hotspot mode" href="#hotspot-mode"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
-<p>One switch, on the Network page, stops your apps updating while you're on a mobile hotspot,
-puts the connection in Low Data Mode, and tells you which apps it can't stop. See
+<p>One switch, <strong>Save data on this network</strong>, stops your apps updating while you're on a mobile
+hotspot or any network you choose, puts the connection in Low Data Mode, and tells you which
+apps it can't stop. Beside it, a <strong>data limit</strong> for each network shows what this Mac has used
+and what's left, and tells you at 80% and at the limit (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/1012">#1012</a>). See
 <a href="../../docs/hotspot-mode/">Hotspot mode</a>.</p>
 <div class="markdown-heading"><h2 id="the-main-window" class="heading-element">The main window</h2><a id="the-main-window" class="anchor" aria-label="Permalink: The main window" href="#the-main-window"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <p>One window with a sidebar: <strong>Live</strong>, <strong>Usage History</strong>, <strong>Connections</strong>, <strong>Ads and Trackers</strong>
@@ -368,7 +388,7 @@ each row from edge to edge, its control at the right.</p>
 </tr>
 <tr>
 <td><strong>Network</strong></td>
-<td>The connection you're on · This is a hotspot, and what it's detected as Right now · Traffic through a proxy or VPN, counted for each app (<a href="../../docs/accuracy-and-battery/#through-a-proxy-or-a-vpn">how</a>) · Stop apps updating on hotspots, what's paused and what can't be paused</td>
+<td>The connection you're on · Save data on this network, and what it's detected as Right now · Data limit for this network: what's used and left, the limit and the day it starts again · Traffic through a proxy or VPN, counted for each app (<a href="../../docs/accuracy-and-battery/#through-a-proxy-or-a-vpn">how</a>) · While saving data: what's paused and what can't be paused</td>
 <td>Look up the internet address</td>
 </tr>
 </tbody>
@@ -379,40 +399,46 @@ pages: <strong>Appearance</strong> and <strong>General</strong> (<a href="https:
 appears when you point at the row (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/185">#185</a>, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/189">#189</a>). Click it and the explanation ends with <strong>Learn
 more</strong>, which opens the part of these docs that covers it, in the app's language (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/230">#230</a>). So do
 the ⓘs in the other sections' settings, Ads and Trackers' lists and rules, and Connections' rules.</p>
-<p><strong>Appearance</strong> is a picture of your Mac, on your own wallpaper (a quiet gradient when the
+<p><strong>Appearance</strong> is a preview of your Mac, on your own wallpaper (a quiet gradient when the
 wallpaper is a moving one or a folder of pictures): the menu bar with the app's parts as they
-are now, the app's own popover open under it, the Dock, and a <strong>What matters most</strong> card. Click any
-part of the picture, and the panel under it shows its options; a dotted <strong>+</strong> in the menu bar puts a
+are now, the app's own popover open under it, and the Dock. Every part also has a button with
+its name above the preview (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/974">#974</a>): <strong>Menu bar</strong> Live speed, Data used and Ad blocking;
+<strong>Popover</strong> Live, Data, Connections, Ad blocking and Network; <strong>Dock</strong> Dock icon. Click a name,
+or the part in the preview, and its options show: on a wide window in the preview itself,
+beside the popover; on a narrower one under it. A dotted <strong>+</strong> in the menu bar puts a
 part that's off in it. The popover is the real one, live (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/946">#946</a>): its buttons move between its
 views as they do from the menu bar, and the panel follows the view it shows; a dotted <strong>+</strong> under it
 brings back a view that's hidden. Appearance and General are a switch in the window's toolbar.</p>
+<p><strong>Take the Tour</strong>, at the end of the names, shows you around the page in six steps, each
+pointing at its part, with <strong>Next</strong>, <strong>Back</strong> and <strong>Skip Tour</strong> (Return goes on, Escape ends
+it). It starts by itself the first time you open Appearance, or straight after setup when
+<strong>Show me around Settings afterwards</strong> is on (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/974">#974</a>). The names stay bright and answer a click
+on every step (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/1003">#1003</a>).</p>
 <ul>
 <li>
-<strong>What matters most</strong> (the card's title): Live speed, Data used, Connections and Ads blocked
-in your order, each with where it shows, its place, 1 to 4, as one switch, and with the Menu
-bar or Both a switch (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/923">#923</a>, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/946">#946</a>). Drag a row onto another to put it there</li>
-<li>
-<strong>A part</strong> (in the menu bar, or a row of the card, which works with nothing in the menu bar
-too): its switch, its <strong>Priority</strong>, 1 to 4, and its options: Live
-speed's Show; Data used's Count and Networks; Ads blocked's Count; Connections' Count and Over.
+<strong>A part</strong> (in the menu bar): <strong>In the menu bar</strong>, its switch, and its options: Live speed's
+Show; Data used's Count, Networks and <strong>Data used's color</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/1009">#1009</a>). Ad blocking has none: its switch is in the popover.
+The preview's menu bar shows a color as soon as it's picked, and its figures as they change.
 Live speed's also has <strong>Show speeds in</strong> MB/s or Mbps, <strong>Refresh speeds every</strong>: Auto, or 1 to
-5 seconds (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/808">#808</a>), and <strong>Speed colors</strong> (the readout's, the Dock icon's and Live's, in the
-popover and the main window, so they stay with Live speed showing the <strong>Icon</strong>, and a line
-under them says where they show): six ready-made pairs, Custom… for your own Download and
-Upload, the speed test's colours, and <strong>Speed on top</strong> while both speeds show in the menu bar
-or on the Dock icon</li>
+5 seconds (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/808">#808</a>), and <strong>Speed colors</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/968">#968</a>): <strong>Menu bar</strong>, the menu bar's own color (the
+default), or the speed colors (the Dock icon's and Live's, in the popover and the main window,
+and the readout's when picked; a line under them says where they show): six ready-made pairs, Custom… for your own Download and Upload, the speed test's
+colours, and <strong>Speed on top</strong> while both speeds show in the menu bar or on the Dock icon</li>
 <li>
-<strong>A view of the popover</strong> (Live, Data, Connections, Ads blocked or Network; <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/946">#946</a>): <strong>In the
-popover</strong>, its switch, and for the four buttons, <strong>Place among the buttons</strong>, 1 to 4. Live
-stays on top, one view always shows, and so does Live or Network, which hold the speed test.
-The popover opens on Live, or on the first view shown while Live is hidden. <strong>Show All, in the
-Original Order</strong> puts them back (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/802">#802</a>). Data has the <strong>Popover totals</strong>: Counting since,
-Sampling, Reset Now (with no menu bar, Data used has them). Each has a row to its section's own
+<strong>A view of the popover</strong> (Live, Data, Connections, Ad blocking or Network; <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/946">#946</a>): <strong>In the
+popover</strong>, its switch; <strong>On top of the popover</strong>: <strong>Show on Top</strong>, or a tick while it's there;
+<strong>Among the buttons</strong>: <strong>Move Left</strong> and <strong>Move Right</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/994">#994</a>; or drag its button in the
+preview). One view always shows, and so does Live or Network, which hold the speed test.
+The popover opens on what's on top, or on the first button shown while it's hidden. <strong>Show
+All</strong> brings every view back (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/802">#802</a>), and <strong>Put Back as It Came</strong> puts Live on top and the
+buttons in their first order. Data has the <strong>Popover totals</strong>: Counting since,
+Sampling, Reset Now (with no menu bar, the Dock's panel has them while it shows Data used). Each has a row to its section's own
 settings.</li>
 <li>
 <strong>The Dock</strong>: <strong>Show NetworkMonitor in</strong> the Menu bar, the Dock or Both; with the Dock or
-Both, <strong>Dock icon</strong>: First priority or App icon, and with First priority, its <strong>Appearance</strong>:
-System, Light or Dark</li>
+Both, <strong>Dock icon shows</strong>: Live speed, Data used, Ad blocking, Network or App icon, then
+the <strong>Appearance</strong> of a Dock icon that draws (System, Light or Dark) and the options of what
+it shows (Live speed's, or Data used's)</li>
 </ul>
 <p><strong>General</strong> has the rest:</p>
 <ul>
@@ -449,7 +475,7 @@ shown, as it does for macOS's own menus such as Wi-Fi and Sound, and it hides ag
 popover closes. The main window stays in front.</li>
 </ul>
 
-    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/features.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/d6d15b7b4bbce035cf805d3e31765396da7d6e97"><code>d6d15b7</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
+    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/features.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/1161ea9256d3615dd4e301d71294d81b4a234270"><code>1161ea9</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
   </main>
 </div>
 <script>

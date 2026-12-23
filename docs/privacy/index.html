@@ -56,7 +56,8 @@ speed and the connection total.</li>
 <strong>Bytes per process and connection</strong>, from macOS's own <code>nettop</code> tool, for the app
 list. It sees which process moved how many bytes, and the address of the other end:
 whether it was on the internet or on your own network, and which server it was. It
-never sees the contents of any traffic.</li>
+never sees the contents of any traffic. It also tells which connections another device
+opened to this Mac, from the ports macOS says each app is listening on (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/955">#955</a>).</li>
 <li>
 <strong>UDP packet headers on your own network, only with
 <a href="../../docs/hotspot-mode/#the-helper">the helper</a> switched on</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/753">#753</a>). Some apps, such as remote
@@ -172,7 +173,7 @@ every result, with the tester's IP address, as open data.</p>
 <td><code>~/Library/Application Support/NetworkMonitor/usage.json</code></td>
 </tr>
 <tr>
-<td>Usage History, by hour, app and network, including the address of each server an app talked to</td>
+<td>Usage History, by hour, app and network, including the address of each server an app talked to, and of each device that connected to this Mac</td>
 <td><code>~/Library/Application Support/NetworkMonitor/history.sqlite</code></td>
 </tr>
 <tr>
@@ -245,6 +246,10 @@ for your password to trust the certificate; switching it off asks
 for the password again and deletes the certificate and its key. See
 <a href="../../docs/connections/#enhanced-ad-blocking">Enhanced ad blocking</a>.</li>
 <li>
+<strong>Notifications</strong>, to tell you when a new device reaches this Mac (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/955">#955</a>), and when a network's <a href="../../docs/hotspot-mode/#a-data-limit">data limit</a> is
+at 80% and used up (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/1012">#1012</a>). macOS asks the first time one is due, or when you set a limit. Say no, or switch it off in Connections' settings, and a line in
+Connections and the popover still says it; what's left of a limit stays on the Network page.</li>
+<li>
 <strong>Nothing else, normally.</strong> No Local Network, no Accessibility, no Full Disk Access.</li>
 <li>
 <strong>A helper, once, if you choose it.</strong> Switching on Hotspot mode offers a small helper, and
@@ -282,7 +287,7 @@ the browser's storage for extensions. Removing the extension removes them.</li>
 <p>App Store apps must be sandboxed, and a sandboxed app can't run <code>nettop</code>, which is the
 only way macOS offers to see network use per app.</p>
 
-    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/privacy.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/d6d15b7b4bbce035cf805d3e31765396da7d6e97"><code>d6d15b7</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
+    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/privacy.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/1161ea9256d3615dd4e301d71294d81b4a234270"><code>1161ea9</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
   </main>
 </div>
 <script>
