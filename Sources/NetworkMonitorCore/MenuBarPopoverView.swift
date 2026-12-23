@@ -50,7 +50,13 @@ public struct MenuBarPopoverView: View {
     }
 
     /// Ad blocking paused for a while (#251), or off on this network (#253).
+    ///
+    /// Not in Ad blocking's own view, which says it under the switch: here
+    /// it pushed that switch down each time (#991). Nor a pause while the
+    /// button above is there to say Paused (#974).
     private var adsPausedText: String? {
+        if model.popoverSection == .blocked { return nil }
+        if layout.isShown(.blocked), blocking == .paused { return nil }
         if let until = firewall.listsPausedUntil {
             return L("Ad blocking paused until %@", until.formatted(date: .omitted, time: .shortened))
         }

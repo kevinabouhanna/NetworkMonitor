@@ -163,9 +163,10 @@ There's no choice of neither: there'd be no way back to the app.
   **Apps**. Each app talking to a server counts once. A company or country opens into its
   apps, an app into its companies.
 - **Ad blocking** is one big switch, green while ads are blocked (#974), with a shield beside
-  it that says the same. Under it while it's on: **Pause for 1 Hour**, **Until Tomorrow** and
-  **Whenever on** *this network* (#600). While it's paused or off on this network, the line
-  under it says until when, and the switch turns it back on. Switched off, it keeps the lists
+  it that says the same. Under it, three badges pause it (#600, #991): **1 Hour**, **Until Tomorrow** and
+  **This Network**, which keeps it off whenever you're on that network. The one in use is lit,
+  and the line under the switch says until when; click it again, or the switch, to turn ad
+  blocking back on. Switched off, it keeps the lists
   you chose, to put back when you turn it on. One quiet line, *188 blocked today ›*, opens
   Ads and Trackers, which has what was blocked.
 - **Network** shows the connection the Mac is on; its addresses: **This Mac** on the
