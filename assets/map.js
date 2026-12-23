@@ -10,9 +10,13 @@ const BEAT = 1.8, MAPS = {
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   document.querySelectorAll('.map').forEach(map => {
     const picture = map.querySelector('img'), canvas = map.querySelector('canvas'), ink = canvas.getContext('2d');
+    // An older site.css, kept by the browser, doesn't lay the canvas over the picture.
+    if (getComputedStyle(canvas).position !== 'absolute') return;
     let shown = false, frame = 0;
     const draw = now => {
       frame = requestAnimationFrame(draw);
+      // No dots before the picture is there.
+      if (!picture.complete || !picture.naturalWidth) { ink.setTransform(1, 0, 0, 1, 0, 0); return ink.clearRect(0, 0, canvas.width, canvas.height); }
       // The picture the browser chose for this width.
       const { width, height, arcs } = MAPS[picture.currentSrc.includes('map-phone') ? 'map-phone' : 'map'];
       const dense = Math.min(devicePixelRatio || 1, 2);
@@ -36,6 +40,6 @@ const BEAT = 1.8, MAPS = {
       else { ink.setTransform(1, 0, 0, 1, 0, 0); ink.clearRect(0, 0, canvas.width, canvas.height); }
     };
     still.addEventListener('change', run);
-    if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { shown = e.isIntersecting; run(); }).observe(map);
+    if ('IntersectionObserver' in window) new IntersectionObserver(seen => { shown = seen.at(-1).isIntersecting; run(); }).observe(map);
   });
 })();
