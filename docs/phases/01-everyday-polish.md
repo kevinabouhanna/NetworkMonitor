@@ -7,19 +7,22 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
 
 ## The plans
 
-- **Only download, or only upload** (#955, Now), Kevin on 22 Dec 2026: "by default show
-  download and upload, the user can filter between both … same thing for connections, and make
-  sure to cover the map too … I need to see what requests came out from my end and what requests
-  came in." Two filters: the data's direction, in Usage History and in Connections' list, chart
-  and map, which the history already holds; and who started each connection, which isn't
-  recorded today. The research on similar apps and the design are in one artifact, linked on
-  the issue. Kevin picked on 23 Dec 2026: the total is the switch, *Started by* has its own,
-  and something new coming in shows a line and one notification. Being built.
 - **A map worth looking at, showing both directions** (#979, Now), Kevin on 22 Dec 2026: "current
   map looks boring, and it doesn't show both input and output connections". A recommended option
-  and two others in one artifact with #978; built after #955, whose directions it draws.
+  and two others in one artifact with #978; it draws #955's directions. Waiting for
+  his pick.
 - **One list in Connections instead of three** (#978, Now), Kevin on 22 Dec 2026: "combine
   Companies Apps Countries in connections … lets make it simpler." Designed with #979.
+
+Done on 23 Dec 2026, in 1.41.0 beta 5:
+
+- **Only download, or only upload, and who started it** (#955), Kevin on 22 Dec 2026: "by
+  default show download and upload, the user can filter between both … I need to see what
+  requests came out from my end and what requests came in." Built from his picks: the total is
+  the switch in Usage History and Connections, map and chart included; *Started by* shows
+  Anyone, This Mac or Others, told from the ports each app listens on, without the filter; a
+  device new to the Mac gets a line and one notification. Devices go by their address: asking
+  for their names needs macOS's Local Network permission.
 
 Done on 23 Dec 2026, in 1.41.0 beta 4:
 
