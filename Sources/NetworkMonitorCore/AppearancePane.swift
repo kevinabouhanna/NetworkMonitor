@@ -317,6 +317,9 @@ struct AppearanceScene: View {
                 }
                 .overlay(Color.black.opacity(0.18))
                 .clipped()
+                // Clipped, what's outside still takes clicks: a square
+                // wallpaper took those of the names above (#1008).
+                .allowsHitTesting(false)
                 .accessibilityHidden(true)
         } else {
             Self.fallback.accessibilityHidden(true)
