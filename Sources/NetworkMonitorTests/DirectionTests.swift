@@ -111,6 +111,8 @@ func runDirectionTests() {
             connections.windowDidOpen()
             defer { connections.windowDidClose() }
             connections.measure = .bytes
+            // By app: GitHub's runner has no data to tell the two companies apart.
+            connections.grouping = .apps
             waitUntil { usage.report.total > 0 && !connections.groups.isEmpty }
             Check.expectEqual(usage.shown(usage.report.apps).map(\.displayName), ["Chrome", "Teams"])
 
