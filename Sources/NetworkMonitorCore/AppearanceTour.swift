@@ -39,7 +39,9 @@ struct AppearanceNames: View {
             }
             .tourStop(.names)
             Spacer(minLength: 0)
-            Button { withAnimation(Motion.content) { tour.start() } } label: {
+            // While the tour points at it, a click ends the tour rather than
+            // starting it over (#992's review).
+            Button { withAnimation(Motion.content) { tour.stop == nil ? tour.start() : tour.finish() } } label: {
                 Label(L("Take the Tour"), systemImage: "questionmark.circle")
             }
             .help(L("A short tour of this page"))
