@@ -33,11 +33,11 @@ function setup() {
   s.cron = async () => { await worker.scheduled({}, s.env, ctx); await Promise.all(waits.splice(0)); };
   return s;
 }
-const hi = { name: 'Sam', text: 'Hello there', token: 'x' };
+const hi = { text: 'Hello there', token: 'x' };
 const tests = {
   async 'a message becomes one issue, and its email a comment'() {
     const s = setup(), r = await s.post('/message', hi);
-    assert.equal(r.status, 200); assert.equal(s.issues[0].title, 'Sam: Hello there');
+    assert.equal(r.status, 200); assert.equal(s.issues[0].title, 'Hello there');
     const { id } = await r.json();
     await s.post('/email', { id, email: 'sam@example.com' });
     assert.equal((await s.post('/email', { id, email: 'sam@example.com' })).status, 200);
@@ -75,27 +75,31 @@ const tests = {
     assert.equal((await s.post('/message', hi, { origin: 'https://evil.test' })).status, 404);
     assert.equal((await s.post('/other', hi)).status, 404);
     assert.equal((await s.post('/message', null, { method: 'OPTIONS' })).status, 204);
-    for (const bad of ['{', 'null', '3', 'x'.repeat(13000), { name: ' ', text: 'a' }, { name: 'a', text: 5 }]) assert.equal((await s.post('/message', bad)).status, 400);
+    for (const bad of ['{', 'null', '3', 'x'.repeat(13000), { text: ' ' }, { text: 5 }, {}]) assert.equal((await s.post('/message', bad)).status, 400);
     assert.equal((await s.post('/email', { id: 'x', email: 'no' })).status, 400);
     assert.equal(s.issues.length, 0);
   },
   async 'words stay words: no mention, link, picture or issue number'() {
     const p = plain('@kevin #12 https://a.com ![x](y) <img> `c`');
     assert.ok(!/@k|#1|https:\/\/|(^|[^\\])!\[|<img/.test(p));
-    assert.deepEqual(issue({ name: 'a', text: 'see spam.shop', lang: 'en' }).labels, ['has a link']);
-    assert.deepEqual(issue({ name: 'a', text: 'It works. Thanks', lang: 'en' }).labels, []);
+    assert.deepEqual(issue({ text: 'see spam.shop', lang: 'en' }).labels, ['has a link']);
+    assert.deepEqual(issue({ text: 'It works. Thanks', lang: 'en' }).labels, []);
   },
   async 'an email too late is refused, not lost quietly'() {
     const s = setup(), { id } = await (await s.post('/message', hi)).json();
     s.db.exec('UPDATE messages SET at = at - 86000000');
     assert.equal((await s.post('/email', { id, email: 'sam@example.com' })).status, 410);
   },
+  async 'an old page that still sends a name is taken, without it'() {
+    const s = setup(); assert.equal((await s.post('/message', { ...hi, name: 'Sam' })).status, 200);
+    assert.ok(!JSON.stringify(s.issues).includes('Sam')); assert.ok(!JSON.stringify(s.db.prepare('SELECT * FROM messages').all()).includes('Sam'));
+  },
   async 'one home is one person on IPv6'() {
     assert.equal(home('2001:db8::1'), home('2001:0db8:0:0:aaaa:1:2:3'));
     assert.notEqual(home('2001:db8:0:1::1'), home('2001:db8::1')); assert.equal(home('1.2.3.4'), '1.2.3.4');
   },
   async 'cutting never breaks an emoji'() {
-    const m = issue({ name: 'a', text: 'x'.repeat(58) + '😀 and more words', lang: 'en' }); assert.ok(m.title.isWellFormed());
+    const m = issue({ text: 'x'.repeat(58) + '😀 and more words', lang: 'en' }); assert.ok(m.title.isWellFormed());
     const s = setup(); await s.post('/message', { ...hi, text: 'x'.repeat(999) + '😀' }); assert.ok(s.issues[0].body.isWellFormed());
   },
   async 'copies go a day after they are filed, and only then'() {
