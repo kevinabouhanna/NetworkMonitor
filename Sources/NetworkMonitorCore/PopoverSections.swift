@@ -77,8 +77,14 @@ struct PopoverButtons: View {
     let blocking: Blocking
     let connection: String
     let isHotspot: Bool
-    /// The buttons shown, in the order chosen in Settings (#802).
+    /// Live, when another view is on top (#994): its download speed.
+    var live: String = "–"
+    var liveColor: Color = .primary
+    /// The buttons shown, in the order dragged in Settings (#802, #994).
     var order: [PopoverSection] = PopoverLayout.defaultOrder
+    /// In Settings' preview, the layout the buttons are dragged in (#994).
+    var arrange: PopoverLayout? = nil
+    @ObservedObject var drag = PopoverDragState()
 
     var body: some View {
         HStack(spacing: 2) {
@@ -100,7 +106,8 @@ struct PopoverButtons: View {
                            color: isHotspot ? PopoverPalette.hotspot : .primary,
                            help: L("What the Mac is connected to, and whether it's a hotspot"))
                 case .live:
-                    EmptyView()
+                    button(.live, value: live, label: L("Live"), period: nil, color: liveColor,
+                           help: L("The speeds right now, and which apps are using the network"))
                 }
             }
         }
@@ -119,6 +126,9 @@ struct PopoverButtons: View {
                     .foregroundStyle(color)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
+                    // One line's height, shrunk or not: Live's speed is
+                    // longer than the others' figures (#994).
+                    .frame(height: 19, alignment: .leading)
                 Text(label)
                     .font(.system(size: 10))
                     .foregroundStyle(.secondary)
@@ -144,6 +154,7 @@ struct PopoverButtons: View {
         }
         .buttonStyle(.plain)
         .help(period.map { L("%@ · %@", help, $0.phrase) } ?? help)
+        .popoverArrangeable(section, layout: arrange, drag: drag)
         // The period is read with the number, since the switch above isn't
         // read with the buttons: "Data, This week, 38 GB".
         .accessibilityLabel(period.map { L("%@, %@, %@", label, $0.phrase, value) } ?? L("%@, %@", label, value))

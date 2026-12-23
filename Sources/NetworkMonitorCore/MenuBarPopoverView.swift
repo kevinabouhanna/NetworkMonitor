@@ -31,6 +31,10 @@ public struct MenuBarPopoverView: View {
     /// Connections, on what other devices started, from the line naming a new one (#955).
     var onIncoming: () -> Void
 
+    /// In Settings' preview, its buttons and top can be dragged (#994).
+    @Environment(\.popoverArranges) private var arranges
+    @StateObject private var drag = PopoverDragState()
+
     public init(model: MonitorViewModel, onSettings: @escaping () -> Void,
                 onHistory: @escaping () -> Void, onConnections: @escaping () -> Void,
                 onAds: @escaping () -> Void = {}, onHotspotSettings: @escaping () -> Void = {},
@@ -361,6 +365,162 @@ public struct MenuBarPopoverView: View {
         }
     }
 
+    // MARK: On top (#994)
+
+    /// What's on top of the popover, big, at one height whichever it is.
+    @ViewBuilder
+    private var top: some View {
+        let section = layout.top
+        let selected = model.popoverSection == section
+        switch section {
+        case .live:
+            PopoverTopCard(section: .live, isSelected: selected, tint: LiveTints.down(model.menuBarColors),
+                           action: { show(.live) }) {
+                PopoverLiveTop(live: model.live, colors: model.menuBarColors, unit: speedTest.unit,
+                               isSelected: selected)
+            }
+            .help(L("The speeds right now, and which apps are using the network"))
+        case .today:
+            PopoverTopCard(section: .today, isSelected: selected, tint: PopoverPalette.data,
+                           action: { show(.today) }) {
+                VStack(alignment: .leading, spacing: 2) {
+                    PopoverTopCaption(text: L("Data · %@", glance.period.label))
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(dataTotal)
+                            .font(.system(size: 24, weight: .semibold))
+                            .foregroundStyle(PopoverPalette.data)
+                        if let report = glance.report {
+                            Text(L("↓ %@  ↑ %@", ByteFormat.bytes(report.bytesIn), ByteFormat.bytes(report.bytesOut)))
+                                .font(.system(size: 11))
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    Text(topApps)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                }
+                .accessibilityElement(children: .combine)
+            }
+            .help(L("Data your apps used, on every network"))
+        case .companies:
+            PopoverTopCard(section: .companies, isSelected: selected, tint: PopoverPalette.companies,
+                           action: { show(.companies) }) {
+                VStack(alignment: .leading, spacing: 2) {
+                    PopoverTopCaption(text: L("Connections · %@", glance.period.label))
+                    HStack(alignment: .firstTextBaseline, spacing: 8) {
+                        Text(glance.hasLoaded ? glance.connections.formatted() : "–")
+                            .font(.system(size: 24, weight: .semibold))
+                            .foregroundStyle(PopoverPalette.companies)
+                            .monospacedDigit()
+                        Text(glance.summary.companies == 1 ? L("to 1 company")
+                                                           : L("to %@ companies", String(glance.summary.companies)))
+                            .font(.system(size: 12))
+                            .foregroundStyle(.secondary)
+                    }
+                    .lineLimit(1)
+                    Text(L("in %@ · from %@", glance.summary.countries == 1 ? L("1 country")
+                                                    : L("%@ countries", String(glance.summary.countries)),
+                           glance.summary.apps == 1 ? L("1 app") : L("%@ apps", String(glance.summary.apps))))
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                .accessibilityElement(children: .combine)
+            }
+            .help(L("Connections: each app talking to a server counts once"))
+        case .blocked:
+            PopoverTopCard(section: .blocked, isSelected: selected, tint: blocksNow ? PopoverPalette.on : .secondary,
+                           isButton: false, action: { show(.blocked) }) {
+                HStack(spacing: 10) {
+                    Button { show(.blocked) } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: blocksNow ? "checkmark.shield.fill" : "shield.slash")
+                                .font(.system(size: 28))
+                                .foregroundStyle(blocksNow ? PopoverPalette.on : blocking.color)
+                                .accessibilityHidden(true)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(blockingTitle)
+                                    .font(.system(size: 15, weight: .semibold))
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.8)
+                                Text(adsPausedText ?? L("In Safari and your apps"))
+                                    .font(.system(size: 11))
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(2)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help(L("Whether ads, trackers and malware sites are blocked"))
+                    Toggle(L("Ad blocking"), isOn: Binding(get: { blocksNow },
+                                                           set: { on in withAnimation(Motion.content) { setAdBlocking(on) } }))
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                        .controlSize(.large)
+                        .tint(PopoverPalette.on)
+                        .disabled(filter.state == .unavailable)
+                }
+            }
+        case .connection:
+            PopoverTopCard(section: .connection, isSelected: selected,
+                           tint: metering.verdict.isMetered ? PopoverPalette.hotspot : .secondary,
+                           action: { show(.connection) }) {
+                VStack(alignment: .leading, spacing: 2) {
+                    PopoverTopCaption(text: L("Network"))
+                    Text(model.connection.name ?? PopoverConnection.word(model.connection, metering: metering))
+                        .font(.system(size: 22, weight: .semibold))
+                        .foregroundStyle(metering.verdict.isMetered ? PopoverPalette.hotspot : .primary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                    Text(networkLine)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+                .accessibilityElement(children: .combine)
+            }
+            .help(L("What the Mac is connected to, and whether it's a hotspot"))
+        }
+    }
+
+    /// The period's three biggest apps, for Data on top.
+    private var topApps: String {
+        let apps = appRows.prefix(3).map { L("%@ %@", $0.displayName, ByteFormat.bytes($0.total)) }
+        return apps.isEmpty ? L("No data used yet") : apps.joined(separator: " · ")
+    }
+
+    /// On only in a build that can block, as the switch below says (#974).
+    private var blocksNow: Bool { blocking == .on && filter.state != .unavailable }
+
+    private var blockingTitle: String {
+        if blocking == .on && !blocksNow { return L("Ad blocking is off") }
+        switch blocking {
+        case .on:     return L("Ad blocking is on")
+        case .paused: return L("Ad blocking is paused")
+        case .off:    return L("Ad blocking is off")
+        }
+    }
+
+    /// For Network on top: what it is, and whether it's counted as a hotspot.
+    private var networkLine: String {
+        let word = PopoverConnection.word(model.connection, metering: metering)
+        if model.connection.kind == .offline { return L("Not connected") }
+        return metering.verdict.isMetered ? L("%@ · counted as a hotspot", word) : L("%@ · not a hotspot", word)
+    }
+
+    /// Live as a button, when another view is on top: the download speed.
+    private var liveButtonValue: String {
+        guard let down = model.live.latest?.down else { return "–" }
+        return "↓ " + ByteFormat.speed(down * 8, unit: speedTest.unit)
+    }
+
     // MARK: Header
 
     /// One of the four views, from its button or the paused line.
@@ -392,36 +552,39 @@ public struct MenuBarPopoverView: View {
     /// the views it changes, not up here over Live and Network.
     private var header: some View {
         VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 4) {
-                if layout.showsLive {
-                    PopoverLiveLine(live: model.live, colors: model.menuBarColors, unit: speedTest.unit,
-                                    isSelected: model.popoverSection == .live) { show(.live) }
+            HStack(alignment: .top, spacing: 4) {
+                // What's on top, big (#994); Live as it came.
+                if layout.showsTop {
+                    top
+                        .popoverArrangeable(layout.top, layout: arranges ? layout : nil, drag: drag)
                 } else {
                     Spacer(minLength: 0)
                 }
-                Button(action: openWindow) {
-                    Image(systemName: "square.grid.2x2")
-                        .font(.system(size: 13))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 26, height: 26)
-                        .contentShape(Rectangle())
+                VStack(spacing: 2) {
+                    Button(action: openWindow) {
+                        Image(systemName: "square.grid.2x2")
+                            .font(.system(size: 13))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 26, height: 26)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help(openWindowHelp)
+                    .accessibilityLabel(openWindowHelp)
+                    Button(action: onSettings) {
+                        Image(systemName: "gearshape")
+                            .font(.system(size: 13))
+                            .foregroundStyle(.secondary)
+                            .frame(width: 26, height: 26)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .help(L("Settings (⌘,)"))
+                    // The popover's own: with no window open, the app has no menu
+                    // for ⌘, to come from.
+                    .keyboardShortcut(",", modifiers: .command)
+                    .accessibilityLabel(L("Settings"))
                 }
-                .buttonStyle(.plain)
-                .help(openWindowHelp)
-                .accessibilityLabel(openWindowHelp)
-                Button(action: onSettings) {
-                    Image(systemName: "gearshape")
-                        .font(.system(size: 13))
-                        .foregroundStyle(.secondary)
-                        .frame(width: 26, height: 26)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .help(L("Settings (⌘,)"))
-                // The popover's own: with no window open, the app has no menu
-                // for ⌘, to come from.
-                .keyboardShortcut(",", modifiers: .command)
-                .accessibilityLabel(L("Settings"))
             }
             .padding(.leading, PopoverMetrics.edge)
             .padding(.trailing, 6)
@@ -434,7 +597,11 @@ public struct MenuBarPopoverView: View {
                            blocking: blocking,
                            connection: PopoverConnection.word(model.connection, metering: metering),
                            isHotspot: metering.verdict.isMetered,
-                           order: layout.buttons)
+                           live: liveButtonValue,
+                           liveColor: LiveTints.down(model.menuBarColors),
+                           order: layout.buttons,
+                           arrange: arranges ? layout : nil,
+                           drag: drag)
                 .padding(.horizontal, PopoverMetrics.edge)
             VStack(alignment: .leading, spacing: 2) {
                     IncomingLine(watch: model.incoming, compact: true, onShow: onIncoming)
