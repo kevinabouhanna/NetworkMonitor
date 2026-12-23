@@ -9,9 +9,10 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 
 | Order | Plan | Phase |
 |---|---|---|
+| 1 | #1020 Release 1.41.0 for everyone, and the website | [Phase 1: Everyday polish](01-everyday-polish.md) |
 | 3 | #606 Keep the tooling and the plan in order | [Phase 5: Releases people check first](05-releases.md) |
 | 4 | #959 The website, version 2: less text, and a page per feature | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
-| 5.6 | #1018 The data limit takes amounts under 1 GB, and the Network page's total stays current | [Phase 1: Everyday polish](01-everyday-polish.md) |
+| 5.8 | #1022 A test on a real iPhone: can its mobile data be counted? | [Phase 9: The iPhone app](09-iphone-app.md) |
 | 9 | #539 Short videos of features on their docs pages | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
 
 ## Later
@@ -19,6 +20,10 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 | Order | Plan | Phase |
 |---|---|---|
 | 5.7 | #1013 At the data limit, only the apps you allow | [Phase 1: Everyday polish](01-everyday-polish.md) |
+| 5.81 | #1024 The iPhone app's design: its screen, widgets and warnings | [Phase 9: The iPhone app](09-iphone-app.md) |
+| 5.82 | #1025 The iPhone app, version 1: your mobile data against your plan | [Phase 9: The iPhone app](09-iphone-app.md) |
+| 5.83 | #1026 The Mac shows the whole plan's use, from the iPhone | [Phase 9: The iPhone app](09-iphone-app.md) |
+| 5.84 | #1027 The iPhone app in TestFlight, then on the App Store | [Phase 9: The iPhone app](09-iphone-app.md) |
 | 6 | #299 Chrome extension: publish to the Chrome Web Store | [Phase 3: The Chrome extension](03-chrome-extension.md) |
 | 8 | #582 Branding | [Phase 6: First run, name and logo](06-first-run-and-brand.md) |
 | 10 | #458 Remake the launch video (brag.mp4) for the redesign, in English and Chinese | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |

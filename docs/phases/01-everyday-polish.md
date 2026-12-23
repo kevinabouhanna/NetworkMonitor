@@ -7,6 +7,8 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
 
 ## The plans
 
+Now: **1.41.0 for everyone, and the website** (#1020), after Kevin's yes to beta 12 on 24 Dec 2026.
+
 Later, after the data limit (#1012), from Kevin's choice in the iPhone research (#958):
 
 - **At the data limit, only the apps you allow** (#1013): the step after it, once the limit has
