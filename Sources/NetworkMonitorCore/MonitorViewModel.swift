@@ -771,17 +771,7 @@ public final class MonitorViewModel: ObservableObject {
             // Accumulation never stops; only the *publishing* of it waits for
             // someone to be looking. `setPopoverOpen` calls `refreshHeader()`, so
             // the figures are current the instant the popover appears.
-            let bucket = self.store.currentBucket
-            if self.popoverIsOpen || self.networkIsShownInWindow {
-                // Internet, not interface: the kernel counted the mirrored screen
-                // too, and `internetBytes*` takes it back out.
-                if self.totalBytesIn != bucket.internetBytesIn {
-                    self.totalBytesIn = bucket.internetBytesIn
-                }
-                if self.totalBytesOut != bucket.internetBytesOut {
-                    self.totalBytesOut = bucket.internetBytesOut
-                }
-            }
+            if self.popoverIsOpen || self.networkIsShownInWindow { self.publishTotals() }
 
             // Persist roughly every 15 s of ticks rather than on every sample.
             self.saveCounter += 1
@@ -999,7 +989,15 @@ public final class MonitorViewModel: ObservableObject {
     public func setNetworkShownInWindow(_ shown: Bool) {
         guard shown != networkIsShownInWindow else { return }
         networkIsShownInWindow = shown
-        if shown { refreshHeader() } else { limits.applyTyped(isShown: false) }
+        if shown { publishTotals() } else { limits.applyTyped(isShown: false) }
+    }
+
+    /// Internet, not interface: the kernel counted the mirrored screen too,
+    /// and `internetBytes*` takes it back out.
+    private func publishTotals() {
+        let bucket = store.currentBucket
+        if totalBytesIn != bucket.internetBytesIn { totalBytesIn = bucket.internetBytesIn }
+        if totalBytesOut != bucket.internetBytesOut { totalBytesOut = bucket.internetBytesOut }
     }
 
     /// Visibility no longer starts or stops anything — tracking is continuous, so
