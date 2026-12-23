@@ -720,11 +720,15 @@ func runSetupTests() {
 
         Check.test("Settings' tour takes clicks only where it dims: what it points at still answers (#992)") {
             let hole = CGRect(x: 100, y: 40, width: 600, height: 30)
-            let dimmed = AppearanceTour.dimmed(size: CGSize(width: 1200, height: 800), hole: hole)
-            Check.expectFalse(dimmed.contains(CGPoint(x: 300, y: 55), eoFill: true),
+            // Filled the ordinary way: older macOS doesn't honour even-odd
+            // in a hit test (#1001).
+            let clickable = AppearanceTour.clickable(size: CGSize(width: 1200, height: 800), hole: hole)
+            Check.expectFalse(clickable.contains(CGPoint(x: 300, y: 55)),
                               "a click on a name the tour points at was taken by the dimmed page")
-            Check.expectTrue(dimmed.contains(CGPoint(x: 300, y: 400), eoFill: true),
-                             "the rest of the page took clicks during the tour")
+            for point in [CGPoint(x: 300, y: 400), CGPoint(x: 300, y: 10), CGPoint(x: 50, y: 55),
+                          CGPoint(x: 900, y: 55)] {
+                Check.expectTrue(clickable.contains(point), "the page at \(point) took no click during the tour")
+            }
         }
 
         Check.test("Settings' tour starts by itself once, in the app only, and Done or Skip ends it for good (#974)") {
