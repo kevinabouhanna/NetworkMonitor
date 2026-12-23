@@ -64,7 +64,9 @@ icon stays.
   over it, or ask VoiceOver, for its state and until when it's paused. Click it for the popover
   on Ad blocking, with its switch.
 
-Every part is drawn in the menu bar's own color, as macOS draws its icons. Data used has the
+Every part is drawn in the menu bar's own color, as macOS draws its icons, unless you pick
+one: Live speed's **Speed colors**, and **Data used's color** (#1009): **Menu bar**, one of six
+ready-made colors, or Custom… for your own, drawn darker on a light menu bar so it reads. Data used has the
 sidebar's sign beside it and keeps one width, so nothing beside it shifts as its figure grows. Counting this connection, it keeps
 its last figure, greyed, with *Offline* under it while the Mac isn't connected. VoiceOver
 reads each part's name, then its figure and what it counts: *Data used, Today, 1.8 GB, on
@@ -325,7 +327,8 @@ it). It starts by itself the first time you open Appearance, or straight after s
 on every step (#1003).
 
 - **A part** (in the menu bar): **In the menu bar**, its switch, and its options: Live speed's
-  Show; Data used's Count and Networks. Ad blocking has none: its switch is in the popover.
+  Show; Data used's Count, Networks and **Data used's color** (#1009). Ad blocking has none: its switch is in the popover.
+  The preview's menu bar shows a color as soon as it's picked, and its figures as they change.
   Live speed's also has **Show speeds in** MB/s or Mbps, **Refresh speeds every**: Auto, or 1 to
   5 seconds (#808), and **Speed colors** (#968): **Menu bar**, the menu bar's own color (the
   default), or the speed colors (the Dock icon's and Live's, in the popover and the main window,

@@ -265,7 +265,7 @@ struct AppearanceScene: View {
     var body: some View {
         VStack(spacing: 0) {
             // The figures move: drawn again every second while it's open.
-            TimelineView(.periodic(from: .now, by: 1)) { _ in menuBar }
+            TimelineView(.periodic(from: .now, by: 1)) { context in menuBar(context.date) }
                 .tourStop(.menuBar)
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 12) {
@@ -325,7 +325,7 @@ struct AppearanceScene: View {
 
     // MARK: The menu bar
 
-    private var menuBar: some View {
+    private func menuBar(_ date: Date) -> some View {
         HStack(spacing: 4) {
             Spacer(minLength: 0)
             if placement.placement.showsMenuBar {
@@ -337,7 +337,7 @@ struct AppearanceScene: View {
                 }
                 // Live speed nearest the clock, where macOS puts the app's first.
                 ForEach(placement.itemsShown.reversed()) { part in
-                    partButton(part)
+                    partButton(part, date: date)
                 }
             } else {
                 Text(L("Nothing in the menu bar"))
@@ -372,10 +372,10 @@ struct AppearanceScene: View {
         .help(name)
     }
 
-    private func partButton(_ part: MenuBarPart) -> some View {
+    private func partButton(_ part: MenuBarPart, date: Date) -> some View {
         let picked = state.pick == .part(part)
         return Button { state.pick = .part(part) } label: {
-            MenuBarPartPicture(part: part, model: model, placement: placement)
+            MenuBarPartPicture(part: part, model: model, placement: placement, colors: colors, date: date)
                 .padding(.horizontal, 4)
                 .frame(height: AppearanceMetrics.barHeight - 4)
                 .background(RoundedRectangle(cornerRadius: 5).fill(picked ? Color.accentColor.opacity(0.3) : .clear))
@@ -491,6 +491,12 @@ struct MenuBarPartPicture: View {
     let part: MenuBarPart
     let model: MonitorViewModel
     @ObservedObject var placement: AppPlacementSetting
+    /// Its colors, followed: a color picked shows here at once (#1009).
+    @ObservedObject var colors: MenuBarColors
+    /// When it's drawn: a new second draws it again, with the figures then
+    /// (#1009). The figures aren't watched, so without it the picture kept
+    /// its first ones.
+    var date: Date
 
     /// A template, in the menu bar's own colour, is white on the picture's
     /// dark bar, as macOS draws it there (#956).
@@ -527,7 +533,7 @@ struct MenuBarPartPicture: View {
         }
         let figure = model.menuBarFigures.figure(part)
             ?? MenuBarFigure(figure: "…", label: "", spoken: "", tooltip: "")
-        return MenuBarPartImage.image(figure, part: part)
+        return MenuBarPartImage.image(figure, part: part, color: colors.color(of: part))
     }
 }
 
@@ -585,6 +591,10 @@ struct AppearanceInspector: View {
         // totals are Data used's then.
         if part == .data, !placement.placement.showsMenuBar {
             PopoverTotalsSection(model: model)
+        }
+        // Its color, while it's in the menu bar (#1009).
+        if part == .data, placement.placement.showsMenuBar, placement.parts.contains(.data) {
+            DataColorSection(colors: colors, state: pane)
         }
         if part == .live {
             LiveSpeedSections(speedTest: speedTest, speedRefresh: model.speedRefresh, colors: colors,

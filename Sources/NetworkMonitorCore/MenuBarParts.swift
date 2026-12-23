@@ -353,14 +353,18 @@ public enum MenuBarPartImage {
     public static let labelColor = NSColor(white: 0, alpha: 0.72)
 
     /// The picture, drawn when shown, in the bar's appearance then, as the
-    /// readout is (#672).
-    public static func image(_ figure: MenuBarFigure, part: MenuBarPart) -> NSImage {
+    /// readout is (#672). In `color` when one's picked (#1009): as picked on
+    /// a dark bar, darker on a light one, as the speeds are; the line under
+    /// the figure a little lighter, as in the bar's own color.
+    public static func image(_ figure: MenuBarFigure, part: MenuBarPart, color: NSColor? = nil) -> NSImage {
         if let shield = figure.shield { return self.shield(shield) }
         let textWidth = textWidth(figure, characters: part.characters)
         let size = NSSize(width: symbolSize + gap + textWidth, height: MenuBarTitle.menuBarHeight)
         let symbol = part.symbol
         let image = NSImage(size: size, flipped: false) { rect in
-            let figureColor = figure.dimmed ? labelColor : Self.figureColor
+            let (strong, light) = colors(color, dark: MenuBarTitle.isDark(NSAppearance.currentDrawing()))
+            let figureColor = figure.dimmed ? light : strong
+            let labelColor = light
             if let symbol, let sign = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
                 .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 11, weight: .regular)
                     .applying(NSImage.SymbolConfiguration(paletteColors: [figureColor]))) {
@@ -389,8 +393,16 @@ public enum MenuBarPartImage {
             return true
         }
         image.cacheMode = .never
-        image.isTemplate = true
+        image.isTemplate = color == nil
         return image
+    }
+
+    /// The figure's color and its line's: the bar's own (black, in a
+    /// template), or the color picked, made to read on the bar (#1009).
+    static func colors(_ color: NSColor?, dark: Bool) -> (figure: NSColor, label: NSColor) {
+        guard let color else { return (figureColor, labelColor) }
+        let drawn = MenuBarTints(down: color, up: color).onBar(dark: dark).down
+        return (drawn, drawn.withAlphaComponent(0.72))
     }
 
     /// One speed alone, on one line, a little larger (#923): Live speed's

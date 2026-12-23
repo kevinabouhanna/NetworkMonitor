@@ -1496,3 +1496,9 @@
 "Up, from your Mac" = "上传，从你的 Mac 传出";
 "World map of %@ countries your apps reached. Under it, each country has what came down and went up." = "世界地图，显示你的应用连接过的 %@ 个国家或地区。地图下方列出每个国家或地区的下载量和上传量。";
 "another device started a connection" = "另一台设备发起了连接";
+
+/* Data used's color (#1009) */
+"Data used's color" = "已用流量的颜色";
+"Color" = "颜色";
+"Data used in the menu bar's own color, like macOS's icons" = "已用流量使用菜单栏自身的颜色，与 macOS 的图标一样";
+"In the menu bar. Menu bar: its own color, white on a dark bar and black on a light one, like macOS's icons, readable over any wallpaper." = "显示在菜单栏中。菜单栏：使用菜单栏自身的颜色，深色菜单栏上为白色，浅色菜单栏上为黑色，与 macOS 的图标一样，在任何墙纸上都清晰可读。";
