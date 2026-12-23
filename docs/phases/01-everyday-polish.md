@@ -1,26 +1,36 @@
 # Phase 1: Everyday polish
 
-**Milestone:** Phase 1: Everyday polish · **Status:** Now
+**Milestone:** Phase 1: Everyday polish · **Status:** Done
 
 **Goal:** what people touch every day feels finished: the popover never jumps, the main
 window's three lists behave the same, and the VoiceOver and keyboard work of 1.29 is checked.
 
 ## The plans
 
-- **The names above the preview answer a click on every step of the tour** (#1003, Now),
+Everything here is done; a new everyday request reopens the phase.
+
+Done on 23 Dec 2026, in 1.41.0 beta 10:
+
+- **A map that shows both directions** (#979), Kevin on 22 Dec 2026: "current map looks boring,
+  and it doesn't show both input and output connections", and his pick on 23 Dec: "build two
+  arcs per country". A solid arc for what came down and a dashed one for what went up, wider for
+  more, dots moving to the countries answering now (none with Reduce Motion), and the countries
+  listed under it with both figures. Blocked keeps its shades. The website's copy is #988.
+- **One list in Connections instead of three** (#978), Kevin on 22 Dec 2026: "combine
+  Companies Apps Countries in connections … lets make it simpler." One list by company, each
+  naming its apps and countries, in the window and the popover; *Group by* is gone, and Filter
+  or search shows all of one app or country.
+
+Done on 23 Dec 2026, in 1.41.0 beta 9:
+
+- **The names above the preview answer a click on every step of the tour** (#1003),
   Kevin on 23 Dec 2026, on 1.41.0 beta 8: "when I click on the chips … they are not opening.
   They're opening only when I click from the preview". From the tour's second step the dimmed
   page took every click outside what it pointed at; the names' row now stays bright and
   clickable.
-- **A shorter popover** (#1004, Now), Kevin on 23 Dec 2026: "it has too much height now,
+- **A shorter popover** (#1004), Kevin on 23 Dec 2026: "it has too much height now,
   especially when I have the banner." The top card is two lines (56 points, not 84), and a
   line under the buttons takes its room from a long list.
-- **A map worth looking at, showing both directions** (#979, Now), Kevin on 22 Dec 2026: "current
-  map looks boring, and it doesn't show both input and output connections". A recommended option
-  and two others in one artifact with #978; it draws #955's directions. Waiting for
-  his pick.
-- **One list in Connections instead of three** (#978, Now), Kevin on 22 Dec 2026: "combine
-  Companies Apps Countries in connections … lets make it simpler." Designed with #979.
 
 Done on 23 Dec 2026, in 1.41.0 beta 7:
 
