@@ -88,7 +88,7 @@ struct GeneralSettingsPane: View {
                         }
                         .contentShape(Rectangle())
                     }
-                    .buttonStyle(.plain)
+                    .wholeRow()
                     .help(L("Open the settings for %@", section.title))
                 }
             } header: {
@@ -1075,6 +1075,53 @@ extension View {
             .contentShape(Rectangle())
             .onTapGesture { withAnimation { isExpanded.wrappedValue.toggle() } }
     }
+
+    /// A row that is one button takes a click anywhere on it, out to its
+    /// edges (#1031). A row is 36 points tall and lights up whole, but its
+    /// words alone are 16: Kevin clicked "Settings for Live" several times,
+    /// above or below them, and nothing happened. The button draws the row's
+    /// margins itself, and `WideFormRow` leaves them to it.
+    @ViewBuilder
+    func wholeRow() -> some View {
+        if #available(macOS 15.0, *) {
+            buttonStyle(WholeRowButtonStyle()).containerValue(\.fillsRow, true)
+        } else {
+            buttonStyle(.plain)
+        }
+    }
+}
+
+/// A button that is its whole settings row, dimmed while pressed as a plain
+/// one is.
+private struct WholeRowButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .frame(maxWidth: .infinity, minHeight: SettingsRowMetrics.minHeight, alignment: .leading)
+            .padding(.horizontal, SettingsRowMetrics.edge)
+            .padding(.vertical, SettingsRowMetrics.margin)
+            .contentShape(Rectangle())
+            .opacity(configuration.isPressed ? 0.6 : 1)
+    }
+}
+
+@available(macOS 15.0, *)
+private struct FillsRowKey: ContainerValueKey { static let defaultValue = false }
+
+@available(macOS 15.0, *)
+extension ContainerValues {
+    /// The row's content draws the row's margins itself (`wholeRow`).
+    fileprivate var fillsRow: Bool {
+        get { self[FillsRowKey.self] }
+        set { self[FillsRowKey.self] = newValue }
+    }
+}
+
+/// A settings row's size: what `WideFormRow` sets around its content, or
+/// `wholeRow` inside its button.
+enum SettingsRowMetrics {
+    static let minHeight: CGFloat = 24
+    static let edge: CGFloat = 10
+    static let margin: CGFloat = 6
 }
 
 /// macOS's grouped form, section by section, across all the width it's
@@ -1097,7 +1144,7 @@ struct WideGroupedFormStyle: FormStyle {
                         // hidden above (Custom's colours) leaves the rest theirs.
                         ForEach(section.content) { row in
                             if row.id != section.content.first?.id { Divider().padding(.horizontal, 10) }
-                            WideFormRow { row }
+                            WideFormRow(fills: row.containerValues.fillsRow) { row }
                         }
                     }
                     .background(RoundedRectangle(cornerRadius: 10, style: .continuous)
@@ -1145,15 +1192,17 @@ struct WideFormRowStyle: LabeledContentStyle {
 
 /// One row of `WideGroupedFormStyle`, lit under the pointer.
 private struct WideFormRow<Content: View>: View {
+    /// The content draws the margins itself, to take clicks on them.
+    var fills = false
     @ViewBuilder let content: Content
     /// Not `@State`; see `SettingsPaneState`.
     @StateObject private var hover = RowInfoState()
 
     var body: some View {
         content
-            .frame(maxWidth: .infinity, minHeight: 24, alignment: .leading)
-            .padding(.horizontal, 10)
-            .padding(.vertical, 6)
+            .frame(maxWidth: .infinity, minHeight: SettingsRowMetrics.minHeight, alignment: .leading)
+            .padding(.horizontal, fills ? 0 : SettingsRowMetrics.edge)
+            .padding(.vertical, fills ? 0 : SettingsRowMetrics.margin)
             .background(RoundedRectangle(cornerRadius: 6, style: .continuous)
                 .fill(Color.primary.opacity(hover.isHovering ? 0.04 : 0))
                 .padding(.horizontal, 3))
