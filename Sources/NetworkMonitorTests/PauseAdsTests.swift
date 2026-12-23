@@ -65,6 +65,21 @@ func runPauseAdsTests() {
             Check.expectEqual(fresh.lists, Set(BlocklistTopic.allCases), "never set up: every list")
         }
 
+        Check.test("the popover's pauses: one at a time, and which is in use (#991)") {
+            let firewall = rules("pause-991")
+            firewall.lists = [.ads]
+            Check.expectEqual(firewall.pauseChoice(on: office), nil)
+            for choice in FirewallRules.PauseChoice.allCases + [.hour, .network, .tomorrow] {
+                firewall.pause(choice, on: office)
+                Check.expectEqual(firewall.pauseChoice(on: office), choice)
+                Check.expectEqual(firewall.listsPausedNetworks.isEmpty, choice != .network, "\(choice): this network's")
+                Check.expectEqual(firewall.listsPausedUntil == nil, choice == .network, "\(choice): the time's")
+            }
+            firewall.setAdBlocking(true, network: office)
+            Check.expectEqual(firewall.pauseChoice(on: office), nil, "the switch ends it")
+            Check.expectTrue(firewall.blocksAds(on: office))
+        }
+
         Check.test("Until Tomorrow ends at the start of the next day") {
             let firewall = rules("pause-600-tomorrow")
             var calendar = Calendar(identifier: .gregorian)

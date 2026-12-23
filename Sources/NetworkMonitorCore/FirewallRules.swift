@@ -137,6 +137,32 @@ public final class FirewallRules: ObservableObject {
         pauseLists(until: calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)))
     }
 
+    /// The popover's ways to pause (#991): one at a time.
+    public enum PauseChoice: CaseIterable {
+        case hour, tomorrow, network
+    }
+
+    /// The one in use on `network`, if ad blocking is paused.
+    public func pauseChoice(on network: CurrentNetwork?, calendar: Calendar = .current) -> PauseChoice? {
+        switch listsState(on: network) {
+        case .blocking: return nil
+        case .offHere: return .network
+        // Until Tomorrow ends as a day starts; an hour from now, all but never.
+        case .paused(let until): return calendar.startOfDay(for: until) == until ? .tomorrow : .hour
+        }
+    }
+
+    /// Pauses that way and no other: one chosen while another is in use
+    /// takes its place.
+    public func pause(_ choice: PauseChoice, on network: CurrentNetwork?) {
+        if let network { pauseLists(on: network, choice == .network) }
+        switch choice {
+        case .hour: pauseListsForAnHour()
+        case .tomorrow: pauseListsUntilTomorrow()
+        case .network: pauseLists(until: nil)
+        }
+    }
+
     /// Whether any of your rules, or Only Allowed or Ask Me, waits on the
     /// content filter to be enforced (#868).
     public var hasRulesToEnforce: Bool { !rules.isEmpty || mode != .anywhere }
