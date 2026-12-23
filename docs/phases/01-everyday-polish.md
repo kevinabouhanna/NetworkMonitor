@@ -14,7 +14,7 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
 - **One list in Connections instead of three** (#978, Now), Kevin on 22 Dec 2026: "combine
   Companies Apps Countries in connections … lets make it simpler." Designed with #979.
 
-Done on 23 Dec 2026, in 1.41.0 beta 5:
+Done on 23 Dec 2026, in 1.41.0 beta 6:
 
 - **Only download, or only upload, and who started it** (#955), Kevin on 22 Dec 2026: "by
   default show download and upload, the user can filter between both … I need to see what
