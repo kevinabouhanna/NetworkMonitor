@@ -154,7 +154,7 @@ private func expectStill(_ style: NSScroller.Style) {
     func header() -> [(name: String, frame: CGRect)] {
         let origin = CGPoint(x: window.frame.minX, y: NSScreen.screens[0].frame.maxY - window.frame.maxY)
         // The period is in the views it changes (#812), so not up here.
-        let wanted = [L("Data"), L("Connections"), L("Ads blocked"), L("Network"), L("Settings")]
+        let wanted = [L("Data"), L("Connections"), L("Ad blocking"), L("Network"), L("Settings")]
         let elements = AccessibilityAudit.framesOwnWindow(titled: window.title)
         var found: [(name: String, frame: CGRect)] = []
         for name in wanted {
@@ -246,11 +246,9 @@ private func expectStill(_ style: NSScroller.Style) {
         glance.connectionsGrouping = grouping
         check("Connections › \(grouping.label)")
     }
-    for grouping in PopoverAdsGrouping.allCases {
-        model.popoverSection = .blocked
-        glance.adsGrouping = grouping
-        check("Ads blocked › \(grouping.label)")
-    }
+    // Ad blocking is its switch, with no list (#974).
+    model.popoverSection = .blocked
+    check("Ad blocking", hasSwitch: false)
     model.popoverSection = .connection
     check("Network", hasSwitch: false)
     model.popoverSection = .live
@@ -323,7 +321,9 @@ private func expectNoJump(_ model: MonitorViewModel, _ hosting: NSView, _ look: 
     }
     let moves: [(PopoverSection, PopoverSection)] = [
         (.today, .companies), (.companies, .blocked), (.blocked, .today), (.today, .live),
-        (.live, .companies), (.blocked, .connection), (.connection, .today)]
+        // Ad blocking's switch sits lower than this band, as Network's
+        // rows do (#974): from Live, so the two views differ in it.
+        (.live, .companies), (.live, .blocked), (.connection, .today)]
     var filmed = 0
     for (from, to) in moves {
         model.popoverSection = from

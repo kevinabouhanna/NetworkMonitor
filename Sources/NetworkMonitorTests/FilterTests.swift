@@ -698,16 +698,62 @@ func runSetupTests() {
             state.choose(.both)
             Check.expectEqual(placement.dockIcon, .speeds, "Both's Dock icon shows the first pick too")
             state.next()
+            Check.expectEqual(state.step, .look, "Make it yours after where it shows (#974)")
+            state.next()
             Check.expectTrue(state.isLast && state.step == .permissions)
+            Check.expectTrue(state.showsTour, "Settings' tour after setup, unless it's turned off (#974)")
+            state.back()
+            Check.expectEqual(state.step, .look)
             state.back()
             Check.expectEqual(state.step, .placement)
             state.back()
             state.skip()
             Check.expectEqual(state.step, .permissions, "Skip Setup goes to what's left")
             let nothingToAllow = OnboardingState(placement: placement, offersPermissions: false)
-            Check.expectEqual(nothingToAllow.steps, [.parts, .placement])
+            Check.expectEqual(nothingToAllow.steps, [.parts, .placement, .look])
+            Check.expectFalse(nothingToAllow.steps.contains(.permissions), "no Skip Setup with nothing to allow")
             nothingToAllow.next()
-            Check.expectTrue(nothingToAllow.isLast, "Done on Where it shows, with nothing to allow")
+            nothingToAllow.next()
+            Check.expectTrue(nothingToAllow.isLast, "Done on Make it yours, with nothing to allow")
+        }
+
+        Check.test("Settings' tour starts by itself once, in the app only, and Done or Skip ends it for good (#974)") {
+            let defaults = Check.defaults("appearance-tour")
+            let tour = AppearanceTour(defaults: defaults)
+            let before = AppearanceTour.startsByItself
+            defer { AppearanceTour.startsByItself = before }
+            AppearanceTour.startsByItself = false
+            tour.startIfFirstTime()
+            Check.expectFalse(tour.isOn, "started by itself in a test")
+            AppearanceTour.startsByItself = true
+            tour.startIfFirstTime()
+            Check.expectEqual(tour.stop, .names)
+            let stops = AppearanceTourStop.allCases
+            tour.back(among: stops)
+            Check.expectEqual(tour.stop, .names, "no Back from the first stop")
+            for _ in 1..<stops.count { tour.next(among: stops) }
+            Check.expectEqual(tour.stop, .again)
+            tour.next(among: stops)
+            Check.expectFalse(tour.isOn, "Done on the last stop")
+            tour.startIfFirstTime()
+            Check.expectFalse(tour.isOn, "started by itself a second time")
+            tour.start()
+            Check.expectTrue(tour.isOn, "Take the Tour starts it again")
+            // A stop not on the page (the popover with nothing in the menu
+            // bar) is skipped.
+            tour.next(among: [.names, .settings, .dock, .again])
+            Check.expectEqual(tour.stop, .settings)
+            // Its part gone from the page: on to the next there, or the end.
+            tour.skipMissing(among: [.names, .dock, .again])
+            Check.expectEqual(tour.stop, .dock)
+            tour.skipMissing(among: [.names])
+            Check.expectFalse(tour.isOn, "a tour on with nothing to point at")
+            tour.finish()
+            let setup = Check.defaults("appearance-tour-setup")
+            let fresh = AppearanceTour(defaults: setup)
+            AppearanceTour.markSeen(setup)
+            fresh.startIfFirstTime()
+            Check.expectFalse(fresh.isOn, "setup's Show me around off still started it")
         }
 
         Check.test("seen only once it's closed, so a quit while it's open brings it back (#870)") {

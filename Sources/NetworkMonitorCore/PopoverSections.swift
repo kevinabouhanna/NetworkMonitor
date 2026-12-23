@@ -15,7 +15,7 @@ public enum PopoverSection: String, CaseIterable, Identifiable {
         case .live:       return L("Live")
         case .today:      return L("Data")
         case .companies:  return L("Connections")
-        case .blocked:    return L("Ads blocked")
+        case .blocked:    return L("Ad blocking")
         case .connection: return L("Network")
         }
     }
@@ -27,6 +27,7 @@ enum PopoverPalette {
     static let companies = AppPalette.connections
     static let blocked = AppPalette.blocked
     static let hotspot = AppPalette.hotspot
+    static let on = AppPalette.on
 }
 
 extension PopoverMetrics {
@@ -39,8 +40,6 @@ extension PopoverMetrics {
     /// (22) with 10 above and 4 below. Its count's text is shorter than the
     /// switch, so the switch sets it.
     public static let groupingRowHeight: CGFloat = 36
-    /// Ads blocked's pause bar (#600): its 40 pt card, 8 above it.
-    public static let pauseBarHeight: CGFloat = 48
     /// What each view adds around its list: the grouping row, the line over
     /// the Open row, and the Open row.
     public static let sectionChrome: CGFloat = groupingRowHeight + 1 + openRowHeight
@@ -74,8 +73,8 @@ struct PopoverButtons: View {
     let period: PopoverPeriod
     let data: String
     let connections: String
-    let blocked: String
-    let blockedIsOn: Bool
+    /// Ad blocking's state, not a count (#974): On, Paused or Off.
+    let blocking: Blocking
     let connection: String
     let isHotspot: Bool
     /// The buttons shown, in the order chosen in Settings (#802).
@@ -93,9 +92,9 @@ struct PopoverButtons: View {
                            color: PopoverPalette.companies,
                            help: L("Connections: each app talking to a server counts once"))
                 case .blocked:
-                    button(.blocked, value: blocked, label: L("Ads blocked"), period: period,
-                           color: blockedIsOn ? PopoverPalette.blocked : .primary,
-                           help: L("Ads, trackers and malware sites blocked"))
+                    button(.blocked, value: blocking.word, label: L("Ad blocking"), period: nil,
+                           color: blocking.color,
+                           help: L("Whether ads, trackers and malware sites are blocked"))
                 case .connection:
                     button(.connection, value: connection, label: L("Network"), period: nil,
                            color: isHotspot ? PopoverPalette.hotspot : .primary,
@@ -149,6 +148,29 @@ struct PopoverButtons: View {
         // read with the buttons: "Data, This week, 38 GB".
         .accessibilityLabel(period.map { L("%@, %@, %@", label, $0.phrase, value) } ?? L("%@, %@", label, value))
         .accessibilityAddTraits(chosen ? [.isSelected] : [])
+    }
+}
+
+extension PopoverButtons {
+    /// Ad blocking's button (#974): its state, in its colour.
+    enum Blocking: Equatable {
+        case on, paused, off
+
+        var word: String {
+            switch self {
+            case .on:     return L("On")
+            case .paused: return L("Paused")
+            case .off:    return L("Off")
+            }
+        }
+
+        var color: Color {
+            switch self {
+            case .on:     return PopoverPalette.on
+            case .paused: return PopoverPalette.hotspot
+            case .off:    return .secondary
+            }
+        }
     }
 }
 
@@ -258,120 +280,124 @@ private struct PopoverShortcut: ViewModifier {
     }
 }
 
-/// Ads blocked's first line (#600): whether ad blocking is on now, and the
-/// one button that changes it, as AdGuard and uBlock Origin put theirs first.
-/// Pause stops for an hour at a click; its arrow has the window's other
-/// choices. One setting with the window's Pause and the right-click menu's,
-/// so the three always agree.
-public struct PopoverAdsPauseBar: View {
+/// Ad blocking's big switch (#974), what the popover's Ad blocking opens
+/// on. Kevin, 22 Dec 2026: "a big, big button that is pause or play"; "the
+/// color blue doesn't represent an on or off state". So a switch, the control
+/// read as on or off, green while on, with the shield beside it saying the
+/// same: whole while on, struck through while off or paused. The ways to
+/// pause sit under it while it's on; a pause or an off on this network says
+/// until when, and the switch turns it back on.
+public struct AdBlockingSwitch: View {
     @ObservedObject var firewall: FirewallRules
     @ObservedObject var filter: FilterController
     let network: FirewallRules.CurrentNetwork?
+    /// Turned on: the lists, and the content filter if it isn't on yet.
+    let setOn: (Bool) -> Void
+    /// Whether this build has a content filter to block with; a test can
+    /// say so for a build that hasn't.
+    private let buildCanBlock: Bool?
 
-    public init(firewall: FirewallRules, filter: FilterController, network: FirewallRules.CurrentNetwork?) {
+    public init(firewall: FirewallRules, filter: FilterController, network: FirewallRules.CurrentNetwork?,
+                canBlock: Bool? = nil, setOn: @escaping (Bool) -> Void) {
         self.firewall = firewall
         self.filter = filter
         self.network = network
+        self.buildCanBlock = canBlock
+        self.setOn = setOn
     }
 
+    /// Never on in a build that can't block: it would say On and block nothing.
+    private var isOn: Bool { canBlock && firewall.blocksAds(on: network) }
     private var state: FirewallRules.ListsState { firewall.listsState(on: network) }
+    private var canBlock: Bool { buildCanBlock ?? (filter.state != .unavailable) }
 
     public var body: some View {
-        HStack(spacing: 10) {
-            Image(systemName: symbol)
-                .font(.system(size: 15, weight: .medium))
-                .foregroundStyle(color)
-                .frame(width: 22)
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title)
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(state == .blocking ? Color.primary : Color.orange)
-                    .lineLimit(1)
-                Text(detail)
-                    .font(.system(size: 10.5))
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
+        VStack(spacing: 14) {
+            HStack(spacing: 18) {
+                Image(systemName: isOn ? "checkmark.shield.fill" : "shield.slash")
+                    .font(.system(size: 44, weight: .regular))
+                    .foregroundStyle(shieldColor)
+                    .frame(width: 56)
+                    .accessibilityHidden(true)
+                Toggle(L("Ad blocking"), isOn: Binding(get: { isOn }, set: { on in
+                    withAnimation(Motion.content) { setOn(on) }
+                }))
+                .toggleStyle(.switch)
+                .labelsHidden()
+                .controlSize(.large)
+                .tint(PopoverPalette.on)
+                .scaleEffect(1.5)
+                .frame(width: 66, height: 40)
+                .disabled(!canBlock)
+                .accessibilityValue(spokenState)
+                .help(isOn ? L("Ads, trackers and malware sites are blocked in every app. Click to turn it off.")
+                           : L("Click to block ads, trackers and malware sites in every app."))
             }
-            .accessibilityElement(children: .combine)
-            Spacer(minLength: 6)
-            button
-        }
-        .padding(.leading, 10)
-        .padding(.trailing, 6)
-        .frame(height: PopoverMetrics.pauseBarHeight - 8)
-        .background(RoundedRectangle(cornerRadius: 10).fill(Color.primary.opacity(0.05)))
-        .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(Color.primary.opacity(0.08)))
-        .padding(.horizontal, PopoverMetrics.edge)
-        .padding(.top, 8)
-        .frame(height: PopoverMetrics.pauseBarHeight)
-    }
-
-    @ViewBuilder private var button: some View {
-        switch state {
-        case .paused, .offHere:
-            Button(resumeTitle) { firewall.resumeLists(on: network) }
-                .buttonStyle(.borderedProminent)
-                .help(L("Block ads and trackers again now"))
-        case .blocking:
-            Menu {
-                Button(L("For 1 Hour")) { firewall.pauseListsForAnHour() }
-                Button(L("Until Tomorrow")) { firewall.pauseListsUntilTomorrow() }
-                if let network {
-                    Divider()
-                    Button(L("Whenever on %@", network.name)) { firewall.pauseLists(on: network, true) }
+            Text(line)
+                .font(.system(size: 12))
+                .foregroundStyle(lineIsWarning ? Color.orange : Color.secondary)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+            if isOn {
+                // On, but the filter isn't: the one way to start it here.
+                if filter.state != .on, filter.state.canTurnOn {
+                    Button(L("Turn On the Content Filter")) { filter.turnOn() }
+                        .controlSize(.small)
                 }
-            } label: {
-                Label(L("Pause"), systemImage: "pause.fill")
+                pauseChoices
             }
-            .menuStyle(.borderedButton)
-            .fixedSize()
-            // More than the symbol's own name, which is also "Pause".
-            .accessibilityLabel(L("Pause Ad Blocking"))
-            .help(L("Let ads through for a while, in every app"))
+        }
+        .padding(.horizontal, 16)
+        .frame(maxWidth: .infinity)
+    }
+
+    /// The ways to let ads through for a while, as Pause's menu had them.
+    private var pauseChoices: some View {
+        VStack(spacing: 6) {
+            HStack(spacing: 6) {
+                Button(L("Pause for 1 Hour")) { firewall.pauseListsForAnHour() }
+                Button(L("Until Tomorrow")) { firewall.pauseListsUntilTomorrow() }
+                    .accessibilityLabel(L("Pause Until Tomorrow"))
+            }
+            if let network {
+                Button(L("Whenever on %@", network.name)) { firewall.pauseLists(on: network, true) }
+                    .accessibilityLabel(L("Pause whenever on %@", network.name))
+            }
+        }
+        .controlSize(.small)
+        .buttonStyle(.bordered)
+    }
+
+    private var shieldColor: Color {
+        if isOn { return filter.state == .on ? PopoverPalette.on : .orange }
+        switch state {
+        case .paused, .offHere: return firewall.lists.isEmpty ? .secondary : PopoverPalette.hotspot
+        case .blocking: return .secondary
         }
     }
 
-    private var resumeTitle: String {
-        if case .offHere = state { return L("Turn On Here") }
-        return L("Resume")
-    }
-
-    /// Not running is said only while nothing else is: a pause is what you
-    /// chose, and says when it ends.
-    private var isRunning: Bool { filter.state == .on }
-
-    private var title: String {
+    /// Under the switch: where it blocks, or until when it doesn't.
+    private var line: String {
+        guard canBlock else { return L("This build can't block") }
+        if firewall.lists.isEmpty { return L("Ads, trackers and malware sites get through") }
         switch state {
-        case .paused(let until): return L("Paused until %@", until.formatted(date: .omitted, time: .shortened))
+        case .paused(let until):
+            return L("Paused until %@", until.formatted(date: .omitted, time: .shortened))
         case .offHere(let name): return L("Off on %@", name)
-        case .blocking: return isRunning ? L("Blocking ads") : L("Not blocking now")
-        }
-    }
-
-    private var detail: String {
-        switch state {
-        case .paused: return L("Ads get through until then")
-        case .offHere: return L("Ads get through here")
         case .blocking:
-            if isRunning { return L("In every app") }
-            return filter.state == .unavailable ? L("This build can't block")
-                                                : L("The content filter isn't on")
+            return filter.state == .on ? L("In every app") : L("The content filter isn't on")
         }
     }
 
-    private var symbol: String {
-        switch state {
-        case .blocking: return isRunning ? "shield.lefthalf.filled" : "exclamationmark.shield"
-        default: return "shield.slash"
-        }
-    }
+    private var lineIsWarning: Bool { isOn && filter.state != .on }
 
-    private var color: Color {
+    private var spokenState: String {
+        if isOn { return L("On") }
         switch state {
-        case .blocking: return isRunning ? PopoverPalette.blocked : .secondary
-        default: return .orange
+        case .paused(let until):
+            return L("Paused until %@", until.formatted(date: .omitted, time: .shortened))
+        case .offHere(let name): return L("Off on %@", name)
+        case .blocking: return L("Off")
         }
     }
 }
@@ -589,127 +615,41 @@ struct PopoverCompanies: View {
 /// each opening into the apps that tried a site or the sites an app tried;
 /// then Open Ads and Trackers (#449).
 struct PopoverBlocked: View {
-    @ObservedObject var glance: TodayGlance
     @ObservedObject var firewall: FirewallRules
     @ObservedObject var filter: FilterController
-    /// The network the Mac is on, for "Whenever on" and "Turn On Here".
+    /// The network the Mac is on, for "Whenever on" and "Off on".
     let network: FirewallRules.CurrentNetwork?
-    /// The list's height, every view's (#599).
-    let listHeight: CGFloat
-    let icon: (String, String, String?) -> NSImage
-    let onTurnOn: () -> Void
+    /// Blocked today, for the one quiet line under the switch (#974).
+    let blockedToday: Int64
+    let setOn: (Bool) -> Void
     let onOpen: () -> Void
 
-    /// The list gives up the pause bar's height, so the view stays as tall
-    /// as the others.
-    private var height: CGFloat { listHeight - PopoverMetrics.pauseBarHeight }
-
+    /// The switch first and alone (#974): Kevin, 22 Dec 2026, "No one wants
+    /// to see the number of ads they blocked". What was blocked is one line
+    /// to Ads and Trackers, which has the lists.
     var body: some View {
         VStack(spacing: 0) {
-            if firewall.lists.isEmpty {
-                SummaryMessage(title: L("Ad blocking is off"),
-                               detail: L("Turn it on to stop ads, trackers and malware sites in every app."),
-                               action: filter.state == .unavailable ? nil : (L("Turn On"), onTurnOn))
-                    .frame(height: PopoverMetrics.groupingRowHeight + listHeight)
-            } else {
-                // Pause or resume first, as other ad blockers put it (#600);
-                // the stats under it.
-                PopoverAdsPauseBar(firewall: firewall, filter: filter, network: network)
-                PopoverGroupingRow(options: PopoverAdsGrouping.allCases, selection: $glance.adsGrouping,
-                                   label: { $0.label }, count: count)
-                // Overlapping while they cross (#436): stacked, the popover
-                // grew by the incoming view's height, then shrank again.
-                ZStack(alignment: .top) {
-                    Group {
-                        if items.isEmpty {
-                            SummaryMessage(title: L("Nothing blocked yet"),
-                                           detail: L("Sites the lists stop show here, busiest first."))
-                                .frame(height: height)
-                        } else {
-                            PopoverList(rows: rowCount, height: height) {
-                                ForEach(items) { item in
-                                    let parts = self.parts(of: item)
-                                    let open = glance.expanded.contains(rowID(item))
-                                    PopoverRow(title: item.title, value: item.count.formatted(),
-                                               icon: rowIcon(item, isApp: !bySite),
-                                               fraction: fraction(item.count), barColor: PopoverPalette.blocked,
-                                               isExpanded: open,
-                                               onToggle: parts.isEmpty ? nil : {
-                                                   withAnimation(Motion.content) { glance.toggle(rowID(item)) }
-                                               })
-                                    if open {
-                                        ForEach(parts) { part in
-                                            PopoverRow(title: part.title, value: part.count.formatted(),
-                                                       icon: rowIcon(part, isApp: bySite),
-                                                       fraction: fraction(part.count), barColor: PopoverPalette.blocked,
-                                                       indented: true)
-                                        }
-                                    }
-                                }
-                            }
-                        }
+            Spacer(minLength: 8)
+            AdBlockingSwitch(firewall: firewall, filter: filter, network: network, setOn: setOn)
+            Spacer(minLength: 8)
+            if firewall.blocksAds(on: network), blockedToday > 0 {
+                Button(action: onOpen) {
+                    HStack(spacing: 3) {
+                        Text(blockedToday == 1 ? L("1 blocked today") : L("%@ blocked today", blockedToday.formatted()))
+                        Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold))
+                            .accessibilityHidden(true)
                     }
-                    .id(glance.adsGrouping)
-                    .transition(Motion.swap)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .help(L("See what was blocked, in Ads and Trackers"))
+                .padding(.bottom, 10)
             }
             Divider()
             PopoverOpenRow(title: L("Open Ads and Trackers"), shortcut: "⌘B", action: onOpen)
         }
-    }
-
-    private var bySite: Bool { glance.adsGrouping == .sites }
-
-    private var items: [AdsItem] {
-        Array((bySite ? glance.ads.sites : glance.ads.apps).prefix(TodayGlance.rows))
-    }
-
-    private func parts(of item: AdsItem) -> [AdsItem] {
-        Array(((bySite ? glance.siteApps : glance.appSites)[item.id] ?? []).prefix(TodayGlance.rows))
-    }
-
-    private func rowIcon(_ item: AdsItem, isApp: Bool) -> PopoverRowIcon {
-        isApp ? .image(icon(item.id, item.title, item.bundlePath))
-              : .symbol("shield.lefthalf.filled", PopoverPalette.blocked)
-    }
-
-    /// Kept apart from a company of the same name in `expanded`, and a site
-    /// from an app.
-    private func rowID(_ item: AdsItem) -> String { (bySite ? "site:" : "blockedApp:") + item.id }
-
-    private var count: String {
-        if bySite {
-            let sites = glance.ads.sites.count
-            return sites == 1 ? L("1 site") : L("%@ sites", String(sites))
-        }
-        let apps = glance.ads.apps.count
-        return apps == 1 ? L("1 app") : L("%@ apps", String(apps))
-    }
-
-    private var rowCount: Int { Self.rowCount(glance) }
-
-    /// The rows on screen, the open ones' parts included.
-    static func rowCount(_ glance: TodayGlance) -> Int {
-        let bySite = glance.adsGrouping == .sites
-        let items = (bySite ? glance.ads.sites : glance.ads.apps).prefix(TodayGlance.rows)
-        let parts = bySite ? glance.siteApps : glance.appSites
-        return items.reduce(0) { count, item in
-            let id = (bySite ? "site:" : "blockedApp:") + item.id
-            return count + 1 + (glance.expanded.contains(id) ? min((parts[item.id] ?? []).count, TodayGlance.rows) : 0)
-        }
-    }
-
-    /// The rows this view asks the popover's height for (#436, #599): those
-    /// on screen, or the most Sites or Apps has, as for Connections' groupings.
-    /// None while ad blocking is off: a message stands in for the list.
-    static func rows(_ glance: TodayGlance, isOn: Bool) -> Int {
-        guard isOn else { return 0 }
-        return max(rowCount(glance), min(max(glance.ads.sites.count, glance.ads.apps.count), TodayGlance.rows))
-    }
-
-    /// Each bar is a share of everything blocked in the period.
-    private func fraction(_ count: Int64) -> Double {
-        glance.ads.total > 0 ? Double(count) / Double(glance.ads.total) : 0
     }
 }
 

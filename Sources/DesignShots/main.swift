@@ -563,7 +563,6 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
          { glance.dataGrouping = .networks } as () -> Void),
         ("popover-companies-countries-month", .companies, .month, { glance.connectionsGrouping = .countries }),
         ("popover-companies-apps", .companies, .today, { glance.connectionsGrouping = .apps }),
-        ("popover-blocked-apps-week", .blocked, .week, { glance.adsGrouping = .apps }),
     ] where wanted(prefix + name) {
         world.model.popoverSection = section
         glance.period = period
@@ -583,13 +582,14 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
     // Its first two steps (#940) before them, the parts with two
     // parts clicked.
     for (name, helper, step) in [("welcome-parts", HelperInstaller.State?.none, OnboardingStep.parts),
-                                 ("welcome-placement", nil, .placement),
+                                 ("welcome-placement", nil, .placement), ("welcome-look", nil, .look),
                                  ("welcome", nil, .permissions), ("welcome-helper", .missing, .permissions),
                                  ("welcome-helper-waiting", .waitingForApproval, .permissions)]
     where wanted(prefix + name) {
         world.model.metering.previewHelper(helper)
         let welcome = WelcomeWindowController(filter: world.model.filter, wifiNames: world.model.wifiNames,
                                               updates: world.model.updates, metering: world.model.metering,
+                                              model: world.model,
                                               defaults: UserDefaults(suiteName: "design-shots-welcome") ?? .standard)
         welcome.onboarding.step = step
         RunLoop.main.run(until: Date().addingTimeInterval(0.3))
@@ -807,6 +807,18 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
         shoot("settings-appearance-\(name)")
     }
     main.appearance.pick = .part(.live)
+    // The settings in the picture on a big screen and a 13-inch one, and
+    // the tour (#974).
+    for (name, size) in [("1920", NSSize(width: 1920, height: 1080)), ("1280", NSSize(width: 1280, height: 800))] {
+        main.window.setContentSize(size)
+        shoot("settings-appearance-\(name)", settle: 1)
+    }
+    main.appearance.tour.start()
+    shoot("settings-appearance-tour", settle: 1)
+    main.appearance.tour.next(among: AppearanceTourStop.allCases)
+    main.appearance.tour.next(among: AppearanceTourStop.allCases)
+    shoot("settings-appearance-tour-settings", settle: 1)
+    main.appearance.tour.finish()
     main.window.setFrame(before825, display: false)
     main.show(.live)
     shootAtMinimum("live-min", settle: 1.5)

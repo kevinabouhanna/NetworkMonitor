@@ -842,7 +842,6 @@
 "%@ companies today" = "今天 %@ 个公司";
 "%@ used today" = "今天已用 %@";
 "1 company today" = "今天 1 个公司";
-"Ads blocked" = "已拦截";
 "Ads, trackers and malware sites stopped in every app" = "在所有应用中拦截广告、跟踪器和恶意软件网站";
 "Also ⌘B" = "也可按 ⌘B";
 "Also ⌘K, and Companies in the popover" = "也可按 ⌘K，或点按弹出窗口中的“公司”";
@@ -863,7 +862,6 @@
 "Settings for Connections" = "“连接”的设置";
 "Settings for Usage History" = "流量历史的设置";
 "Settings for ads and trackers: the lists and your rules" = "广告与跟踪器的设置：列表和你的规则";
-"Sites the lists stop show here, busiest first." = "列表拦截的网站会显示在这里，次数最多的在前。";
 "Switch it on below to stop ads, trackers and malware sites in every app." = "在下方打开它，即可在所有应用中拦截广告、跟踪器和恶意软件网站。";
 "This is a hotspot" = "这是热点";
 "Update the lists weekly" = "每周更新列表";
@@ -914,10 +912,8 @@
 "%@, %@, %@" = "%@，%@，%@";
 "1 network" = "1 个网络";
 "%@ networks" = "%@ 个网络";
-"1 site" = "1 个网站";
 "No connections yet" = "还没有连接";
 "Reading…" = "正在读取…";
-"Ads, trackers and malware sites blocked" = "已拦截的广告、跟踪器和恶意网站";
 "Connections: each app talking to a server counts once" = "连接：一个应用与一台服务器通信计为一次";
 "Counted while NetworkMonitor is running, on every network" = "NetworkMonitor 运行时统计，涵盖所有网络";
 "Data your apps used, on every network" = "你的应用在所有网络上使用的数据量";
@@ -974,13 +970,9 @@
 
 /* Ads blocked's pause bar in the popover, and Pause in the right-click menu (#600). */
 "Blocking ads" = "正在拦截广告";
-"Not blocking now" = "目前未拦截";
-"Ads get through until then" = "在此之前，广告会被放行";
-"Ads get through here" = "在此网络上，广告会被放行";
 "In every app" = "在所有应用中";
 "This build can't block" = "此版本无法拦截";
 "The content filter isn't on" = "内容过滤器未打开";
-"Block ads and trackers again now" = "立即重新拦截广告和跟踪器";
 "Pause Ad Blocking" = "暂停广告拦截";
 "Resume Ad Blocking" = "继续广告拦截";
 
@@ -1375,3 +1367,36 @@
 "Menu bar: the speeds in the menu bar's own color, white on a dark bar and black on a light one, like macOS's icons, readable over any wallpaper. The Dock icon and Live keep the last colors picked. A pair or Custom… puts the speeds in the menu bar in those colors too." = "菜单栏：网速使用菜单栏自身的颜色，深色菜单栏上为白色，浅色菜单栏上为黑色，与 macOS 的图标一样，在任何墙纸上都清晰可读。程序坞图标和“实时”保留上次选择的颜色。选择一组配色或“自定义…”后，菜单栏中的网速也会使用这些颜色。";
 "The speeds in the menu bar's own color, like macOS's icons" = "网速使用菜单栏自身的颜色，与 macOS 的图标一样";
 "A hidden view keeps its window and its settings." = "隐藏的视图会保留它的窗口和设置。";
+"%@ of %@" = "第 %1$@ 步，共 %2$@ 步";
+"%@; Dock icon: %@" = "%1$@；程序坞图标：%2$@";
+"1 blocked today" = "今天已拦截 1 次";
+"A short tour of this page" = "带你快速看看这一页";
+"Ads, trackers and malware sites are blocked in every app. Click to turn it off." = "所有 App 中的广告、跟踪器和恶意网站都会被拦截。点按即可关闭。";
+"Ads, trackers and malware sites get through" = "广告、跟踪器和恶意网站不会被拦截";
+"Any time" = "随时";
+"Choose what to change: a part of the menu bar, a view of the popover, or the Dock. A click on it in the picture does the same." = "选择要更改的部分：菜单栏中的一项、弹出窗口的一个视图，或程序坞。在图中点按它也一样。";
+"Click to block ads, trackers and malware sites in every app." = "点按即可在所有 App 中阻止广告、跟踪器和恶意网站。";
+"Every part, by name" = "每个部分都有名字";
+"How it looks. The picture above changes as you choose." = "它的外观。上方的图会随你的选择而变化。";
+"Its settings, beside it" = "设置就在旁边";
+"Live speed, Data used and Ad blocking. A dotted + adds one. In the real menu bar, ⌘-drag them to move them." = "实时网速、已用流量和广告拦截。点按虚线 + 可添加一项。在真正的菜单栏中，按住 ⌘ 拖移即可移动它们。";
+"Make it yours" = "按你的喜好设置";
+"Pause Until Tomorrow" = "暂停到明天";
+"Pause for 1 Hour" = "暂停 1 小时";
+"Pause whenever on %@" = "连接 %@ 时暂停";
+"Preview of your menu bar and Dock" = "你的菜单栏和程序坞预览";
+"See what was blocked, in Ads and Trackers" = "在“广告与跟踪器”中查看拦截了什么";
+"Show NetworkMonitor in the menu bar, the Dock or both, and choose what its Dock icon shows." = "让 NetworkMonitor 显示在菜单栏、程序坞或两者中，并选择程序坞图标显示的内容。";
+"Show me around Settings afterwards" = "完成后带我看看设置";
+"Show the settings for %@" = "显示“%@”的设置";
+"Skip Tour" = "跳过导览";
+"Take the Tour" = "导览";
+"Take the Tour shows you around again whenever you like." = "随时点按“导览”即可再看一遍。";
+"The Dock" = "程序坞";
+"The popover" = "弹出窗口";
+"Tour" = "导览";
+"Turn On the Content Filter" = "打开内容过滤器";
+"What opens when you click NetworkMonitor in the menu bar. Click its buttons to see each view and choose which it has." = "在菜单栏中点按 NetworkMonitor 时打开的窗口。点按其中的按钮可查看各个视图，并选择要显示哪些。";
+"What you chose has its settings here, and the picture changes as you change them." = "你选中项目的设置就在这里，更改时图也会随之变化。";
+"Whether ads, trackers and malware sites are blocked" = "是否拦截广告、跟踪器和恶意网站";
+"Your menu bar" = "你的菜单栏";

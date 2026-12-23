@@ -155,6 +155,33 @@ public final class FirewallRules: ObservableObject {
         return .blocking
     }
 
+    /// The lists the popover's switch turned off (#974), put back when it's
+    /// turned on again.
+    public static let listsBeforeOffKey = "blocklistsBeforeOff"
+
+    /// Whether ads are blocked here now: lists chosen, not paused, not off
+    /// on this network. What the popover's switch shows (#974).
+    public func blocksAds(on network: CurrentNetwork?) -> Bool {
+        !lists.isEmpty && listsState(on: network) == .blocking
+    }
+
+    /// Ad blocking on or off, from the popover's switch (#974). Off keeps
+    /// the lists that were chosen, to put back; on ends a pause and an off
+    /// on this network too, so it's on as the switch says.
+    public func setAdBlocking(_ on: Bool, network: CurrentNetwork?) {
+        if on {
+            if lists.isEmpty {
+                let saved = (defaults.stringArray(forKey: Self.listsBeforeOffKey) ?? []).compactMap(BlocklistTopic.init)
+                lists = saved.isEmpty ? Set(BlocklistTopic.allCases) : Set(saved)
+            }
+            if listsPausedUntil != nil { pauseLists(until: nil) }
+            if let network, listsPausedNetworks[network.id] != nil { resumeLists(onNetwork: network.id) }
+        } else {
+            if !lists.isEmpty { defaults.set(lists.map(\.rawValue).sorted(), forKey: Self.listsBeforeOffKey) }
+            lists = []
+        }
+    }
+
     /// Ad blocking on again: until a time, or on `network`.
     public func resumeLists(on network: CurrentNetwork?) {
         if listsPausedUntil != nil { pauseLists(until: nil); return }
