@@ -138,7 +138,7 @@ struct PopoverLiveTop: View {
 
     var body: some View {
         let down = LiveTints.down(colors), up = LiveTints.up(colors)
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 3) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text("↓ " + rate(live.latest?.down)).foregroundStyle(down)
                 Text("↑ " + rate(live.latest?.up)).foregroundStyle(up)
@@ -157,7 +157,7 @@ struct PopoverLiveTop: View {
             } else {
                 LiveGraph(samples: samples, span: .oneMinute, now: now, top: top, down: down, up: up, lineWidth: 1.2)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 30)
+                    .frame(height: 13)
                     .accessibilityHidden(true)
             }
         }

@@ -176,6 +176,21 @@ func runLiveSpeedTests() {
             Check.expectEqual(layout.rows, [.live, .today, .companies, .blocked, .connection])
         }
 
+        Check.test("the top is two lines, as tall as the buttons beside it, not 84 points (#1004)") {
+            Check.expectTrue(PopoverMetrics.topHeight <= 58, "the top is \(PopoverMetrics.topHeight) points high")
+            Check.expectTrue(PopoverMetrics.topHeight >= 54, "the window and Settings buttons beside it don't fit")
+        }
+
+        Check.test("a line under the buttons takes its room from a long list, never under the shortest (#1004)") {
+            let least: CGFloat = 330, full: CGFloat = 480
+            Check.expectEqual(MenuBarPopoverView.sectionHeight(full: full, least: least, lines: 0), full)
+            Check.expectEqual(MenuBarPopoverView.sectionHeight(full: full, least: least, lines: 44), full - 44,
+                              "the banner made the popover taller")
+            Check.expectEqual(MenuBarPopoverView.sectionHeight(full: 350, least: least, lines: 44), least,
+                              "a short list was cut under what every view needs")
+            Check.expectEqual(MenuBarPopoverView.sectionHeight(full: full, least: least, lines: -5), full)
+        }
+
         Check.test("Move Left and Move Right go one place, and stop at the ends (#994)") {
             let layout = PopoverLayout(defaults: Check.defaults("layout-move"))
             Check.expectFalse(layout.canMove(.today, by: -1))
