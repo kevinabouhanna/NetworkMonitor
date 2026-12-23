@@ -7,12 +7,6 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
 
 ## The plans
 
-Now, from Kevin's review of 1.41.0 beta 9 (23 Dec 2026):
-
-- **The menu bar's names answer a click with the tour off** (#1008): "if I click the chips on
-  the top (live speed, data used, ad blocking), I cannot click them. I can click them only in
-  the preview."
-
 Later, after the data limit (#1012), from Kevin's choice in the iPhone research (#958):
 
 - **At the data limit, only the apps you allow** (#1013): the step after it, once the limit has
@@ -28,6 +22,9 @@ Done on 23 Dec 2026, in 1.41.0 beta 12:
   and an iPhone app that could say it is for later ("we can see what we can do").
 - **The limit takes amounts under 1 GB, and the Network page's total stays current** (#1018),
   found trying it in a VM: each key was applied as it was typed, so 0.5 became 0.1.
+- **The menu bar's names answer a click with the tour off** (#1008): "if I click the chips on
+  the top (live speed, data used, ad blocking), I cannot click them. I can click them only in
+  the preview."
 
 Done on 23 Dec 2026, in 1.41.0 beta 11, from Kevin's review of beta 9:
 

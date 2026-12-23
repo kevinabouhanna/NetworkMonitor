@@ -13,7 +13,6 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 | 4 | #959 The website, version 2: less text, and a page per feature | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
 | 5.6 | #1018 The data limit takes amounts under 1 GB, and the Network page's total stays current | [Phase 1: Everyday polish](01-everyday-polish.md) |
 | 9 | #539 Short videos of features on their docs pages | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
-|  | #1008 The menu bar's names answer a click with the tour off | [Phase 1: Everyday polish](01-everyday-polish.md) |
 
 ## Later
 
