@@ -18,6 +18,8 @@ enum AppPalette {
     static let connections = dynamic(light: 0x0A8597, dark: 0x45D3E8)
     static let blocked = dynamic(light: 0xD3302C, dark: 0xFF6B66)
     static let hotspot = dynamic(light: 0xD9570F, dark: 0xFF9A3D)
+    /// On: ad blocking's switch and shield (#956, #974), the Dock's green.
+    static let on = dynamic(light: 0x1E8E3E, dark: 0x30D158)
 
     /// Blocked, mixed into the window's background: Ads and Trackers' bars
     /// that step back while another is read, and a bar's part that isn't the

@@ -37,8 +37,14 @@ public final class AppearanceState: ObservableObject {
     @Published public var page: SettingsPage = .appearance
     @Published public var pick: AppearancePick = .part(.live)
     @Published public var wallpaper: NSImage?
+    /// The page's tour (#974).
+    public let tour: AppearanceTour
+    /// Wide enough for the settings to sit in the picture (#974).
+    @Published public var isWide = true
 
-    public init() {}
+    public init(tour: AppearanceTour = AppearanceTour()) {
+        self.tour = tour
+    }
 
     /// One of the popover's views, chosen: the picture's popover shows it
     /// and the panel its options (#950). The one way they're chosen
@@ -130,6 +136,9 @@ struct AppearancePane: View {
     @ObservedObject var placement: AppPlacementSetting
     @ObservedObject var layout: PopoverLayout
     @ObservedObject var colors: MenuBarColors
+    @ObservedObject var tour: AppearanceTour
+    /// The window's own appearance, for the settings drawn on the picture.
+    @Environment(\.colorScheme) private var scheme
 
     init(model: MonitorViewModel, state: AppearanceState, pane: SettingsPaneState, actions: PopoverActions = PopoverActions()) {
         self.model = model
@@ -139,24 +148,93 @@ struct AppearancePane: View {
         self.placement = .shared
         self.layout = model.popoverLayout
         self.colors = model.menuBarColors
+        self.tour = state.tour
     }
 
-    /// The picture on top and its panel under it, scrolling as one: the
-    /// panel's rows are Settings' own, as wide as they were in General. Side
-    /// by side, the speed colors and the switches didn't fit beside it.
+    /// Every part by name above the picture (#974). On a wide window the
+    /// settings of what's chosen sit in the picture, beside the popover,
+    /// where the wallpaper was empty: Kevin, 23 Dec 2026, "on a big screen I
+    /// have a lot of empty space in the middle". On a narrower one they're
+    /// under it, scrolling with it.
     var body: some View {
-        AppearanceInspector(model: model, state: state, placement: placement, layout: layout, colors: colors,
-                            speedTest: model.speedTest, pane: pane, actions: actions,
-                            scene: AnyView(AppearanceScene(model: model, state: state, placement: placement,
-                                                           layout: layout, colors: colors, actions: actions)))
-            .onAppear { state.loadWallpaper(for: NSApp.keyWindow?.screen ?? NSScreen.main) }
+        VStack(alignment: .leading, spacing: 10) {
+            AppearanceNames(model: model, state: state, placement: placement, layout: layout, tour: tour)
+                .padding(.horizontal, 20)
+                .padding(.top, 8)
+            // Chosen by the page's width, measured: the layout changes only
+            // when the width crosses it, so a change of setting never builds
+            // the panel again and takes the keyboard's place away.
+            if state.isWide {
+                scene(inspector: AnyView(card))
+                    .padding(.horizontal, 20)
+                    .padding(.bottom, 12)
+            } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    scene(inspector: nil)
+                        .padding(.horizontal, 20)
+                    inspector.tourStop(.settings)
+                }
+            }
+        }
+        .background(GeometryReader { proxy in
+            Color.clear.preference(key: PageWidth.self, value: proxy.size.width)
+        })
+        .onPreferenceChange(PageWidth.self) { width in
+            let wide = width >= AppearanceMetrics.wideMinWidth
+            if wide != state.isWide { state.isWide = wide }
+        }
+        .overlayPreferenceValue(TourStops.self) { anchors in
+            AppearanceTourOverlay(tour: tour, anchors: anchors)
+        }
+        .onAppear {
+            state.loadWallpaper(for: NSApp.keyWindow?.screen ?? NSScreen.main)
+            // Once laid out, so the tour has its parts to point at.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [tour] in
+                withAnimation(Motion.content) { tour.startIfFirstTime() }
+            }
+        }
     }
+
+    private func scene(inspector: AnyView?) -> some View {
+        AppearanceScene(model: model, state: state, placement: placement, layout: layout, colors: colors,
+                        actions: actions, inspector: inspector)
+    }
+
+    private var inspector: AppearanceInspector {
+        AppearanceInspector(model: model, state: state, placement: placement, layout: layout, colors: colors,
+                            speedTest: model.speedTest, pane: pane, actions: actions)
+    }
+
+    /// The settings on the picture: in the window's own appearance, on a
+    /// card, as a window over the wallpaper.
+    private var card: some View {
+        inspector
+            // Opaque, as a window is: a material went grey over a dark
+            // wallpaper in Light Mode.
+            .background(RoundedRectangle(cornerRadius: 14, style: .continuous)
+                .fill(Color(nsColor: .windowBackgroundColor)))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(Color.primary.opacity(0.12)))
+            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .shadow(color: .black.opacity(0.3), radius: 14, y: 6)
+            .environment(\.colorScheme, scheme)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(L("Settings"))
+    }
+}
+
+/// The Appearance page's width, for where its settings go.
+struct PageWidth: PreferenceKey {
+    static var defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
 
 enum AppearanceMetrics {
     /// The least the picture is: the popover, as tall as it is, sets more.
     static let sceneMinHeight: CGFloat = 400
     static let barHeight: CGFloat = 30
+    /// The page's width from which the settings sit in the picture (#974):
+    /// room for them (about 440) beside the popover.
+    static let wideMinWidth: CGFloat = 900
 }
 
 // MARK: - The picture
@@ -173,6 +251,9 @@ struct AppearanceScene: View {
     @ObservedObject var layout: PopoverLayout
     @ObservedObject var colors: MenuBarColors
     var actions = PopoverActions()
+    /// The settings of what's chosen, drawn in the picture beside the
+    /// popover on a wide window (#974); nil when they're under it.
+    var inspector: AnyView? = nil
 
     /// A quiet gradient for when the wallpaper can't be read: the app's
     /// blues, dark enough for the bar's white.
@@ -184,10 +265,17 @@ struct AppearanceScene: View {
         VStack(spacing: 0) {
             // The figures move: drawn again every second while it's open.
             TimelineView(.periodic(from: .now, by: 1)) { _ in menuBar }
+                .tourStop(.menuBar)
             HStack(alignment: .top, spacing: 16) {
                 VStack(alignment: .leading, spacing: 12) {
+                    if let inspector {
+                        inspector
+                            .frame(maxWidth: .infinity, alignment: .topLeading)
+                            .tourStop(.settings)
+                    }
                     Spacer(minLength: 12)
                     TimelineView(.periodic(from: .now, by: 1)) { _ in dock }
+                        .tourStop(.dock)
                         .frame(maxWidth: .infinity)
                 }
                 if placement.placement.showsMenuBar {
@@ -286,7 +374,7 @@ struct AppearanceScene: View {
     private func partButton(_ part: MenuBarPart) -> some View {
         let picked = state.pick == .part(part)
         return Button { state.pick = .part(part) } label: {
-            partImage(part)
+            MenuBarPartPicture(part: part, model: model, placement: placement)
                 .padding(.horizontal, 4)
                 .frame(height: AppearanceMetrics.barHeight - 4)
                 .background(RoundedRectangle(cornerRadius: 5).fill(picked ? Color.accentColor.opacity(0.3) : .clear))
@@ -298,45 +386,6 @@ struct AppearanceScene: View {
         .accessibilityLabel(part.title)
         .accessibilityValue(spoken(part))
         .help(part.title)
-    }
-
-    /// A template, in the menu bar's own colour, is white on the picture's
-    /// dark bar, as macOS draws it there (#956).
-    @ViewBuilder
-    private func partImage(_ part: MenuBarPart) -> some View {
-        let drawn = barImage(part)
-        if drawn.isTemplate {
-            Image(nsImage: drawn).renderingMode(.template).foregroundStyle(.white)
-        } else {
-            Image(nsImage: image(part))
-        }
-    }
-
-    /// The part as the menu bar draws it now, on the picture's dark bar:
-    /// the app's own pictures, which take their colors from the appearance
-    /// they're drawn in, and drew a light bar's dim ones here.
-    private func image(_ part: MenuBarPart) -> NSImage {
-        let drawn = barImage(part)
-        let onDark = NSImage(size: drawn.size, flipped: false) { rect in
-            NSAppearance(named: .darkAqua)?.performAsCurrentDrawingAppearance { drawn.draw(in: rect) }
-            return true
-        }
-        onDark.cacheMode = .never
-        return onDark
-    }
-
-    private func barImage(_ part: MenuBarPart) -> NSImage {
-        guard part != .live else {
-            let shows: MenuBarShows = placement.liveShowsIcon ? .icon : placement.menuBarShows
-            switch shows {
-            case .speeds:            return model.menuBarImage
-            case .download, .upload: return MenuBarPartImage.oneSpeed(model.readout, upload: shows == .upload)
-            case .icon:              return model.menuBarIcon.image
-            }
-        }
-        let figure = model.menuBarFigures.figure(part)
-            ?? MenuBarFigure(figure: "…", label: "", spoken: "", tooltip: "")
-        return MenuBarPartImage.image(figure, part: part)
     }
 
     private func spoken(_ part: MenuBarPart) -> String {
@@ -365,6 +414,7 @@ struct AppearanceScene: View {
                 .fixedSize()
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(L("Popover"))
+                .tourStop(.popover)
             let hidden = layout.rows.filter { !layout.isShown($0) }
             if !hidden.isEmpty {
                 HStack(spacing: 4) {
@@ -408,8 +458,10 @@ struct AppearanceScene: View {
         .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color.white.opacity(0.2)))
     }
 
+    private var dockImage: NSImage { Self.dockImage(model: model, placement: placement) }
+
     /// The Dock icon as it is, or would be: what it shows, or the app's.
-    private var dockImage: NSImage {
+    static func dockImage(model: MonitorViewModel, placement: AppPlacementSetting) -> NSImage {
         guard placement.drawsOnDock else { return NSApp.applicationIconImage }
         let shows = placement.dockShows
         let figures = model.menuBarFigures
@@ -429,6 +481,52 @@ struct AppearanceScene: View {
     }
 }
 
+/// A part of the menu bar as the menu bar draws it now, on a dark bar: the
+/// picture in Settings › Appearance (#936) and setup's (#974).
+struct MenuBarPartPicture: View {
+    let part: MenuBarPart
+    let model: MonitorViewModel
+    @ObservedObject var placement: AppPlacementSetting
+
+    /// A template, in the menu bar's own colour, is white on the picture's
+    /// dark bar, as macOS draws it there (#956).
+    var body: some View {
+        let drawn = barImage
+        if drawn.isTemplate {
+            Image(nsImage: drawn).renderingMode(.template).foregroundStyle(.white)
+        } else {
+            Image(nsImage: image)
+        }
+    }
+
+    /// The part as the menu bar draws it now, on the picture's dark bar:
+    /// the app's own pictures, which take their colors from the appearance
+    /// they're drawn in, and drew a light bar's dim ones here.
+    private var image: NSImage {
+        let drawn = barImage
+        let onDark = NSImage(size: drawn.size, flipped: false) { rect in
+            NSAppearance(named: .darkAqua)?.performAsCurrentDrawingAppearance { drawn.draw(in: rect) }
+            return true
+        }
+        onDark.cacheMode = .never
+        return onDark
+    }
+
+    private var barImage: NSImage {
+        guard part != .live else {
+            let shows: MenuBarShows = placement.liveShowsIcon ? .icon : placement.menuBarShows
+            switch shows {
+            case .speeds:            return model.menuBarImage
+            case .download, .upload: return MenuBarPartImage.oneSpeed(model.readout, upload: shows == .upload)
+            case .icon:              return model.menuBarIcon.image
+            }
+        }
+        let figure = model.menuBarFigures.figure(part)
+            ?? MenuBarFigure(figure: "…", label: "", spoken: "", tooltip: "")
+        return MenuBarPartImage.image(figure, part: part)
+    }
+}
+
 // MARK: - The panel
 
 /// The options of what's chosen in the picture, in Settings' grouped form.
@@ -442,12 +540,9 @@ struct AppearanceInspector: View {
     /// Custom… for the speed colors: General's own state, which it had.
     @ObservedObject var pane: SettingsPaneState
     var actions = PopoverActions()
-    /// The picture, above the options.
-    let scene: AnyView
 
     var body: some View {
         Form {
-            Section {} header: { scene.padding(.bottom, 6) }
             switch state.pick {
             case .part(let part):        partSections(part)
             case .popover(let section):  PopoverViewSections(section: section, model: model, layout: layout,

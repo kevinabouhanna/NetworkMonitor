@@ -427,6 +427,29 @@ func runAccessibilityTests() {
                 Check.expectTrue(model.popoverLayout.isShown(.today), "the dotted + didn't show Data again")
                 press(L("Dock icon"))
                 Check.expectEqual(main.appearance.pick, .dock, "the Dock isn't chosen")
+                // Every part by name, above the picture (#974): each a
+                // button that chooses it.
+                for (group, title, pick) in [(L("Popover"), PopoverSection.companies.title, AppearancePick.popover(.companies)),
+                                             (L("Menu bar"), MenuBarPart.ads.title, .part(.ads)),
+                                             (L("Dock"), L("Dock icon"), .dock)] {
+                    press(L("%@: %@", group, title))
+                    Check.expectEqual(main.appearance.pick, pick, "\(group): \(title) didn't choose it")
+                }
+                // The tour (#974): Next through every stop, Back, then Done.
+                let tour = main.appearance.tour
+                press(L("Take the Tour"))
+                Check.expectEqual(tour.stop, .names, "Take the Tour didn't start at the names")
+                settle { AccessibilityAudit.namesOwnWindow(titled: window.title).contains(L("Skip Tour")) }
+                Check.expectTrue(AccessibilityAudit.namesOwnWindow(titled: window.title).contains(L("Skip Tour")),
+                                 "the tour's card isn't read")
+                press(L("Next"))
+                Check.expectEqual(tour.stop, .menuBar)
+                press(L("Previous Step"))
+                Check.expectEqual(tour.stop, .names)
+                for _ in 1..<AppearanceTourStop.allCases.count { press(L("Next")) }
+                Check.expectEqual(tour.stop, .again, "the last stop isn't Take the Tour")
+                press(L("Done"))
+                Check.expectFalse(tour.isOn, "Done didn't end the tour")
             } }
             // Appearance and General in the toolbar, as every section's
             // switch is: over the page, a click on General did nothing (#946).
@@ -588,10 +611,10 @@ func runAccessibilityTests() {
             // The welcome window (#134), with its update switch (#710).
             // Its first two steps (#940): each card named, with its number
             // or whether it's chosen.
-            for step in [OnboardingStep.parts, .placement] {
+            for step in [OnboardingStep.parts, .placement, .look] {
                 Check.test("The welcome window's \(step) step names everything VoiceOver reads\(language)") {
                     let welcome = WelcomeWindowController(filter: model.filter, wifiNames: model.wifiNames,
-                                                          updates: model.updates)
+                                                          updates: model.updates, model: model)
                     welcome.onboarding.step = step
                     welcome.window.placeOutOfSight()
                     RunLoop.main.run(until: Date().addingTimeInterval(0.6))
@@ -602,10 +625,22 @@ func runAccessibilityTests() {
                     }
                     for problem in problems { Check.expectTrue(false, problem.description) }
                     let names = AccessibilityAudit.namesOwnWindow(titled: welcome.window.title)
-                    let cards = step == .parts ? MenuBarPart.allCases.map(\.title) : AppPlacement.allCases.map(\.label)
-                    for card in cards + [L("Next")] {
+                    let cards: [String]
+                    switch step {
+                    case .parts:     cards = MenuBarPart.allCases.map(\.title)
+                    case .placement: cards = AppPlacement.allCases.map(\.label)
+                    // Make it yours (#974): the popover's views, each named,
+                    // with a menu bar; what the Dock icon shows, with a Dock.
+                    default:
+                        let placement = AppPlacementSetting.shared
+                        cards = (placement.placement.showsMenuBar
+                                 ? PopoverSection.allCases.map { L("Show %@ in the popover", $0.title) } : [])
+                            + (placement.placement.showsDock ? [L("Dock icon shows")] : [])
+                    }
+                    for card in cards + [L("Preview of your menu bar and Dock")] {
                         Check.expectTrue(names.contains(card), "no \(card) in \(names)")
                     }
+                    Check.expectTrue(names.contains(L("Next")) || names.contains(L("Done")), "no Next or Done in \(names)")
                 }
             }
             Check.test("The welcome window names everything VoiceOver reads\(language)") {

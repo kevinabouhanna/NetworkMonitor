@@ -93,7 +93,8 @@ func runKeyboardTests() {
         model.updates.previewsSettings = true
 
         Check.test("the welcome window: each stop named, every control reached (#710)") {
-            let welcome = WelcomeWindowController(filter: model.filter, wifiNames: model.wifiNames, updates: model.updates)
+            let welcome = WelcomeWindowController(filter: model.filter, wifiNames: model.wifiNames, updates: model.updates,
+                                                  model: model)
             place(welcome.window)
             // Each step (#940).
             for step in OnboardingStep.allCases {
@@ -136,6 +137,25 @@ func runKeyboardTests() {
                         settle(0.8)
                         expectNoProblems(window, "settings, Appearance, \(name)")
                     }
+                }
+                // Narrower, the settings under the picture (#974); and the
+                // tour's card over the page.
+                Check.test("the main window › settings › Appearance, narrow: each stop named, once, every control reached (#974)") {
+                    main.show(.settings)
+                    let frame = window.frame
+                    defer { window.setFrame(frame, display: true) }
+                    window.setFrame(NSRect(x: frame.minX, y: frame.minY, width: 930,
+                                           height: frame.height), display: true)
+                    main.appearance.choose(.part(.live), in: model)
+                    settle(0.8)
+                    expectNoProblems(window, "settings, Appearance, narrow")
+                }
+                Check.test("the main window › settings › Appearance's tour: each stop named, once, every control reached (#974)") {
+                    main.show(.settings)
+                    main.appearance.tour.start()
+                    defer { main.appearance.tour.finish() }
+                    settle(0.8)
+                    expectNoProblems(window, "settings, Appearance's tour")
                 }
                 Check.test("the main window › settings › General: each stop named, once, every control reached") {
                     main.show(.settings)

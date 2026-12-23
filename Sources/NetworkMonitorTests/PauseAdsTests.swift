@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import FirewallPolicy
 import NetworkMonitorCore
 
 /// Pausing ad blocking from the menu bar (#600): the popover's Ads blocked
@@ -44,6 +45,26 @@ func runPauseAdsTests() {
             Check.expectEqual(firewall.listsState(on: office), .blocking)
         }
 
+        Check.test("the popover's switch (#974): off keeps the lists to put back; on ends a pause and an off here") {
+            let firewall = rules("switch-974")
+            Check.expectTrue(firewall.blocksAds(on: office))
+            firewall.setAdBlocking(false, network: office)
+            Check.expectTrue(firewall.lists.isEmpty)
+            Check.expectFalse(firewall.blocksAds(on: office))
+            firewall.setAdBlocking(true, network: office)
+            Check.expectEqual(firewall.lists, [.ads], "the lists that were on come back, not every list")
+            firewall.pauseListsForAnHour()
+            firewall.pauseLists(on: office, true)
+            Check.expectFalse(firewall.blocksAds(on: office), "paused reads as off")
+            firewall.setAdBlocking(true, network: office)
+            Check.expectTrue(firewall.blocksAds(on: office), "on ends the pause and the off here")
+            Check.expectEqual(firewall.listsState(on: office), .blocking)
+            let fresh = rules("switch-974-fresh")
+            fresh.lists = []
+            fresh.setAdBlocking(true, network: nil)
+            Check.expectEqual(fresh.lists, Set(BlocklistTopic.allCases), "never set up: every list")
+        }
+
         Check.test("Until Tomorrow ends at the start of the next day") {
             let firewall = rules("pause-600-tomorrow")
             var calendar = Calendar(identifier: .gregorian)
@@ -57,8 +78,8 @@ func runPauseAdsTests() {
     }
 
     // Reads a window, so in a VM while the screen is locked (#675).
-    Check.windowSuite("Pause ad blocking from the menu bar (#600): the bar's window") {
-        Check.test("the bar names everything VoiceOver reads, and Tab reaches its button") {
+    Check.windowSuite("Ad blocking's switch in the popover (#600, #974): its window") {
+        Check.test("the switch names everything VoiceOver reads, and Tab reaches it and the pauses") {
             OutOfSight.startApp()
             KeyboardTour.start()
             defer { KeyboardTour.stop() }
@@ -66,14 +87,17 @@ func runPauseAdsTests() {
             let filter = FilterController()
             let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 320, height: 60),
                                   styleMask: [.titled], backing: .buffered, defer: false)
-            window.title = "Pause bar"
-            window.contentView = NSHostingView(rootView: PopoverAdsPauseBar(firewall: firewall, filter: filter,
-                                                                            network: office))
+            window.title = "Ad blocking switch"
+            window.setContentSize(NSSize(width: 320, height: 220))
+            window.contentView = NSHostingView(rootView: AdBlockingSwitch(firewall: firewall, filter: filter,
+                                                                          network: office) { on in
+                firewall.setAdBlocking(on, network: office)
+            })
             window.placeOutOfSight()
             defer { window.orderOut(nil) }
-            let symbols: Set<String> = ["pause.fill", "shield.slash", "shield.lefthalf.filled", "exclamationmark.shield"]
+            let symbols: Set<String> = ["checkmark.shield.fill", "shield.slash"]
 
-            for (state, button) in [("blocking", L("Pause")), ("paused", L("Resume")), ("off here", L("Turn On Here"))] {
+            for (state, button) in [("blocking", L("Pause for 1 Hour")), ("paused", L("Ad blocking")), ("off here", L("Ad blocking"))] {
                 switch state {
                 case "paused": firewall.pauseListsForAnHour()
                 case "off here":
@@ -83,7 +107,7 @@ func runPauseAdsTests() {
                 }
                 RunLoop.main.run(until: Date().addingTimeInterval(0.5))
                 guard let problems = AccessibilityAudit.auditOwnWindow(titled: window.title, symbols: symbols) else {
-                    Check.expectTrue(false, "couldn't read the bar's accessibility tree, \(state)")
+                    Check.expectTrue(false, "couldn't read the switch's accessibility tree, \(state)")
                     continue
                 }
                 for problem in problems { Check.expectTrue(false, "\(state): \(problem.description)") }

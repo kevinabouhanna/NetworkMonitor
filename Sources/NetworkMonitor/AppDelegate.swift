@@ -146,6 +146,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private var uninstalling = false
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Settings' tour starts by itself the first time, in the app only
+        // (#974): never in tests or pictures.
+        AppearanceTour.startsByItself = true
         setUpStatusItem()
         setUpPopover()
         // Before anything can open a window, so the first one finds the app
@@ -198,7 +201,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         let controller = welcomeController ?? WelcomeWindowController(filter: model.filter,
                                                                        wifiNames: model.wifiNames,
                                                                        updates: model.updates,
-                                                                       metering: model.metering)
+                                                                       metering: model.metering,
+                                                                       model: model)
+        // "Show me around Settings" (#974): Appearance, and its tour.
+        controller.onShowAround = { [weak self] in
+            guard let self else { return }
+            self.main.appearance.page = .appearance
+            self.show(section: .settings)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
+                self?.main.appearance.tour.start()
+            }
+        }
         controller.window.delegate = self
         welcomeController = controller
         present(controller.window, reposition: !controller.window.isVisible)
