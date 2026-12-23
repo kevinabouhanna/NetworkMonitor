@@ -497,7 +497,9 @@ public enum ConnectionsReport {
     /// named, "Google Chrome, Slack and 1 more · United States" (#978).
     static func names(in sections: [ConnectionsGroup.Section]) -> String? {
         let parts = [ConnectionsDimension.app, .country].compactMap { dimension -> String? in
-            let titles = sections.first { $0.dimension == dimension }?.items.map(\.title) ?? []
+            // Two copies of one tool share a name: said once.
+            var seen = Set<String>()
+            let titles = (sections.first { $0.dimension == dimension }?.items.map(\.title) ?? []).filter { seen.insert($0).inserted }
             guard !titles.isEmpty else { return nil }
             let shown = titles.prefix(2).joined(separator: L(", "))
             return titles.count > 2 ? L("%@ and %@ more", shown, String(titles.count - 2)) : shown

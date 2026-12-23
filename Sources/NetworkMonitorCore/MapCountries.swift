@@ -36,7 +36,8 @@ struct MapCountries: View {
     var body: some View {
         let entries = entries
         VStack(alignment: .leading, spacing: 5) {
-            if model.measure == .bytes, !entries.isEmpty {
+            // Without a country to start from there are no arcs to explain.
+            if model.measure == .bytes, model.home != nil, !entries.isEmpty {
                 MapLegend(direction: model.direction, showsCameIn: entries.contains(where: \.place.cameIn))
             }
             if !entries.isEmpty {

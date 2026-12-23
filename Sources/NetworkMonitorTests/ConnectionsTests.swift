@@ -61,6 +61,13 @@ func runConnectionsTests() {
             }
             Check.expectEqual(ConnectionsReport.groups(busy, locale: english).first?.item.subtitle,
                               L("%@ and %@ more", ["A", "B"].joined(separator: L(", ")), "2") + " · United States")
+            // Two copies of curl, one name.
+            let copies = ["/usr/bin/curl", "/opt/curl"].map {
+                Connection(usage: ServerUsage(appKey: $0, address: "17.0.0.1", bytesIn: 5, bytesOut: 0,
+                                              firstSeen: reference, appName: "curl"),
+                           country: "US", owner: owner("Apple"))
+            }
+            Check.expectEqual(ConnectionsReport.groups(copies, locale: english).first?.item.subtitle, "curl · United States")
         }
 
         // What Group by Apps and Countries were for (#978).
