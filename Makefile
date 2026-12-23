@@ -1,4 +1,4 @@
-.PHONY: all build test hooks design-shots review app universal dmg run install install-only update helper helper-no-daemon metering-report uninstall icon geodata public-suffixes dmg-background site-check asset-check translation-check docs-check plan-check extension-test extension-zip extension-shots docs-site docs-anchors translation-review site-shots site-trees site-audit clean
+.PHONY: all build test hooks design-shots review app universal dmg run install install-only update helper helper-no-daemon metering-report uninstall icon geodata public-suffixes dmg-background site-check site-map asset-check translation-check docs-check plan-check extension-test extension-zip extension-shots docs-site docs-anchors translation-review site-shots site-trees site-audit clean
 
 all: test app
 
@@ -138,6 +138,11 @@ site-check: build/site-shots
 # CI runs it on every pull request, here and on the site.
 asset-check: build/site-shots
 	@build/site-shots coverage --site $(SITE)
+
+# The website's moving Connections map (#988), drawn again from MapArcs.swift, the
+# palette and world.bin: when any of them changes.
+site-map:
+	@python3 -I Scripts/site-map.py $(SITE)
 
 # Each English page for people using the app (README.md, SECURITY.md, docs/)
 # changed in this branch has its translations changed too, or the pull
