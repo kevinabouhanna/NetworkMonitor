@@ -1690,6 +1690,7 @@ public final class UsageHistory {
             appQuery.bind(range + appValues)
             var apps: [String: AppTotals] = [:]
             var appKinds: [String: [NetworkFingerprint.Kind: Int64]] = [:]
+            var appKindsOut = appKinds
             while try appQuery.step() {
                 let key = appQuery.string(0) ?? ""
                 let parent: ParentApp? = appQuery.string(4).map {
@@ -1707,9 +1708,10 @@ public final class UsageHistory {
                 apps[key] = totals
                 let kind = (NetworkFingerprint.Kind(rawValue: appQuery.string(9) ?? "") ?? .other).charted
                 appKinds[key, default: [:]][kind, default: 0] += inBytes + outBytes
+                if outBytes > 0 { appKindsOut[key, default: [:]][kind, default: 0] += outBytes }
             }
             let partitioned = UsageRow.partition(apps: apps, lastActivity: [:], now: period.start,
-                                                 kinds: appKinds)
+                                                 kinds: appKinds, kindsOut: appKindsOut)
 
             // Networks: the period's visits grouped by where they were, named
             // after the most recent one.

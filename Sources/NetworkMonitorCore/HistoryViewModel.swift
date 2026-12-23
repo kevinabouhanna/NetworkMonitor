@@ -190,6 +190,7 @@ public final class HistoryViewModel: ObservableObject {
     /// A click on the Data Today widget (#108): a day, or today narrowed to one
     /// of its apps. Every network, as the widget counts them.
     public func showFromWidget(day: Date, app: String?) {
+        direction = .both
         show(HistoryPeriod(scale: .day, containing: day, calendar: calendar), filter: HistoryFilter(appKey: app))
     }
 

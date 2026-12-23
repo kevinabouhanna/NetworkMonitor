@@ -31,6 +31,13 @@ public final class IncomingConnections {
     /// starts at 32768, Windows, iPhones and Macs at 49152.
     static let firstClientPort = 32_768
 
+    /// What macOS itself serves: a web server, sharing files, screens, printers
+    /// and media, Remote Login, Remote Management and AirPlay. An app never
+    /// opens a connection from one of these, so one here came in even when a
+    /// router on the way gave the far end a low port. macOS's own processes
+    /// can't be asked whether they listen.
+    static let servicePorts: Set<Int> = [22, 80, 88, 139, 443, 445, 548, 631, 3283, 3689, 5000, 5900, 7000]
+
     /// `connection` is the whole label, both ends and their ports.
     public func cameIn(_ connection: String, pid: Int32, localPort: Int, remotePort: Int) -> Bool {
         seen.insert(connection)
@@ -39,6 +46,8 @@ public final class IncomingConnections {
         if localPort >= Self.firstOwnPort, remotePort < Self.firstClientPort {
             answer = false
         } else if localPort < Self.firstClientPort, remotePort >= Self.firstClientPort {
+            answer = true
+        } else if Self.servicePorts.contains(localPort), remotePort >= 1_024, !Self.servicePorts.contains(remotePort) {
             answer = true
         } else {
             answer = isListening(pid, localPort)

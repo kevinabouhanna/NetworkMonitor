@@ -125,6 +125,12 @@ func runDirectionTests() {
             Check.expectEqual(usage.shown(usage.report.apps).map(\.displayName), ["Chrome", "Teams"])
         }
 
+        Check.test("a click on the widget shows both directions, as it does") {
+            usage.direction = .up
+            usage.showFromWidget(day: Date(), app: nil)
+            Check.expectEqual(usage.direction, .both)
+        }
+
         Check.test("Escape and Show everything let go of it, and Blocked has none") {
             connections.measure = .bytes
             connections.direction = .up

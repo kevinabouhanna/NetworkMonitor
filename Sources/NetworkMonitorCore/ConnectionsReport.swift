@@ -79,21 +79,27 @@ public enum StartedBy: String, CaseIterable, Identifiable {
                 += ByteCounts(bytesIn: item.bytesIn, bytesOut: item.bytesOut)
         }
         guard !left.isEmpty else { return servers }
-        func take(_ usage: ServerUsage, _ bytes: ByteCounts) -> ServerUsage {
-            ServerUsage(appKey: usage.appKey, address: usage.address,
+        /// Without `bytes`, and what of them it didn't hold.
+        func take(_ usage: ServerUsage, _ bytes: ByteCounts) -> (ServerUsage, ByteCounts) {
+            let missing = ByteCounts(bytesIn: max(bytes.bytesIn - usage.bytesIn, 0),
+                                     bytesOut: max(bytes.bytesOut - usage.bytesOut, 0))
+            return (ServerUsage(appKey: usage.appKey, address: usage.address,
                         bytesIn: max(usage.bytesIn - bytes.bytesIn, 0), bytesOut: max(usage.bytesOut - bytes.bytesOut, 0),
                         firstSeen: usage.firstSeen, appName: usage.appName, bundlePath: usage.bundlePath,
                         isSystem: usage.isSystem, parentName: usage.parentName, name: usage.name,
-                        otherNames: usage.otherNames)
+                        otherNames: usage.otherNames), missing)
         }
         var own = servers.map { usage -> ServerUsage in
-            guard let bytes = left[usage.appKey]?.removeValue(forKey: usage.address) else { return usage }
-            return take(usage, bytes)
+            guard let bytes = left[usage.appKey]?[usage.address] else { return usage }
+            let (rest, missing) = take(usage, bytes)
+            left[usage.appKey]?[usage.address] = missing
+            return rest
         }
-        // One past the app's hourly limit was added up with its other servers.
+        // One past the app's hourly limit was added up with its other servers,
+        // in some hours if not in all of them.
         for (app, addresses) in left {
             guard let index = own.firstIndex(where: { $0.appKey == app && $0.address == UsageHistory.otherServers }) else { continue }
-            for bytes in addresses.values { own[index] = take(own[index], bytes) }
+            for bytes in addresses.values { own[index] = take(own[index], bytes).0 }
         }
         return own.filter { $0.total > 0 }
     }

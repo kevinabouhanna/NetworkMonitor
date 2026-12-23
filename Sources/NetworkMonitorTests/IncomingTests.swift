@@ -26,6 +26,7 @@ func runIncomingTests() {
             Check.expectFalse(origins.cameIn("a", pid: 1, localPort: 54_000, remotePort: 443), "a web page")
             Check.expectTrue(origins.cameIn("b", pid: 1, localPort: 7_000, remotePort: 50_000), "AirPlay")
             Check.expectTrue(origins.cameIn("c", pid: 1, localPort: 22, remotePort: 40_000), "from Linux")
+            Check.expectTrue(origins.cameIn("n", pid: 1, localPort: 22, remotePort: 14_023), "through a router that gave it a low port")
             Check.expectEqual(asked, [], "nothing to ask: the ports say")
             Check.expectTrue(origins.cameIn("d", pid: 1, localPort: 51_413, remotePort: 60_000))
             Check.expectFalse(origins.cameIn("e", pid: 1, localPort: 55_000, remotePort: 60_000), "a guess is never incoming")
@@ -68,6 +69,12 @@ func runIncomingTests() {
             Check.expectTrue(own.contains("2a02:a03f:1:2:9999::1"))
             Check.expectFalse(own.contains("2a02:a03f:1:3::1"))
             Check.expectFalse(own.contains("52.112.0.1"))
+            // A VPN's tunnel can be primary: the Wi-Fi's own still counts.
+            let read = MacAddresses.publicIPv6(in: [
+                "State:/Network/Interface/en0/IPv6": ["Addresses": ["fe80::1", "2a02:a03f:1:2::10"]],
+                "State:/Network/Interface/utun4/IPv6": ["Addresses": ["2a09:bac0::5"]],
+            ])
+            Check.expectEqual(read, [IPAddress("2a02:a03f:1:2::10")!])
         }
 
         Check.test("what was reached goes by its name in System Settings") {
@@ -107,6 +114,10 @@ func runIncomingTests() {
         Check.test("one past the hourly limit is taken from the app's other servers") {
             let left = StartedBy.split([usage(transmission, UsageHistory.otherServers, 500, 100)], incoming: [incoming[1]])
             Check.expectEqual(left.map(\.bytesIn), [300])
+            // Under its own address in one hour and with the others in another.
+            let both = StartedBy.split([usage(transmission, "52.112.0.1", 50, 60), usage(transmission, UsageHistory.otherServers, 500, 100)],
+                                       incoming: [incoming[1]])
+            Check.expectEqual(both.map(\.bytesIn), [350], "150 of the 200 were with the others")
         }
 
         Check.test("under Others the total holds your own network too") {
@@ -238,12 +249,17 @@ func runIncomingTests() {
             monitor.incoming.preview([IncomingArrival(address: "192.168.1.42", place: .ownNetwork,
                                                       country: nil, appKey: control.key, reached: L("AirPlay Receiver"))])
             window.direction = .up
+            window.setKind(.hotspot)
             window.showsRules = true
+            // Came in since the window last read.
+            history.recordIncoming([seen(control, "192.168.1.77", port: 7000, .ownNetwork)], now: now)
             window.showIncoming()
             Check.expectEqual(window.startedBy, .others)
             Check.expectEqual(window.direction, .both)
             Check.expectFalse(window.showsRules)
             Check.expectTrue(monitor.incoming.arrivals.isEmpty)
+            Check.expectNil(window.kind)
+            waitUntil("the new device isn't in the list") { window.groups.contains { $0.item.title == "192.168.1.77" } }
             window.showEverything()
         }
 
@@ -260,6 +276,13 @@ func runIncomingTests() {
     Check.suite("A device new to this Mac (#955)") {
         let history = UsageHistory(databaseURL: folder.appendingPathComponent("watch.sqlite"))
         let defaults = Check.defaults("incoming-watch")
+        let counted = UsageHistory(databaseURL: folder.appendingPathComponent("glance.sqlite"))
+        counted.join(network, label: "Net A", switched: false, now: Date())
+        counted.recordInterface(bytesIn: 1_200, bytesOut: 160, now: Date())
+        counted.recordApps([(chrome, 900, 100), (transmission, 300, 60)],
+                           servers: [chrome.key: ["142.250.0.1": ByteCounts(bytesIn: 900, bytesOut: 100)],
+                                     transmission.key: ["52.112.0.1": ByteCounts(bytesIn: 300, bytesOut: 60)]], now: Date())
+        counted.recordIncoming([seen(transmission, "52.112.0.1", port: 51_413, .internet)], now: Date())
         func watch(_ notifier: RecordingNotifier) -> IncomingWatch {
             let watch = IncomingWatch(history: history, defaults: defaults, gather: 0.05,
                                       country: { _, answer in answer("FR") })
@@ -271,8 +294,8 @@ func runIncomingTests() {
 
         Check.test("it's said once, in the line and in a notification") {
             let phone = seen(control, "192.168.1.42", port: 7000, .ownNetwork)
-            first.saw([phone])
-            first.saw([phone])
+            first.saw([phone], on: "home")
+            first.saw([phone], on: "home")
             Check.expectEqual(first.arrivals.count, 1)
             waitUntil("no notification") { !notifier.posted.isEmpty }
             Check.expectEqual(notifier.posted.map(\.title), [L("%@ reached %@", "192.168.1.42", L("AirPlay Receiver"))])
@@ -281,17 +304,34 @@ func runIncomingTests() {
         }
 
         Check.test("from the internet it's once for each app, however many strangers") {
-            first.saw((1...50).map { seen(transmission, "52.112.0.\($0)", port: 51_413, .internet) })
+            first.saw((1...50).map { seen(transmission, "52.112.0.\($0)", port: 51_413, .internet) }, on: "home")
             Check.expectEqual(first.arrivals.count, 1)
             Check.expectEqual(first.arrivals.first?.who, L("A device in %@", ConnectionsReport.countryName("FR")))
             first.dismiss()
         }
 
         Check.test("a device's IPv6 address, another each day, is new once for each app") {
-            first.saw([seen(chrome, "2a02:a03f:1:2::5", port: 8000, .ownNetworkCounted)])
-            first.saw([seen(chrome, "2a02:a03f:1:2::6", port: 8000, .ownNetworkCounted)])
+            first.saw([seen(chrome, "2a02:a03f:1:2::5", port: 8000, .ownNetworkCounted)], on: "home")
+            first.saw([seen(chrome, "2a02:a03f:1:2::6", port: 8000, .ownNetworkCounted)], on: "home")
             Check.expectEqual(first.arrivals.map(\.who), [L("A device")])
             first.dismiss()
+        }
+
+        Check.test("the same address on another network is another device") {
+            let phone = seen(chrome, "192.168.1.60", port: 8000, .ownNetwork)
+            first.saw([phone], on: "home")
+            first.saw([phone], on: "café")
+            Check.expectEqual(first.arrivals.count, 2)
+            first.dismiss()
+        }
+
+        Check.test("the popover counts no device as a company") {
+            let glance = TodayGlance(history: { counted })
+            glance.refresh()
+            waitUntil { glance.hasLoaded }
+            Check.expectEqual(glance.summary.total, 1_360, "all of it, as in the window")
+            glance.connectionsGrouping = .companies
+            Check.expectFalse(glance.groups.contains { $0.item.cameIn })
         }
 
         Check.test("two at once are one notification") {
@@ -299,7 +339,7 @@ func runIncomingTests() {
             waitUntil("the last one's notification") { notifier.posted.count >= before }
             RunLoop.main.run(until: Date() + 0.1)
             let count = notifier.posted.count
-            first.saw([seen(chrome, "192.168.1.50", port: 8000, .ownNetwork), seen(chrome, "192.168.1.51", port: 8000, .ownNetwork)])
+            first.saw([seen(chrome, "192.168.1.50", port: 8000, .ownNetwork), seen(chrome, "192.168.1.51", port: 8000, .ownNetwork)], on: "home")
             waitUntil("no notification") { notifier.posted.count > count }
             Check.expectEqual(notifier.posted.count, count + 1)
             Check.expectEqual(notifier.posted.last?.title, L("%@ new devices reached your Mac", "2"))
@@ -309,10 +349,10 @@ func runIncomingTests() {
             _ = history.knownIncoming()
             let quiet = RecordingNotifier()
             let second = watch(quiet)
-            second.saw([seen(control, "192.168.1.42", port: 7000, .ownNetwork)])
+            second.saw([seen(control, "192.168.1.42", port: 7000, .ownNetwork)], on: "home")
             Check.expectTrue(second.arrivals.isEmpty)
             second.notifies = false
-            second.saw([seen(chrome, "192.168.1.42", port: 8000, .ownNetwork)])
+            second.saw([seen(chrome, "192.168.1.42", port: 8000, .ownNetwork)], on: "home")
             Check.expectEqual(second.arrivals.count, 1)
             RunLoop.main.run(until: Date() + 0.2)
             Check.expectEqual(quiet.posted.count, 0)

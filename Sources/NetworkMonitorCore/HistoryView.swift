@@ -428,7 +428,7 @@ public struct HistoryView: View {
                 uploadShare: uploadShare(systemUp, of: report.systemTotal),
                 fraction: fraction(systemValue, of: largest),
                 kinds: systemRows.reduce(into: [:]) {
-                    $0.merge($1.kinds, uniquingKeysWith: +)
+                    $0.merge($1.kinds(model.direction), uniquingKeysWith: +)
                 },
                 isMuted: true,
                 isSelected: false,
@@ -478,7 +478,7 @@ public struct HistoryView: View {
             upload: upload(row.totalOut),
             uploadShare: uploadShare(row.totalOut, of: row.total),
             fraction: fraction(model.value(row), of: largest),
-            kinds: row.kinds,
+            kinds: row.kinds(model.direction),
             indented: indented,
             isSelected: model.filter.appKey == row.id,
             isCurrent: cursor.marks(row.id),

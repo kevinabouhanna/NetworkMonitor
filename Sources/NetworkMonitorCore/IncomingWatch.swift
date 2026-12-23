@@ -77,7 +77,7 @@ public final class OwnNetwork {
     private var prefixes = Set<UInt64>()
     private var readAt = -TimeInterval.infinity
 
-    public init(read: @escaping () -> [IPAddress] = MacAddresses.publicAddresses,
+    public init(read: @escaping () -> [IPAddress] = MacAddresses.everyPublicIPv6,
                 now: @escaping () -> TimeInterval = { ProcessInfo.processInfo.systemUptime }) {
         self.read = read
         self.now = now
@@ -109,7 +109,7 @@ public struct IncomingArrival: Identifiable, Equatable {
     /// AirPlay Receiver, or the app's name.
     public let reached: String
 
-    public var id: String { IncomingWatch.knownKey(who: address, place: place, appKey: appKey) }
+    public var id: String { address + "|" + appKey }
 
     public init(address: String, place: IncomingPlace, country: String?, appKey: String,
                 reached: String) {
@@ -186,16 +186,18 @@ public final class IncomingWatch: ObservableObject {
     /// Only the app says who, so one app hearing from the whole internet is
     /// news once. At home too when the address is one IPv6 gives a device for
     /// a day at a time: the same phone would be new every day.
-    static func knownKey(who: String, place: IncomingPlace, appKey: String) -> String {
+    ///
+    /// With the network it was on: another one's 192.168.1.20 is someone else.
+    static func knownKey(who: String, place: IncomingPlace, appKey: String, network: String) -> String {
         guard place.isOwnNetwork else { return "internet|" + appKey }
         let changes = who.contains(":") && !who.lowercased().hasPrefix("fe80:")
-        return (changes ? "ipv6" : who) + "|" + appKey
+        return network + "|" + (changes ? "ipv6" : who) + "|" + appKey
     }
 
-    /// What one sample saw come in.
-    public func saw(_ incoming: [SampleSummary.Incoming]) {
+    /// What one sample saw come in, on `network`.
+    public func saw(_ incoming: [SampleSummary.Incoming], on network: String) {
         for item in incoming {
-            let key = Self.knownKey(who: item.address, place: item.place, appKey: item.identity.key)
+            let key = Self.knownKey(who: item.address, place: item.place, appKey: item.identity.key, network: network)
             guard known.insert(key).inserted else { continue }
             history?.rememberIncoming([key])
             let reached = IncomingService.name(app: item.identity.displayName, isSystem: item.identity.isSystem,

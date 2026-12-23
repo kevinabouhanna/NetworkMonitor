@@ -629,8 +629,12 @@ public final class ConnectionsViewModel: ObservableObject {
         showEverything()
         showsRules = false
         measure = .bytes
+        // On every network, and read again: the list is up to half a minute old,
+        // and the device is newer.
+        kind = nil
         if !isCurrent { goToPresent() }
         startedBy = .others
+        reload()
     }
 
     /// Said under the total where who started a connection wasn't recorded

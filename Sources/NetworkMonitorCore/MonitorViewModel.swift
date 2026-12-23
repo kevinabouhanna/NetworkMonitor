@@ -939,7 +939,7 @@ public final class MonitorViewModel: ObservableObject {
             }
             self.lastSeenPIDs = summary.pids
             self.identityResolver.retainOnly(pids: summary.pids)
-            if !summary.incoming.isEmpty { self.incoming.saw(summary.incoming) }
+            if !summary.incoming.isEmpty { self.incoming.saw(summary.incoming, on: bucket) }
             self.store.recordAppSample(entries, servers: summary.servers, incoming: summary.incoming,
                                        localBytesIn: summary.localIn, localBytesOut: summary.localOut,
                                        sampledOn: network,
