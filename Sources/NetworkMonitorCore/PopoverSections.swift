@@ -775,13 +775,14 @@ struct PopoverConnection: View {
                         HStack(alignment: .center, spacing: 10) {
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(L("Save data on this network")).font(.system(size: 13, weight: .semibold))
-                                Text(metering.isSaving ? L("Updates and iCloud wait") : L("Everything downloads as usual"))
+                                Text(!metering.isSaving ? L("Everything downloads as usual")
+                                     : metering.holdsLowDataMode ? L("Updates and iCloud wait") : L("App updates wait"))
                                     .font(.system(size: 11)).foregroundStyle(.secondary)
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                             Spacer(minLength: 8)
                             Toggle(L("Save data on this network"), isOn: Binding(get: { metering.isSaving },
-                                                                                 set: metering.setSaving))
+                                                                                 set: setSaving))
                                 .toggleStyle(.switch)
                                 .labelsHidden()
                         }
@@ -822,6 +823,18 @@ struct PopoverConnection: View {
     }
 
     private var isHotspot: Bool { metering.verdict.isMetered }
+
+    /// Turned on for the first time, it's the moment to ask for the helper,
+    /// as on the Network page: macOS's own updates and iCloud need it.
+    private func setSaving(_ on: Bool) {
+        let isFirst = on && !metering.isEnabled
+        metering.setSaving(on)
+        guard isFirst else { return }
+        DispatchQueue.main.async {
+            guard metering.helperState != .waitingForApproval else { return }
+            if metering.ensureHelper(userAsked: true) == .waitingForApproval { HelperService.openSystemSettings() }
+        }
+    }
 
     /// The helper notice's button, as the popover's other Allow Helper:
     /// System Settings when macOS waits for the switch, the Network page if it

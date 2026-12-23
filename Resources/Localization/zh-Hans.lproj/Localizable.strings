@@ -862,7 +862,7 @@
 "App updates, iCloud and other background downloads wait until you leave this network." = "应用更新、iCloud 和其他后台下载会等到你离开此网络后再进行。";
 "Back to %@" = "返回%@";
 "Open Network" = "打开“网络”";
-"App updates wait while you're on this network, and Low Data Mode makes iCloud and other background downloads wait too. Turn it on once, and it turns itself on for the hotspots NetworkMonitor recognises. Some phones look like ordinary Wi-Fi, or like Ethernet over USB: turn it on for those, or for a home line with a limited plan. It's remembered for this network. While it's off, nothing waits here, and apps blocked on hotspots aren't blocked here." = "连接此网络时，应用更新会等待，低数据模式也会让 iCloud 和其他后台下载等待。打开一次后，遇到 NetworkMonitor 能识别的热点时会自动打开。有些手机看起来像普通 Wi-Fi，或通过 USB 连接时像以太网：遇到这些手机，或家中宽带流量有限时，请打开此开关。此设置会为此网络记住。关闭时，这里的下载都不会等待，设为在热点上阻止的应用在这里也不会被阻止。";
+"App updates wait while you're on this network, and Low Data Mode makes iCloud and other background downloads wait too. Turn it on once, and it turns itself on for the hotspots NetworkMonitor recognises. Some phones look like ordinary Wi-Fi, or like Ethernet over USB: turn it on for those, or for a home line with a limited plan. It's remembered for this network. If you turn it off on a hotspot, nothing waits there, and apps blocked on hotspots aren't blocked there." = "连接此网络时，应用更新会等待，低数据模式也会让 iCloud 和其他后台下载等待。打开一次后，遇到 NetworkMonitor 能识别的热点时会自动打开。有些手机看起来像普通 Wi-Fi，或通过 USB 连接时像以太网：遇到这些手机，或家中宽带流量有限时，请打开此开关。此设置会为此网络记住。如果在某个热点上关闭它，那里的下载都不会等待，设为在热点上阻止的应用在那里也不会被阻止。";
 "Open the settings for %@" = "打开“%@”的设置";
 "Also behind the gear in each section." = "也可以点按各部分中的齿轮图标打开。";
 "Sections" = "各部分";
@@ -1493,6 +1493,9 @@
 "another device started a connection" = "另一台设备发起了连接";
 
 /* Save data on this network, and its data limit (#1012). */
+"App updates wait" = "应用更新会等待";
+"App updates wait until you leave this network." = "应用更新会等到你离开此网络后再进行。";
+"You marked this network as a hotspot." = "你曾将此网络设为热点。";
 "Updates and iCloud wait" = "更新和 iCloud 会等待";
 "Everything downloads as usual" = "一切下载照常进行";
 "Data limit for this network" = "此网络的流量上限";

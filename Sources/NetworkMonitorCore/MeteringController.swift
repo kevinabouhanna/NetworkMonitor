@@ -221,7 +221,8 @@ public final class MeteringController: ObservableObject {
     public var connection: ConnectionStatus {
         let network = store.currentNetwork
         return ConnectionStatus.make(network: network, verdict: verdict,
-                                     name: store.customLabel(for: network.id) ?? network.wifiName)
+                                     name: store.customLabel(for: network.id) ?? network.wifiName,
+                                     isHotspot: isHotspot)
     }
 
     /// Called by `MonitorViewModel` when the connections beside the one in use
@@ -234,8 +235,7 @@ public final class MeteringController: ObservableObject {
     private func publishStandbyHotspot() {
         let next = StandbyHotspots.pick(standbyCandidates,
                                         inUse: store.currentNetwork,
-                                        inUseIsMetered: verdict.isMetered,
-                                        override: { store.meteredOverride(for: $0) },
+                                        inUseIsMetered: isHotspot || verdict.isMetered,
                                         label: { store.customLabel(for: $0) })
         if next != standbyHotspot { standbyHotspot = next }
     }
@@ -469,6 +469,21 @@ public final class MeteringController: ObservableObject {
     /// Whether data is being saved on this network: the one switch, **Save
     /// data on this network** (#1012).
     public var isSaving: Bool { isEnabled && verdict.isMetered }
+
+    /// Whether iCloud and other background downloads wait too, which takes the
+    /// helper; without it only app updates do.
+    public var holdsLowDataMode: Bool {
+        switch lowDataMode {
+        case .on, .alreadyOn: return true
+        case .off, .failed:   return false
+        }
+    }
+
+    /// Why this network is judged as it is. One marked as a hotspot before
+    /// the two switches became one, with pausing off, isn't saving data.
+    public var explanation: String {
+        verdict == .userMarked && !isSaving ? L("You marked this network as a hotspot.") : verdict.explanation
+    }
 
     /// That switch. On also turns on saving by itself on the hotspots the app
     /// recognises, which is off until someone has asked for it once. Off is

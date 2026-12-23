@@ -42,7 +42,8 @@ struct DataLimitSection: View {
                         .monospacedDigit()
                         DataLimitBar(usage: usage)
                     }
-                    .accessibilityElement(children: .combine)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(L("%@, %@", L("%@ used", ByteFormat.bytes(usage.used)), usage.left))
                 }
                 LabeledContent(L("Limit")) {
                     HStack(spacing: 6) {
@@ -101,6 +102,7 @@ struct PopoverDataLimit: View {
             .lineLimit(1)
             DataLimitBar(usage: usage)
         }
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L("%@, %@", usage.left, L("%@ used of %@", ByteFormat.bytes(usage.used), usage.limit.amount)))
     }
 }

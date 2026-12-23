@@ -875,6 +875,9 @@ func runMeteringControllerTests() {
                 controller.evaluate()
                 Check.expectFalse(controller.isSaving)
                 Check.expectEqual(fake.applyCount, 0)
+                // Marked before the two switches became one: not "you turned
+                // this on", beside a switch that's off.
+                if marked { Check.expectEqual(controller.explanation, "You marked this network as a hotspot.") }
                 controller.setSaving(true)
                 Check.expectTrue(controller.isSaving)
                 Check.expectTrue(controller.isSuppressing)

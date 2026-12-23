@@ -885,7 +885,7 @@ struct NetworkView: View {
                             }
                         } else {
                             LabeledContent(L("Right now")) {
-                                Label(metering.verdict.explanation,
+                                Label(metering.explanation,
                                       systemImage: metering.isHotspot
                                           ? "antenna.radiowaves.left.and.right" : "wifi")
                                     .foregroundStyle(metering.verdict.isMetered
@@ -951,7 +951,7 @@ struct NetworkView: View {
     }
 
     private var savingExplanation: String {
-        L("App updates wait while you're on this network, and Low Data Mode makes iCloud and other background downloads wait too. Turn it on once, and it turns itself on for the hotspots NetworkMonitor recognises. Some phones look like ordinary Wi-Fi, or like Ethernet over USB: turn it on for those, or for a home line with a limited plan. It's remembered for this network. While it's off, nothing waits here, and apps blocked on hotspots aren't blocked here.")
+        L("App updates wait while you're on this network, and Low Data Mode makes iCloud and other background downloads wait too. Turn it on once, and it turns itself on for the hotspots NetworkMonitor recognises. Some phones look like ordinary Wi-Fi, or like Ethernet over USB: turn it on for those, or for a home line with a limited plan. It's remembered for this network. If you turn it off on a hotspot, nothing waits there, and apps blocked on hotspots aren't blocked there.")
     }
 
     private func tunnelExplanation(_ carrier: String) -> String {
@@ -960,7 +960,11 @@ struct NetworkView: View {
     }
 
     private var savingFootnote: String {
-        if metering.isSaving { return L("App updates, iCloud and other background downloads wait until you leave this network.") }
+        if metering.isSaving {
+            return metering.holdsLowDataMode
+                ? L("App updates, iCloud and other background downloads wait until you leave this network.")
+                : L("App updates wait until you leave this network.")
+        }
         return metering.isEnabled
             ? L("Everything downloads as usual here. It turns itself on for the hotspots NetworkMonitor recognises.")
             : L("Everything downloads as usual. Turn it on once, and it also turns itself on for the hotspots NetworkMonitor recognises.")

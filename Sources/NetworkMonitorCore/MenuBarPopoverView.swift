@@ -383,7 +383,8 @@ public struct MenuBarPopoverView: View {
     }
 
     private static func symbol(_ network: HistoryReport.NetworkTotal) -> String {
-        if network.isMetered { return "personalhotspot" }
+        // By what it is: a home line saving data is still Wi-Fi (#1012).
+        if network.kind == .hotspot { return "personalhotspot" }
         switch network.kind {
         case .ethernet: return "cable.connector"
         case .offline:  return "wifi.slash"
