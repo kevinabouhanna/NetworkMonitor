@@ -596,7 +596,7 @@ beside the main checkout. Changes to it get an issue and a pull request against
 
 ### The website's chat
 
-The home page's roadmap section is a chat (#964): a visitor's message goes to a small Cloudflare
+The home page's Contact section is a chat (#964): a visitor's message goes to a small Cloudflare
 Worker, `Website/chat/`, which files it as an issue in the private repository
 `networkmonitor-messages`. GitHub Pages can't receive anything itself.
 
