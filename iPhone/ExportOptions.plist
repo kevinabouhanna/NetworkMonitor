@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>method</key>
+	<string>app-store-connect</string>
+	<key>teamID</key>
+	<string>GRQKG7M8CL</string>
+	<key>signingStyle</key>
+	<string>manual</string>
+	<key>signingCertificate</key>
+	<string>Apple Distribution</string>
+	<key>provisioningProfiles</key>
+	<dict>
+		<key>com.kevinabouhanna.NetworkMonitor.PhoneTest</key>
+		<string>NetworkMonitor Phone Test App Store</string>
+		<key>com.kevinabouhanna.NetworkMonitor.PhoneTest.Widget</key>
+		<string>NetworkMonitor Phone Test Widget App Store</string>
+	</dict>
+</dict>
+</plist>

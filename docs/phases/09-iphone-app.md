@@ -1,6 +1,6 @@
 # Phase 9: The iPhone app
 
-**Milestone:** Phase 9: The iPhone app · **Status:** Now
+**Milestone:** Phase 9: The iPhone app · **Status:** Later
 
 **Goal:** an iPhone shows how much mobile data its plan has used, by itself, and the Mac shows
 the same number. Nothing to type in each day.

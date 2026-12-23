@@ -21,6 +21,9 @@ let package = Package(
     ],
     targets: [
         .target(name: "PacketUsage", path: "Sources/PacketUsage"),
+        // The iPhone's mobile data count (#1023), built into the app in iPhone/ by Xcode.
+        // Pure Foundation, and here so the test suite covers it; nothing in the Mac app uses it.
+        .target(name: "MobileData", path: "Sources/MobileData"),
         // Everything testable lives in NetworkMonitorCore. The executable is a
         // thin shell so `swift test` never has to link an NSApplication main().
         .target(
@@ -206,7 +209,7 @@ let package = Package(
             name: "NetworkMonitorTests",
             dependencies: ["NetworkMonitorCore", "HostsFile", "LowDataMode", "ServerDirectory", "FilterProtocol", "PacketUsage",
                            "FirewallPolicy", "HandshakeName", "SiteCertificates", "PageRewriter", "SecureBridge",
-                           "BrowserBridge", "DataTodayWidget", .product(name: "Sparkle", package: "Sparkle")],
+                           "BrowserBridge", "DataTodayWidget", "MobileData", .product(name: "Sparkle", package: "Sparkle")],
             path: "Sources/NetworkMonitorTests"
         ),
     ]
