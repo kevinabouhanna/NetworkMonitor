@@ -1,0 +1,72 @@
+# The iPhone test app (#1023): does the phone's mobile data count match its Settings (#1022)?
+# Scripts/iphone-test.sh makes the Xcode project from this file; the project isn't kept.
+name: PhoneTest
+options:
+  bundleIdPrefix: com.kevinabouhanna.NetworkMonitor
+  deploymentTarget:
+    iOS: 18.0
+settings:
+  base:
+    DEVELOPMENT_TEAM: GRQKG7M8CL
+    CODE_SIGN_STYLE: Automatic
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: 0.1.0
+    CURRENT_PROJECT_VERSION: 1
+targets:
+  PhoneTest:
+    type: application
+    platform: iOS
+    sources: [App, Shared, ../Sources/MobileData, ../Sources/DataTodayWidget/DataAmount.swift]
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1"
+        PRODUCT_BUNDLE_IDENTIFIER: com.kevinabouhanna.NetworkMonitor.PhoneTest
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+      configs:
+        Release:
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: Apple Distribution
+          PROVISIONING_PROFILE_SPECIFIER: NetworkMonitor Phone Test App Store
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Data Test
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        UILaunchScreen: {}
+        # No encryption of its own, so App Store Connect doesn't ask at each build.
+        ITSAppUsesNonExemptEncryption: false
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        UIBackgroundModes: [fetch]
+        BGTaskSchedulerPermittedIdentifiers: [com.kevinabouhanna.NetworkMonitor.PhoneTest.read]
+    entitlements:
+      path: App/PhoneTest.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.kevinabouhanna.NetworkMonitor.PhoneTest]
+    dependencies:
+      - target: PhoneTestWidget
+  PhoneTestWidget:
+    type: app-extension
+    platform: iOS
+    sources: [Widget, Shared, ../Sources/MobileData, ../Sources/DataTodayWidget/DataAmount.swift]
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1"
+        PRODUCT_BUNDLE_IDENTIFIER: com.kevinabouhanna.NetworkMonitor.PhoneTest.Widget
+      configs:
+        Release:
+          CODE_SIGN_STYLE: Manual
+          CODE_SIGN_IDENTITY: Apple Distribution
+          PROVISIONING_PROFILE_SPECIFIER: NetworkMonitor Phone Test Widget App Store
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleDisplayName: Data Test
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Widget/PhoneTestWidget.entitlements
+      properties:
+        com.apple.security.application-groups: [group.com.kevinabouhanna.NetworkMonitor.PhoneTest]

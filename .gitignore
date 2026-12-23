@@ -17,6 +17,10 @@ Package.resolved
 *.xcuserstate
 xcuserdata/
 DerivedData/
+# Written by xcodegen from iPhone/project.yml (Scripts/iphone-test.sh)
+/iPhone/*.xcodeproj/
+/iPhone/*/Info.plist
+/iPhone/*/*.entitlements
 
 # Claude Code worktrees, one per session (#342)
 /.claude/worktrees/
