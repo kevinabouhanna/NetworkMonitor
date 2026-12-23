@@ -526,12 +526,6 @@ public struct MenuBarPopoverView: View {
         return metering.verdict.isMetered ? L("%@ · counted as a hotspot", word) : L("%@ · not a hotspot", word)
     }
 
-    /// Live as a button, when another view is on top: the download speed.
-    private var liveButtonValue: String {
-        guard let down = model.live.latest?.down else { return "–" }
-        return "↓ " + ByteFormat.speed(down * 8, unit: speedTest.unit)
-    }
-
     // MARK: Header
 
     /// One of the four views, from its button or the paused line.
@@ -608,7 +602,7 @@ public struct MenuBarPopoverView: View {
                            blocking: blocking,
                            connection: PopoverConnection.word(model.connection, metering: metering),
                            isHotspot: metering.verdict.isMetered,
-                           live: liveButtonValue,
+                           live: model.live, liveUnit: speedTest.unit,
                            liveColor: LiveTints.down(model.menuBarColors),
                            order: layout.buttons,
                            arrange: arranges ? layout : nil,

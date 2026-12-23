@@ -33,6 +33,30 @@ extension EnvironmentValues {
 final class PopoverDragState: ObservableObject {
     @Published var dragged: PopoverSection?
     @Published var over: PopoverSection?
+    /// The view the open hand was pushed for, so it's popped once, even when
+    /// that view goes before the pointer leaves it (a drop rebuilds them).
+    var hovered: PopoverSection?
+
+    func hover(_ section: PopoverSection, _ inside: Bool) {
+        if inside {
+            // A drag that ended anywhere but on a view leaves nothing behind:
+            // the pointer back over a view with no button down.
+            if NSEvent.pressedMouseButtons == 0, dragged != nil || over != nil {
+                dragged = nil
+                over = nil
+            }
+            if hovered == nil { NSCursor.openHand.push() }
+            hovered = section
+        } else if hovered == section {
+            leave()
+        }
+    }
+
+    func leave() {
+        guard hovered != nil else { return }
+        NSCursor.pop()
+        hovered = nil
+    }
 }
 
 /// A drop on a button, or on the top.
@@ -41,7 +65,10 @@ private struct PopoverDrop: DropDelegate {
     let layout: PopoverLayout
     let drag: PopoverDragState
 
-    func validateDrop(info: DropInfo) -> Bool { drag.dragged != nil && drag.dragged != target }
+    /// Only one of the popover's own views, dragged from here.
+    func validateDrop(info: DropInfo) -> Bool {
+        drag.dragged != nil && drag.dragged != target && info.hasItemsConforming(to: [UTType.plainText])
+    }
 
     func dropEntered(info: DropInfo) {
         guard validateDrop(info: info) else { return }
@@ -54,11 +81,22 @@ private struct PopoverDrop: DropDelegate {
 
     func dropUpdated(info: DropInfo) -> DropProposal? { DropProposal(operation: .move) }
 
+    /// Moves only when what's dropped is the view dragged from here: text
+    /// from another app, dropped after a drag that ended elsewhere, isn't.
     func performDrop(info: DropInfo) -> Bool {
-        guard let dragged = drag.dragged, dragged != target else { return false }
-        withAnimation(Motion.content) { layout.drop(dragged, on: target) }
-        drag.dragged = nil
-        drag.over = nil
+        guard let dragged = drag.dragged, dragged != target,
+              let item = info.itemProviders(for: [UTType.plainText]).first else { return false }
+        let (layout, drag, target) = (layout, drag, target)
+        _ = item.loadObject(ofClass: NSString.self) { object, _ in
+            let name = object as? String
+            DispatchQueue.main.async {
+                if name == dragged.rawValue {
+                    withAnimation(Motion.content) { layout.drop(dragged, on: target) }
+                }
+                drag.dragged = nil
+                drag.over = nil
+            }
+        }
         return true
     }
 }
@@ -96,9 +134,8 @@ private struct PopoverArrangeable: ViewModifier {
                 }
             }
             .opacity(drag.dragged == section ? 0.45 : 1)
-            .onHover { inside in
-                if inside { NSCursor.openHand.push() } else { NSCursor.pop() }
-            }
+            .onHover { inside in drag.hover(section, inside) }
+            .onDisappear { if drag.hovered == section { drag.leave() } }
             .onDrag {
                 drag.dragged = section
                 return NSItemProvider(object: section.rawValue as NSString)
