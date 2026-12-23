@@ -917,6 +917,10 @@ struct NetworkView: View {
             .padding(.vertical, 20)
             // The window's whole width, as Settings (#825).
             .frame(maxWidth: .infinity, alignment: .leading)
+            // The header's total, which otherwise waits for the popover: as
+            // current as the limit's, read beside it (#1018).
+            .onAppear { model.refreshHeader() }
+            .onReceive(model.limits.$usage.dropFirst()) { _ in model.refreshHeader() }
         }
     }
 

@@ -26,6 +26,8 @@ Done on 23 Dec 2026, in 1.41.0 beta 12:
   used and left on the Network page and the popover's Network button, and a notification at 80%
   and at the limit. It counts this Mac only: Kevin didn't want to type in what his phone used,
   and an iPhone app that could say it is for later ("we can see what we can do").
+- **The limit takes amounts under 1 GB, and the Network page's total stays current** (#1018),
+  found trying it in a VM: each key was applied as it was typed, so 0.5 became 0.1.
 
 Done on 23 Dec 2026, in 1.41.0 beta 11, from Kevin's review of beta 9:
 

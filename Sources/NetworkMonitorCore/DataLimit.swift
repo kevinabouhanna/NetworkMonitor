@@ -30,6 +30,17 @@ public struct DataLimit: Codable, Equatable {
     public var bytes: Int64 { Int64(gigabytes * Self.bytesPerGigabyte) }
 
     /// "10 GB", without the decimal a whole number doesn't need.
+    /// An amount as people type it: a point or a comma before the decimals,
+    /// either between thousands ("1,000"). nil when it isn't one.
+    public static func gigabytes(from text: String) -> Double? {
+        let text = text.filter { !$0.isWhitespace }
+        guard !text.isEmpty, text.allSatisfy({ $0.isNumber || $0 == "." || $0 == "," }) else { return nil }
+        guard let mark = text.lastIndex(where: { $0 == "." || $0 == "," }) else { return Double(text) }
+        let whole = text[..<mark].filter(\.isNumber), decimals = text[text.index(after: mark)...]
+        if decimals.count == 3, !whole.isEmpty, whole != "0" { return Double(whole + decimals) }
+        return Double("\(whole.isEmpty ? "0" : whole).\(decimals.isEmpty ? "0" : String(decimals))")
+    }
+
     public var amount: String { String(format: "%g GB", gigabytes) }
 
     /// The month-long period `now` is in: from the start day's midnight to
@@ -121,6 +132,8 @@ public final class DataLimitWatch: ObservableObject {
         let next = isOffline ? nil : store.dataLimit(for: networkID)
         if next != limit { limit = next }
         if usage != nil { usage = nil }
+        // It was for the network just left.
+        if typed != nil { typed = nil }
         schedule()
         refresh()
     }
@@ -141,6 +154,23 @@ public final class DataLimitWatch: ObservableObject {
     public func setGigabytes(_ value: Double) {
         guard value.isFinite else { return }
         change { $0.gigabytes = min(max(value, DataLimit.gigabyteRange.lowerBound), DataLimit.gigabyteRange.upperBound) }
+    }
+
+    /// What's being typed in the limit's field, until Return or leaving it
+    /// (#1018): applied as it was typed, "0.5" became the smallest limit at
+    /// its first key. nil shows the limit.
+    @Published public var typed: String?
+
+    public var typedOrLimit: String {
+        typed ?? (limit?.gigabytes ?? DataLimit().gigabytes)
+            .formatted(.number.grouping(.never).precision(.fractionLength(0...2)))
+    }
+
+    /// Not an amount: the limit stays, and the field shows it again.
+    public func applyTyped() {
+        guard let text = typed else { return }
+        typed = nil
+        if let value = DataLimit.gigabytes(from: text) { setGigabytes(value) }
     }
 
     public func setStartDay(_ day: Int) { change { $0.startDay = min(max(day, 1), 31) } }
