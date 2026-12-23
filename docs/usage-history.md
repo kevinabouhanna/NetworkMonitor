@@ -38,12 +38,15 @@ History in the main window's sidebar.
   are left out; the Networks list has the exact figures.
 - **Each row's upload** (#883): its bar ends in a paler part for what went up, and
   *↑ 37.3 MB* after its figure says how much, on Apps, Networks and Sessions alike. The
-  lists are still sorted by the whole figure.
-- **The heading** names the period, then gives what was used, with what was downloaded
-  and uploaded, what went over metered connections and the daily average as one quieter
-  line. The daily average
+  lists are sorted by the whole figure, unless the heading shows only one direction.
+- **The heading** names the period, then gives its figures as a switch (#955): *3.3 GB in
+  all*, *↓ 2.5 GB downloaded*, *↑ 803 MB uploaded*. Click one and the lists, their order
+  and the chart show only that, each figure with its arrow; *Showing only* names it, with
+  its ✕. It's one choice with Connections', and the app opens on everything. The ⓘ beside
+  it says what can't be counted: Safari's uploads through iCloud Private Relay. After it
+  come what went over metered connections and the daily average in quieter text. The daily average
   divides by the days elapsed so far, not by the length of the month. Metered is shown
-  under All, and only when something went over a metered connection.
+  under All, with both directions, and only when something went over a metered connection.
 - **Show: Apps, Networks or Sessions**, at the start of that row. Apps are grouped
   exactly as in the popover. A session is one visit to a network.
 - **Filter**, the funnel at the end of each row, shows only that app, network or session,

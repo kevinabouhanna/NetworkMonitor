@@ -156,6 +156,26 @@ public enum MacAddresses {
         return found
     }
 
+    /// The public IPv6 addresses of every Ethernet and Wi-Fi interface, whichever
+    /// is primary: with a VPN on, that's its tunnel, though the devices at home
+    /// still reach the Mac by these (#955).
+    public static func everyPublicIPv6() -> [IPAddress] {
+        guard let store = SCDynamicStoreCreate(nil, "NetworkMonitor" as CFString, nil, nil),
+              let states = SCDynamicStoreCopyMultiple(
+                store, nil, ["State:/Network/Interface/[^/]+/IPv6"] as CFArray) as? [String: Any] else { return [] }
+        return publicIPv6(in: states)
+    }
+
+    /// The same from configd's answer, by its keys.
+    public static func publicIPv6(in states: [String: Any]) -> [IPAddress] {
+        states.flatMap { key, value -> [IPAddress] in
+            let parts = key.split(separator: "/")
+            guard parts.count == 5, LowDataMode.isPhysicalInterface(String(parts[3])),
+                  let addresses = (value as? [String: Any])?["Addresses"] as? [String] else { return [] }
+            return addresses.compactMap(IPAddress.init).filter(isPublic)
+        }
+    }
+
     /// Whether the internet would see this address as it is: not private,
     /// shared by a carrier's NAT, link-local, loopback or reserved.
     public static func isPublic(_ address: IPAddress) -> Bool {

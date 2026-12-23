@@ -42,7 +42,7 @@ public final class NettopStream {
     private let queue = DispatchQueue(label: "com.networkmonitor.nettop")  // untranslated: queue label
 
     private var process: Process?
-    private var parser = NettopParser()
+    private var parser: NettopParser
     private var stopping = false
     private var restartDelay: TimeInterval = 1
     private var restarting = false
@@ -109,6 +109,7 @@ public final class NettopStream {
                 stallAfter: TimeInterval? = nil, interfaces: Interfaces = .external) {
         self.executable = executable
         self.interfaces = interfaces
+        self.parser = NettopParser(origins: interfaces == .external ? IncomingConnections() : nil)
         self.sampleInterval = max(sampleInterval, 1)
         self.stallOverride = stallAfter
     }

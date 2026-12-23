@@ -15,6 +15,13 @@ setvbuf(stdout, nil, _IOLBF, 0)
 // Never a password dialog (#739): what would ask fails its test instead.
 SecKeychainSetUserInteractionAllowed(false)
 
+// Not a test: what came in, for Scripts/incoming-vm.sh (#955).
+if let index = CommandLine.arguments.firstIndex(of: "--incoming-probe") {
+    let seconds = CommandLine.arguments.dropFirst(index + 1).first.flatMap(Double.init) ?? 20
+    runIncomingProbe(seconds: seconds)
+    exit(0)
+}
+
 print("NetworkMonitor test suite")
 print(String(repeating: "─", count: 62))
 
@@ -33,6 +40,8 @@ runTunnelCreditTests()
 runTrafficScopeTests()
 runServerDirectoryTests()
 runConnectionsTests()
+runDirectionTests()
+runIncomingTests()
 runListBehaviourTests()
 runWorldMapTests()
 runFilterTests()

@@ -365,11 +365,13 @@ public enum TunnelCredit {
 extension NettopRow {
     /// The same row with internet bytes added (or, negative, taken off).
     func adding(_ bytes: ByteCounts) -> NettopRow {
-        NettopRow(pid: pid, processName: processName,
+        var row = NettopRow(pid: pid, processName: processName,
                   bytesIn: bytesIn + bytes.bytesIn, bytesOut: bytesOut + bytes.bytesOut,
                   localBytesIn: localBytesIn, localBytesOut: localBytesOut,
                   subtractableLocalIn: subtractableLocalIn, subtractableLocalOut: subtractableLocalOut,
                   servers: servers, tunnels: tunnels, loopback: loopback)
+        row.incoming = incoming
+        return row
     }
 }
 

@@ -18,6 +18,8 @@ public struct UsageRow: Identifiable, Equatable {
     /// This process's own bytes by the kind of network they used, for History's
     /// bars (#70). Empty in the popover, which is one network at a time.
     public let ownKinds: [NetworkFingerprint.Kind: Int64]
+    /// What of `ownKinds` went up, for the bars of one direction (#955).
+    public let ownKindsOut: [NetworkFingerprint.Kind: Int64]
 
     /// Bytes billed to this process alone.
     public var ownTotal: Int64 { bytesIn + bytesOut }
@@ -41,9 +43,26 @@ public struct UsageRow: Identifiable, Equatable {
         }
     }
 
+    /// What of `kinds` went up.
+    public var kindsOut: [NetworkFingerprint.Kind: Int64] {
+        children.reduce(into: ownKindsOut) { sum, child in
+            sum.merge(child.kindsOut, uniquingKeysWith: +)
+        }
+    }
+
+    /// The split of what `direction` shows.
+    public func kinds(_ direction: DataDirection) -> [NetworkFingerprint.Kind: Int64] {
+        switch direction {
+        case .both: return kinds
+        case .up:   return kindsOut
+        case .down: return kinds.merging(kindsOut, uniquingKeysWith: -)
+        }
+    }
+
     public init(id: String, displayName: String, bytesIn: Int64, bytesOut: Int64,
                 bundlePath: String?, isSystem: Bool, isActive: Bool,
-                children: [UsageRow] = [], ownKinds: [NetworkFingerprint.Kind: Int64] = [:]) {
+                children: [UsageRow] = [], ownKinds: [NetworkFingerprint.Kind: Int64] = [:],
+                ownKindsOut: [NetworkFingerprint.Kind: Int64] = [:]) {
         self.id = id
         self.displayName = displayName
         self.bytesIn = bytesIn
@@ -53,6 +72,7 @@ public struct UsageRow: Identifiable, Equatable {
         self.isActive = isActive
         self.children = children
         self.ownKinds = ownKinds
+        self.ownKindsOut = ownKindsOut
     }
 }
 
@@ -101,7 +121,8 @@ extension UsageRow {
             bundlePath: nil,
             isSystem: false,
             isActive: rest.contains(where: \.isActive),
-            ownKinds: rest.reduce(into: [:]) { $0.merge($1.kinds, uniquingKeysWith: +) })
+            ownKinds: rest.reduce(into: [:]) { $0.merge($1.kinds, uniquingKeysWith: +) },
+            ownKindsOut: rest.reduce(into: [:]) { $0.merge($1.kindsOut, uniquingKeysWith: +) })
         return Array(shown) + [other]
     }
 
@@ -122,7 +143,8 @@ extension UsageRow {
         lastActivity: [String: Date],
         now: Date,
         activityWindow: TimeInterval = UsageRow.activityWindow,
-        kinds: [String: [NetworkFingerprint.Kind: Int64]] = [:]
+        kinds: [String: [NetworkFingerprint.Kind: Int64]] = [:],
+        kindsOut: [String: [NetworkFingerprint.Kind: Int64]] = [:]
     ) -> (apps: [UsageRow], system: [UsageRow], systemTotal: Int64) {
 
         func isActive(_ key: String) -> Bool {
@@ -136,7 +158,8 @@ extension UsageRow {
                      bundlePath: totals.bundlePath,
                      isSystem: totals.isSystem,
                      isActive: isActive(key),
-                     ownKinds: kinds[key] ?? [:])
+                     ownKinds: kinds[key] ?? [:],
+                     ownKindsOut: kindsOut[key] ?? [:])
         }
 
         var topLevel: [String: UsageRow] = [:]
@@ -174,7 +197,8 @@ extension UsageRow {
                                         isActive: existing.isActive
                                             || sortedChildren.contains(where: \.isActive),
                                         children: sortedChildren,
-                                        ownKinds: existing.ownKinds))
+                                        ownKinds: existing.ownKinds,
+                                        ownKindsOut: existing.ownKindsOut))
             } else if let parent = parentsByKey[parentKey] {
                 appRows.append(UsageRow(id: parent.key,
                                         displayName: parent.displayName,

@@ -198,6 +198,37 @@ struct PermissionNoticeView: View {
     }
 }
 
+/// "New: iPhone reached AirPlay Receiver" (#955): the line in Connections and
+/// the popover, until it's shown or dismissed in either.
+struct IncomingLine: View {
+    @ObservedObject var watch: IncomingWatch
+    /// Smaller, for the popover.
+    var compact = false
+    let onShow: () -> Void
+
+    var body: some View {
+        if !watch.arrivals.isEmpty {
+            HStack(spacing: compact ? 6 : 8) {
+                Image(systemName: "arrow.down.left")
+                    .accessibilityHidden(true)
+                Text(L("New: %@", IncomingWatch.title(watch.arrivals)))
+                    .lineLimit(compact ? 2 : 1)
+                    .truncationMode(.tail)
+                    .help(IncomingWatch.detail(watch.arrivals))
+                Spacer(minLength: 4)
+                Button(L("Show"), action: onShow)
+                    .help(L("Show Connections, with only what other devices started"))
+                Button(L("Dismiss")) { watch.dismiss() }
+            }
+            .buttonStyle(.link)
+            .font(.system(size: compact ? 11 : 12, weight: .medium))
+            .padding(.horizontal, compact ? 8 : 12)
+            .padding(.vertical, compact ? 5 : 7)
+            .background(AppPalette.connections.opacity(0.14), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        }
+    }
+}
+
 /// The notice for a feature that needs the content filter, following the
 /// filter as it goes from off to on.
 struct FilterNotice: View {

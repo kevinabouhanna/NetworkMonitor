@@ -105,6 +105,7 @@ public struct PopoverActions {
     public var ads: () -> Void = {}
     public var network: () -> Void = {}
     public var live: () -> Void = {}
+    public var incoming: () -> Void = {}
     /// A section's own settings, from a popover view's panel.
     public var openSettings: (MainSection) -> Void = { _ in }
 
@@ -405,7 +406,8 @@ struct AppearanceScene: View {
         return VStack(alignment: .trailing, spacing: 8) {
             MenuBarPopoverView(model: model, onSettings: actions.settings, onHistory: actions.history,
                                onConnections: actions.connections, onAds: actions.ads,
-                               onHotspotSettings: actions.network, onLive: actions.live)
+                               onHotspotSettings: actions.network, onLive: actions.live,
+                               onIncoming: actions.incoming)
                 .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(.regularMaterial))
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous)

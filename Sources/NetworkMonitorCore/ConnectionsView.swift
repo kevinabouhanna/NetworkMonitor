@@ -33,6 +33,7 @@ public struct ConnectionsView: View {
                     // Your rules (#592), in place of what was recorded.
                     ConnectionsRulesView(model: model)
                 } else {
+                    IncomingLine(watch: model.incoming, onShow: model.showIncoming)
                     header
                     // List is only the list, as in the other sections; Both
                     // and Map show the map or the chart (#798).
@@ -88,7 +89,7 @@ public struct ConnectionsView: View {
                 LabelledControl(L("Group by")) {
                     GlassSegmented(name: L("Group by"), options: ConnectionsGrouping.allCases,
                                    selection: Binding(get: { model.grouping }, set: { model.grouping = $0 }),
-                                   label: { $0.label }, size: .small,
+                                   label: { $0.dimension.plural(model.startedBy) }, size: .small,
                                    help: L("Group the list by company, app or country. A row inside a group narrows the window to it."))
                 }
             }
@@ -130,7 +131,7 @@ public struct ConnectionsView: View {
     }
 
     /// In the order Escape lets go of them from the end: the items, then
-    /// the time picked on the chart. The search stays until it's cleared.
+    /// the time picked on the chart, then the direction, then who started it. The search stays until it's cleared.
     private var bandFilters: [FilterBand.Filter] {
         var filters: [FilterBand.Filter] = []
         if !query.isEmpty {
@@ -143,6 +144,12 @@ public struct ConnectionsView: View {
         }
         if let span = model.spanTitle {
             filters.append(FilterBand.Filter(id: "span", label: span, onClear: model.clearSpan))
+        }
+        if let label = model.direction.bandLabel {
+            filters.append(FilterBand.Filter(id: "direction", label: label, onClear: { model.direction = .both }))
+        }
+        if let label = model.startedBy.bandLabel {
+            filters.append(FilterBand.Filter(id: "startedBy", label: label, onClear: { model.startedBy = .anyone }))
         }
         return filters
     }
@@ -169,17 +176,64 @@ public struct ConnectionsView: View {
     // MARK: Header
 
     /// When, then how much, then who.
-    private var header: some View {
+    @ViewBuilder private var header: some View {
         let summary = model.summary
-        return PeriodHeading(
-            title: model.spanTitle.map { L("%@, %@", model.title, $0) } ?? model.title,
-            figure: model.measure == .bytes ? ByteFormat.bytes(summary.total) : summary.total.formatted(),
-            caption: model.measure == .bytes ? L("to and from servers")
-                : (summary.total == 1 ? L("connection blocked") : L("connections blocked")),
-            details: [summary.companies == 1 ? L("1 company") : L("%@ companies", String(summary.companies)),
-                      summary.countries == 1 ? L("1 country") : L("%@ countries", String(summary.countries)),
-                      summary.apps == 1 ? L("1 app") : L("%@ apps", String(summary.apps)),
-                      summary.servers == 1 ? L("1 server") : L("%@ servers", String(summary.servers))])
+        let title = model.spanTitle.map { L("%@, %@", model.title, $0) } ?? model.title
+        let companies = summary.companies == 1 ? L("1 company") : L("%@ companies", String(summary.companies))
+        let countries = summary.countries == 1 ? L("1 country") : L("%@ countries", String(summary.countries))
+        let apps = summary.apps == 1 ? L("1 app") : L("%@ apps", String(summary.apps))
+        let servers = summary.servers == 1 ? L("1 server") : L("%@ servers", String(summary.servers))
+        let details = model.startedBy == .others
+            ? [summary.devices == 1 ? L("1 device") : L("%@ devices", String(summary.devices)), apps]
+            : [companies] + (summary.devices > 0 ? [L("%@ came in", String(summary.devices))] : []) + [countries, apps, servers]
+        if model.measure == .bytes {
+            // The total is the switch between down and up (#955).
+            PeriodHeading(title: title, details: details, trailing: AnyView(startedBySwitch)) {
+                DirectionSwitch(bytesIn: summary.bytesIn, bytesOut: summary.bytesOut,
+                                selection: Binding(get: { model.direction }, set: { model.direction = $0 }))
+            }
+            if let note = headerNote(summary) {
+                Text(note)
+                    .font(.system(size: 11))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        } else {
+            PeriodHeading(title: title, figure: summary.total.formatted(),
+                          caption: summary.total == 1 ? L("connection blocked") : L("connections blocked"),
+                          details: details)
+        }
+    }
+
+    /// Who opened the connections (#955), on the date's line: the row above
+    /// is full at the window's least width.
+    private var startedBySwitch: some View {
+        LabelledControl(L("Started by")) {
+            GlassSegmented(name: L("Started by"), options: StartedBy.allCases,
+                           selection: Binding(get: { model.startedBy }, set: { model.startedBy = $0 }),
+                           label: { who in
+                               switch who {
+                               case .anyone:  return L("Anyone")
+                               case .thisMac: return L("This Mac")
+                               case .others:  return L("Others (%@)", String(model.deviceCount))
+                               }
+                           }, size: .small,
+                           help: L("Every connection, those this Mac's apps opened, or those other devices opened to this Mac, from the internet or your own network"))
+        }
+    }
+
+    /// What the total leaves out, or holds that your data doesn't.
+    private func headerNote(_ summary: ConnectionsSummary) -> String? {
+        let own = model.direction.of(in: summary.ownNetworkIn, out: summary.ownNetworkOut)
+        var parts: [String] = []
+        if own > 0 {
+            let bytes = model.direction.format(own)
+            parts.append(model.startedBy == .others
+                ? L("%@ on your own network, part of this total but not of your data.", bytes)
+                : L("%@ on your own network, not in this total.", bytes))
+        }
+        if let note = model.startedByNote { parts.append(note) }
+        return parts.isEmpty ? nil : parts.joined(separator: " ")
     }
 
     /// ⌘← and ⌘→ step through periods, as in History. The toolbar's arrows do
@@ -215,7 +269,7 @@ public struct ConnectionsView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
-            let largest = model.groups.first?.item.total ?? 1
+            let largest = model.groups.first?.item.value(model.direction) ?? 1
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 0) {
@@ -231,7 +285,7 @@ public struct ConnectionsView: View {
                     }
                 }
                 // One stop, the arrow keys moving through it (#546).
-                .listKeys(keyRows, cursor: cursor, name: model.grouping.label, proxy: proxy,
+                .listKeys(keyRows, cursor: cursor, name: model.grouping.dimension.plural(model.startedBy), proxy: proxy,
                           open: { row, open in model.setExpanded(row.id, open) },
                           filter: filter)
             }
@@ -255,13 +309,13 @@ public struct ConnectionsView: View {
     private var keyRows: [KeyRow] {
         model.groups.flatMap { group -> [KeyRow] in
             let open = model.expanded.contains(group.id)
-            var rows = [KeyRow(id: group.id, spoken: L("%@, %@", group.item.title, model.format(group.item.total)),
+            var rows = [KeyRow(id: group.id, spoken: L("%@, %@", group.item.title, model.spokenShown(group.item.value(model.direction))),
                                isOpen: open, name: group.item.title, isFiltered: model.isChosen(group.item))]
             if open {
                 for section in group.sections where !section.items.isEmpty {
                     rows += shownItems(section, in: group).map {
                         KeyRow(id: Self.rowID($0, in: group, section),
-                               spoken: L("%@, %@", $0.title, model.format($0.total)), parent: group.id,
+                               spoken: L("%@, %@", $0.title, model.spokenShown($0.value(model.direction))), parent: group.id,
                                name: $0.title, isFiltered: model.isChosen($0))
                     }
                 }
@@ -289,6 +343,7 @@ public struct ConnectionsView: View {
     private var emptyTitle: String {
         if !model.hasLoaded { return L("Loading…") }
         if !model.search.isEmpty || !model.chips.isEmpty { return L("Nothing matches") }
+        if model.startedBy == .others { return model.isBeforeIncoming ? L("Not recorded yet") : L("Nothing came in") }
         let when = model.span == nil ? model.scale.label.lowercased() : L("span")
         return model.measure == .blocked ? L("Nothing blocked in this %@", when) : L("No connections in this %@", when)
     }
@@ -296,6 +351,11 @@ public struct ConnectionsView: View {
     private var emptyDetail: String {
         if !model.hasLoaded { return "" }
         if !query.isEmpty || !model.chips.isEmpty { return L("Choose Show everything to see more.") }
+        if model.startedBy == .others {
+            if model.isBeforeIncoming { return L("NetworkMonitor didn't record yet who started a connection.") }
+            return model.isCurrent && model.scale == .day && model.span == nil
+                ? L("No other device has reached this Mac today.") : L("No other device reached this Mac then.")
+        }
         if model.measure == .blocked {
             return L("Right-click a company, app, country or server under Traffic to block it.")
         }
@@ -308,9 +368,9 @@ public struct ConnectionsView: View {
         // A click anywhere opens or closes it, as its ▸ does; only its Filter
         // filters (#593), as in every list of the window.
         ConnectionsRow(item: group.item, subtitle: subtitle(for: group.item),
-                       icon: model.icon(for: group.item), fraction: fraction(group.item.total, of: largest),
-                       indent: 0, disclosure: isOpen, rule: firewall.rule(for: group.item),
-                       listed: model.listed(group.item),
+                       icon: model.icon(for: group.item), fraction: fraction(group.item.value(model.direction), of: largest),
+                       indent: 0, disclosure: isOpen, rule: group.item.cameIn ? nil : firewall.rule(for: group.item),
+                       listed: group.item.cameIn ? nil : model.listed(group.item),
                        isSelected: model.isChosen(group.item),
                        isCurrent: cursor.marks(group.id),
                        onToggleDisclosure: { model.toggle(group.id) },
@@ -319,7 +379,9 @@ public struct ConnectionsView: View {
                            cursor.id = group.id
                            withAnimation(.easeInOut(duration: 0.15)) { model.toggle(group.id) }
                        },
-                       format: model.format)
+                       direction: model.direction, showsUpload: model.measure == .bytes && model.direction == .both,
+                       showsCameIn: model.startedBy == .anyone,
+                       format: model.formatShown)
             .contextMenu { ruleMenu(for: group.item) }
             .id(group.id)
         if isOpen {
@@ -333,8 +395,8 @@ public struct ConnectionsView: View {
     private func sectionRows(_ section: ConnectionsGroup.Section, in group: ConnectionsGroup) -> some View {
         let sectionID = group.id + "/" + section.id
         let shown = shownItems(section, in: group)
-        let largest = section.items.first?.total ?? 1
-        Text(L("%@ · %@", section.dimension.plural, String(section.items.count)))
+        let largest = section.items.first?.value(model.direction) ?? 1
+        Text(L("%@ · %@", section.dimension.plural(model.startedBy), String(section.items.count)))
             .font(.system(size: 10, weight: .semibold))
             .foregroundStyle(.secondary)
             .padding(.leading, 38)
@@ -343,14 +405,17 @@ public struct ConnectionsView: View {
         ForEach(shown) { item in
             let id = Self.rowID(item, in: group, section)
             ConnectionsRow(item: item, subtitle: subtitle(for: item), icon: model.icon(for: item),
-                           fraction: fraction(item.total, of: largest), indent: 1, disclosure: nil,
-                           rule: firewall.rule(for: item), listed: model.listed(item),
+                           fraction: fraction(item.value(model.direction), of: largest), indent: 1, disclosure: nil,
+                           rule: item.cameIn ? nil : firewall.rule(for: item),
+                           listed: item.cameIn ? nil : model.listed(item),
                            isSelected: model.isChosen(item),
                            isCurrent: cursor.marks(id),
                            onToggleDisclosure: {},
                            onFilter: { cursor.id = id; model.narrow(to: item, in: group.item) },
                            onClick: { cursor.id = id },
-                           format: model.format)
+                           direction: model.direction, showsUpload: model.measure == .bytes && model.direction == .both,
+                       showsCameIn: model.startedBy == .anyone,
+                       format: model.formatShown)
                 .contextMenu { ruleMenu(for: item) }
                 .id(id)
         }
@@ -473,7 +538,7 @@ public struct ConnectionsView: View {
     }
 
     private func subtitle(for item: ConnectionsItem) -> String? {
-        item.dimension == .app ? model.subtitle(forApp: item) : item.subtitle
+        item.dimension == .app && !item.cameIn ? model.subtitle(forApp: item) : item.subtitle
     }
 
     private func fraction(_ bytes: Int64, of largest: Int64) -> Double {
@@ -676,6 +741,12 @@ private struct ConnectionsRow: View {
     /// A click anywhere on it: opens or closes a company, app or country,
     /// and puts the ring on a row inside one.
     let onClick: () -> Void
+    var direction: DataDirection = .both
+    /// The upload under the figure and at the bar's end, as in Usage History,
+    /// while both directions are shown (#955).
+    var showsUpload = false
+    /// While both sides are shown: under Others every row came in (#955).
+    var showsCameIn = false
     /// Bytes, or blocked connections (#114).
     var format: (Int64) -> String = { ByteFormat.bytes($0) }
 
@@ -723,6 +794,10 @@ private struct ConnectionsRow: View {
                         RowTag(word: L("HOST"), symbol: "server.rack", color: .secondary,
                                detail: L("A network that carries many companies' traffic"), iconOnly: iconOnly)
                     }
+                    if item.cameIn, showsCameIn {
+                        RowTag(word: L("CAME IN"), symbol: "arrow.down.left", color: .indigo,
+                               detail: L("Another device opened it to this Mac"), iconOnly: iconOnly)
+                    }
                     if let listed { ListTag(topic: listed, iconOnly: iconOnly) }
                     if let rule { RuleBadge(action: rule.action, networkTitle: rule.networkTitle, iconOnly: iconOnly) }
                 }
@@ -732,15 +807,26 @@ private struct ConnectionsRow: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .truncationMode(.tail)
+                        .help(item.cameIn ? subtitle : "")
                 }
             }
             Spacer(minLength: 12)
             bar
                 .frame(width: barWidth, alignment: .leading)
-            Text(format(item.total))
-                .font(.system(size: 12, weight: .medium))
-                .monospacedDigit()
-                .frame(width: 76, alignment: .trailing)
+            VStack(alignment: .trailing, spacing: -1) {
+                Text(format(item.value(direction)))
+                    .font(.system(size: 12, weight: .medium))
+                    .monospacedDigit()
+                if showsUpload {
+                    Text("↑ " + ByteFormat.bytes(item.bytesOut))
+                        .font(.system(size: 10))
+                        .monospacedDigit()
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .accessibilityLabel(L("%@ uploaded", ByteFormat.bytes(item.bytesOut)))
+                }
+            }
+            .frame(width: 76, alignment: .trailing)
             RowFilterButton(name: item.title, isOn: isSelected, isLit: hover.isHovering || isCurrent,
                             action: onFilter)
         }
@@ -764,6 +850,9 @@ private struct ConnectionsRow: View {
     }
 
     private var systemSymbol: String {
+        if item.cameIn, item.dimension != .app {
+            return item.isOwnNetwork ? (item.dimension == .country ? "house" : "laptopcomputer.and.iphone") : "globe"
+        }
         switch item.dimension {
         case .company:
             if item.key == ConnectionsReport.unknownKey { return "questionmark.circle" }
@@ -776,9 +865,16 @@ private struct ConnectionsRow: View {
     }
 
     private var bar: some View {
-        RoundedRectangle(cornerRadius: 2)
-            .fill(AppPalette.connections.opacity(indent > 0 ? 0.55 : 0.85))
-            .frame(width: max(3, barWidth * min(max(fraction, 0), 1)), height: 6)
+        let width = max(3, barWidth * min(max(fraction, 0), 1))
+        let share = showsUpload && item.total > 0 ? Double(item.bytesOut) / Double(item.total) : 0
+        return HStack(spacing: 0) {
+            Rectangle().fill(AppPalette.connections).frame(width: width * (1 - share))
+            // Paler for what went up, as in Usage History (#883).
+            Rectangle().fill(AppPalette.connections.opacity(PopoverMetrics.uploadOpacity))
+        }
+        .frame(width: width, height: 6)
+        .clipShape(RoundedRectangle(cornerRadius: 2))
+        .opacity(indent > 0 ? 0.55 : 0.85)
     }
 }
 
@@ -791,7 +887,7 @@ private struct ConnectionsChart: View {
 
     var body: some View {
         let bins = model.bins
-        let largest = max(bins.map(\.bytes).max() ?? 0, 1)
+        let largest = max(bins.map { $0.value(model.direction) }.max() ?? 0, 1)
         VStack(alignment: .leading, spacing: 6) {
             Text(L("Click a bar, or drag across bars, to show only that time."))
                 .font(.system(size: 11))
@@ -804,7 +900,7 @@ private struct ConnectionsChart: View {
                     axis(bins)
                 }
                 // No figures over an empty chart: "1 B" would be made up.
-                if bins.contains(where: { $0.bytes > 0 }) { scale(largest) }
+                if bins.contains(where: { $0.value(model.direction) > 0 }) { scale(largest) }
             }
         }
         .padding(.top, 40)
@@ -832,17 +928,17 @@ private struct ConnectionsChart: View {
                         RoundedRectangle(cornerRadius: 2)
                             .fill(color(for: index))
                             .frame(width: max(min(width - 2, 24), 1),
-                                   height: bin.bytes > 0
-                                       ? max(2, geometry.size.height * CGFloat(Double(bin.bytes) / Double(largest)))
+                                   height: bin.value(model.direction) > 0
+                                       ? max(2, geometry.size.height * CGFloat(Double(bin.value(model.direction)) / Double(largest)))
                                        : 1)
                             .frame(width: width, height: geometry.size.height, alignment: .bottom)
                             .help(L("%@: %@", HistoryFormat.binTitle(bin.interval, scale: model.scale),
-                                    model.format(bin.bytes)))
+                                    model.formatShown(bin.value(model.direction))))
                             // Each bar read, and picked, with VoiceOver as a
                             // click picks it (#833 review).
                             .accessibilityElement()
                             .accessibilityLabel(L("%@: %@", HistoryFormat.binTitle(bin.interval, scale: model.scale),
-                                                  model.format(bin.bytes)))
+                                                  model.spokenShown(bin.value(model.direction))))
                             .accessibilityAddTraits(.isButton)
                             .accessibilityAction { model.pick(index...index) }
                     }

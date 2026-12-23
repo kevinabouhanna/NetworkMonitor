@@ -155,7 +155,8 @@ public final class RulesActivity: ObservableObject {
                         Self.directory = ServerDirectory.newest(downloaded: GeoDataUpdater.downloadedDirectory)?.directory
                         Self.directoryOpened = true
                     }
-                    let named = report.servers.map { Connection($0, directory: Self.directory) }
+                    // A rule is for what this Mac opens, not what came in (#955).
+                    let named = StartedBy.split(report.servers, incoming: report.incoming).map { Connection($0, directory: Self.directory) }
                     DispatchQueue.main.async {
                         guard let self, request == self.generation else { return }
                         if measure == .bytes { self.traffic = named } else { self.blocked = named }
