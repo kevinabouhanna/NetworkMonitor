@@ -29,6 +29,10 @@ Done on 23 Dec 2026, in 1.41.0 beta 4:
   artifact: every part of Appearance named above the picture, its settings in the picture on
   a wide window, a six-step tour (once, then Take the Tour), setup's Make it yours step with a
   live picture, and the popover's Ad blocking as one big green switch.
+- **The popover's Ad blocking holds still, and its pauses are badges** (#991), Kevin on
+  23 Dec 2026, reviewing 1.41.0 beta 4: "when I turn it on and off … the button goes up and
+  down." Every part keeps its place, on, paused or off; the three pauses are badges, the one
+  in use lit.
 
 Done on 22 Dec 2026, in 1.41.0 beta 1:
 
