@@ -27,6 +27,7 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 | 5.84 | #1027 The iPhone app in TestFlight, then on the App Store | [Phase 9: The iPhone app](09-iphone-app.md) |
 | 6 | #299 Chrome extension: publish to the Chrome Web Store | [Phase 3: The Chrome extension](03-chrome-extension.md) |
 | 8 | #582 Branding | [Phase 6: First run, name and logo](06-first-run-and-brand.md) |
+| 9 | #1035 On macOS 13 and 14, settings rows answer only a click on their words | [Phase 1: Everyday polish](01-everyday-polish.md) |
 | 10 | #458 Remake the launch video (brag.mp4) for the redesign, in English and Chinese | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
 | 10.5 | #755 A roadmap for users in the README and on the website, written from the plan | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
 | 11 | #577 Launch NetworkMonitor publicly | [Phase 7: The launch](07-launch.md) |
