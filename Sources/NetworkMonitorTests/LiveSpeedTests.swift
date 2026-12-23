@@ -161,6 +161,7 @@ func runLiveSpeedTests() {
             layout.drop(.blocked, on: .live)
             Check.expectEqual(layout.top, .blocked)
             Check.expectEqual(layout.order, [.today, .companies, .live, .connection])
+            Check.expectEqual(layout.opening, .today, "Ad blocking's switch is on top, so it opens on the first button")
             layout.drop(.blocked, on: .today)
             Check.expectEqual(layout.top, .today)
             Check.expectEqual(layout.order, [.blocked, .companies, .live, .connection])

@@ -164,7 +164,8 @@ public struct MenuBarPopoverView: View {
                     case .blocked:
                         PopoverBlocked(firewall: firewall, filter: filter, network: model.currentNetwork,
                                        blockedToday: max(Int64(listBlocks.today), glance.period == .today ? glance.ads.total : 0),
-                                       setOn: setAdBlocking, onOpen: onAds)
+                                       setOn: setAdBlocking, onOpen: onAds,
+                                       showsSwitch: !(layout.showsTop && layout.top == .blocked))
                     case .connection:
                         connection
                     }
@@ -514,6 +515,7 @@ public struct MenuBarPopoverView: View {
         case .on:     return L("Ad blocking is on")
         case .paused: return L("Ad blocking is paused")
         case .off:    return L("Ad blocking is off")
+        case .notOn:  return L("Ad blocking isn't on")
         }
     }
 

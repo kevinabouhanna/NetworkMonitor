@@ -63,8 +63,12 @@ public final class PopoverLayout: ObservableObject {
     /// Whether what's on top shows.
     public var showsTop: Bool { isShown(top) }
 
-    /// What the popover opens on.
-    public var opening: PopoverSection { showsTop ? top : buttons.first ?? .today }
+    /// What the popover opens on: what's on top, unless that's Ad blocking,
+    /// whose switch is all its view has and is on top already (#994).
+    public var opening: PopoverSection {
+        guard showsTop else { return buttons.first ?? .today }
+        return top == .blocked ? buttons.first ?? top : top
+    }
 
     // MARK: On top, and the order (#994)
 

@@ -686,6 +686,8 @@ struct PopoverBlocked: View {
     let blockedToday: Int64
     let setOn: (Bool) -> Void
     let onOpen: () -> Void
+    /// Not when Ad blocking is on top, with its switch there (#994).
+    var showsSwitch = true
 
     /// The switch first and alone (#974): Kevin, 22 Dec 2026, "No one wants
     /// to see the number of ads they blocked". What was blocked is one line
@@ -693,8 +695,10 @@ struct PopoverBlocked: View {
     var body: some View {
         VStack(spacing: 0) {
             Spacer(minLength: 8)
-            AdBlockingSwitch(firewall: firewall, filter: filter, network: network, setOn: setOn)
-            Spacer(minLength: 8)
+            if showsSwitch {
+                AdBlockingSwitch(firewall: firewall, filter: filter, network: network, setOn: setOn)
+                Spacer(minLength: 8)
+            }
             // Its room stays when it has nothing to say, so the switch does too (#991).
             let saysBlocked = firewall.blocksAds(on: network) && blockedToday > 0
             Button(action: onOpen) {
