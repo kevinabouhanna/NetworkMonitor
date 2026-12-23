@@ -35,8 +35,8 @@ open its window; everything starts from the readout. To have it in the Dock
 instead, or in both, choose in **Settings › Appearance**: click the Dock, then **Show NetworkMonitor in**. It
 registers itself to start at login, which you can turn off in **Settings**.
 
-The first time, a welcome window sets it up in three steps, each with **Back** and **Next**
-(#940):
+The first time, a welcome window sets it up in four steps, each with **Back** and **Next**
+(#940, #974). Over the steps, a picture of your menu bar and Dock changes as you choose:
 
 1. **What would you like to see?** Pick any of Live speed, Data used and Ad blocking: each
    shows a check when picked, and the menu bar changes behind the window as you click. Each
@@ -45,7 +45,13 @@ The first time, a welcome window sets it up in three steps, each with **Back** a
    permissions.
 2. **Where should it show?** Menu bar, Dock or Both, each with a small picture of what it would
    show. With the Dock or Both, the Dock icon shows your first pick.
-3. **A few permissions**, below, shown only while one is still off.
+3. **Make it yours**: the **Speed colors** (Menu bar, the menu bar's own color, or a pair),
+   what Live speed shows, what the Dock icon shows, and which views the popover has, each only
+   where it shows (#974).
+4. **A few permissions**, below, shown only while one is still off.
+
+The last step has **Show me around Settings afterwards**, on to begin with: Done then opens
+**Settings › Appearance** and its tour.
 
 All of it is in **Settings › Appearance** afterwards. The permissions step lists everything
 NetworkMonitor can do with your OK, all optional (#134, #870):

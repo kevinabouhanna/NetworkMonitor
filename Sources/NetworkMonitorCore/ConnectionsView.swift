@@ -807,6 +807,7 @@ private struct ConnectionsRow: View {
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                         .truncationMode(.tail)
+                        .help(item.cameIn ? subtitle : "")
                 }
             }
             Spacer(minLength: 12)

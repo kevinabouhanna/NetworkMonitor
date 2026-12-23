@@ -10,7 +10,7 @@ import SwiftUI
 
 /// The welcome window's steps.
 public enum OnboardingStep: Int, CaseIterable {
-    case parts, placement, permissions
+    case parts, placement, look, permissions
 }
 
 /// Where the welcome window is, and what's been picked. Not `@State`; see
@@ -22,6 +22,8 @@ public final class OnboardingState: ObservableObject {
     let placement: AppPlacementSetting
     /// Whether the last step has anything to offer.
     let offersPermissions: Bool
+    /// Settings' tour once setup is done (#974): on unless it's turned off.
+    @Published public var showsTour = true
 
     public init(placement: AppPlacementSetting = .shared, offersPermissions: Bool = true) {
         self.placement = placement
@@ -33,7 +35,7 @@ public final class OnboardingState: ObservableObject {
 
     /// The steps there are: the permissions only while one is still off.
     public var steps: [OnboardingStep] {
-        offersPermissions ? OnboardingStep.allCases : [.parts, .placement]
+        offersPermissions ? OnboardingStep.allCases : [.parts, .placement, .look]
     }
 
     public var isLast: Bool { step == steps.last }
@@ -86,6 +88,7 @@ public final class OnboardingState: ObservableObject {
         switch step {
         case .parts:       return L("What would you like to see?")
         case .placement:   return L("Where should it show?")
+        case .look:        return L("Make it yours")
         case .permissions: return L("A few permissions")
         }
     }
@@ -94,6 +97,7 @@ public final class OnboardingState: ObservableObject {
         switch step {
         case .parts:       return L("Pick any. Each gets its own place in your menu bar.")
         case .placement:   return L("You can change both in Settings › Appearance whenever you like.")
+        case .look:        return L("How it looks. The picture above changes as you choose.")
         case .permissions: return SetupCopy.welcome
         }
     }
@@ -254,5 +258,135 @@ struct PlacementCards: View {
         .accessibilityValue(on ? L("Chosen") : "")
         .accessibilityHint(OnboardingCopy.about(choice, first: first))
         .accessibilityAddTraits(on ? .isSelected : [])
+    }
+}
+
+/// Setup's picture (#974): the menu bar and the Dock as they are now, so
+/// each pick shows as it's made. The parts are the menu bar's own drawings.
+struct OnboardingPreview: View {
+    let model: MonitorViewModel
+    @ObservedObject var placement: AppPlacementSetting
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { _ in
+            VStack(spacing: 0) {
+                HStack(spacing: 6) {
+                    Spacer(minLength: 0)
+                    if placement.placement.showsMenuBar {
+                        ForEach(placement.itemsShown.reversed()) { part in
+                            MenuBarPartPicture(part: part, model: model, placement: placement)
+                        }
+                    } else {
+                        Text(L("Nothing in the menu bar"))
+                            .font(.system(size: 11))
+                            .foregroundStyle(.white.opacity(0.6))
+                    }
+                    Text(Date.now, format: .dateTime.weekday(.abbreviated).hour().minute())
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundStyle(.white.opacity(0.9))
+                        .padding(.leading, 6)
+                }
+                .padding(.horizontal, 10)
+                .frame(height: AppearanceMetrics.barHeight)
+                .background(Color.black.opacity(0.55))
+                Spacer(minLength: 8)
+                HStack(spacing: 8) {
+                    RoundedRectangle(cornerRadius: 8).fill(Color(white: 0.45)).frame(width: 34, height: 34)
+                    Image(nsImage: AppearanceScene.dockImage(model: model, placement: placement))
+                        .resizable()
+                        .frame(width: 44, height: 44)
+                        .opacity(placement.placement.showsDock ? 1 : 0.4)
+                    RoundedRectangle(cornerRadius: 8).fill(Color(red: 0.37, green: 0.5, blue: 0.47))
+                        .frame(width: 34, height: 34)
+                }
+                .padding(.horizontal, 8)
+                .padding(.vertical, 5)
+                .background(RoundedRectangle(cornerRadius: 14).fill(Color.white.opacity(0.16)))
+                .padding(.bottom, 8)
+            }
+        }
+        .frame(height: 118)
+        .frame(maxWidth: .infinity)
+        .background(AppearanceScene.fallback)
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .environment(\.colorScheme, .dark)
+        // Read as a sentence: what's in the menu bar, and the Dock.
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(L("Preview of your menu bar and Dock"))
+        .accessibilityValue(spoken)
+    }
+
+    private var spoken: String {
+        let bar = placement.placement.showsMenuBar
+            ? ListFormatter.localizedString(byJoining: placement.itemsShown.map(\.title))
+            : L("Nothing in the menu bar")
+        return placement.placement.showsDock ? L("%@; Dock icon: %@", bar, placement.dockShows.title) : bar
+    }
+}
+
+/// Step three, Make it yours (#974): the speeds' colours, what Live speed
+/// shows, what the Dock icon shows and which views the popover has, each
+/// only where it shows. The rest is in Settings › Appearance.
+struct LookStep: View {
+    let model: MonitorViewModel
+    @ObservedObject var placement: AppPlacementSetting
+    @ObservedObject var layout: PopoverLayout
+    @ObservedObject var colors: MenuBarColors
+
+    init(model: MonitorViewModel, placement: AppPlacementSetting = .shared) {
+        self.model = model
+        self.placement = placement
+        self.layout = model.popoverLayout
+        self.colors = model.menuBarColors
+    }
+
+    var body: some View {
+        Form {
+            if placement.drawsSpeedsInMenuBar || placement.drawsSpeedsOnDock {
+                Section {
+                    SpeedColorPresets(colors: colors, offersMenuBar: placement.drawsSpeedsInMenuBar)
+                } header: {
+                    Text(L("Speed colors"))
+                }
+            }
+            if placement.placement.showsMenuBar && placement.parts.contains(.live) || placement.placement.showsDock {
+                Section {
+                    if placement.placement.showsMenuBar, placement.parts.contains(.live) {
+                        LabeledContent(MenuBarPart.live.title) {
+                            SettingsSwitch(L("%@: %@", MenuBarPart.live.title, L("Show")),
+                                           selection: $placement.menuBarShows, options: MenuBarShows.allCases) { $0.label }
+                        }
+                    }
+                    if placement.placement.showsDock {
+                        LabeledContent(L("Dock icon shows")) {
+                            SettingsSwitch(L("Dock icon shows"), selection: $placement.dockChoice,
+                                           options: DockChoice.allCases) { $0.label }
+                        }
+                    }
+                } header: {
+                    Text(L("Show"))
+                }
+            }
+            if placement.placement.showsMenuBar {
+                Section {
+                    HStack(spacing: 14) {
+                        ForEach(layout.rows) { section in
+                            Toggle(section.title, isOn: Binding(get: { layout.isShown(section) },
+                                                                set: { layout.setShown(section, $0) }))
+                                .toggleStyle(.checkbox)
+                                .disabled(layout.isShown(section) && !layout.canHide(section))
+                                .accessibilityLabel(L("Show %@ in the popover", section.title))
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    // A checkbox and its name together, not spread as a
+                    // form's row.
+                    .labeledContentStyle(.automatic)
+                } header: {
+                    Text(L("In the popover"))
+                }
+            }
+        }
+        .settingsForm()
     }
 }

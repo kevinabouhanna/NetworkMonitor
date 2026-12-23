@@ -150,13 +150,9 @@ public struct MenuBarPopoverView: View {
                                              icon: model.icon(forApp:name:bundlePath:), onOpen: onConnections)
                         }
                     case .blocked:
-                        VStack(spacing: 0) {
-                            periodRoom
-                            PopoverBlocked(glance: glance, firewall: firewall, filter: filter,
-                                           network: model.currentNetwork, listHeight: listHeight,
-                                           icon: model.icon(forApp:name:bundlePath:),
-                                           onTurnOn: turnOnAdBlocking, onOpen: onAds)
-                        }
+                        PopoverBlocked(firewall: firewall, filter: filter, network: model.currentNetwork,
+                                       blockedToday: max(Int64(listBlocks.today), glance.period == .today ? glance.ads.total : 0),
+                                       setOn: setAdBlocking, onOpen: onAds)
                     case .connection:
                         connection
                     }
@@ -180,7 +176,7 @@ public struct MenuBarPopoverView: View {
 
     /// Data, Connections and Ads blocked count the period chosen (#812).
     static func hasPeriod(_ section: PopoverSection) -> Bool {
-        section == .today || section == .companies || section == .blocked
+        section == .today || section == .companies
     }
 
     /// The period's room at the top of the views it scopes, drawn over them
@@ -194,8 +190,7 @@ public struct MenuBarPopoverView: View {
     /// `PopoverMetrics.sectionAreaHeight`.
     private var sectionHeight: CGFloat {
         let rows = max(max(dataRowCount, networksRowCount),
-                       PopoverCompanies.rows(glance),
-                       PopoverBlocked.rows(glance, isOn: !firewall.lists.isEmpty))
+                       PopoverCompanies.rows(glance))
         // And the period's row, which Data, Connections and Ads blocked have
         // at their top (#812); Live and Network have its height for their own.
         return PopoverMetrics.periodRowHeight
@@ -310,9 +305,11 @@ public struct MenuBarPopoverView: View {
     }
 
     /// As Ads and Trackers' Turn On: every built-in list, and the filter.
-    private func turnOnAdBlocking() {
-        firewall.lists = Set(BlocklistTopic.allCases)
-        if filter.state.canTurnOn { filter.turnOn() }
+    /// The Ad blocking switch (#974): the lists, and the content filter
+    /// when it's turned on and isn't on yet.
+    private func setAdBlocking(_ on: Bool) {
+        firewall.setAdBlocking(on, network: model.currentNetwork)
+        if on, filter.state.canTurnOn { filter.turnOn() }
     }
 
     private var dataCount: String {
@@ -348,12 +345,11 @@ public struct MenuBarPopoverView: View {
         }
     }
 
-    /// Today's count is the filter's own, which moves as it blocks; a week's
-    /// or a month's is read from History.
-    private var blockedTotal: String {
-        if firewall.lists.isEmpty { return L("Off") }
-        if glance.period == .today { return max(Int64(listBlocks.today), glance.ads.total).formatted() }
-        return glance.hasLoaded ? glance.ads.total.formatted() : "–"
+    /// Ad blocking's state for its button (#974): on, paused (for a while
+    /// or on this network), or off.
+    private var blocking: PopoverButtons.Blocking {
+        if firewall.lists.isEmpty { return .off }
+        return firewall.blocksAds(on: model.currentNetwork) ? .on : .paused
     }
 
     private static func symbol(_ network: HistoryReport.NetworkTotal) -> String {
@@ -435,8 +431,7 @@ public struct MenuBarPopoverView: View {
                            period: glance.period,
                            data: dataTotal,
                            connections: glance.hasLoaded ? glance.connections.formatted() : "–",
-                           blocked: blockedTotal,
-                           blockedIsOn: !firewall.lists.isEmpty,
+                           blocking: blocking,
                            connection: PopoverConnection.word(model.connection, metering: metering),
                            isHotspot: metering.verdict.isMetered,
                            order: layout.buttons)

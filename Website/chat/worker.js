@@ -29,12 +29,12 @@ export const home = ip => {
 export const hasLink = s => /(https?:|www\.|\b[a-z0-9-]+\.(com|net|org|io|ru|cn|xyz|top|shop|site|online|info|biz|me|co)\b)/i.test(s);
 
 export function issue(m) {
-  const link = hasLink(m.name + ' ' + m.text);
+  const link = hasLink(m.text);
   const line = m.text.replace(/\s+/g, ' ');
   return {
-    title: `${m.name}: ${line.length > 60 ? line.slice(0, 59).toWellFormed() + '…' : line}`,
+    title: line.length > 60 ? line.slice(0, 59).toWellFormed() + '…' : line,
     body: m.text.split('\n').map(l => '> ' + plain(l)).join('\n')
-      + `\n\n**From:** ${plain(m.name)}\n**Page:** ${m.lang === 'zh' ? 'Chinese' : 'English'}`
+      + `\n\n**Page:** ${m.lang === 'zh' ? 'Chinese' : 'English'}`
       + (m.email ? `\n**Email:** ${code(m.email)}` : '')
       + (link ? '\n\nIt has a link, switched off here: don’t open it unless you trust it.' : ''),
     labels: link ? ['has a link'] : [],
@@ -91,8 +91,8 @@ async function who(env, ip, now) {
 }
 
 async function message(b, request, env, ctx) {
-  const name = clean(b.name, 80).replace(/\s+/g, ' '), text = clean(b.text, 1000);
-  if (!name || !text) return [400, { error: 'empty' }];
+  const text = clean(b.text, 1000);
+  if (!text) return [400, { error: 'empty' }];
   // The trap: a field people never see. A bot that fills it is told all went well.
   if (b.website) return [200, { id: crypto.randomUUID() }];
   const ip = request.headers.get('CF-Connecting-IP') ?? '', now = Date.now();
@@ -103,7 +103,7 @@ async function message(b, request, env, ctx) {
   const id = crypto.randomUUID();
   await env.DB.batch([
     env.DB.prepare('INSERT INTO sent (who, at) VALUES (?, ?)').bind(me, now),
-    env.DB.prepare('INSERT INTO messages (id, at, name, text, lang) VALUES (?, ?, ?, ?, ?)').bind(id, now, name, text, b.lang === 'zh' ? 'zh' : 'en'),
+    env.DB.prepare('INSERT INTO messages (id, at, name, text, lang) VALUES (?, ?, \'\', ?, ?)').bind(id, now, text, b.lang === 'zh' ? 'zh' : 'en'),
   ]);
   ctx.waitUntil(tryFile(env, id));
   return [200, { id }];

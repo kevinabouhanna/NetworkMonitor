@@ -62,7 +62,7 @@ icon stays.
 - **Ad blocking**: not a count, a shield that says whether ad blocking is working (#956):
   whole, with a check, while it's on; struck through while it's off or paused. Hold the pointer
   over it, or ask VoiceOver, for its state and until when it's paused. Click it for the popover
-  on Ads blocked, with its switch.
+  on Ad blocking, with its switch.
 
 Every part is drawn in the menu bar's own color, as macOS draws its icons. Data used has the
 sidebar's sign beside it and keeps one width, so nothing beside it shifts as its figure grows. Counting this connection, it keeps
@@ -126,10 +126,11 @@ There's no choice of neither: there'd be no way back to the app.
 - **Live**, at the top beside the four squares and the gear, shows the download and upload
   speeds right now, in your speed colors, with a small graph of the last minute while
   another view is open (#802, #812). Click it for the Live view, where the popover opens.
-- **Four buttons**: **Data**, **Connections**, **Ads blocked** and **Network**, each with
-  its figure. Click one to see its view underneath. The colours are the same everywhere in
-  the app: data blue, connections teal, blocked red, hotspots orange.
-- **Today | Week | Month**, at the top of Data, Connections and Ads blocked, sets their
+- **Four buttons**: **Data**, **Connections**, **Ad blocking** and **Network**, each with
+  its figure; Ad blocking's is **On**, **Paused** or **Off** (#974). Click one to see its view
+  underneath. The colours are the same everywhere in the app: data blue, connections teal,
+  blocked red, hotspots orange, and on green.
+- **Today | Week | Month**, at the top of Data and Connections, sets their
   period: today, this week or this month so far, on every network, read from Usage History.
   It sets what their buttons count too, and the popover opens on the period you chose last.
   Live and Network are about now, so they don't have it (#812).
@@ -161,12 +162,12 @@ There's no choice of neither: there'd be no way back to the app.
 - **Connections** groups who your apps talked to by **Companies**, **Countries** or
   **Apps**. Each app talking to a server counts once. A company or country opens into its
   apps, an app into its companies.
-- **Ads blocked** opens on a bar that says whether ad blocking is on now, with **Pause**:
-  **For 1 Hour**, **Until Tomorrow** or **Whenever on** *this network*, as in the window. While
-  it's paused the bar says until when, with **Resume**; while it's off on this network,
-  **Turn On Here** (#600). Under it, the **Sites** or the **Apps**, busiest first. A site
-  opens into the apps that tried it, an app into the sites it tried. While ad blocking is
-  off, it offers **Turn On**.
+- **Ad blocking** is one big switch, green while ads are blocked (#974), with a shield beside
+  it that says the same. Under it while it's on: **Pause for 1 Hour**, **Until Tomorrow** and
+  **Whenever on** *this network* (#600). While it's paused or off on this network, the line
+  under it says until when, and the switch turns it back on. Switched off, it keeps the lists
+  you chose, to put back when you turn it on. One quiet line, *188 blocked today ›*, opens
+  Ads and Trackers, which has what was blocked.
 - **Network** shows the connection the Mac is on; its addresses: **This Mac** on the
   network, and **Internet**, the address websites see, with where it is (country and
   provider), each with a copy button (#803); and a **This is a hotspot** switch, on every
@@ -174,8 +175,8 @@ There's no choice of neither: there'd be no way back to the app.
   here. The internet address is asked of an outside service, so it's off until you click
   **Show** and say yes, or turn on **Look up the internet address** in Network's settings
   ([privacy](privacy.md#what-it-sends)).
-- **Which views show, and the buttons' order**, are yours to choose in **Settings ›
-  Appearance**: click the popover in the picture.
+- **Which views show** is yours to choose in **Settings › Appearance**: click the popover in
+  the picture, or its name above it.
 - **Open …**, at the bottom of each view, opens that section of the main window on the same
   period: **Open Usage History** (⌘Y), **Open Connections** (⌘K), **Open Ads and Trackers**
   (⌘B) or **Open Network**. The **four squares** beside the gear do the same, and open the
@@ -184,8 +185,7 @@ There's no choice of neither: there'd be no way back to the app.
   - a hotspot you've joined that the Mac isn't using, with how to switch behind an ⓘ;
   - on a hotspot with [Hotspot mode](hotspot-mode.md) on, an update that downloaded anyway;
   - **Everything is blocked**, with **Turn Off**, while Block Everything is on;
-  - ad blocking paused, or off on this network: click it for Ads blocked and its
-    **Resume**;
+  - ad blocking paused, or off on this network: click it for Ad blocking and its switch;
   - **Per-app figures paused**, in grey, if macOS's `nettop` can't be started.
     NetworkMonitor keeps retrying, and the total keeps counting regardless.
 
@@ -296,11 +296,19 @@ the ⓘs in the other sections' settings, Ads and Trackers' lists and rules, and
 
 **Appearance** is a picture of your Mac, on your own wallpaper (a quiet gradient when the
 wallpaper is a moving one or a folder of pictures): the menu bar with the app's parts as they
-are now, the app's own popover open under it, and the Dock. Click any
-part of the picture, and the panel under it shows its options; a dotted **+** in the menu bar puts a
+are now, the app's own popover open under it, and the Dock. Every part also has a button with
+its name above the picture (#974): **Menu bar** Live speed, Data used and Ad blocking;
+**Popover** Live, Data, Connections, Ad blocking and Network; **Dock** Dock icon. Click a name,
+or the part in the picture, and its options show: on a wide window in the picture itself,
+beside the popover; on a narrower one under it. A dotted **+** in the menu bar puts a
 part that's off in it. The popover is the real one, live (#946): its buttons move between its
 views as they do from the menu bar, and the panel follows the view it shows; a dotted **+** under it
 brings back a view that's hidden. Appearance and General are a switch in the window's toolbar.
+
+**Take the Tour**, at the end of the names, shows you around the page in six steps, each
+pointing at its part, with **Next**, **Back** and **Skip Tour** (Return goes on, Escape ends
+it). It starts by itself the first time you open Appearance, or straight after setup when
+**Show me around Settings afterwards** is on (#974).
 
 - **A part** (in the menu bar): **In the menu bar**, its switch, and its options: Live speed's
   Show; Data used's Count and Networks. Ad blocking has none: its switch is in the popover.
@@ -309,8 +317,8 @@ brings back a view that's hidden. Appearance and General are a switch in the win
   default), or the speed colors (the Dock icon's and Live's, in the popover and the main window,
   and the readout's when picked; a line under them says where they show): six ready-made pairs, Custom… for your own Download and Upload, the speed test's
   colours, and **Speed on top** while both speeds show in the menu bar or on the Dock icon
-- **A view of the popover** (Live, Data, Connections, Ads blocked or Network; #946): **In the
-  popover**, its switch. The four buttons keep one order, Data, Connections, Ads blocked and
+- **A view of the popover** (Live, Data, Connections, Ad blocking or Network; #946): **In the
+  popover**, its switch. The four buttons keep one order, Data, Connections, Ad blocking and
   Network, with nothing to set (#970). Live stays on top, one view always shows, and so does Live or Network, which hold the speed test.
   The popover opens on Live, or on the first view shown while Live is hidden. **Show All** brings
   every view back (#802). Data has the **Popover totals**: Counting since,
