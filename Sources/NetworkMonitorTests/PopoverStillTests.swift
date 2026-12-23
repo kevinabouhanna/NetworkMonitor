@@ -249,6 +249,11 @@ private func expectStill(_ style: NSScroller.Style) {
     // Ad blocking is its switch, with no list (#974).
     model.popoverSection = .blocked
     check("Ad blocking", hasSwitch: false)
+    store.setCurrentNetwork(NetworkFingerprint(id: "net0", kind: .wifi, gatewayMAC: "net0", defaultLabel: "Net 0",
+                                               isExpensive: false, isConstrained: false))
+    // Drawn again with it, as the app does on joining one.
+    model.objectWillChange.send()
+    expectSwitchStill(model, title: window.title)
     model.popoverSection = .connection
     check("Network", hasSwitch: false)
     model.popoverSection = .live
@@ -269,6 +274,47 @@ private func expectStill(_ style: NSScroller.Style) {
         Check.expectEqual(Set(heights.values).count, 1, "the popover's height with each view on top: \(heights)")
     }
     if style == .overlay { expectNoJump(model, hosting) }
+}
+
+/// Ad blocking's switch and its pauses stay where they are, whatever they're
+/// set to (#991): the parts drawn only while it was on moved the rest.
+private func expectSwitchStill(_ model: MonitorViewModel, title: String) {
+    let firewall = model.firewall
+    guard let network = model.currentNetwork else { return Check.expectTrue(false, "Ad blocking: on no network") }
+    let names = [L("Ad blocking"), L("Pause for 1 Hour"), L("Pause Until Tomorrow"),
+                 L("Pause whenever on %@", network.name)]
+    func frames() -> [String: [CGRect]] {
+        RunLoop.main.run(until: Date() + 0.6)
+        return Dictionary(grouping: AccessibilityAudit.framesOwnWindow(titled: title).filter { names.contains($0.name) },
+                          by: \.name).mapValues { $0.map(\.frame) }
+    }
+    // As a build with the filter: this one may have none.
+    let filter = model.filter, was = filter.state
+    filter.showForPictures(.on)
+    defer {
+        firewall.lists = [.ads]
+        firewall.setAdBlocking(true, network: network)
+        filter.showForPictures(was)
+    }
+    let on = frames()
+    Check.expectEqual(Set(on.keys), Set(names), "Ad blocking, on: its controls")
+    let states: [(String, () -> Void)] = [
+        ("paused for an hour", { firewall.pause(.hour, on: network) }),
+        ("paused until tomorrow", { firewall.pause(.tomorrow, on: network) }),
+        ("off on this network", { firewall.pause(.network, on: network) }),
+        ("off", { firewall.setAdBlocking(false, network: network) }),
+        ("on, waiting for System Settings", {
+            firewall.setAdBlocking(true, network: network)
+            filter.showForPictures(.waitingForApproval)
+        }),
+        ("on, the filter off", { filter.showForPictures(.off) }),
+        ("on again", { filter.showForPictures(.on) }),
+        ("on once more", { firewall.setAdBlocking(true, network: network) }),
+    ]
+    for (state, set) in states {
+        set()
+        Check.expectEqual(frames(), on, "Ad blocking, \(state): its controls moved")
+    }
 }
 
 /// Nothing jumps as the views change (#886): filmed through every move, in

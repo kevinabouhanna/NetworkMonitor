@@ -57,15 +57,23 @@ public struct MenuBarPopoverView: View {
     }
 
     /// Ad blocking paused for a while (#251), or off on this network (#253).
+    ///
+    /// Only while Ad blocking has no button to say so (#974): beside one, the
+    /// line came and went with the switch, and pushed it down (#991).
     private var adsPausedText: String? {
+        if layout.isShown(.blocked) { return nil }
         if let until = firewall.listsPausedUntil {
             return L("Ad blocking paused until %@", until.formatted(date: .omitted, time: .shortened))
         }
         guard !firewall.lists.isEmpty else { return nil }
         if let network = model.adsPausedHere { return L("Ad blocking off on %@", network) }
-        // Lists chosen, but nothing to block with: the filter is off, still
-        // waiting for your OK, or failed (#436). Said, so a 0 isn't taken for
-        // a quiet day.
+        return notBlockingText
+    }
+
+    /// Lists chosen, but nothing to block with: the filter is off, still
+    /// waiting for your OK, or failed (#436). Said, so a 0 isn't taken for
+    /// a quiet day.
+    private var notBlockingText: String? {
         if filter.state == .waitingForApproval { return L("Not blocking yet: waiting for you in System Settings.") }
         if filter.state.isOffered { return L("Not blocking now: the content filter isn't running.") }
         return nil
@@ -350,10 +358,11 @@ public struct MenuBarPopoverView: View {
     }
 
     /// Ad blocking's state for its button (#974): on, paused (for a while
-    /// or on this network), or off.
+    /// or on this network), off, or chosen with no filter to do it (#991).
     private var blocking: PopoverButtons.Blocking {
         if firewall.lists.isEmpty { return .off }
-        return firewall.blocksAds(on: model.currentNetwork) ? .on : .paused
+        guard firewall.blocksAds(on: model.currentNetwork) else { return .paused }
+        return notBlockingText.map { .notOn($0) } ?? .on
     }
 
     private static func symbol(_ network: HistoryReport.NetworkTotal) -> String {

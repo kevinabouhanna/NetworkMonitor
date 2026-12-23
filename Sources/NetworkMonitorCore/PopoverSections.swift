@@ -100,7 +100,7 @@ struct PopoverButtons: View {
                 case .blocked:
                     button(.blocked, value: blocking.word, label: L("Ad blocking"), period: nil,
                            color: blocking.color,
-                           help: L("Whether ads, trackers and malware sites are blocked"))
+                           help: blocking.help)
                 case .connection:
                     button(.connection, value: connection, label: L("Network"), period: nil,
                            color: isHotspot ? PopoverPalette.hotspot : .primary,
@@ -166,21 +166,29 @@ extension PopoverButtons {
     /// Ad blocking's button (#974): its state, in its colour.
     enum Blocking: Equatable {
         case on, paused, off
+        /// Chosen, but the content filter isn't on: why.
+        case notOn(String)
 
         var word: String {
             switch self {
             case .on:     return L("On")
             case .paused: return L("Paused")
             case .off:    return L("Off")
+            case .notOn:  return L("Not on")
             }
         }
 
         var color: Color {
             switch self {
             case .on:     return PopoverPalette.on
-            case .paused: return PopoverPalette.hotspot
+            case .paused, .notOn: return PopoverPalette.hotspot
             case .off:    return .secondary
             }
+        }
+
+        var help: String {
+            if case .notOn(let why) = self { return why }
+            return L("Whether ads, trackers and malware sites are blocked")
         }
     }
 }
@@ -296,8 +304,12 @@ private struct PopoverShortcut: ViewModifier {
 /// color blue doesn't represent an on or off state". So a switch, the control
 /// read as on or off, green while on, with the shield beside it saying the
 /// same: whole while on, struck through while off or paused. The ways to
-/// pause sit under it while it's on; a pause or an off on this network says
-/// until when, and the switch turns it back on.
+/// pause are badges under it, the one in use lit; a pause or an off on this
+/// network says until when, and the switch turns it back on.
+///
+/// Nothing in it moves (#991): Kevin, 23 Dec 2026, "when I turn it on and
+/// off … the button goes up and down". So every part is always there, in a
+/// height of its own, and only dims when it can't be used.
 public struct AdBlockingSwitch: View {
     @ObservedObject var firewall: FirewallRules
     @ObservedObject var filter: FilterController
@@ -328,7 +340,8 @@ public struct AdBlockingSwitch: View {
                 Image(systemName: isOn ? "checkmark.shield.fill" : "shield.slash")
                     .font(.system(size: 44, weight: .regular))
                     .foregroundStyle(shieldColor)
-                    .frame(width: 56)
+                    // The two shields aren't the same height.
+                    .frame(width: 56, height: 52)
                     .accessibilityHidden(true)
                 Toggle(L("Ad blocking"), isOn: Binding(get: { isOn }, set: { on in
                     withAnimation(Motion.content) { setOn(on) }
@@ -344,39 +357,76 @@ public struct AdBlockingSwitch: View {
                 .help(isOn ? L("Ads, trackers and malware sites are blocked in every app. Click to turn it off.")
                            : L("Click to block ads, trackers and malware sites in every app."))
             }
-            Text(line)
-                .font(.system(size: 12))
-                .foregroundStyle(lineIsWarning ? Color.orange : Color.secondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            if isOn {
+            Group {
                 // On, but the filter isn't: the one way to start it here.
-                if filter.state != .on, filter.state.canTurnOn {
+                if isOn, filter.state != .on, filter.state.canTurnOn {
                     Button(L("Turn On the Content Filter")) { filter.turnOn() }
                         .controlSize(.small)
+                        .help(line)
+                } else {
+                    Text(line)
+                        .font(.system(size: 12))
+                        .foregroundStyle(lineIsWarning ? Color.orange : Color.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .truncationMode(.middle)
+                        .help(line)
                 }
-                pauseChoices
             }
+            .frame(height: 20)
+            pauses.padding(.top, 6)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, 12)
         .frame(maxWidth: .infinity)
     }
 
-    /// The ways to let ads through for a while, as Pause's menu had them.
-    private var pauseChoices: some View {
-        VStack(spacing: 6) {
+    /// The ways to let ads through for a while. Off, there's nothing to pause.
+    private var pauses: some View {
+        let inUse = canPause ? firewall.pauseChoice(on: network) : nil
+        return VStack(spacing: 8) {
+            Text(L("Pause ad blocking"))
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
             HStack(spacing: 6) {
-                Button(L("Pause for 1 Hour")) { firewall.pauseListsForAnHour() }
-                Button(L("Until Tomorrow")) { firewall.pauseListsUntilTomorrow() }
-                    .accessibilityLabel(L("Pause Until Tomorrow"))
-            }
-            if let network {
-                Button(L("Whenever on %@", network.name)) { firewall.pauseLists(on: network, true) }
-                    .accessibilityLabel(L("Pause whenever on %@", network.name))
+                badge(L("1 Hour"), .hour, inUse, spoken: L("Pause for 1 Hour"))
+                badge(L("Until Tomorrow"), .tomorrow, inUse, spoken: L("Pause Until Tomorrow"))
+                if let network {
+                    badge(L("This Network"), .network, inUse, spoken: L("Pause whenever on %@", network.name))
+                }
             }
         }
-        .controlSize(.small)
-        .buttonStyle(.bordered)
+        .opacity(canPause ? 1 : 0.4)
+        .disabled(!canPause)
+    }
+
+    private var canPause: Bool { canBlock && !firewall.lists.isEmpty }
+
+    /// A pause: lit while it's the one in use, and clicked again, it ends.
+    private func badge(_ title: String, _ choice: FirewallRules.PauseChoice, _ inUse: FirewallRules.PauseChoice?,
+                       spoken: String) -> some View {
+        let isInUse = choice == inUse
+        return Button {
+            withAnimation(Motion.content) {
+                if isInUse { setOn(true) } else { firewall.pause(choice, on: network) }
+            }
+        } label: {
+            Text(title)
+                .font(.system(size: 11.5, weight: .medium))
+                .lineLimit(1)
+                .fixedSize()
+                .padding(.horizontal, 11)
+                .frame(height: 26)
+                .background(Capsule().fill(isInUse ? PopoverPalette.hotspot.opacity(0.22) : Color.primary.opacity(0.08)))
+                // Not by color alone: the one in use has an edge too.
+                .overlay(Capsule().strokeBorder(isInUse ? PopoverPalette.hotspot : .clear, lineWidth: 1.5))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .contentShape(.focusEffect, Capsule())
+        .accessibilityLabel(spoken)
+        .accessibilityAddTraits(isInUse ? .isSelected : [])
+        .help(isInUse ? L("Click to block ads again") : spoken)
     }
 
     private var shieldColor: Color {
@@ -396,7 +446,9 @@ public struct AdBlockingSwitch: View {
             return L("Paused until %@", until.formatted(date: .omitted, time: .shortened))
         case .offHere(let name): return L("Off on %@", name)
         case .blocking:
-            return filter.state == .on ? L("In every app") : L("The content filter isn't on")
+            if filter.state == .on { return L("In every app") }
+            return filter.state == .waitingForApproval ? L("Not blocking yet: waiting for you in System Settings.")
+                                                       : L("The content filter isn't on")
         }
     }
 
@@ -643,21 +695,24 @@ struct PopoverBlocked: View {
             Spacer(minLength: 8)
             AdBlockingSwitch(firewall: firewall, filter: filter, network: network, setOn: setOn)
             Spacer(minLength: 8)
-            if firewall.blocksAds(on: network), blockedToday > 0 {
-                Button(action: onOpen) {
-                    HStack(spacing: 3) {
-                        Text(blockedToday == 1 ? L("1 blocked today") : L("%@ blocked today", blockedToday.formatted()))
-                        Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold))
-                            .accessibilityHidden(true)
-                    }
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .contentShape(Rectangle())
+            // Its room stays when it has nothing to say, so the switch does too (#991).
+            let saysBlocked = firewall.blocksAds(on: network) && blockedToday > 0
+            Button(action: onOpen) {
+                HStack(spacing: 3) {
+                    Text(blockedToday == 1 ? L("1 blocked today") : L("%@ blocked today", blockedToday.formatted()))
+                    Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold))
+                        .accessibilityHidden(true)
                 }
-                .buttonStyle(.plain)
-                .help(L("See what was blocked, in Ads and Trackers"))
-                .padding(.bottom, 10)
+                .font(.system(size: 11))
+                .foregroundStyle(.secondary)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .help(L("See what was blocked, in Ads and Trackers"))
+            .padding(.bottom, 10)
+            .opacity(saysBlocked ? 1 : 0)
+            .disabled(!saysBlocked)
+            .accessibilityHidden(!saysBlocked)
             Divider()
             PopoverOpenRow(title: L("Open Ads and Trackers"), shortcut: "⌘B", action: onOpen)
         }

@@ -308,6 +308,7 @@ if let original = class_getInstanceMethod(NSApplication.self, #selector(getter: 
 
 struct World {
     let model: MonitorViewModel
+    let store: UsageStore
     let connections: ConnectionsViewModel
     let historyModel: HistoryViewModel
     let ads: AdsViewModel
@@ -366,7 +367,7 @@ func makeWorld(_ scenario: Scenario, filter: FilterController.State) -> World {
         model.adsLog.append(log)
     }
     model.glance.refresh()
-    return World(model: model, connections: connections, historyModel: HistoryViewModel(monitor: model, calendar: calendar),
+    return World(model: model, store: store, connections: connections, historyModel: HistoryViewModel(monitor: model, calendar: calendar),
                  ads: AdsViewModel(monitor: model, calendar: calendar))
 }
 
@@ -461,6 +462,25 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
         popover.setContentSize(host.view.fittingSize)
         show(popover, appearance: appearance, settle: 0.8)
         save(popover, prefix + "popover-\(section.rawValue)", appearance: appearance)
+    }
+    // Ad blocking on a network, on, paused and off (#991): nothing in it moves.
+    for state in ["on", "paused", "off", "here"] where wanted(prefix + "popover-blocked-\(state)") {
+        let firewall = world.model.firewall, lists = firewall.lists
+        world.model.popoverSection = .blocked
+        // Joined, so This Network is among the pauses.
+        world.store.setCurrentNetwork(home)
+        switch state {
+        case "paused": firewall.pause(.hour, on: world.model.currentNetwork)
+        case "here":   firewall.pause(.network, on: world.model.currentNetwork)
+        case "off":    firewall.lists = []
+        default:       break
+        }
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        popover.setContentSize(host.view.fittingSize)
+        show(popover, appearance: appearance, settle: 0.8)
+        save(popover, prefix + "popover-blocked-\(state)", appearance: appearance)
+        firewall.lists = lists
+        firewall.setAdBlocking(true, network: world.model.currentNetwork)
     }
 
     // A film of the moves between views (#886): each frame's top, from the
