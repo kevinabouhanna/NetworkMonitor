@@ -248,7 +248,7 @@ struct AppearanceTourOverlay: View {
                         // the part it points at still takes a click (#992):
                         // Kevin clicked the names during the tour, and
                         // nothing happened.
-                        .contentShape(dimmed, eoFill: true)
+                        .contentShape(AppearanceTour.clickable(size: proxy.size, hole: hole))
                         .onTapGesture {}
                     .accessibilityHidden(true)
                     RoundedRectangle(cornerRadius: 10)
@@ -333,6 +333,21 @@ extension AppearanceTour {
         Path { path in
             path.addRect(CGRect(origin: .zero, size: size))
             path.addRoundedRect(in: hole, cornerSize: CGSize(width: 10, height: 10))
+        }
+    }
+
+    /// Where the dimmed page takes clicks: the four bands around the hole,
+    /// filled the ordinary way. Not the even-odd shape above, which older
+    /// macOS doesn't count as having a hole (#1001).
+    public static func clickable(size: CGSize, hole: CGRect) -> Path {
+        let page = CGRect(origin: .zero, size: size)
+        let hole = hole.intersection(page)
+        guard !hole.isNull, !hole.isEmpty else { return Path(page) }
+        return Path { path in
+            path.addRect(CGRect(x: 0, y: 0, width: size.width, height: hole.minY))
+            path.addRect(CGRect(x: 0, y: hole.maxY, width: size.width, height: size.height - hole.maxY))
+            path.addRect(CGRect(x: 0, y: hole.minY, width: hole.minX, height: hole.height))
+            path.addRect(CGRect(x: hole.maxX, y: hole.minY, width: size.width - hole.maxX, height: hole.height))
         }
     }
 }
