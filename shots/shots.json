@@ -87,7 +87,7 @@
         },
         {
           "from": "AXStaticText:Right now",
-          "until": "AXHeading:Hotspots",
+          "until": "AXHeading:Data limit for this network",
           "optional": true
         },
         {
@@ -112,19 +112,19 @@
       ],
       "window": "Network",
       "click": [
-        "AXDisclosureTriangle:Paused on a hotspot"
+        "AXDisclosureTriangle:Paused while saving data"
       ],
       "data": [
         {
           "from": "AXStaticText:~ today"
         },
         {
-          "from": "AXDisclosureTriangle:Paused on a hotspot",
+          "from": "AXDisclosureTriangle:Paused while saving data",
           "until": "end"
         },
         {
           "from": "AXStaticText:Right now",
-          "until": "AXHeading:Hotspots",
+          "until": "AXHeading:Data limit for this network",
           "optional": true
         },
         {
@@ -161,7 +161,7 @@
         },
         {
           "from": "AXStaticText:Right now",
-          "until": "AXHeading:Hotspots",
+          "until": "AXHeading:Data limit for this network",
           "optional": true
         },
         {
@@ -179,6 +179,8 @@
       "name": "main-settings",
       "file": "assets/main/settings.png",
       "open": [
+        "-appearanceTourSeen",
+        "YES",
         "-NSWindow Frame Main",
         "100 100 1300 800 0 0 1600 1000 ",
         "-open",
@@ -512,7 +514,7 @@
         "Connections Settings": "连接设置",
         "Ads and Trackers Settings": "广告与跟踪器设置",
         "Network Settings": "网络设置",
-        "Any app's updater is stopped": "使用热点时，任何应用的更新程序都会被停止"
+        "Any app's updater is stopped": "节省流量时，任何应用的更新程序都会被停止"
       }
     }
   ]

@@ -12,69 +12,79 @@ AXWindow (AXStandardWindow) title="Settings" 1300x800
     AXSplitter value="#" h748
     AXGroup (AXHostingView) h748
       AXScrollArea h748
-        AXGroup description="Your menu bar, popover and Dock" h580
-          AXButton description="Add Ads blocked to the menu bar" help="Add Ads blocked to the menu bar" 92x20
-          AXButton description="Add Connections to the menu bar" help="Add Connections to the menu bar" 92x20
-          AXButton description="Add Data used to the menu bar" help="Add Data used to the menu bar" 80x20
+        AXHeading description="Menu bar" 52x16
+        AXButton description="Menu bar: Live speed" help="Show the settings for Live speed" 84x28
+        AXButton description="Menu bar: Data used" help="Show the settings for Data used" 76x28
+        AXButton description="Menu bar: Ad blocking" help="Show the settings for Ad blocking" 88x28
+        AXHeading description="Popover" 44x16
+        AXButton description="Popover: Live" help="Show the settings for Live" 44x28
+        AXButton description="Popover: Data" help="Show the settings for Data" 48x28
+        AXButton description="Popover: Connections" help="Show the settings for Connections" 92x28
+        AXButton description="Popover: Ad blocking" help="Show the settings for Ad blocking" 88x28
+        AXButton description="Popover: Network" help="Show the settings for Network" 68x28
+        AXHeading description="Dock" 28x16
+        AXButton description="Dock: Dock icon" value="Off" help="Show the settings for Dock icon" 76x28
+        AXButton description="Take the Tour" help="A short tour of this page" 128x24
+        AXGroup description="Your menu bar, popover and Dock" h648
+          AXButton description="Ad blocking" value="On" help="Ad blocking" 28x28
+          AXButton description="Data used" value="Today, # ‹unit›, on every network" help="Data used" h28
           AXButton description="Live speed" value="Download # ‹unit› per second, upload # ‹unit› per second" help="Live speed" h28
-          AXGroup h124
-            AXButton description="What matters most" value="# Live speed, # Data used, # Connections, # Ads blocked" help="Change the order" h20
-            AXButton description="Live speed" value="Number # Menu bar" h20
-            AXButton description="Data used" value="Number # Not shown" h20
-            AXButton description="Connections" value="Number # Not shown" h20
-            AXButton description="Ads blocked" value="Number # Not shown" h20
+          AXGroup description="Settings" h492
+            AXHeading description="Live speed" 68x16
+            AXStaticText value="In the menu bar" h16
+            AXCheckBox (AXToggle) description="Live speed in the menu bar" 56x24
+            AXStaticText value="Show" h16
+            AXRadioGroup description="Live speed, Show" 400x24
+              AXRadioButton (AXSegment) description="Both speeds" 100x24
+              AXRadioButton (AXSegment) description="Download" 100x24
+              AXRadioButton (AXSegment) description="Upload" 100x24
+              AXRadioButton (AXSegment) description="Icon" 100x24
+            AXStaticText value="The live speeds, as always: both, download or upload alone, or the app's icon with the speeds when you hold the pointer over it. Click it for the popover on Live." h28
+            AXStaticText value="Show speeds in" h16
+            AXRadioGroup description="Show speeds in" help="In the menu bar or on the Dock icon, and in the speed test. Data you've used is always counted in MB and GB, the way data plans are sold." 116x24
+              AXRadioButton (AXSegment) description="Mbps" 60x24
+              AXRadioButton (AXSegment) description="MB/s" 60x24
+            AXStaticText value="Refresh speeds every" h16
+            AXSlider description="Refresh speeds every" 180x16
+              AXValueIndicator 20x16
+            AXHeading description="Speed colors" 84x16
+            AXStaticText value="Speed on top" h16
+            AXRadioGroup description="Speed on top" help="Which speed is on the upper line wherever the speeds show: in the menu bar, and on the Dock icon when it shows them. Live and during a speed test. Each keeps its arrow and color, and VoiceOver reads them in that order." 168x24
+              AXRadioButton (AXSegment) description="Download" 84x24
+              AXRadioButton (AXSegment) description="Upload" 84x24
+            AXOpaqueProviderGroup (AXOpaqueProviderGrid) h64
+              AXButton description="Menu bar" help="The speeds in the menu bar's own color, like macOS's icons" 84x64
+              AXButton description="Green" 84x64
+              AXButton description="Teal" 84x64
+              AXButton description="Blue" 84x64
+              AXButton description="Gold" 84x64
+              AXButton description="Pink" 84x64
+              AXButton description="Violet" 84x64
+            AXButton description="Custom…" 80x24
+            AXStaticText value="During a speed test" h16
+            AXStaticText value="↓" help="A speed test shows its figures in its own colors, kept clear of these, so they're never taken for live rates." h16
+            AXStaticText value="↑" help="A speed test shows its figures in its own colors, kept clear of these, so they're never taken for live rates." h16
+            AXStaticText value="In the menu bar, on the Dock icon when it shows the speeds, and in Live, in the popover and the main window." h16
           AXButton description="Dock icon" value="Only while a window is open" 52x52
-          AXGroup description="Popover" h504
-            AXButton description="Live, download # ‹unit› per second, upload # ‹unit› per second" help="The speeds right now, and which apps are using the network" h40
+          AXGroup description="Popover" h524
+            AXButton description="Live, download # ‹unit› per second, upload # ‹unit› per second" help="Drag onto a button to swap them" h56
             AXButton description="Open Live (⌘L)" identifier="square.grid.#x#" help="Open Live (⌘L)" 28x28
             AXButton description="Settings" identifier="gearshape" help="Settings (⌘,)" 28x28
-            AXButton description="Data, Today, # ‹unit›" help="Data your apps used, on every network · Today" h44
-            AXButton description="Connections, Today, #" help="Connections: each app talking to a server counts once · Today" h44
-            AXButton description="Ads blocked, Today, #" help="Ads, trackers and malware sites blocked · Today" h44
-            AXButton description="Network, Ethernet" help="What the Mac is connected to, and whether it's a hotspot" 72x44
+            AXButton description="Data, Today, # ‹unit›" help="Drag onto the top to show it there, or sideways to change the order" h44
+            AXButton description="Connections, Today, #" help="Drag onto the top to show it there, or sideways to change the order" h44
+            AXButton description="Ad blocking, On" help="Drag onto the top to show it there, or sideways to change the order" 72x44
+            AXButton description="Network, Ethernet" help="Drag onto the top to show it there, or sideways to change the order" 72x44
             AXTabGroup description="Graph" 156x24
               AXRadioButton (AXTabButton) description="# min" h16
               AXRadioButton (AXTabButton) description="# min" h16
               AXRadioButton (AXTabButton) description="# min" h16
             AXStaticText value="# apps now" h12
             AXUnknown description="Graph of download and upload speeds, The last minute, up to # ‹unit›" h76
-            AXStaticText value="No app is using the network right now" h16
+            AXUnknown description="nsurlsessiond, download # ‹unit› per second, upload # ‹unit› per second" h16
+            AXUnknown description="rtcreportingd, download # ‹unit› per second, upload # ‹unit› per second" h16
+            AXUnknown description="mDNSResponder, download # ‹unit› per second, upload # ‹unit› per second" h16
             AXStaticText value="Speed test, Not tested yet" h32
             AXButton description="Test Speed" 80x20
-        AXHeading description="What matters most" 120x16
-        AXStaticText value="Live speed" h16
-        AXStaticText value="Menu bar" help="The live speeds, as always: both, download or upload alone, or the app's icon with the speeds when you hold the pointer over it. Click it for the popover on Live." h16
-        AXRadioGroup description="Priority of Live speed" help="The live speeds, as always: both, download or upload alone, or the app's icon with the speeds when you hold the pointer over it. Click it for the popover on Live." 132x24
-          AXRadioButton (AXSegment) description="#" h24
-          AXRadioButton (AXSegment) description="#" h24
-          AXRadioButton (AXSegment) description="#" h24
-          AXRadioButton (AXSegment) description="#" h24
-        AXCheckBox (AXToggle) description="Live speed in the menu bar" help="The live speeds, as always: both, download or upload alone, or the app's icon with the speeds when you hold the pointer over it. Click it for the popover on Live." 56x24
-        AXStaticText value="Data used" h16
-        AXStaticText value="Not shown" help="How much data you've used, with what it counts under it: today, this connection, this month or all time on this network, on every network or only on hotspots. This connection is the visit Usage History lists under Sessions: it starts over on another network or after # minutes with no traffic, not at midnight. Click it for the popover on Data." h16
-        AXRadioGroup description="Priority of Data used" help="How much data you've used, with what it counts under it: today, this connection, this month or all time on this network, on every network or only on hotspots. This connection is the visit Usage History lists under Sessions: it starts over on another network or after # minutes with no traffic, not at midnight. Click it for the popover on Data." 132x24
-          AXRadioButton (AXSegment) description="#" h24
-          AXRadioButton (AXSegment) description="#" h24
-          AXRadioButton (AXSegment) description="#" h24
-          AXRadioButton (AXSegment) description="#" h24
-        AXCheckBox (AXToggle) description="Data used in the menu bar" help="How much data you've used, with what it counts under it: today, this connection, this month or all time on this network, on every network or only on hotspots. This connection is the visit Usage History lists under Sessions: it starts over on another network or after # minutes with no traffic, not at midnight. Click it for the popover on Data." 56x24
-        AXStaticText value="Connections" h16
-        AXStaticText value="Not shown" help="How many servers the apps talked to, or the companies or countries behind them, today or on this connection. Click it for the popover on Connections." h16
-        AXRadioGroup description="Priority of Connections" help="How many servers the apps talked to, or the companies or countries behind them, today or on this connection. Click it for the popover on Connections." 132x24
-          AXRadioButton (AXSegment) description="#" h24
-          AXRadioButton (AXSegment) description="#" h24
-          AXRadioButton (AXSegment) description="#" h24
-          AXRadioButton (AXSegment) description="#" h24
-        AXCheckBox (AXToggle) description="Connections in the menu bar" help="How many servers the apps talked to, or the companies or countries behind them, today or on this connection. Click it for the popover on Connections." 56x24
-        AXStaticText value="Ads blocked" h16
-        AXStaticText value="Not shown" help="How many times ad blocking stopped something, today or on this connection, as the popover counts them. Off or Paused while ad blocking is. Click it for the popover on Ads blocked. First on the Dock icon, it's a shield that says whether ad blocking is on, paused or off." h16
-        AXRadioGroup description="Priority of Ads blocked" help="How many times ad blocking stopped something, today or on this connection, as the popover counts them. Off or Paused while ad blocking is. Click it for the popover on Ads blocked. First on the Dock icon, it's a shield that says whether ad blocking is on, paused or off." 132x24
-          AXRadioButton (AXSegment) description="#" h24
-          AXRadioButton (AXSegment) description="#" h24
-          AXRadioButton (AXSegment) description="#" h24
-          AXRadioButton (AXSegment) description="#" h24
-        AXCheckBox (AXToggle) description="Ads blocked in the menu bar" help="How many times ad blocking stopped something, today or on this connection, as the popover counts them. Off or Paused while ad blocking is. Click it for the popover on Ads blocked. First on the Dock icon, it's a shield that says whether ad blocking is on, paused or off." 56x24
-        AXStaticText value="The menu bar shows the parts switched on in this order, the first nearest the clock, where macOS keeps it longest when the bar is full. With every part off, the app's icon stays. Right-click a part for the same options." h28
   AXToolbar 1300x52
     AXButton description="Sidebar" help="Hide Sidebar" 44x52
     AXGroup help="Appearance or General" h52

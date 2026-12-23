@@ -70,21 +70,27 @@ open it, and drag <strong>NetworkMonitor</strong> into <strong>Applications</str
 open its window; everything starts from the readout. To have it in the Dock
 instead, or in both, choose in <strong>Settings › Appearance</strong>: click the Dock, then <strong>Show NetworkMonitor in</strong>. It
 registers itself to start at login, which you can turn off in <strong>Settings</strong>.</p>
-<p>The first time, a welcome window sets it up in three steps, each with <strong>Back</strong> and <strong>Next</strong>
-(<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/940">#940</a>):</p>
+<p>The first time, a welcome window sets it up in four steps, each with <strong>Back</strong> and <strong>Next</strong>
+(<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/940">#940</a>, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/974">#974</a>). Over the steps, a preview of your menu bar and Dock changes as you choose:</p>
 <ol>
 <li>
-<strong>What matters most to you?</strong> Click Live speed, Data used, Connections and Ads blocked in
-the order you care about them: each shows its number, and the menu bar changes behind the
-window as you click. Those you click show in the menu bar in that order, the first nearest
-the clock; the Dock shows the first. <strong>Start Over</strong> clears them; with none clicked, it's Live
-speed alone. <strong>Skip Setup</strong> keeps things as they are and goes to the permissions.</li>
+<strong>What would you like to see?</strong> Pick any of Live speed, Data used and Ad blocking: each
+shows a check when picked, and the menu bar changes behind the window as you click. Each
+you pick has its own place in the menu bar; the Dock shows the first of them. With none
+picked, it's Live speed alone. <strong>Skip Setup</strong> keeps things as they are and goes to the
+permissions.</li>
 <li>
-<strong>Where should it show?</strong> Menu bar, Dock or Both, each with a small picture of what it would
+<strong>Where should it show?</strong> Menu bar, Dock or Both, each with a small preview of what it would
 show. With the Dock or Both, the Dock icon shows your first pick.</li>
+<li>
+<strong>Make it yours</strong>: the <strong>Speed colors</strong> (Menu bar, the menu bar's own color, or a pair),
+what Live speed shows, what the Dock icon shows, and which views the popover has, each only
+where it shows (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/974">#974</a>).</li>
 <li>
 <strong>A few permissions</strong>, below, shown only while one is still off.</li>
 </ol>
+<p>The last step has <strong>Show me around Settings afterwards</strong>, on to begin with: Done then opens
+<strong>Settings › Appearance</strong> and its tour.</p>
 <p>All of it is in <strong>Settings › Appearance</strong> afterwards. The permissions step lists everything
 NetworkMonitor can do with your OK, all optional (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/134">#134</a>, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/870">#870</a>):</p>
 <ul>
@@ -115,7 +121,7 @@ helper is on the Network page.</p>
 (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/868">#868</a>): an orange notice with what isn't happening and the one button that fixes it. Ad
 blocking, Block Everything and your rules in Connections say when the content filter isn't
 running, with <strong>Turn On…</strong>, or <strong>Open System Settings</strong> while macOS waits for you there.
-Hotspot mode says, under <strong>This is a hotspot</strong> in the menu bar, when macOS's own updates
+Hotspot mode says, under <strong>Save data on this network</strong> in the menu bar, when macOS's own updates
 aren't paused because the background helper isn't allowed, with <strong>Allow Helper…</strong>. Usage History
 says when Wi-Fi networks show by a code because Location isn't allowed; that one is only an
 offer, so its ✕ closes it for good.</p>
@@ -201,7 +207,7 @@ in the Background</strong>, for you to switch on (<a href="https://github.com/ke
 NetworkMonitor too. See <a href="../../docs/hotspot-mode/#the-helper">Hotspot mode</a> for exactly what it can
 do.</p>
 
-    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/installing.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/d6d15b7b4bbce035cf805d3e31765396da7d6e97"><code>d6d15b7</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
+    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/installing.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/1161ea9256d3615dd4e301d71294d81b4a234270"><code>1161ea9</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
   </main>
 </div>
 <script>

@@ -32,6 +32,10 @@ AXWindow (AXStandardWindow) title="连接设置" 1300x800
         AXStaticText value="发送到" h16
         AXPopUpButton description="发送到" help="#。不记录你的地址，并在一天内删除日志。" 112x24
         AXStaticText value="已关闭：域名查询会以未加密的方式发送到你所在网络的 DNS 服务器，和其他 Mac 一样。" h16
+        AXHeading description="来自其他设备的连接" 116x16
+        AXStaticText value="有新设备连接到这台 Mac 时通知我" h16
+        AXCheckBox (AXSwitch) 56x24
+        AXStaticText value="在你自己的网络上，每台设备和每个应用只通知一次；来自互联网的，每个应用只通知一次。无论是否开启，“连接”和菜单栏弹出窗口里都会有一行提示。不会阻止或减慢任何连接。" h16
         AXStaticText value="打开时显示" h16
         AXRadioGroup description="打开时显示" 152x24
           AXRadioButton (AXSegment) description="列表" 52x24
@@ -50,6 +54,5 @@ AXWindow (AXStandardWindow) title="连接设置" 1300x800
   AXButton (AXCloseButton) 16x16
   AXButton (AXFullScreenButton) help="此按钮也可以执行缩放窗口的操作" 16x16
     AXGroup h16
-      AXGroup h16
   AXButton (AXMinimizeButton) 16x16
   AXStaticText value="连接设置" h52

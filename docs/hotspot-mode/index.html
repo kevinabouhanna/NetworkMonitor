@@ -7,7 +7,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Hotspot mode — NetworkMonitor docs</title>
-<meta name="description" content="One switch, on the Network page of the main window: Stop apps updating on hotspots. Turn it on and NetworkMonitor switches off automatic updates whenever…">
+<meta name="description" content="One switch, on the Network page of the main window and in the popover&#x27;s Network view: Save data on this network (#1012). Turn it on once, and NetworkMonitor…">
 <link rel="canonical" href="https://kevinabouhanna.github.io/NetworkMonitor/docs/hotspot-mode/">
 <link rel="alternate" hreflang="en" href="https://kevinabouhanna.github.io/NetworkMonitor/docs/hotspot-mode/">
 <link rel="alternate" hreflang="zh-Hans" href="https://kevinabouhanna.github.io/NetworkMonitor/zh/docs/hotspot-mode/">
@@ -45,13 +45,14 @@ document.addEventListener('click', function (e) {
   </details>
   <main class="page" id="content">
 <div class="markdown-heading"><h1 id="hotspot-mode" class="heading-element">Hotspot mode</h1><a id="hotspot-mode" class="anchor" aria-label="Permalink: Hotspot mode" href="#hotspot-mode"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
-<p>One switch, on the <strong>Network</strong> page of the main window: <strong>Stop apps updating on
-hotspots</strong>. Turn it on and
-NetworkMonitor switches off automatic updates whenever you're on a mobile hotspot, then
-switches them back on when you leave. Apps keep working normally: Chrome still browses,
+<p>One switch, on the <strong>Network</strong> page of the main window and in the popover's Network view:
+<strong>Save data on this network</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/1012">#1012</a>). Turn it on once, and NetworkMonitor switches off
+automatic updates on that network and whenever you're on a mobile hotspot it recognises,
+then switches them back on when you leave. Apps keep working normally: Chrome still browses,
 Slack still messages, VS Code still edits. They just don't download new versions of
 themselves while you're paying by the gigabyte. There's nothing to configure and no list
-to maintain. It's off until you turn it on.</p>
+to maintain. It's off until you turn it on. Beside it, you can set a
+<a href="#a-data-limit">data limit</a> for the network.</p>
 <div class="markdown-heading"><h2 id="when-you-turn-it-on" class="heading-element">When you turn it on</h2><a id="when-you-turn-it-on" class="anchor" aria-label="Permalink: When you turn it on" href="#when-you-turn-it-on"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <p>Installing NetworkMonitor doesn't look at your other apps or change anything. Hotspot mode
 is off, and only the traffic counting runs. When you switch it on:</p>
@@ -69,28 +70,52 @@ anywhere.</li>
 <strong>The Network page shows two lists:</strong>
 <ul>
 <li>
-<strong>Paused on a hotspot:</strong> every app it can pause, one line each with a switch to leave
+<strong>Paused while saving data:</strong> every app it can pause, one line each with a switch to leave
 it alone. How it's paused is behind an ⓘ beside the name.</li>
 <li>
 <strong>Can't be paused:</strong> every app it can't, with the reason behind the same ⓘ.</li>
 </ul>
 </li>
 <li>
-<strong>Nothing changes until you join a hotspot.</strong> Then everything on the first list is
-paused, and it's all put back when you leave.</li>
+<strong>Everything on the first list is paused</strong> on this network, and later on each hotspot
+you join. It's all put back when you leave.</li>
 </ol>
 <p>The lists are made again each time you open the Network page, so an app you install later
 shows up.</p>
+<div class="markdown-heading"><h2 id="a-data-limit" class="heading-element">A data limit</h2><a id="a-data-limit" class="anchor" aria-label="Permalink: A data limit" href="#a-data-limit"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p><strong>Set a limit</strong>, under <strong>Data limit for this network</strong> on the Network page (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/1012">#1012</a>), for a
+phone's plan or a home line with so many gigabytes a month:</p>
+<ul>
+<li>
+<strong>Limit</strong> is the amount a month, and <strong>Starts again on day</strong> the day your plan does. In a
+month without that day, it's the month's last. Each network has its own limit, remembered
+with it: a phone's hotspot and your home line don't share one.</li>
+<li>
+<strong>What's used and what's left</strong> are on the Network page and in the popover's Network view.
+The popover's Network button says what's left too, such as <em>4.3 GB left</em>, in place of
+<em>Hotspot</em> or <em>Wi-Fi</em>. Past the limit it's in red.</li>
+<li>
+<strong>A notification comes at 80% and at the limit</strong>, each once a month. macOS asks you to
+allow notifications the first time you set a limit.</li>
+<li>
+<strong>Nothing is stopped.</strong> The limit warns; turn on <strong>Save data on this network</strong> to use less.</li>
+<li>
+<strong>It counts what this Mac used here</strong>, from the start day's midnight, the same as
+<a href="../../docs/usage-history/">Usage History</a> for that network, so what was used before you set the
+limit is in it. What the phone itself and other devices use isn't: a Mac can't see it. Leave
+some room for them. Clearing the history clears what's counted, and a gigabyte is 1,024 MB,
+as everywhere in NetworkMonitor, so a carrier that counts 1,000 reaches its limit about 7%
+sooner.</li>
+</ul>
 <div class="markdown-heading"><h2 id="what-counts-as-a-hotspot" class="heading-element">What counts as a hotspot</h2><a id="what-counts-as-a-hotspot" class="anchor" aria-label="Permalink: What counts as a hotspot" href="#what-counts-as-a-hotspot"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <p>The first of these that applies decides. Every check is unprivileged, and <strong>Right now</strong>,
 on the Network page, always says which one fired.</p>
 <ol>
 <li>
-<strong>You said so.</strong> <strong>This is a hotspot</strong>, on the Network page and in the popover's
-Network view, is there on every network, because some phones look like ordinary Wi-Fi
-or like Ethernet over USB. Switch it on for a network NetworkMonitor missed, or off for
-one it took for a hotspot. Your say is remembered for that network and beats everything
-below.</li>
+<strong>You said so.</strong> <strong>Save data on this network</strong> is there on every network, because some
+phones look like ordinary Wi-Fi or like Ethernet over USB, and some home lines have a
+limited plan too. Turn it on for those, or off for a hotspot where everything may
+download. Your say is remembered for that network and beats everything below.</li>
 <li>
 <strong>macOS says so.</strong> It marks a connection as expensive, as it does for an iPhone
 hotspot it recognises.</li>
@@ -113,9 +138,12 @@ why 3 comes first.</li>
 Settings, such as a capped home line or hotel Wi-Fi.</li>
 </ol>
 <p>Everything after 3 is convention, so it fails safe: a miss means updates aren't paused,
-never that your home network is treated as a hotspot, and <strong>This is a hotspot</strong> settles
-any miss. The popover's Network button says <em>Hotspot</em>, in orange, whenever a connection
-counts.</p>
+never that your home network is treated as a hotspot, and <strong>Save data on this network</strong> settles
+any miss. The popover's Network button is orange whenever a connection counts. It says
+<em>Hotspot</em> for what the checks below 1 recognise as one: a home line you save data on stays
+<em>Wi-Fi</em>, here and in Usage History, and a phone where you turned it off stays <em>Hotspot</em>.</p>
+<p>Rules that <a href="../../docs/connections/#blocking">block on hotspots</a> follow the switch too: they apply
+wherever a connection counts, and not on a hotspot where you turned it off.</p>
 <p>These checks only decide about the connection in use. macOS sends everything over the
 connection it ranks highest, so joining a hotspot while Ethernet is plugged in leaves it
 idle. The popover and <em>Right now</em> then say the hotspot is connected but isn't being used,
@@ -205,7 +233,7 @@ the downloads come from shared servers that stay open.</li>
 <p>Leave it off and everything else still works. The Network page shows an <strong>Allow…</strong> button for when
 you change your mind, and the step in System Settings while it waits. The helper is part of
 the app, so a new version brings its helper with it and asks nothing.</p>
-<p>Each app has its own switch under <strong>Paused on a hotspot</strong>, on the same line as its name,
+<p>Each app has its own switch under <strong>Paused while saving data</strong>, on the same line as its name,
 if you want to leave one alone. Point at the row and an ⓘ appears beside the name: it says
 how the app is paused, such as <em>Turns off its automatic update check</em> or <em>Blocks its update
 server</em>, as a tooltip or, clicked, in a popover (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/185">#185</a>). What the helper pauses shares one
@@ -327,7 +355,7 @@ saying so. Turn the switch off, or leave the hotspot, and everything resumes.</l
     <span class="pl-ent">Mac</span><span class="pl-k">-&gt;&gt;</span><span class="pl-ent">W</span><span class="pl-k">:</span> <span class="pl-s">path changes (debounced 2 s)</span>
     <span class="pl-ent">W</span><span class="pl-k">-&gt;&gt;</span><span class="pl-ent">VM</span><span class="pl-k">:</span> <span class="pl-s">fingerprint + signals</span>
     <span class="pl-ent">VM</span><span class="pl-k">-&gt;&gt;</span><span class="pl-ent">M</span><span class="pl-k">:</span> <span class="pl-s">the network changed</span>
-    <span class="pl-ent">M</span><span class="pl-k">-&gt;&gt;</span><span class="pl-ent">M</span><span class="pl-k">:</span> <span class="pl-s">MeteredHeuristic verdict (This is a hotspot first, own Low Data Mode flags masked)</span>
+    <span class="pl-ent">M</span><span class="pl-k">-&gt;&gt;</span><span class="pl-ent">M</span><span class="pl-k">:</span> <span class="pl-s">MeteredHeuristic verdict (Save data on this network first, own Low Data Mode flags masked)</span>
     <span class="pl-ent">M</span><span class="pl-k">--&gt;&gt;</span><span class="pl-ent">VM</span><span class="pl-k">:</span> <span class="pl-s">verdict</span>
     <span class="pl-ent">VM</span><span class="pl-k">-&gt;&gt;</span><span class="pl-ent">F</span><span class="pl-k">:</span> <span class="pl-s">rules, and whether on a hotspot with Hotspot mode on (over XPC)</span>
     <span class="pl-k">alt</span> <span class="pl-s">switch on and metered</span>
@@ -389,8 +417,8 @@ timer. Offline is ignored: a dropped connection neither lifts nor applies anythi
 <p><strong>Detection</strong> lives in <code>MeteredHeuristic.swift</code>. The verdict is an enum, not a Bool, so the
 UI can say <em>why</em>. The flags NetworkMonitor raised itself for Low Data Mode are masked out
 first; otherwise leaving a hotspot for home Wi-Fi on the same interface would judge home
-metered by our own flags and hold them forever. <strong>This is a hotspot</strong>, on the Network page
-and in the popover, stores a per-network override (<code>meteredOverrides</code> in <code>usage.json</code>), which beats every signal (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/109">#109</a>).</p>
+metered by our own flags and hold them forever. <strong>Save data on this network</strong>, on the
+Network page and in the popover, stores a per-network override (<code>meteredOverrides</code> in <code>usage.json</code>), which beats every signal (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/109">#109</a>).</p>
 <p><strong>Writing other apps' settings:</strong></p>
 <ul>
 <li>Preferences are written with <code>CFPreferences</code>, and only the <em>check</em> flag. Sandboxed apps
@@ -563,10 +591,10 @@ settings from its servers or through MDM, Claude Code may use those instead of
 NetworkMonitor's file, and keep updating.</li>
 <li>
 <strong>A phone whose maker replaced Android's tethering</strong> may not say it's a hotspot, and
-may use a subnet nobody can guess. Switch on <strong>This is a hotspot</strong> for it, once.</li>
+may use a subnet nobody can guess. Turn on <strong>Save data on this network</strong> for it, once.</li>
 </ul>
 
-    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/hotspot-mode.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/d6d15b7b4bbce035cf805d3e31765396da7d6e97"><code>d6d15b7</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
+    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/hotspot-mode.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/1161ea9256d3615dd4e301d71294d81b4a234270"><code>1161ea9</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
   </main>
 </div>
 <script>

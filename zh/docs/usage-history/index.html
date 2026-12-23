@@ -62,9 +62,9 @@ document.addEventListener('click', function (e) {
 <li>
 <strong>每个应用的条形都按网络类型拆分</strong>，使用图表的颜色，所以同时用了 Wi-Fi 和热点的应用会显示各用了多少。太小看不出来的部分会省略；“网络”列表中有准确的数字。</li>
 <li>
-<strong>每一行的上传</strong>（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/883">#883</a>）：条形末端较淡的部分是上传的量，数字后面的 <em>↑ 37.3 MB</em> 写出上传了多少，“应用”、“网络”和“连接时段”都一样。列表仍按总量排序。</li>
+<strong>每一行的上传</strong>（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/883">#883</a>）：条形末端较淡的部分是上传的量，数字后面的 <em>↑ 37.3 MB</em> 写出上传了多少，“应用”、“网络”和“连接时段”都一样。列表按总量排序，除非标题中只选了一个方向。</li>
 <li>
-<strong>标题</strong> 先写出时间段，再给出用量，下载量、上传量、按流量计费的连接上的用量和每日平均值合在一行中，以较淡的文字显示。每日平均值除以的是到目前为止已经过去的天数，而不是这个月的总天数。按流量计费的用量只在“全部”下显示，并且只在有流量经过按流量计费的连接时才显示。</li>
+<strong>标题</strong> 先写出时间段，再以切换控件的形式给出数字（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/955">#955</a>）：<em>共 3.3 GB</em>、<em>↓ 已下载 2.5 GB</em>、<em>↑ 已上传 803 MB</em>。点按其中一个，列表、列表的顺序和图表就只显示它，每个数字都带着箭头；<em>只显示</em> 这一行会写明它，并带有它的 ✕。它和“连接”中的是同一个选择，应用打开时总是显示全部。旁边的 ⓘ 说明了哪些无法计入：Safari 通过 iCloud 专用代理发送的上传。后面以较淡的文字显示按流量计费的连接上的用量和每日平均值。每日平均值除以的是到目前为止已经过去的天数，而不是这个月的总天数。按流量计费的用量只在“全部”下、并且同时显示两个方向时显示，并且只在有流量经过按流量计费的连接时才显示。</li>
 <li>
 <strong>显示：应用、网络或连接时段</strong>，位于那一行的开头。应用的分组方式和弹出窗口完全一样。一个连接时段就是对某个网络的一次连接。</li>
 <li>
@@ -233,7 +233,7 @@ document.addEventListener('click', function (e) {
 <li>表结构版本（<code>user_version</code>）仍然是 1。之后新增的两列，即服务器名称（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/128">#128</a>）和被阻止的连接（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/114">#114</a>），会在打开旧文件时补上（如果缺少）。</li>
 </ul>
 
-    <p class="page-source">本页来自 <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/zh-Hans/usage-history.md">GitHub 上的文档</a>，版本 <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/d6d15b7b4bbce035cf805d3e31765396da7d6e97"><code>d6d15b7</code></a>。想提出修改，请<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">提交问题</a>。</p>
+    <p class="page-source">本页来自 <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/zh-Hans/usage-history.md">GitHub 上的文档</a>，版本 <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/1161ea9256d3615dd4e301d71294d81b4a234270"><code>1161ea9</code></a>。想提出修改，请<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">提交问题</a>。</p>
   </main>
 </div>
 <script>
