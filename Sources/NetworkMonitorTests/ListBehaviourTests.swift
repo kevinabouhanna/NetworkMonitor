@@ -242,6 +242,13 @@ func runListBehaviourTests() {
             model.search = "teams"
             Check.expectEqual(model.groups.map(\.item.title), ["Microsoft"])
             Check.expectTrue(model.expanded.isEmpty, "opened for what its row already says")
+            // Safari's path holds "applications", which the row doesn't say.
+            model.showConnections([Connection(usage: ServerUsage(
+                appKey: "/Applications/Safari.app", address: "17.0.0.1", bytesIn: 5, bytesOut: 0, firstSeen: reference,
+                appName: "Safari", name: "applications.akamai.net"), country: "US", owner: owner("Akamai"))])
+            model.search = "applications"
+            Check.expectTrue(model.groups.first.map { model.expanded.contains($0.id) } ?? false, "closed, with nothing to say why")
+            reset()
             model.search = "142.250.0.2"
             let open = Set(model.groups.filter { model.expanded.contains($0.id) }.map(\.item.title))
             Check.expectEqual(open, ["Google"])

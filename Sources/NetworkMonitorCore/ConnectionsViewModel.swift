@@ -656,25 +656,19 @@ public final class ConnectionsViewModel: ObservableObject {
                                                  direction: direction)
         // Filtering opens and closes nothing (#593): what's open stays as the
         // person left it. A company shown only for a server inside it opens to
-        // show it; one shown for an app or a country already names it (#978).
+        // show it, as one shown for an app its row has no room to name does (#978).
         let query = search.trimmingCharacters(in: .whitespaces)
         if query != openedFor {
             openedBySearch.close(in: &expanded)
             openedFor = query
         }
-        for group in groups where !query.isEmpty && !Self.names(group, query) {
+        for group in groups where !query.isEmpty && !Self.matches(group.item, query) {
             openedBySearch.openOnce(group.id, in: &expanded)
         }
     }
 
-    /// Whether search finds a company by what its row says, rather than by a
-    /// server inside it.
-    private static func names(_ group: ConnectionsGroup, _ query: String) -> Bool {
-        matches(group.item, query) || group.sections.contains { section in
-            section.dimension != .server && section.items.contains { matches($0, query) }
-        }
-    }
-
+    /// Whether search finds a company by what its row says, the apps and
+    /// countries under its name included, rather than by something inside it.
     private static func matches(_ item: ConnectionsItem, _ query: String) -> Bool {
         item.title.localizedCaseInsensitiveContains(query) || item.key.localizedCaseInsensitiveContains(query)
             || (item.subtitle?.localizedCaseInsensitiveContains(query) ?? false)

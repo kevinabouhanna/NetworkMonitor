@@ -224,7 +224,7 @@ struct ConnectionsMap: View {
                 .allowsHitTesting(false)
         } else if let code = state.hovered {
             card(code)
-                .position(cardPosition(in: frame.size))
+                .position(cardPosition(in: frame.size, height: cardHeight(code)))
                 .allowsHitTesting(false)
         }
     }
@@ -301,12 +301,24 @@ struct ConnectionsMap: View {
         .shadow(radius: 3, y: 1)
     }
 
+    /// About how tall `card` is, a little over, line by line.
+    private func cardHeight(_ code: String) -> CGFloat {
+        let place = model.geography.places[code] ?? ConnectionsPlace()
+        let companies = model.companies(inCountry: code).count
+        var height: CGFloat = 16 + 20
+        if model.measure == .bytes, model.direction == .both, place.value(.both) > 0 { height += 18 }
+        if place.cameIn { height += 30 }
+        height += companies == 0 ? 17 : CGFloat(min(companies, 4)) * 17 + (companies > 4 ? 17 : 0) + 15
+        return height
+    }
+
     /// Beside the pointer, and kept inside the map.
-    private func cardPosition(in size: CGSize, height: CGFloat = 130) -> CGPoint {
+    private func cardPosition(in size: CGSize, height: CGFloat) -> CGPoint {
         let width: CGFloat = 210
         var x = state.pointer.x + 16 + width / 2
         if x + width / 2 > size.width { x = state.pointer.x - 16 - width / 2 }
-        let y = min(max(state.pointer.y, height / 2 + 4), size.height - height / 2 - 4)
+        // In a map shorter than the card, its top, with the country's name, stays.
+        let y = max(min(state.pointer.y, size.height - height / 2 - 4), height / 2 + 4)
         return CGPoint(x: x, y: y)
     }
 
