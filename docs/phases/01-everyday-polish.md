@@ -12,16 +12,13 @@ Now, from Kevin's review of 1.41.0 beta 9 (23 Dec 2026):
 - **The menu bar's names answer a click with the tour off** (#1008): "if I click the chips on
   the top (live speed, data used, ad blocking), I cannot click them. I can click them only in
   the preview."
-- **Data used gets a color, and the preview shows the colors picked** (#1009): "I should be
-  able to change the color of data too, just like live speed … The menu bar item in the
-  preview should also reflect the selected color."
 
 Later, after the data limit (#1012), from Kevin's choice in the iPhone research (#958):
 
 - **At the data limit, only the apps you allow** (#1013): the step after it, once the limit has
   been used for a while. Its design comes first.
 
-Built on 23 Dec 2026, for the 1.41.0 beta after beta 10:
+Done on 23 Dec 2026, in 1.41.0 beta 12:
 
 - **Save data on a network: one plain switch, and a data limit** (#1012): "just like a simple one
   that Windows has". **Save data on this network** in place of *This is a hotspot* and *Stop
@@ -29,6 +26,12 @@ Built on 23 Dec 2026, for the 1.41.0 beta after beta 10:
   used and left on the Network page and the popover's Network button, and a notification at 80%
   and at the limit. It counts this Mac only: Kevin didn't want to type in what his phone used,
   and an iPhone app that could say it is for later ("we can see what we can do").
+
+Done on 23 Dec 2026, in 1.41.0 beta 11, from Kevin's review of beta 9:
+
+- **Data used gets a color, and the preview shows the colors picked** (#1009): "I should be
+  able to change the color of data too, just like live speed … The menu bar item in the
+  preview should also reflect the selected color."
 
 Done on 23 Dec 2026, in 1.41.0 beta 10:
 

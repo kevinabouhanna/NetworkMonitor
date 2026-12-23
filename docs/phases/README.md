@@ -14,7 +14,6 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 | 5.5 | #1012 Save data on a network: one plain switch, and a data limit | [Phase 1: Everyday polish](01-everyday-polish.md) |
 | 9 | #539 Short videos of features on their docs pages | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
 |  | #1008 The menu bar's names answer a click with the tour off | [Phase 1: Everyday polish](01-everyday-polish.md) |
-|  | #1009 Data used gets a color, and the preview shows the colors picked | [Phase 1: Everyday polish](01-everyday-polish.md) |
 
 ## Later
 
