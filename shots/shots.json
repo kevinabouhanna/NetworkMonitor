@@ -447,6 +447,20 @@
       "made": "1.35.1"
     },
     {
+      "file": "assets/map.svg",
+      "shows": [
+        "connections"
+      ],
+      "made": "1.41.0"
+    },
+    {
+      "file": "assets/map-phone.svg",
+      "shows": [
+        "connections"
+      ],
+      "made": "1.41.0"
+    },
+    {
       "file": "assets/kevin.jpg",
       "none": "Kevin's GitHub picture, in the chat"
     },

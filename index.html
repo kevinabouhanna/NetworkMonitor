@@ -138,7 +138,7 @@
       <p class="lead reveal">Every company and country, on a map. Block any of them in a click.</p>
       <a class="btn-c reveal" href="connections/">See Connections</a>
     </div>
-    <div class="stage reveal"><figure class="crop " style="--x:745;--y:300;--w:520;--h:290"><img class="" src="assets/connections.png?v=707b3f6f" width="2600" height="1600" loading=lazy alt="A world map with the countries this Mac’s apps reached shaded in teal."></figure></div>
+    <div class="stage reveal"><figure class="map"><div class="map-in"><picture><source media="(max-width: 734px)" srcset="assets/map-phone.svg" width="360" height="240"><img src="assets/map.svg" width="1040" height="500" loading=lazy alt="A world map. Two lines join this Mac to each country its apps reached: a solid teal one for what came down, and a dashed orange one for what went up. Thicker lines carried more, and dots move along them."></picture><canvas aria-hidden="true"></canvas></div><figcaption><span>Down, to your Mac</span><span class="up">Up, from your Mac</span></figcaption></figure></div>
   </section>
 
   <section class="pad center block raised">
@@ -231,5 +231,6 @@
   </div>
 </footer>
 <script src="assets/site.js" onerror="document.documentElement.classList.remove('js')"></script>
+<script src="assets/map.js"></script>
 </body>
 </html>
