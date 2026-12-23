@@ -28,6 +28,13 @@ public final class HistoryViewModel: ObservableObject {
     @Published public private(set) var filter = HistoryFilter()
     @Published public private(set) var report: HistoryReport
     @Published public var tab: Tab = .apps
+    /// Download, upload or both, chosen here or in Connections (#955).
+    @Published public private(set) var chosenDirection: DataDirection = .both
+    public var direction: DataDirection {
+        get { chosenDirection }
+        set { monitor.direction.value = newValue }
+    }
+    private var directionSubscription: AnyCancellable?
     /// The bar under the pointer, by its start.
     @Published public var hoveredBin: Date?
     /// Apps whose parts show, and System (its id, `systemID`), which is a
@@ -99,6 +106,8 @@ public final class HistoryViewModel: ObservableObject {
         self.period = period
         self.report = .empty(period, HistoryFilter(), calendar: calendar)
         self.retention = monitor.store.history?.retention ?? .forever
+        directionSubscription = monitor.direction.$value.removeDuplicates()
+            .sink { [weak self] in self?.chosenDirection = $0 }
     }
 
     private var history: UsageHistory? { monitor.store.history }
@@ -247,21 +256,25 @@ public final class HistoryViewModel: ObservableObject {
     public func clearNetwork() { var next = filter; next.networkID = nil; show(period, filter: next) }
     public func clearSession() { var next = filter; next.sessionID = nil; show(period, filter: next) }
 
-    /// Escape (#593): lets go of the narrowest choice first, a visit, then a
+    /// Escape (#593): lets go of the narrowest choice first, the direction, a visit, then a
     /// network, then an app, as the chips read from the right.
     public func goBack() {
-        if filter.sessionID != nil { clearSession() }
+        if direction != .both { direction = .both }
+        else if filter.sessionID != nil { clearSession() }
         else if filter.networkID != nil { clearNetwork() }
         else if filter.appKey != nil { clearApp() }
     }
 
     /// Whether there's a choice for Escape to let go of. Only then does it
     /// take Escape, so Escape still closes search the rest of the time.
-    public var canGoBack: Bool { filter.sessionID != nil || filter.networkID != nil || filter.appKey != nil }
+    public var canGoBack: Bool {
+        direction != .both || filter.sessionID != nil || filter.networkID != nil || filter.appKey != nil
+    }
 
-    /// Show everything (#798): the search, the app, the network and the
+    /// Show everything (#798): the direction, the search, the app, the network and the
     /// visit, at once. Wi-Fi or Hotspot stays: it's a switch, not a filter.
     public func showEverything() {
+        direction = .both
         search = ""
         var next = filter
         next.appKey = nil
@@ -355,6 +368,39 @@ public final class HistoryViewModel: ObservableObject {
                                         parts: report.systemRows.map(\.displayName), query: search) {
             openedBySearch.openOnce(Self.systemID, in: &expandedApps)
         }
+    }
+
+    // MARK: Direction (#955)
+
+    /// What of a row the window shows, and the lists by it: biggest first,
+    /// without what moved nothing that way.
+    public func value(_ row: UsageRow) -> Int64 { direction.of(total: row.total, up: row.totalOut) }
+
+    public func shown(_ rows: [UsageRow]) -> [UsageRow] {
+        guard direction != .both else { return rows }
+        return rows.filter { value($0) > 0 }.sorted {
+            value($0) != value($1) ? value($0) > value($1) : $0.displayName < $1.displayName
+        }
+    }
+
+    public var shownNetworks: [HistoryReport.NetworkTotal] {
+        guard direction != .both else { return report.networks }
+        func value(_ network: HistoryReport.NetworkTotal) -> Int64 {
+            direction.of(total: network.bytes, up: network.bytesOut)
+        }
+        return report.networks.filter { value($0) > 0 }.sorted { value($0) > value($1) }
+    }
+
+    /// Newest first either way.
+    public var shownSessions: [HistoryReport.SessionTotal] {
+        guard direction != .both else { return report.sessions }
+        return report.sessions.filter { direction.of(total: $0.bytes, up: $0.bytesOut) > 0 }
+    }
+
+    /// Each network type's bytes, for the legend.
+    public func bytes(of kind: NetworkFingerprint.Kind) -> Int64 {
+        let up = report.bins.reduce(0) { $0 + ($1.upByKind[kind] ?? 0) }
+        return direction.of(total: report.byKind[kind] ?? 0, up: up)
     }
 
     public func icon(for row: UsageRow) -> NSImage { monitor.icon(for: row) }

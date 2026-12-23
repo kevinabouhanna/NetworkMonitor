@@ -382,7 +382,6 @@
 "Group the list by company, app or country. A row inside a group narrows the window to it." = "按公司、应用或国家或地区对列表分组。点按组内的一行，窗口将只显示该项。";
 "Traffic" = "流量";
 "Every connection, Wi-Fi only, or hotspots only" = "所有连接、仅 Wi-Fi 或仅热点";
-"to and from servers" = "与服务器往来";
 "connection blocked" = "个连接被阻止";
 "connections blocked" = "个连接被阻止";
 "1 company" = "1 个公司";
@@ -480,7 +479,6 @@
 "Session" = "连接时段";
 "%@ on metered connections" = "按流量计费的连接上用了 %@";
 "%@ a day on average" = "平均每天 %@";
-"used" = "已使用";
 "No history yet" = "暂无历史记录";
 "NetworkMonitor keeps every hour from now on, per app and per network." = "从现在起，NetworkMonitor 会按应用和网络记录每个小时的数据。";
 "Nothing used in this period" = "这段时间内没有使用流量";
@@ -1375,3 +1373,11 @@
 "Menu bar: the speeds in the menu bar's own color, white on a dark bar and black on a light one, like macOS's icons, readable over any wallpaper. The Dock icon and Live keep the last colors picked. A pair or Custom… puts the speeds in the menu bar in those colors too." = "菜单栏：网速使用菜单栏自身的颜色，深色菜单栏上为白色，浅色菜单栏上为黑色，与 macOS 的图标一样，在任何墙纸上都清晰可读。程序坞图标和“实时”保留上次选择的颜色。选择一组配色或“自定义…”后，菜单栏中的网速也会使用这些颜色。";
 "The speeds in the menu bar's own color, like macOS's icons" = "网速使用菜单栏自身的颜色，与 macOS 的图标一样";
 "A hidden view keeps its window and its settings." = "隐藏的视图会保留它的窗口和设置。";
+"%@ downloaded" = "已下载 %@";
+"%@ in all" = "共 %@";
+"About uploads" = "关于上传";
+"Download or upload" = "下载或上传";
+"Show everything, only what was downloaded, or only what was uploaded. The list, the chart and the map follow." = "显示全部、只显示下载，或只显示上传。列表、图表和地图会随之变化。";
+"Uploads Safari sends through iCloud Private Relay can't all be counted: macOS doesn't tell apps how much they are." = "Safari 通过 iCloud 专用代理发送的上传无法全部计入：macOS 不会告诉应用它们有多大。";
+"↑ Uploads" = "↑ 上传";
+"↓ Downloads" = "↓ 下载";

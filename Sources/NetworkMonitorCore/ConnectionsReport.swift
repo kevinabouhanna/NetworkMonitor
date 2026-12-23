@@ -20,6 +20,8 @@ public struct Connection: Equatable {
         self.init(usage: usage, country: info?.country, owner: info?.owner)
     }
 
+    func value(_ direction: DataDirection) -> Int64 { direction.of(in: usage.bytesIn, out: usage.bytesOut) }
+
     /// An app's servers past its hourly limit, added up as one.
     public var isOtherServers: Bool { usage.address == UsageHistory.otherServers }
 
@@ -92,6 +94,7 @@ public struct ConnectionsItem: Identifiable, Equatable {
 
     public var id: String { "\(dimension.rawValue):\(key)" }
     public var total: Int64 { bytesIn + bytesOut }
+    public func value(_ direction: DataDirection) -> Int64 { direction.of(in: bytesIn, out: bytesOut) }
 
     public init(dimension: ConnectionsDimension, key: String, title: String, subtitle: String?, isHost: Bool,
                 symbol: String?, bundlePath: String?) {
@@ -242,11 +245,15 @@ public enum ConnectionsReport {
     }
 
     /// The list: `connections` narrowed by `filter` and `search`, grouped, each
-    /// group and each section biggest first.
+    /// group and each section biggest first, by what went `direction` (#955);
+    /// what moved nothing that way is left out.
     public static func groups(_ connections: [Connection], by grouping: ConnectionsGrouping,
                               filter: ConnectionsFilter = ConnectionsFilter(),
-                              search: String = "", locale: Locale = .current) -> [ConnectionsGroup] {
+                              search: String = "", direction: DataDirection = .both,
+                              locale: Locale = .current) -> [ConnectionsGroup] {
         let shown = narrowed(connections, filter: filter, search: search, locale: locale)
+            .filter { $0.value(direction) > 0 }
+        let biggestFirst = biggestFirst(direction)
         var order: [String] = []
         var heads: [String: ConnectionsItem] = [:]
         var sections: [String: [ConnectionsDimension: [String: ConnectionsItem]]] = [:]
@@ -280,15 +287,17 @@ public enum ConnectionsReport {
         .sorted { biggestFirst($0.item, $1.item) }
     }
 
-    /// The totals for the same narrowing.
+    /// The totals for the same narrowing: both directions' bytes, which the
+    /// switch between them shows, and how many moved anything `direction`.
     public static func summary(_ connections: [Connection], filter: ConnectionsFilter = ConnectionsFilter(),
-                               search: String = "", locale: Locale = .current) -> ConnectionsSummary {
+                               search: String = "", direction: DataDirection = .both, locale: Locale = .current) -> ConnectionsSummary {
         let shown = narrowed(connections, filter: filter, search: search, locale: locale)
         var summary = ConnectionsSummary()
         var seen: [ConnectionsDimension: Set<String>] = [:]
         for connection in shown {
             summary.bytesIn += connection.usage.bytesIn
             summary.bytesOut += connection.usage.bytesOut
+            guard connection.value(direction) > 0 else { continue }
             for dimension in ConnectionsDimension.allCases {
                 seen[dimension, default: []].insert(key(of: connection, dimension))
             }
@@ -305,15 +314,18 @@ public enum ConnectionsReport {
     /// The map's shading for the same narrowing. Addresses the data places
     /// nowhere, and an app's servers past its hourly limit, aren't on it.
     public static func geography(_ connections: [Connection], filter: ConnectionsFilter = ConnectionsFilter(),
-                                 search: String = "", locale: Locale = .current) -> ConnectionsGeography {
+                                 search: String = "", direction: DataDirection = .both,
+                                 locale: Locale = .current) -> ConnectionsGeography {
         var geography = ConnectionsGeography()
         var everywhere: [String: Int64] = [:]
         for connection in narrowed(connections, filter: filter, search: search, locale: locale) {
+            let bytes = connection.value(direction)
+            guard bytes > 0 else { continue }
             if let company = connection.owner?.company, company.answersEverywhere {
-                geography.everywhere += connection.usage.total
-                everywhere[company.name, default: 0] += connection.usage.total
+                geography.everywhere += bytes
+                everywhere[company.name, default: 0] += bytes
             } else if let country = connection.country, !connection.isOtherServers {
-                geography.countries[country, default: 0] += connection.usage.total
+                geography.countries[country, default: 0] += bytes
             }
         }
         geography.everywhereCompanies = everywhere.sorted { $0.value > $1.value }.map(\.key)
@@ -323,12 +335,12 @@ public enum ConnectionsReport {
     /// The companies with servers in `country`, biggest first, for the map's card.
     public static func companies(inCountry country: String, _ connections: [Connection],
                                  filter: ConnectionsFilter = ConnectionsFilter(), search: String = "",
-                                 locale: Locale = .current) -> [(item: ConnectionsItem, bytes: Int64)] {
+                                 direction: DataDirection = .both, locale: Locale = .current) -> [(item: ConnectionsItem, bytes: Int64)] {
         var totals: [String: (item: ConnectionsItem, bytes: Int64)] = [:]
         for connection in narrowed(connections, filter: filter, search: search, locale: locale)
-        where connection.country == country && connection.owner?.company.answersEverywhere != true {
+        where connection.value(direction) > 0 && connection.country == country && connection.owner?.company.answersEverywhere != true {
             let key = key(of: connection, .company)
-            totals[key, default: (item(for: connection, .company, locale: locale), 0)].bytes += connection.usage.total
+            totals[key, default: (item(for: connection, .company, locale: locale), 0)].bytes += connection.value(direction)
         }
         return totals.values.sorted { $0.bytes > $1.bytes }
     }
@@ -365,8 +377,11 @@ public enum ConnectionsReport {
         return fields.contains { $0.lowercased().contains(query) }
     }
 
-    private static func biggestFirst(_ lhs: ConnectionsItem, _ rhs: ConnectionsItem) -> Bool {
-        lhs.total != rhs.total ? lhs.total > rhs.total : lhs.title < rhs.title
+    private static func biggestFirst(_ direction: DataDirection) -> (ConnectionsItem, ConnectionsItem) -> Bool {
+        { lhs, rhs in
+            let (left, right) = (lhs.value(direction), rhs.value(direction))
+            return left != right ? left > right : lhs.title < rhs.title
+        }
     }
 
     public static func countryName(_ code: String, locale: Locale = .current) -> String {

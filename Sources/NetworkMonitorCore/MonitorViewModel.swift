@@ -288,6 +288,9 @@ public final class MonitorViewModel: ObservableObject {
     @Published public private(set) var profile: PowerProfile = .performance
     private var powerToken: Any?
 
+    /// Download, upload or both: one choice for Usage History and Connections (#955).
+    public let direction = DirectionChoice()
+
     public init(store: UsageStore = UsageStore(history: UsageHistory()),
                 metering: MeteringController? = nil,
                 speedTest: SpeedTestController = SpeedTestController(),

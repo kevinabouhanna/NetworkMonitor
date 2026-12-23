@@ -68,8 +68,9 @@ struct ConnectionsMap: View {
     private var accessibilityLabel: String {
         let map = L("World map of %@ countries your apps reached. The list has the same, country by country.",
                     String(model.geography.countries.count))
-        guard let home = model.home else { return map }
-        return map + " " + L("%@: the lines start there.", home.description())
+        let shown = model.direction.bandLabel.map { map + " " + L("Showing only") + " " + $0 + "." } ?? map
+        guard let home = model.home else { return shown }
+        return shown + " " + L("%@: the lines start there.", home.description())
     }
 
     // MARK: Drawing
@@ -196,7 +197,7 @@ struct ConnectionsMap: View {
                 }
                 Spacer()
                 // Clicks and hover go through it to the map, as the cards'.
-                MapKey(measure: model.measure)
+                MapKey(measure: model.measure, direction: model.direction)
                     .allowsHitTesting(false)
             }
         }
@@ -226,7 +227,7 @@ struct ConnectionsMap: View {
                      shown, model.format(model.geography.everywhere))
         }
         return L("%@: %@ answered from nearby data centres, so not placed on the map.",
-                 shown, model.format(model.geography.everywhere))
+                 shown, model.formatShown(model.geography.everywhere))
     }
 
     private func zoomButton(_ symbol: String, help: String, action: @escaping () -> Void) -> some View {
@@ -246,7 +247,7 @@ struct ConnectionsMap: View {
                 if let flag = ConnectionsReport.flag(code) { Text(flag) }
                 Text(ConnectionsReport.countryName(code)).font(.system(size: 12, weight: .semibold))
                 Spacer(minLength: 8)
-                Text(model.format(bytes)).font(.system(size: 11)).monospacedDigit()
+                Text(model.formatShown(bytes)).font(.system(size: 11)).monospacedDigit()
             }
             if companies.isEmpty {
                 Text(model.measure == .blocked ? L("Nothing blocked here") : L("Nothing went here")).font(.system(size: 10)).foregroundStyle(.secondary)
@@ -255,7 +256,7 @@ struct ConnectionsMap: View {
                     HStack {
                         Text(company.item.title).lineLimit(1)
                         Spacer(minLength: 8)
-                        Text(model.format(company.bytes)).monospacedDigit()
+                        Text(model.formatShown(company.bytes)).monospacedDigit()
                     }
                     .font(.system(size: 10))
                     .foregroundStyle(.secondary)
@@ -323,10 +324,15 @@ struct ConnectionsMap: View {
 /// What each shade means (#797): the six steps, deepest at the top.
 private struct MapKey: View {
     let measure: ServerMeasure
+    /// Said over the steps while it's only one (#955).
+    var direction: DataDirection = .both
 
     var body: some View {
         let labels = MapSteps.labels(measure)
         VStack(alignment: .leading, spacing: 2) {
+            if let only = direction.bandLabel {
+                Text(only).font(.system(size: 10, weight: .semibold)).fixedSize()
+            }
             ForEach(Array(labels.enumerated().reversed()), id: \.offset) { step, label in
                 HStack(spacing: 5) {
                     RoundedRectangle(cornerRadius: 2)

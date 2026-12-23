@@ -42,31 +42,65 @@ struct LabelledControl<Control: View>: View {
 
 /// When, then how much: the period's name leads, its main figure follows, and
 /// the rest is one quieter line rather than more headings of the same weight.
-struct PeriodHeading: View {
+struct PeriodHeading<Figures: View>: View {
     let title: String
     /// The figure that matters most, such as "9.8 MB".
     let figure: String
     /// What it is, such as "used".
     let caption: String
-    var details: [String] = []
+    let details: [String]
+    /// The figures as a switch, in place of `figure` and `caption` (#955).
+    private let figures: Figures?
+
+    init(title: String, details: [String], @ViewBuilder figures: () -> Figures) {
+        self.title = title
+        figure = ""
+        caption = ""
+        self.details = details
+        self.figures = figures()
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 3) {
+        VStack(alignment: .leading, spacing: figures == nil ? 3 : 6) {
             Text(title)
                 .font(.system(size: 20, weight: .semibold))
-            HStack(alignment: .firstTextBaseline, spacing: 5) {
-                Text(figure)
-                    .fontWeight(.semibold)
-                    .monospacedDigit()
-                Text(caption).foregroundStyle(.secondary)
-                if !details.isEmpty {
-                    Text("·").foregroundStyle(.tertiary)
+            if let figures {
+                HStack(spacing: 8) {
+                    figures
+                    // Shortened before the switch is: its figures matter more.
                     Text(details.joined(separator: " · "))
                         .foregroundStyle(.secondary)
                         .monospacedDigit()
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                        .help(details.joined(separator: " · "))
                 }
+                .font(.system(size: 13))
+            } else {
+                HStack(alignment: .firstTextBaseline, spacing: 5) {
+                    Text(figure)
+                        .fontWeight(.semibold)
+                        .monospacedDigit()
+                    Text(caption).foregroundStyle(.secondary)
+                    if !details.isEmpty {
+                        Text("·").foregroundStyle(.tertiary)
+                        Text(details.joined(separator: " · "))
+                            .foregroundStyle(.secondary)
+                            .monospacedDigit()
+                    }
+                }
+                .font(.system(size: 13))
             }
-            .font(.system(size: 13))
         }
+    }
+}
+
+extension PeriodHeading where Figures == EmptyView {
+    init(title: String, figure: String, caption: String, details: [String] = []) {
+        self.title = title
+        self.figure = figure
+        self.caption = caption
+        self.details = details
+        figures = nil
     }
 }

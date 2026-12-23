@@ -430,6 +430,15 @@ func runKeyboardTests() {
             // Map | Chart in the pane's corner (#798).
             (.connections, L("Map or chart"), "AXTabGroup", { connections.pane.label }),
             (.history, L("Period"), "AXRadioGroup", { historyModel.scale.label }),
+            // The heading's figures, the switch between them (#955). With
+            // nothing recorded, each reads as its zero.
+            (.history, L("Download or upload"), "AXTabGroup", {
+                switch historyModel.direction {
+                case .both: return L("%@ in all", ByteFormat.bytes(historyModel.report.total))
+                case .down: return L("↓ %@ downloaded", ByteFormat.bytes(historyModel.report.bytesIn))
+                case .up:   return L("↑ %@ uploaded", ByteFormat.bytes(historyModel.report.bytesOut))
+                }
+            }),
         ]
         for control in switches {
             Check.test("\(control.section.rawValue) › \(control.name) is one stop whose choice ← and → change") {

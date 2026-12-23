@@ -16,7 +16,10 @@ public final class ConnectionsViewModel: ObservableObject {
     /// One bar of the timeline.
     public struct Bin: Identifiable, Equatable {
         public let interval: DateInterval
-        public var bytes: Int64
+        public var bytesIn: Int64 = 0
+        public var bytesOut: Int64 = 0
+        public var bytes: Int64 { bytesIn + bytesOut }
+        public func value(_ direction: DataDirection) -> Int64 { direction.of(in: bytesIn, out: bytesOut) }
         public var id: Date { interval.start }
     }
 
@@ -64,6 +67,16 @@ public final class ConnectionsViewModel: ObservableObject {
             reload()
         }
     }
+    /// Download, upload or both, chosen here or in Usage History (#955).
+    @Published public private(set) var chosenDirection: DataDirection = .both {
+        didSet { if chosenDirection != oldValue { rebuild() } }
+    }
+    /// What the window shows by: Blocked counts times, which have no direction.
+    public var direction: DataDirection {
+        get { measure == .bytes ? chosenDirection : .both }
+        set { monitor.direction.value = newValue }
+    }
+    private var directionSubscription: AnyCancellable?
     @Published public var search = "" {
         didSet { if search != oldValue { rebuild() } }
     }
@@ -159,6 +172,16 @@ public final class ConnectionsViewModel: ObservableObject {
         Self.format(value, measure)
     }
 
+    /// A figure of what's shown: with its arrow while it's one direction (#955).
+    public func formatShown(_ value: Int64) -> String {
+        measure == .bytes ? direction.format(value) : format(value)
+    }
+
+    /// The same in words, for VoiceOver.
+    public func spokenShown(_ value: Int64) -> String {
+        measure == .bytes ? direction.spoken(value) : format(value)
+    }
+
     public static func format(_ value: Int64, _ measure: ServerMeasure) -> String {
         switch measure {
         case .bytes:   return ByteFormat.bytes(value)
@@ -252,6 +275,8 @@ public final class ConnectionsViewModel: ObservableObject {
             self.naming.async { self.directoryOpened = false }
             self.reload()
         }
+        directionSubscription = monitor.direction.$value.removeDuplicates()
+            .sink { [weak self] in self?.chosenDirection = $0 }
         homeSubscription = homeFinder.$home.sink { [weak self] in self?.home = $0 }
     }
 
@@ -431,20 +456,22 @@ public final class ConnectionsViewModel: ObservableObject {
         rebuild()
     }
 
-    /// Escape (#593): lets go of the bar picked on the timeline first, then
+    /// Escape (#593): lets go of the direction first, then of the bar picked on the timeline first, then
     /// the narrowest chip, as they read from the right.
     public func goBack() {
+        if direction != .both { return direction = .both }
         if span != nil { return clearSpan() }
         if let last = chips.last { clear(last.dimension) }
     }
 
     /// Whether there's a choice for Escape to let go of. Only then does it
     /// take Escape, so Escape still closes search the rest of the time.
-    public var canGoBack: Bool { span != nil || !selected.isEmpty }
+    public var canGoBack: Bool { direction != .both || span != nil || !selected.isEmpty }
 
-    /// Show everything (#798): lets go of the search, the span and every
+    /// Show everything (#798): lets go of the direction, the search, the span and every
     /// item narrowed to, at once.
     public func showEverything() {
+        direction = .both
         let hadSpan = span != nil, hadSearch = !search.isEmpty
         span = nil
         selected.removeAll()
@@ -457,7 +484,7 @@ public final class ConnectionsViewModel: ObservableObject {
     /// Whether anything narrows the list: what the band under the switches
     /// shows (#798).
     public var isNarrowed: Bool {
-        span != nil || !selected.isEmpty || !search.trimmingCharacters(in: .whitespaces).isEmpty
+        direction != .both || span != nil || !selected.isEmpty || !search.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
     /// A click on the row, its ▸, or → and ←: the person's from then on.
@@ -533,9 +560,11 @@ public final class ConnectionsViewModel: ObservableObject {
 
     private func rebuild() {
         let filter = ConnectionsFilter(keys: selected.mapValues(\.key))
-        groups = ConnectionsReport.groups(connections, by: grouping, filter: filter, search: search)
-        summary = ConnectionsReport.summary(connections, filter: filter, search: search)
-        geography = ConnectionsReport.geography(connections, filter: filter, search: search)
+        groups = ConnectionsReport.groups(connections, by: grouping, filter: filter, search: search,
+                                           direction: direction)
+        summary = ConnectionsReport.summary(connections, filter: filter, search: search, direction: direction)
+        geography = ConnectionsReport.geography(connections, filter: filter, search: search,
+                                                 direction: direction)
         // Filtering opens and closes nothing (#593): what's open stays as the
         // person left it. A group shown only for what's inside it opens to
         // show it.
@@ -575,7 +604,8 @@ public final class ConnectionsViewModel: ObservableObject {
     /// The companies with servers in `code`, for the map's card.
     public func companies(inCountry code: String) -> [(item: ConnectionsItem, bytes: Int64)] {
         ConnectionsReport.companies(inCountry: code, connections,
-                                    filter: ConnectionsFilter(keys: selected.mapValues(\.key)), search: search)
+                                    filter: ConnectionsFilter(keys: selected.mapValues(\.key)), search: search,
+                                    direction: direction)
     }
 
     public func mapDidAppear() {
@@ -661,12 +691,14 @@ public final class ConnectionsViewModel: ObservableObject {
     }
 
     /// The period's bars, each with the bytes of the hours inside it.
-    public static func timeline(for period: HistoryPeriod, hours: [(hour: Date, bytes: Int64)],
+    public static func timeline(for period: HistoryPeriod, hours: [ServerHour],
                                 calendar: Calendar) -> [Bin] {
-        var bins = period.bins(calendar: calendar).map { Bin(interval: $0, bytes: 0) }
+        var bins = period.bins(calendar: calendar).map { Bin(interval: $0) }
         let starts = bins.map(\.interval.start)
-        for (hour, bytes) in hours {
-            if let index = UsageHistory.binIndex(of: hour, in: starts) { bins[index].bytes += bytes }
+        for hour in hours {
+            guard let index = UsageHistory.binIndex(of: hour.hour, in: starts) else { continue }
+            bins[index].bytesIn += hour.bytesIn
+            bins[index].bytesOut += hour.bytesOut
         }
         return bins
     }

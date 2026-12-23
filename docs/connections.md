@@ -17,8 +17,17 @@ to as it already counts their data, and Connections shows them whenever you look
 The toolbar holds the view (**List | Both | Map**), the period (**Day, Week, Month, Year**)
 in the middle, **‹ Today ›**, search (⌘F) and the gear. The row under it says what's shown
 (**Traffic** or **Blocked**), what the list is grouped by and narrowed to, and which
-networks it covers. Then the period's name, its total, and the counts.
+networks it covers. Then the period's name, its figures, and the counts.
 
+- **The total is a switch** (#955): *3.3 GB in all*, *↓ 2.5 GB downloaded*, *↑ 803 MB
+  uploaded*. Click one and everything follows it: the list and its order, the bars, the
+  map's shades and the chart. What moved nothing that way is left out, and each figure
+  keeps its arrow so it's never read as the whole. It's one choice with Usage History's,
+  the *Showing only* line names it, and the app opens on everything. **Blocked** and
+  **Rules** have none: they count times, not data. Down and up are which way the data
+  went, not who started the connection.
+- **Each row's upload** is under its figure, *↑ 37.3 MB*, and its bar ends in a paler part
+  for it, as in Usage History.
 - **Group by Companies, Apps or Countries.** Companies is the default, because that's the
   question: who gets your data.
 - **Click a group, or its arrow,** to see what's inside it, and again to close it. A

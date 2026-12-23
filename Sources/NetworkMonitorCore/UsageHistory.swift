@@ -258,9 +258,24 @@ public struct HistoryReader {
 /// What the Connections window asks Usage History for in one go.
 public struct ServerReport {
     public let servers: [ServerUsage]
-    public let hours: [(hour: Date, bytes: Int64)]
+    public let hours: [ServerHour]
     /// The first hour any server was recorded: how far back there is to go.
     public let recordingSince: Date?
+}
+
+/// One hour's bytes to and from servers, or its blocked connections, which
+/// travel in `bytesIn` as `ServerUsage`'s do.
+public struct ServerHour: Equatable {
+    public let hour: Date
+    public let bytesIn: Int64
+    public let bytesOut: Int64
+    public var bytes: Int64 { bytesIn + bytesOut }
+
+    public init(hour: Date, bytesIn: Int64, bytesOut: Int64) {
+        self.hour = hour
+        self.bytesIn = bytesIn
+        self.bytesOut = bytesOut
+    }
 }
 
 /// What the Connections window counts: bytes, or connections the content
@@ -1228,7 +1243,7 @@ public final class UsageHistory {
     /// Bytes to and from servers, hour by hour, for the Connections window's
     /// timeline. Hours with none are left out.
     public func serverHours(from start: Date, to end: Date, filter: HistoryFilter = HistoryFilter(),
-                            measure: ServerMeasure = .bytes) -> [(hour: Date, bytes: Int64)] {
+                            measure: ServerMeasure = .bytes) -> [ServerHour] {
         guard let database else { return [] }
         flush()
         return queue.sync {
@@ -1347,26 +1362,27 @@ public final class UsageHistory {
 
     private static func queryServerHours(_ database: SQLiteDatabase, from start: Date, to end: Date,
                                          filter: HistoryFilter,
-                                         measure: ServerMeasure = .bytes) -> [(hour: Date, bytes: Int64)] {
+                                         measure: ServerMeasure = .bytes) -> [ServerHour] {
         let (whereSQL, values) = conditions(filter, hourColumn: "t.hour", appTable: "a")
-        let sum = measure == .bytes ? "SUM(t.bytes_in + t.bytes_out)" : "SUM(t.blocked)"
+        let (inSQL, outSQL) = columns(measure)
         do {
             let query = try database.prepare("""
-                SELECT t.hour, \(sum)
+                SELECT t.hour, \(inSQL), \(outSQL)
                 FROM server_traffic t
                 JOIN app_servers a ON a.id = t.app_server_id
                 JOIN sessions s ON s.id = t.session_id
                 LEFT JOIN apps p ON p.key = a.app_key
                 WHERE \(whereSQL)
                 GROUP BY t.hour
-                HAVING \(sum) > 0
+                HAVING \(inSQL) + \(outSQL) > 0
                 ORDER BY t.hour
                 """)
             query.bind([.int(Int64(start.timeIntervalSince1970)),
                         .int(Int64(end.timeIntervalSince1970))] + values)
-            var hours: [(hour: Date, bytes: Int64)] = []
+            var hours: [ServerHour] = []
             while try query.step() {
-                hours.append((Date(timeIntervalSince1970: TimeInterval(query.int64(0))), query.int64(1)))
+                hours.append(ServerHour(hour: Date(timeIntervalSince1970: TimeInterval(query.int64(0))),
+                                        bytesIn: query.int64(1), bytesOut: query.int64(2)))
             }
             return hours
         } catch {

@@ -154,7 +154,9 @@ func runConnectionsTests() {
             let day = HistoryPeriod(scale: .day, containing: reference, calendar: calendar)
             let nine = calendar.dateInterval(of: .hour, for: reference)!.start
             let bins = ConnectionsViewModel.timeline(
-                for: day, hours: [(nine, 100), (nine + 3_600, 40), (day.start - 3_600, 999)], calendar: calendar)
+                for: day, hours: [ServerHour(hour: nine, bytesIn: 60, bytesOut: 40),
+                                  ServerHour(hour: nine + 3_600, bytesIn: 40, bytesOut: 0),
+                                  ServerHour(hour: day.start - 3_600, bytesIn: 999, bytesOut: 0)], calendar: calendar)
             Check.expectEqual(bins.count, 24)
             Check.expectEqual(bins[9].bytes, 100)
             Check.expectEqual(bins[10].bytes, 40)
