@@ -204,6 +204,8 @@ struct DataColorSection: View {
     @ObservedObject var state: SettingsPaneState
 
     static let menuBarID = SpeedColorPresets.menuBarID
+    /// What the color well shows while Menu bar is picked.
+    static let wellStandIn = MenuBarColors.normalized(.white)
 
     var body: some View {
         let chosen = colors.data == nil ? Self.menuBarID : colors.dataPreset
@@ -251,13 +253,16 @@ struct DataColorSection: View {
     /// The color well's: whatever space the color panel hands back, the
     /// sRGB color that's saved.
     private var binding: Binding<CGColor> {
-        Binding(get: { (colors.data ?? .white).cgColor },
+        Binding(get: { (colors.data ?? Self.wellStandIn).cgColor },
                 set: { picked in
                     guard let color = NSColor(cgColor: picked) else { return }
                     state.customDataColorShown = true
                     let new = MenuBarColors.normalized(color)
-                    // The panel sends its color again while it's open.
-                    guard colors.data.map(MenuBarColors.hex) != MenuBarColors.hex(new) else { return }
+                    // The panel sends its color again while it's open: with
+                    // Menu bar picked, that's the well's stand-in white, never
+                    // a choice, or Menu bar wouldn't stay picked.
+                    let shown = colors.data ?? Self.wellStandIn
+                    guard MenuBarColors.hex(shown) != MenuBarColors.hex(new) else { return }
                     colors.data = new
                 })
     }
