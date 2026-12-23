@@ -34,6 +34,9 @@ public struct MenuBarPopoverView: View {
     /// In Settings' preview, its buttons and top can be dragged (#994).
     @Environment(\.popoverArranges) private var arranges
     @StateObject private var drag = PopoverDragState()
+    /// The lines under the buttons, measured: their room comes out of the
+    /// views' list (#1004).
+    @StateObject private var lines = PopoverLinesHeight()
 
     public init(model: MonitorViewModel, onSettings: @escaping () -> Void,
                 onHistory: @escaping () -> Void, onConnections: @escaping () -> Void,
@@ -204,11 +207,21 @@ public struct MenuBarPopoverView: View {
     private var sectionHeight: CGFloat {
         let rows = max(max(dataRowCount, networksRowCount),
                        PopoverCompanies.rows(glance))
+        let card = showsCard && layout.isShown(layout.speedTestSection)
         // And the period's row, which Data, Connections and Ads blocked have
         // at their top (#812); Live and Network have its height for their own.
-        return PopoverMetrics.periodRowHeight
-            + PopoverMetrics.sectionAreaHeight(rows: rows,
-                                               speedCard: showsCard && layout.isShown(layout.speedTestSection))
+        let full = PopoverMetrics.periodRowHeight + PopoverMetrics.sectionAreaHeight(rows: rows, speedCard: card)
+        // A line under the buttons (a new device, the hotspot…) takes its
+        // room from a long list, so the popover keeps its height (#1004):
+        // Kevin, "too much height now, especially when I have the banner".
+        // Never under the shortest list's height, which every view fits.
+        let least = PopoverMetrics.periodRowHeight + PopoverMetrics.sectionAreaHeight(rows: 0, speedCard: card)
+        return Self.sectionHeight(full: full, least: least, lines: lines.value)
+    }
+
+    /// The views' height, less the lines under the buttons, down to `least`.
+    public static func sectionHeight(full: CGFloat, least: CGFloat, lines: CGFloat) -> CGFloat {
+        max(least, full - max(0, lines))
     }
 
     /// The list's height in Data, Connections and Ads blocked: the section's,
@@ -393,11 +406,10 @@ public struct MenuBarPopoverView: View {
         case .today:
             PopoverTopCard(section: .today, isSelected: selected, tint: PopoverPalette.data,
                            action: { show(.today) }) {
-                VStack(alignment: .leading, spacing: 2) {
-                    PopoverTopCaption(text: L("Data · %@", glance.period.label))
+                VStack(alignment: .leading, spacing: 3) {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(dataTotal)
-                            .font(.system(size: 24, weight: .semibold))
+                            .font(.system(size: 22, weight: .semibold))
                             .foregroundStyle(PopoverPalette.data)
                         if let report = glance.report {
                             Text(L("↓ %@  ↑ %@", ByteFormat.bytes(report.bytesIn), ByteFormat.bytes(report.bytesOut)))
@@ -408,11 +420,7 @@ public struct MenuBarPopoverView: View {
                     .monospacedDigit()
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
-                    Text(topApps)
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                        .truncationMode(.tail)
+                    PopoverTopLine(caption: L("Data · %@", glance.period.label), text: topApps)
                 }
                 .accessibilityElement(children: .combine)
             }
@@ -420,11 +428,10 @@ public struct MenuBarPopoverView: View {
         case .companies:
             PopoverTopCard(section: .companies, isSelected: selected, tint: PopoverPalette.companies,
                            action: { show(.companies) }) {
-                VStack(alignment: .leading, spacing: 2) {
-                    PopoverTopCaption(text: L("Connections · %@", glance.period.label))
+                VStack(alignment: .leading, spacing: 3) {
                     HStack(alignment: .firstTextBaseline, spacing: 8) {
                         Text(glance.hasLoaded ? glance.connections.formatted() : "–")
-                            .font(.system(size: 24, weight: .semibold))
+                            .font(.system(size: 22, weight: .semibold))
                             .foregroundStyle(PopoverPalette.companies)
                             .monospacedDigit()
                         Text(glance.summary.companies == 1 ? L("to 1 company")
@@ -433,12 +440,10 @@ public struct MenuBarPopoverView: View {
                             .foregroundStyle(.secondary)
                     }
                     .lineLimit(1)
-                    Text(L("in %@ · from %@", glance.summary.countries == 1 ? L("1 country")
-                                                    : L("%@ countries", String(glance.summary.countries)),
-                           glance.summary.apps == 1 ? L("1 app") : L("%@ apps", String(glance.summary.apps))))
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                    PopoverTopLine(caption: L("Connections · %@", glance.period.label),
+                                   text: L("in %@ · from %@", glance.summary.countries == 1 ? L("1 country")
+                                                : L("%@ countries", String(glance.summary.countries)),
+                                           glance.summary.apps == 1 ? L("1 app") : L("%@ apps", String(glance.summary.apps))))
                 }
                 .accessibilityElement(children: .combine)
             }
@@ -450,7 +455,7 @@ public struct MenuBarPopoverView: View {
                     Button { show(.blocked) } label: {
                         HStack(spacing: 10) {
                             Image(systemName: blocksNow ? "checkmark.shield.fill" : "shield.slash")
-                                .font(.system(size: 28))
+                                .font(.system(size: 24))
                                 .foregroundStyle(blocksNow ? PopoverPalette.on : blocking.color)
                                 .accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 2) {
@@ -461,7 +466,8 @@ public struct MenuBarPopoverView: View {
                                 Text(adsPausedText ?? L("In Safari and your apps"))
                                     .font(.system(size: 11))
                                     .foregroundStyle(.secondary)
-                                    .lineLimit(2)
+                                    .lineLimit(1)
+                                    .truncationMode(.tail)
                             }
                         }
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
@@ -482,17 +488,13 @@ public struct MenuBarPopoverView: View {
             PopoverTopCard(section: .connection, isSelected: selected,
                            tint: metering.verdict.isMetered ? PopoverPalette.hotspot : .secondary,
                            action: { show(.connection) }) {
-                VStack(alignment: .leading, spacing: 2) {
-                    PopoverTopCaption(text: L("Network"))
+                VStack(alignment: .leading, spacing: 3) {
                     Text(model.connection.name ?? PopoverConnection.word(model.connection, metering: metering))
-                        .font(.system(size: 22, weight: .semibold))
+                        .font(.system(size: 20, weight: .semibold))
                         .foregroundStyle(metering.verdict.isMetered ? PopoverPalette.hotspot : .primary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.6)
-                    Text(networkLine)
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
+                    PopoverTopLine(caption: L("Network"), text: networkLine)
                 }
                 .accessibilityElement(children: .combine)
             }
@@ -693,6 +695,12 @@ public struct MenuBarPopoverView: View {
                         .foregroundStyle(.secondary)
                         .help(L("macOS's nettop isn't reporting per-app figures (%@). The total is still counted, and NetworkMonitor keeps trying.", failure))
                     }
+            }
+            .background(GeometryReader { proxy in
+                Color.clear.preference(key: PopoverLinesKey.self, value: proxy.size.height)
+            })
+            .onPreferenceChange(PopoverLinesKey.self) { height in
+                if abs(lines.value - height) > 0.5 { lines.value = height }
             }
             .padding(.horizontal, 12)
             .padding(.bottom, 8)
@@ -1295,4 +1303,15 @@ struct PopoverRow: View {
 /// with `@StateObject`; see its `hover` property.
 private final class HoverState: ObservableObject {
     @Published var isHovering = false
+}
+
+/// The height of the lines under the popover's buttons (#1004). Not
+/// `@State`; see `SettingsPaneState`.
+final class PopoverLinesHeight: ObservableObject {
+    @Published var value: CGFloat = 0
+}
+
+struct PopoverLinesKey: PreferenceKey {
+    static let defaultValue: CGFloat = 0
+    static func reduce(value: inout CGFloat, nextValue: () -> CGFloat) { value = max(value, nextValue()) }
 }
