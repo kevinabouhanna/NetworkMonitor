@@ -26,6 +26,7 @@ struct DataLimitBar: View {
 /// left, the amount and the day it starts again.
 struct DataLimitSection: View {
     @ObservedObject var limits: DataLimitWatch
+    @FocusState private var isTyping: Bool
 
     var body: some View {
         Section {
@@ -48,8 +49,11 @@ struct DataLimitSection: View {
                 LabeledContent(L("Limit")) {
                     HStack(spacing: 6) {
                         TextField(L("Limit in gigabytes a month"),
-                                  value: Binding(get: { limit.gigabytes }, set: limits.setGigabytes),
-                                  format: .number.precision(.fractionLength(0...2)))
+                                  text: Binding(get: { limits.typedOrLimit }, set: { limits.typed = $0 }))
+                            .focused($isTyping)
+                            .onSubmit { limits.applyTyped() }
+                            .onChange(of: isTyping) { typing in if !typing { limits.applyTyped() } }
+                            .onDisappear { limits.applyTyped(isShown: false) }
                             .labelsHidden()
                             .multilineTextAlignment(.trailing)
                             .textFieldStyle(.roundedBorder)

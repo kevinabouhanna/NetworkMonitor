@@ -90,6 +90,8 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
     private let liveToolbar = NSToolbar(identifier: "Main.live")
     /// Live's graph and apps redraw only while someone can see them.
     private let onLiveShown: (Bool) -> Void
+    /// Network's total for today, the same (#1018).
+    private let onNetworkShown: (Bool) -> Void
     /// Settings › Appearance's popover is the app's own, kept current only
     /// while it's on screen (#946): the window open, uncovered, on
     /// Appearance, with a menu bar for it to open from.
@@ -143,6 +145,7 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
         liveHost.sizingOptions = []
         live = liveHost
         onLiveShown = { [weak model] in model?.setLiveShownInWindow($0) }
+        onNetworkShown = { [weak model] in model?.setNetworkShownInWindow($0) }
         onPopoverPreviewShown = { [weak model] in model?.setPopoverPreviewShown($0) }
         let mainWindow = MainWindow(contentRect: NSRect(x: 0, y: 0, width: 1300, height: 800),
                                     styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView],
@@ -263,6 +266,7 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
         let visible = window.occlusionState.contains(.visible)
         if openSection == .connections { connectionsModel.windowIsVisible = visible }
         onLiveShown(openSection == .live && !navigation.showsSettings && visible)
+        onNetworkShown(openSection == .network && !navigation.showsSettings && visible)
         let preview = openSection == .settings && !navigation.showsSettings && visible
             && appearance.page == .appearance && AppPlacementSetting.shared.placement.showsMenuBar
         if preview != popoverPreviewShown {
@@ -452,7 +456,8 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
         case .connections: connections.windowWillClose()
         case .ads:         ads.windowWillClose()
         case .live:        onLiveShown(false)
-        case .network, .settings, .none: break
+        case .network:     onNetworkShown(false)
+        case .settings, .none: break
         }
     }
 
@@ -916,8 +921,7 @@ struct NetworkView: View {
             }
             .padding(.vertical, 20)
             // The window's whole width, as Settings (#825).
-            .frame(maxWidth: .infinity, alignment: .leading)
-        }
+            .frame(maxWidth: .infinity, alignment: .leading)        }
     }
 
     private var header: some View {

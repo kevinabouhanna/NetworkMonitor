@@ -609,7 +609,7 @@ public struct MenuBarPopoverView: View {
                            connections: glance.hasLoaded ? glance.connections.formatted() : "–",
                            blocking: blocking,
                            // What's left of a limit, in place of the word (#1012).
-                           connection: limits.usage?.left ?? PopoverConnection.word(model.connection, metering: metering),
+                           connection: limits.usage?.shortLeft ?? PopoverConnection.word(model.connection, metering: metering),
                            isHotspot: metering.verdict.isMetered,
                            isOverLimit: limits.usage?.isReached == true,
                            live: model.live, liveUnit: speedTest.unit,

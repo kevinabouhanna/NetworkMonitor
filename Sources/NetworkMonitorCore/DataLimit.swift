@@ -29,6 +29,34 @@ public struct DataLimit: Codable, Equatable {
 
     public var bytes: Int64 { Int64(gigabytes * Self.bytesPerGigabyte) }
 
+    /// An amount as people type it, whatever the keyboard's digits (#1018): a
+    /// point or a comma before the decimals, or between thousands where the
+    /// Mac's region writes them so ("1,000"). nil when it isn't one.
+    public static func gigabytes(from text: String, locale: Locale = .current) -> Double? {
+        let points: Set<Character> = [".", "．", "。", "٫"], commas: Set<Character> = [",", "，", "、", "٬"]
+        var plain = ""
+        for character in text where !character.isWhitespace {
+            if let digit = character.wholeNumberValue, (0...9).contains(digit) { plain += String(digit) }
+            else if points.contains(character) { plain += "." }
+            else if commas.contains(character) { plain += "," }
+            else { return nil }
+        }
+        let parts = plain.split(omittingEmptySubsequences: false) { $0 == "." || $0 == "," }.map(String.init)
+        let marks = plain.filter { $0 == "." || $0 == "," }
+        guard plain.contains(where: \.isNumber) else { return nil }
+        guard let last = marks.last else { return Double(plain) }
+        /// "1", "000": thousands, as they're written.
+        func areThousands(_ parts: [String]) -> Bool {
+            (1...3).contains(parts[0].count) && !parts[0].hasPrefix("0") && parts.dropFirst().allSatisfy { $0.count == 3 }
+        }
+        if Set(marks).count == 1, marks.count > 1 || String(last) == locale.groupingSeparator, areThousands(parts) {
+            return Double(parts.joined())
+        }
+        let whole = Array(parts.dropLast())
+        guard marks.count == 1 || (areThousands(whole) && Set(marks.dropLast()).count == 1 && marks.first != last) else { return nil }
+        return Double("0\(whole.joined()).\(parts[parts.count - 1])0")
+    }
+
     /// "10 GB", without the decimal a whole number doesn't need.
     public var amount: String { String(format: "%g GB", gigabytes) }
 
@@ -65,12 +93,20 @@ public struct DataLimitUsage: Equatable {
     public var isReached: Bool { used >= limit.bytes }
 
     /// "4.3 GB left", "Limit reached", or "1.2 GB over".
-    public var left: String {
+    public var left: String { left(reached: L("Limit reached"), ByteFormat.bytes) }
+
+    /// The same for the popover's button, which is narrow: "498 MB left", with
+    /// a decimal only below 10 (#1018).
+    public var shortLeft: String {
+        left(reached: L("At limit")) { ByteFormat.bytes($0).replacingOccurrences(of: #"^(\d{2,})[.,]\d+"#, with: "$1", options: .regularExpression) }
+    }
+
+    private func left(reached: String, _ text: (Int64) -> String) -> String {
         let left = limit.bytes - used
-        if left > 0 { return L("%@ left", ByteFormat.bytes(left)) }
+        if left > 0 { return L("%@ left", text(left)) }
         // Just past it isn't worth a figure such as "3 KB over".
-        if Double(-left) < Double(limit.bytes) / 100 { return L("Limit reached") }
-        return L("%@ over", ByteFormat.bytes(-left))
+        if Double(-left) < Double(limit.bytes) / 100 { return reached }
+        return L("%@ over", text(-left))
     }
 
     /// The highest warning it has passed, or nil.
@@ -121,6 +157,8 @@ public final class DataLimitWatch: ObservableObject {
         let next = isOffline ? nil : store.dataLimit(for: networkID)
         if next != limit { limit = next }
         if usage != nil { usage = nil }
+        // It was for the network just left.
+        if typed != nil { typed = nil }
         schedule()
         refresh()
     }
@@ -138,14 +176,47 @@ public final class DataLimitWatch: ObservableObject {
         if on { notifier?.ask { [weak self] in self?.refreshRefusal() } }
     }
 
-    public func setGigabytes(_ value: Double) {
+    public func setGigabytes(_ value: Double, isShown: Bool = true) {
         guard value.isFinite else { return }
-        change { $0.gigabytes = min(max(value, DataLimit.gigabyteRange.lowerBound), DataLimit.gigabyteRange.upperBound) }
+        change(isShown: isShown) { $0.gigabytes = min(max(value, DataLimit.gigabyteRange.lowerBound), DataLimit.gigabyteRange.upperBound) }
+    }
+
+    /// What's being typed in the limit's field, until Return or leaving it
+    /// (#1018): with each key applied and the field rewritten, "0.5" became
+    /// the smallest limit at its first. nil shows the limit.
+    @Published public var typed: String? {
+        didSet {
+            pause?.invalidate()
+            pause = nil
+            guard typed != nil else { return }
+            // Applied once typing pauses, with the field left alone: a click on
+            // a switch, or ⌘Q, doesn't take the keyboard from it.
+            pause = Timer.scheduledTimer(withTimeInterval: 1, repeats: false) { [weak self] _ in
+                guard let self, let value = self.typed.flatMap({ DataLimit.gigabytes(from: $0) }) else { return }
+                self.setGigabytes(value)
+            }
+        }
+    }
+    private var pause: Timer?
+
+    public var typedOrLimit: String {
+        typed ?? (limit?.gigabytes ?? DataLimit().gigabytes)
+            .formatted(.number.grouping(.never).precision(.fractionLength(0...2)))
+    }
+
+    /// Not an amount: the limit stays, and the field shows it again.
+    ///
+    /// - Parameter isShown: false as the page goes: a limit passed already is
+    ///   a notification then, with nothing on screen to say it.
+    public func applyTyped(isShown: Bool = true) {
+        guard let text = typed else { return }
+        typed = nil
+        if let value = DataLimit.gigabytes(from: text) { setGigabytes(value, isShown: isShown) }
     }
 
     public func setStartDay(_ day: Int) { change { $0.startDay = min(max(day, 1), 31) } }
 
-    private func change(_ edit: (inout DataLimit) -> Void) {
+    private func change(isShown: Bool = true, _ edit: (inout DataLimit) -> Void) {
         guard !isOffline else { return }
         var next = limit ?? DataLimit(isOn: false)
         let before = next
@@ -153,7 +224,7 @@ public final class DataLimitWatch: ObservableObject {
         guard next != before else { return }
         next.warnedPeriod = nil
         next.warnedPercent = nil
-        isQuiet = true
+        isQuiet = isShown
         keep(next)
         usage = nil
         schedule()
