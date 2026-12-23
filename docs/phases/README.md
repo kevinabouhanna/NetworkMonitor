@@ -11,7 +11,6 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 |---|---|---|
 | 3 | #606 Keep the tooling and the plan in order | [Phase 5: Releases people check first](05-releases.md) |
 | 4 | #959 The website, version 2: less text, and a page per feature | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
-| 4.5 | #974 Settings you can find your way in: beside the picture, a tour, onboarding sets the look, Ads blocked's big switch | [Phase 1: Everyday polish](01-everyday-polish.md) |
 | 5 | #955 Show only download or only upload, and who started each connection, in Usage History, Connections and the map | [Phase 1: Everyday polish](01-everyday-polish.md) |
 | 5.1 | #979 improve the connections map | [Phase 1: Everyday polish](01-everyday-polish.md) |
 | 5.2 | #978 combine Companies Apps Countries in connections | [Phase 1: Everyday polish](01-everyday-polish.md) |
