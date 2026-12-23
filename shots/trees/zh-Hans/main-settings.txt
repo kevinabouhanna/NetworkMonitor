@@ -12,69 +12,80 @@ AXWindow (AXStandardWindow) title="设置" 1300x800
     AXSplitter value="#" h748
     AXGroup (AXHostingView) h748
       AXScrollArea h748
-        AXGroup description="你的菜单栏、弹出窗口和程序坞" h580
-          AXButton description="将“已拦截”添加到菜单栏" help="将“已拦截”添加到菜单栏" 60x20
-          AXButton description="将“连接”添加到菜单栏" help="将“连接”添加到菜单栏" 48x20
-          AXButton description="将“已用流量”添加到菜单栏" help="将“已用流量”添加到菜单栏" 72x20
+        AXHeading description="菜单栏" 32x16
+        AXButton description="菜单栏：实时网速" help="显示“实时网速”的设置" 68x28
+        AXButton description="菜单栏：已用流量" help="显示“已用流量”的设置" 68x28
+        AXButton description="菜单栏：广告拦截" help="显示“广告拦截”的设置" 68x28
+        AXHeading description="弹出窗口" 44x16
+        AXButton description="弹出窗口：实时" help="显示“实时”的设置" 44x28
+        AXButton description="弹出窗口：数据" help="显示“数据”的设置" 44x28
+        AXButton description="弹出窗口：连接" help="显示“连接”的设置" 44x28
+        AXButton description="弹出窗口：广告拦截" help="显示“广告拦截”的设置" 68x28
+        AXButton description="弹出窗口：网络" help="显示“网络”的设置" 44x28
+        AXHeading description="程序坞" 32x16
+        AXButton description="程序坞：程序坞图标" value="已关闭" help="显示“程序坞图标”的设置" 80x28
+        AXButton description="导览" help="带你快速看看这一页" 72x24
+        AXGroup description="你的菜单栏、弹出窗口和程序坞" h648
+          AXButton description="广告拦截" value="已打开" help="广告拦截" 28x28
+          AXButton description="已用流量" value="今天、# ‹unit›、所有网络" help="已用流量" h28
           AXButton description="实时网速" value="下载 # ‹unit›每秒，上传 # ‹unit›每秒" help="实时网速" h28
-          AXGroup h124
-            AXButton description="最重要的内容" value="# 实时网速、# 已用流量、# 连接、# 已拦截" help="更改顺序" h20
-            AXButton description="实时网速" value="第 #，菜单栏" h20
-            AXButton description="已用流量" value="第 #，不显示" h20
-            AXButton description="连接" value="第 #，不显示" h20
-            AXButton description="已拦截" value="第 #，不显示" h20
+          AXGroup description="设置" h492
+            AXHeading description="实时网速" 52x16
+            AXStaticText value="在菜单栏中" h16
+            AXCheckBox (AXToggle) description="菜单栏中的实时网速" 56x24
+            AXStaticText value="显示" h16
+            AXRadioGroup description="实时网速、显示" 304x24
+              AXRadioButton (AXSegment) description="两种速度" 76x24
+              AXRadioButton (AXSegment) description="下载" 76x24
+              AXRadioButton (AXSegment) description="上传" 76x24
+              AXRadioButton (AXSegment) description="图标" 76x24
+            AXStaticText value="和以往一样显示实时网速：两种速度、仅下载或仅上传，或者显示应用图标，将指针悬停在上面时显示网速。点按它即可在弹出窗口中打开“实时”。" h28
+            AXStaticText value="速度显示单位" h16
+            AXRadioGroup description="速度显示单位" help="用于菜单栏或程序坞图标，以及网速测试。已用的流量始终以 MB 和 GB 计算，与流量套餐的计算方式相同。" 116x24
+              AXRadioButton (AXSegment) description="Mbps" 60x24
+              AXRadioButton (AXSegment) description="MB/s" 60x24
+            AXStaticText value="网速刷新间隔" h16
+            AXSlider description="网速刷新间隔" 180x16
+              AXValueIndicator 20x16
+            AXHeading description="网速颜色" 52x16
+            AXStaticText value="上方的速度" h16
+            AXRadioGroup description="上方的速度" help="凡是显示网速的地方，上方一行显示哪个速度：菜单栏中，以及程序坞图标显示网速时。实时速度和网速测试都适用。每个速度保留各自的箭头和颜色，VoiceOver 也按这个顺序朗读。" 100x24
+              AXRadioButton (AXSegment) description="下载" 52x24
+              AXRadioButton (AXSegment) description="上传" 52x24
+            AXOpaqueProviderGroup (AXOpaqueProviderGrid) h64
+              AXButton description="菜单栏" help="网速使用菜单栏自身的颜色，与 macOS 的图标一样" 84x64
+              AXButton description="绿色" 84x64
+              AXButton description="青绿色" 84x64
+              AXButton description="蓝色" 84x64
+              AXButton description="金色" 84x64
+              AXButton description="粉色" 84x64
+              AXButton description="紫色" 84x64
+            AXButton description="自定义…" 72x24
+            AXStaticText value="网速测试期间" h16
+            AXStaticText value="↓" help="网速测试的数值使用自己的颜色，与这些颜色区分开，因此不会被误认为是实时速度。" h16
+            AXStaticText value="↑" help="网速测试的数值使用自己的颜色，与这些颜色区分开，因此不会被误认为是实时速度。" h16
+            AXStaticText value="用于菜单栏、程序坞图标（显示网速时），以及弹出窗口和主窗口中的“实时”。" h16
           AXButton description="程序坞图标" value="仅在有窗口打开时" 52x52
-          AXGroup description="弹出窗口" h504
-            AXButton description="实时，下载 # ‹unit›每秒，上传 # ‹unit›每秒" help="现在的网速，以及哪些应用正在使用网络" h40
+          AXGroup description="弹出窗口" h524
+            AXButton description="实时，下载 # ‹unit›每秒，上传 # ‹unit›每秒" help="拖到一个按钮上，与它互换" h56
             AXButton description="打开“实时”（⌘L）" identifier="square.grid.#x#" help="打开“实时”（⌘L）" 28x28
             AXButton description="设置" identifier="gearshape" help="设置（⌘,）" 28x28
-            AXButton description="数据，今天，# ‹unit›" help="你的应用在所有网络上使用的数据量 · 今天" h44
-            AXButton description="连接，今天，#" help="连接：一个应用与一台服务器通信计为一次 · 今天" h44
-            AXButton description="已拦截，今天，#" help="已拦截的广告、跟踪器和恶意网站 · 今天" h44
-            AXButton description="网络，以太网" help="这台 Mac 连接的网络，以及它是否是热点" 72x44
+            AXButton description="数据，今天，# ‹unit›" help="拖到顶部可显示在那里，左右拖移可更改顺序" h44
+            AXButton description="连接，今天，#" help="拖到顶部可显示在那里，左右拖移可更改顺序" h44
+            AXButton description="广告拦截，已打开" help="拖到顶部可显示在那里，左右拖移可更改顺序" 72x44
+            AXButton description="网络，以太网" help="拖到顶部可显示在那里，左右拖移可更改顺序" 72x44
             AXTabGroup description="图表" 164x24
               AXRadioButton (AXTabButton) description="# 分钟" h16
               AXRadioButton (AXTabButton) description="# 分钟" h16
               AXRadioButton (AXTabButton) description="# 分钟" h16
             AXStaticText value="现在 # 个应用" h12
             AXUnknown description="下载和上传网速图表，最近 # 分钟，最高 # ‹unit›" h76
-            AXStaticText value="现在没有应用在使用网络" h16
+            AXUnknown description="cloudd，下载 # ‹unit›每秒，上传 # ‹unit›每秒" h16
+            AXUnknown description="trustd，下载 # ‹unit›每秒，上传 # ‹unit›每秒" h16
+            AXUnknown description="mDNSResponder，下载 # ‹unit›每秒，上传 # ‹unit›每秒" h16
+            AXUnknown description="rtcreportingd，下载 # ‹unit›每秒，上传 # ‹unit›每秒" h16
             AXStaticText value="网速测试、尚未测试" h32
             AXButton description="测试网速" 64x20
-        AXHeading description="最重要的内容" 76x16
-        AXStaticText value="实时网速" h16
-        AXStaticText value="菜单栏" help="和以往一样显示实时网速：两种速度、仅下载或仅上传，或者显示应用图标，将指针悬停在上面时显示网速。点按它即可在弹出窗口中打开“实时”。" h16
-        AXRadioGroup description="“实时网速”的优先级" help="和以往一样显示实时网速：两种速度、仅下载或仅上传，或者显示应用图标，将指针悬停在上面时显示网速。点按它即可在弹出窗口中打开“实时”。" 132x24
-          AXRadioButton (AXSegment) description="#" h24
-          AXRadioButton (AXSegment) description="#" h24
-          AXRadioButton (AXSegment) description="#" h24
-          AXRadioButton (AXSegment) description="#" h24
-        AXCheckBox (AXToggle) description="菜单栏中的实时网速" help="和以往一样显示实时网速：两种速度、仅下载或仅上传，或者显示应用图标，将指针悬停在上面时显示网速。点按它即可在弹出窗口中打开“实时”。" 56x24
-        AXStaticText value="已用流量" h16
-        AXStaticText value="不显示" help="你已用了多少流量，下方注明统计的范围：今天、本次连接、本月或此网络的全部记录，可统计所有网络或仅热点。本次连接即流量历史中“连接时段”列出的那一段：换到另一个网络，或 # 分钟没有流量后重新开始，午夜不会重新开始。点按它即可在弹出窗口中打开“数据”。" h16
-        AXRadioGroup description="“已用流量”的优先级" help="你已用了多少流量，下方注明统计的范围：今天、本次连接、本月或此网络的全部记录，可统计所有网络或仅热点。本次连接即流量历史中“连接时段”列出的那一段：换到另一个网络，或 # 分钟没有流量后重新开始，午夜不会重新开始。点按它即可在弹出窗口中打开“数据”。" 132x24
-          AXRadioButton (AXSegment) description="#" h24
-          AXRadioButton (AXSegment) description="#" h24
-          AXRadioButton (AXSegment) description="#" h24
-          AXRadioButton (AXSegment) description="#" h24
-        AXCheckBox (AXToggle) description="菜单栏中的已用流量" help="你已用了多少流量，下方注明统计的范围：今天、本次连接、本月或此网络的全部记录，可统计所有网络或仅热点。本次连接即流量历史中“连接时段”列出的那一段：换到另一个网络，或 # 分钟没有流量后重新开始，午夜不会重新开始。点按它即可在弹出窗口中打开“数据”。" 56x24
-        AXStaticText value="连接" h16
-        AXStaticText value="不显示" help="各个应用连接过多少台服务器，或这些服务器背后的公司或国家或地区，统计今天或本次连接。点按它即可在弹出窗口中打开“连接”。" h16
-        AXRadioGroup description="“连接”的优先级" help="各个应用连接过多少台服务器，或这些服务器背后的公司或国家或地区，统计今天或本次连接。点按它即可在弹出窗口中打开“连接”。" 132x24
-          AXRadioButton (AXSegment) description="#" h24
-          AXRadioButton (AXSegment) description="#" h24
-          AXRadioButton (AXSegment) description="#" h24
-          AXRadioButton (AXSegment) description="#" h24
-        AXCheckBox (AXToggle) description="菜单栏中的连接" help="各个应用连接过多少台服务器，或这些服务器背后的公司或国家或地区，统计今天或本次连接。点按它即可在弹出窗口中打开“连接”。" 56x24
-        AXStaticText value="已拦截" h16
-        AXStaticText value="不显示" help="广告拦截今天或本次连接中拦截了多少次，与弹出窗口的计数相同。广告拦截关闭或暂停时，显示“已关闭”或“已暂停”。点按它即可在弹出窗口中打开“已拦截”。排在第一位时，程序坞图标显示一个盾牌，表示广告拦截已打开、已暂停还是已关闭。" h16
-        AXRadioGroup description="“已拦截”的优先级" help="广告拦截今天或本次连接中拦截了多少次，与弹出窗口的计数相同。广告拦截关闭或暂停时，显示“已关闭”或“已暂停”。点按它即可在弹出窗口中打开“已拦截”。排在第一位时，程序坞图标显示一个盾牌，表示广告拦截已打开、已暂停还是已关闭。" 132x24
-          AXRadioButton (AXSegment) description="#" h24
-          AXRadioButton (AXSegment) description="#" h24
-          AXRadioButton (AXSegment) description="#" h24
-          AXRadioButton (AXSegment) description="#" h24
-        AXCheckBox (AXToggle) description="菜单栏中的已拦截" help="广告拦截今天或本次连接中拦截了多少次，与弹出窗口的计数相同。广告拦截关闭或暂停时，显示“已关闭”或“已暂停”。点按它即可在弹出窗口中打开“已拦截”。排在第一位时，程序坞图标显示一个盾牌，表示广告拦截已打开、已暂停还是已关闭。" 56x24
-        AXStaticText value="菜单栏按这个顺序显示已打开的项，第一项最靠近时钟：菜单栏放不下时，macOS 会把那里的项保留得最久。全部关闭时，仍会显示应用图标。按住 Control 点按或右键点按某一项，也能使用相同的选项。" h16
   AXToolbar 1300x52
     AXButton description="边栏" help="隐藏边栏" 44x52
     AXGroup help="外观或通用" h52
