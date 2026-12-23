@@ -7,6 +7,12 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
 
 ## The plans
 
+Now, from Kevin's review of 1.41.0 beta 9 (23 Dec 2026):
+
+- **The menu bar's names answer a click with the tour off** (#1008): "if I click the chips on
+  the top (live speed, data used, ad blocking), I cannot click them. I can click them only in
+  the preview."
+
 Later, after the data limit (#1012), from Kevin's choice in the iPhone research (#958):
 
 - **At the data limit, only the apps you allow** (#1013): the step after it, once the limit has
@@ -14,10 +20,6 @@ Later, after the data limit (#1012), from Kevin's choice in the iPhone research 
 
 Done on 23 Dec 2026, in 1.41.0 beta 12:
 
-- **The names above the preview answer a click, whatever the wallpaper** (#1008), Kevin on
-  beta 9: "if I click the chips on the top (live speed, data used, ad blocking), I cannot click
-  them. I can click them only in the preview." A square wallpaper, drawn to fill the preview,
-  reached over the names and took their clicks.
 - **Save data on a network: one plain switch, and a data limit** (#1012): "just like a simple one
   that Windows has". **Save data on this network** in place of *This is a hotspot* and *Stop
   apps updating on hotspots*; and for each network an amount a month with its restart day, what's
