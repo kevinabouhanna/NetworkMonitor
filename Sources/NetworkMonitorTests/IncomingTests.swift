@@ -325,6 +325,15 @@ func runIncomingTests() {
             first.dismiss()
         }
 
+        Check.test("nothing is said until the network is known, then once") {
+            let phone = seen(chrome, "192.168.1.61", port: 8000, .ownNetwork)
+            first.saw([phone], on: NetworkFingerprint.offline.id)
+            Check.expectTrue(first.arrivals.isEmpty)
+            first.saw([phone], on: "home")
+            Check.expectEqual(first.arrivals.count, 1)
+            first.dismiss()
+        }
+
         Check.test("the popover counts no device as a company") {
             let glance = TodayGlance(history: { counted })
             glance.refresh()

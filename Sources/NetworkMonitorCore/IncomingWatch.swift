@@ -195,7 +195,11 @@ public final class IncomingWatch: ObservableObject {
     }
 
     /// What one sample saw come in, on `network`.
+    ///
+    /// Not yet while the app doesn't know which network it's on, as in the
+    /// first seconds after it opens: the device would be new again once it does.
     public func saw(_ incoming: [SampleSummary.Incoming], on network: String) {
+        guard network != NetworkFingerprint.offline.id else { return }
         for item in incoming {
             let key = Self.knownKey(who: item.address, place: item.place, appKey: item.identity.key, network: network)
             guard known.insert(key).inserted else { continue }
