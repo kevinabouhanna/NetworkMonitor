@@ -97,7 +97,7 @@ public final class OnboardingState: ObservableObject {
         switch step {
         case .parts:       return L("Pick any. Each gets its own place in your menu bar.")
         case .placement:   return L("You can change both in Settings › Appearance whenever you like.")
-        case .look:        return L("How it looks. The picture above changes as you choose.")
+        case .look:        return L("How it looks. The preview above changes as you choose.")
         case .permissions: return SetupCopy.welcome
         }
     }
