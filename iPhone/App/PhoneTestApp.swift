@@ -35,9 +35,9 @@ final class TestModel: ObservableObject {
     @Published var typed = ""
     @Published var problem: String?
 
-    func read(settingsBytes: Double? = nil, margin: Double? = nil) {
+    func read(settingsBytes: Double? = nil, margin: Double? = nil, startsCheckAgain: Bool? = nil) {
         do {
-            readings = try SharedLog.read(.app, settingsBytes: settingsBytes, margin: margin)
+            readings = try SharedLog.read(.app, settingsBytes: settingsBytes, margin: margin, startsCheckAgain: startsCheckAgain)
             problem = nil
         } catch {
             problem = "The reading couldn't be saved: \(error.localizedDescription)"

@@ -27,6 +27,7 @@ struct TestView: View {
                     ForEach(Array(tally.unreadBeforeRestart.enumerated()), id: \.offset) { _, wait in
                         row("Not read before a restart", minutes(wait))
                     }
+                    if tally.unsureDrops > 0 { row("Drops that may hide 4 GB", "\(tally.unsureDrops)") }
                     if let file = SharedLog.log?.file { ShareLink("Send the readings", item: file) }
                 }
                 Section("Counters now") {
@@ -48,13 +49,15 @@ struct TestView: View {
                 Text("GB")
                 Button("Save") { model.saveTyped(); typing = false }.disabled(model.typedFigure == nil)
             }
-            row("Saved", "\(readings.filter { $0.settingsBytes != nil }.count)")
+            let saved = SettingsComparison.current(readings).compactMap(\.settingsBytes)
+            row("Saved", saved.isEmpty ? "None" : saved.map { ($0 / 1e9).formatted() + " GB" }.joined(separator: ", "))
             if let comparison = SettingsComparison(readings) {
                 row("Counted in between", amount(UInt64(comparison.counted)))
                 row("Difference", percent(comparison.percent1000))
                 row("If its GB is 1,024 MB", percent(comparison.percent1024))
                 row("Settings' rounding", "± " + comparison.roundingPercent.formatted(.number.precision(.fractionLength(1))) + "%")
             }
+            if !saved.isEmpty { Button("Typed wrong? Start the check again") { model.read(startsCheckAgain: true) } }
         } header: {
             Text("Check against Settings")
         } footer: {

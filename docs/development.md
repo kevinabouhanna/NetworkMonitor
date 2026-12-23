@@ -358,7 +358,8 @@ the app and its widget are an Xcode project that `Scripts/iphone-test.sh` makes 
 
 - `Scripts/iphone-test.sh sim` builds it for the simulator, `testflight` signs and uploads it.
 - The counters start from 0 when the phone restarts, and every 4 GB: an ordinary app is given only
-  the low 32 bits, even in the 64-bit counters. So a reading has to come at least once every 4 GB.
+  the low 32 bits, even in the 64-bit counters. So a
+  reading has to come at least once every 2 GB; the app counts the drops it can't be sure of.
 - On the phone, **Send the readings** shares the file of everything it read, to look at on the Mac.
 
 ## CI

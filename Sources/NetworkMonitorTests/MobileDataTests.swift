@@ -54,6 +54,14 @@ func runMobileDataTests() {
         Check.test("an interface made again counts from 0, not as another 4 GB") {
             let tally = DataTally([reading(0, firstBoot, [mobile(500_000)]), reading(5, firstBoot, [mobile(200)])])
             Check.expectEqual(tally.mobile, 200)
+            Check.expectEqual(tally.unsureDrops, 1)
+        }
+
+        Check.test("a read that failed one way doesn't make the next count everything again") {
+            let failed = InterfaceCounter(name: "pdp_ip0", received32: 2_000, sent32: 0)
+            Check.expectEqual(DataTally([reading(0, firstBoot, [mobile(2_000)]), reading(5, firstBoot, [failed]),
+                                         reading(10, firstBoot, [mobile(2_100)])]).mobile, 100)
+            Check.expectEqual(DataTally([reading(0, firstBoot, [failed]), reading(5, firstBoot, [mobile(2_100)])]).mobile, 0)
         }
 
         Check.test("a clock put right isn't a restart when there's no session to compare") {
@@ -73,6 +81,14 @@ func runMobileDataTests() {
             Check.expectEqual(comparison?.roundingPercent, 5)
         }
 
+        Check.test("started again, leaves out a figure typed wrong") {
+            var again = reading(2, firstBoot, [mobile(2_000)])
+            again.startsCheckAgain = true
+            let readings = [reading(1, firstBoot, [mobile(1_000)], settings: 900_000), again,
+                            reading(3, firstBoot, [mobile(3_000)], settings: 52_000), reading(4, firstBoot, [mobile(4_000)], settings: 53_000)]
+            Check.expectEqual(SettingsComparison(readings)?.counted, 1_000)
+        }
+
         Check.test("says nothing with one figure, or none used between two") {
             Check.expectTrue(SettingsComparison([reading(0, firstBoot, [mobile(0)], settings: 10)]) == nil)
             Check.expectTrue(SettingsComparison([reading(0, firstBoot, [mobile(0)], settings: 10), reading(1, firstBoot, [mobile(5)], settings: 10)]) == nil)
@@ -85,11 +101,11 @@ func runMobileDataTests() {
             defer { try? FileManager.default.removeItem(at: file) }
             let log = ReadingLog(file: file)
             let one = reading(0, firstBoot, [mobile(1, 2)]), two = reading(1, firstBoot, [mobile(3, 4)], settings: 7)
-            try? log.add(one)
+            try? log.add { one }
             if let handle = try? FileHandle(forWritingTo: file) {
-                handle.seekToEndOfFile(); handle.write(Data("{\"date\":1\n".utf8)); try? handle.close()
+                handle.seekToEndOfFile(); handle.write(Data("{\"date\":1".utf8)); try? handle.close()
             }
-            try? log.add(two)
+            try? log.add { two }
             Check.expectEqual(log.readings(), [one, two])
         }
 

@@ -20,18 +20,18 @@ fi
 out="$PWD/build/iphone"
 
 xcode_build() {
-  mkdir -p "$out"
-  xcodegen generate --quiet --spec iPhone/project.yml
+  # Joined with &&: inside $(…), bash leaves `set -e` off.
+  mkdir -p "$out" && xcodegen generate --quiet --spec iPhone/project.yml &&
   xcodebuild -project iPhone/PhoneTest.xcodeproj -scheme PhoneTest -derivedDataPath "$out" -quiet "$@"
 }
 
 archive() {
-  rm -rf "$out/PhoneTest.xcarchive" "$out/export"
+  rm -rf "$out/PhoneTest.xcarchive" "$out/export" &&
   # TestFlight takes each build number once.
   xcode_build -configuration Release -destination "generic/platform=iOS" \
-    -archivePath "$out/PhoneTest.xcarchive" CURRENT_PROJECT_VERSION="$(date -u +%Y%m%d.%H%M)" archive >&2
+    -archivePath "$out/PhoneTest.xcarchive" CURRENT_PROJECT_VERSION="$(date -u +%Y%m%d.%H%M)" archive >&2 &&
   xcodebuild -exportArchive -archivePath "$out/PhoneTest.xcarchive" -exportPath "$out/export" \
-    -exportOptionsPlist iPhone/ExportOptions.plist -quiet >&2
+    -exportOptionsPlist iPhone/ExportOptions.plist -quiet >&2 &&
   echo "$out/export/PhoneTest.ipa"
 }
 

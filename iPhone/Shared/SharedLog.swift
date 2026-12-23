@@ -9,12 +9,16 @@ enum SharedLog {
 
     /// Takes a reading, and returns everything read so far.
     @discardableResult
-    static func read(_ source: DataReading.Source, settingsBytes: Double? = nil, margin: Double? = nil) throws -> [DataReading] {
+    static func read(_ source: DataReading.Source, settingsBytes: Double? = nil, margin: Double? = nil,
+                     startsCheckAgain: Bool? = nil) throws -> [DataReading] {
         guard let log else { throw CocoaError(.fileNoSuchFile) }
-        var reading = DataReading.now(source)
-        reading.settingsBytes = settingsBytes
-        reading.settingsMargin = margin
-        try log.add(reading)
+        try log.add {
+            var reading = DataReading.now(source)
+            reading.settingsBytes = settingsBytes
+            reading.settingsMargin = margin
+            reading.startsCheckAgain = startsCheckAgain
+            return reading
+        }
         return log.readings()
     }
 }
