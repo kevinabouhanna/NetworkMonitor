@@ -164,6 +164,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         model.browserExtension.onOpen = { [weak self] what in
             if what == "ads" { self?.showAds() } else { NSApp.activate(ignoringOtherApps: true) }
         }
+        model.incoming.notifier = SystemIncomingNotifier { [weak self] in self?.showIncoming() }
         model.start()
         askController = AskController(filter: model.filter, firewall: model.firewall)
         showUpdatesGently()
@@ -579,7 +580,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
                 self.showAds()
             },
             onHotspotSettings: { [weak self] in self?.showNetwork() },
-            onLive: { [weak self] in self?.showLive() })
+            onLive: { [weak self] in self?.showLive() },
+            onIncoming: { [weak self] in self?.showIncoming() })
         let host = NSHostingController(rootView: root.localizedRoot())
         // Keeps `preferredContentSize` in step with what SwiftUI lays out.
         //
@@ -1400,6 +1402,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     /// Connections, in the main window: from Open Connections in the popover,
     /// Connections… in the right-click menu, and ⌘K while a window is open.
+    /// From the line or the notification saying a device is new (#955).
+    private func showIncoming() {
+        if popover.isShown { closePopover() }
+        showConnections()
+        connectionsModel.showIncoming()
+    }
+
     @objc private func showConnections() { show(section: .connections) }
 
     /// Ads and Trackers, in the main window (#251): from Open Ads and Trackers

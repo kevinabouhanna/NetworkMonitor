@@ -37,6 +37,13 @@ public struct NettopRow: Equatable {
     /// bytes still reach the process row.
     public internal(set) var servers: [String: ByteCounts]
 
+    /// What moved over connections another device opened to this Mac, by who
+    /// and which port (#955). Those from the internet are in `servers` too;
+    /// those from the Mac's own network only here, as they're in no figure.
+    /// TCP only, and only over what the total counts and a VPN: a virtual
+    /// machine on this Mac, or AirDrop, isn't another device reaching it.
+    public internal(set) var incoming: [IncomingPeer: ByteCounts] = [:]
+
     /// Internet bytes on a tunnel (`utun`, `ipsec`…), by interface: what the
     /// process sent into a proxy's or a VPN's tunnel (#356). Only filled when
     /// the stream has an `interface` column. See `TunnelCredit`.
@@ -131,8 +138,10 @@ public struct NettopParser {
     /// Whether rows carry an `interface` column before their counters, as the
     /// header says (`time,,interface,bytes_in,bytes_out,`).
     private var interfaceColumn = false
+    /// Who opened each connection; nil in a stream that needn't know (#955).
+    private let origins: IncomingConnections?
 
-    public init() {}
+    public init(origins: IncomingConnections? = nil) { self.origins = origins }
 
     /// Feeds raw stdout text and returns any samples completed by it.
     ///
@@ -190,6 +199,15 @@ public struct NettopParser {
             }
         }
         let counted = connection.interface.map { InterfaceCounters.mayCount(interfaceNamed: $0) } ?? true
+        if let origins, let ends = connection.tcp, counted || Self.isTunnel(connection.interface ?? ""),
+           connection.scope != .localMulticast,
+           origins.cameIn(ends.label, pid: pending[index].pid, localPort: ends.localPort, remotePort: ends.remotePort),
+           counts.bytesIn > 0 || counts.bytesOut > 0,
+           let address = RemoteEndpoint.remoteHost(connectionLabel: ends.label) {
+            pending[index].incoming[IncomingPeer(address: address, port: ends.localPort,
+                                                 isLocal: connection.scope.isLocal),
+                                    default: ByteCounts(bytesIn: 0, bytesOut: 0)] += counts
+        }
         switch connection.scope {
         case .internet:
             pending[index].listedInternet += counts
@@ -249,6 +267,8 @@ public struct NettopParser {
         var udp: (port: Int, wildcard: Bool)? = nil
         var background: (local: BackgroundSocket.Address, peer: BackgroundSocket.Address,
                          transport: BackgroundSocket.Transport)? = nil
+        /// A TCP connection's label, which names it, and its ports.
+        var tcp: (label: String, localPort: Int, remotePort: Int)? = nil
     }
 
     /// A tunnel's interface: a VPN's or a proxy's (`utun4`), never a link the
@@ -306,7 +326,8 @@ public struct NettopParser {
         return Connection(scope: scope, bytesIn: bytesIn, bytesOut: bytesOut,
                           remoteHost: scope.isLocal ? nil : RemoteEndpoint.remoteHost(connectionLabel: label),
                           interface: interface?.isEmpty == false ? interface : nil, ports: ports, udp: udp,
-                          background: background)
+                          background: background,
+                          tcp: label.hasPrefix("tcp") ? ports.map { (label, $0.local, $0.remote) } : nil)
     }
 
     /// Emits whatever is buffered, for use when the stream ends.
@@ -337,6 +358,7 @@ public struct NettopParser {
     private mutating func closeSample() -> [NettopRow]? {
         defer { pending = [] }
         guard !pending.isEmpty else { return nil }
+        origins?.sampleEnded()
         guard sawFirstSample else {
             sawFirstSample = true   // priming sample: cumulative, not a delta
             return nil

@@ -852,6 +852,20 @@ func runAccessibilityTests() {
                 }
             }
             model.previewHelperNotice(nil)
+            // A device new to this Mac (#955): named, with what to do about it.
+            model.incoming.preview([IncomingArrival(address: "192.168.1.42", place: .ownNetwork,
+                                                    country: nil, appKey: "airplay", reached: L("AirPlay Receiver"))])
+            check(popover, "The popover with a new device's line\(language)")
+            Check.test("the popover's line for a new device reads, with Show and Dismiss\(language) (#955)") {
+                popover.placeOutOfSight()
+                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                let names = AccessibilityAudit.namesOwnWindow(titled: popover.title)
+                for name in [L("Show"), L("Dismiss")] {
+                    Check.expectTrue(names.contains(name), "no \(name) in \(names)")
+                }
+                popover.orderOut(nil)
+            }
+            model.incoming.preview([])
             // Block Everything with no filter, and Hotspot mode with no helper
             // (#868): each line says so, and its button is named.
             #if DEBUG

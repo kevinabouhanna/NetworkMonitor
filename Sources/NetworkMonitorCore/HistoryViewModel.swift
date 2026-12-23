@@ -452,6 +452,7 @@ public final class HistoryViewModel: ObservableObject {
         let decide: (NSApplication.ModalResponse) -> Void = { [weak self] response in
             guard response == .alertFirstButtonReturn, let self else { return }
             self.history?.clear()
+            self.monitor.incoming.forget()
             self.goToPresent()
         }
         if let window { alert.beginSheetModal(for: window, completionHandler: decide) }

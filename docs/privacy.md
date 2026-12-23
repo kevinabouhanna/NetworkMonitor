@@ -12,7 +12,8 @@ leaves your Mac.
 - **Bytes per process and connection**, from macOS's own `nettop` tool, for the app
   list. It sees which process moved how many bytes, and the address of the other end:
   whether it was on the internet or on your own network, and which server it was. It
-  never sees the contents of any traffic.
+  never sees the contents of any traffic. It also tells which connections another device
+  opened to this Mac, from the ports macOS says each app is listening on (#955).
 - **UDP packet headers on your own network, only with
   [the helper](hotspot-mode.md#the-helper) switched on** (#753). Some apps, such as remote
   desktops, use sockets that don't say where their traffic goes, so it would count as
@@ -108,7 +109,7 @@ Everything stays on your Mac:
 | What | Where |
 |---|---|
 | Totals for each network you've joined | `~/Library/Application Support/NetworkMonitor/usage.json` |
-| Usage History, by hour, app and network, including the address of each server an app talked to | `~/Library/Application Support/NetworkMonitor/history.sqlite` |
+| Usage History, by hour, app and network, including the address of each server an app talked to, and of each device that connected to this Mac | `~/Library/Application Support/NetworkMonitor/history.sqlite` |
 | How to undo what Hotspot mode changed | `~/Library/Application Support/NetworkMonitor/suppression.json` |
 | The country and network data downloaded since the app's own (#121) | `~/Library/Application Support/NetworkMonitor/Geo/` |
 | Today's figures for the Data Today widget, and the icons of today's top apps, while a widget is out (#108) | `~/Library/Application Support/NetworkMonitor/Widgets/` |
@@ -160,6 +161,9 @@ it every server your Mac talks to. The data is
   for your password to trust the certificate; switching it off asks
   for the password again and deletes the certificate and its key. See
   [Enhanced ad blocking](connections.md#enhanced-ad-blocking).
+- **Notifications**, to tell you when a new device reaches this Mac (#955). macOS asks the
+  first time that happens. Say no, or switch it off in Connections' settings, and a line in
+  Connections and the popover still says it.
 - **Nothing else, normally.** No Local Network, no Accessibility, no Full Disk Access.
 - **A helper, once, if you choose it.** Switching on Hotspot mode offers a small helper, and
   so does **Allow Helper…** on the Network page with Hotspot mode off (#848),

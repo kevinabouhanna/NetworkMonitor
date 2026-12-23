@@ -1,5 +1,6 @@
 import Foundation
 import NetworkMonitorCore
+import ServerDirectory
 
 /// Download, upload or both, one choice for Usage History and Connections (#955).
 func runDirectionTests() {

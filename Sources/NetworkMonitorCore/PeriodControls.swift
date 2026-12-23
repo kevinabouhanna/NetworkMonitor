@@ -51,19 +51,28 @@ struct PeriodHeading<Figures: View>: View {
     let details: [String]
     /// The figures as a switch, in place of `figure` and `caption` (#955).
     private let figures: Figures?
+    /// At the end of the title's line (#955).
+    private var trailing: AnyView? = nil
 
-    init(title: String, details: [String], @ViewBuilder figures: () -> Figures) {
+    init(title: String, details: [String], trailing: AnyView? = nil, @ViewBuilder figures: () -> Figures) {
         self.title = title
         figure = ""
         caption = ""
         self.details = details
         self.figures = figures()
+        self.trailing = trailing
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: figures == nil ? 3 : 6) {
-            Text(title)
-                .font(.system(size: 20, weight: .semibold))
+            HStack(spacing: 12) {
+                Text(title)
+                    .font(.system(size: 20, weight: .semibold))
+                if let trailing {
+                    Spacer(minLength: 0)
+                    trailing
+                }
+            }
             if let figures {
                 HStack(spacing: 8) {
                     figures

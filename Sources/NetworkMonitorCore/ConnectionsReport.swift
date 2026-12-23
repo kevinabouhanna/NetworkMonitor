@@ -7,11 +7,33 @@ public struct Connection: Equatable {
     /// ISO 3166-1 alpha-2, or nil when the data places the address nowhere.
     public let country: String?
     public let owner: NetworkOwner?
+    /// Set when another device opened it to this Mac (#955): then `usage`'s
+    /// address is that device's, not a server's.
+    public var incoming: IncomingUsage? = nil
 
     public init(usage: ServerUsage, country: String?, owner: NetworkOwner?) {
         self.usage = usage
         self.country = country
         self.owner = owner
+    }
+
+    /// What another device moved, placed on the map when it isn't at home.
+    public init(_ incoming: IncomingUsage, directory: ServerDirectory?) {
+        let usage = ServerUsage(appKey: incoming.appKey, address: incoming.address, bytesIn: incoming.bytesIn,
+                                bytesOut: incoming.bytesOut, firstSeen: .distantPast, appName: incoming.appName,
+                                bundlePath: incoming.bundlePath, isSystem: incoming.isSystem)
+        self.init(usage: usage, country: nil, owner: nil)
+        if !incoming.place.isOwnNetwork { self.init(usage, directory: directory) }
+        self.incoming = incoming
+    }
+
+    /// Whether its bytes are in the app's totals: all but what stayed on the
+    /// Mac's own network.
+    public var isCounted: Bool { incoming?.place.isCounted ?? true }
+
+    /// What was reached, for one that came in.
+    var reached: String? {
+        incoming.map { IncomingService.name(app: $0.appName, isSystem: $0.isSystem, port: $0.port) }
     }
 
     /// Names `usage` from `directory`.
@@ -33,11 +55,65 @@ public struct Connection: Equatable {
     }
 }
 
+/// Who opened the connections shown (#955). Not which way the data went: one
+/// this Mac opens can bring in gigabytes.
+public enum StartedBy: String, CaseIterable, Identifiable {
+    case anyone, thisMac, others
+    public var id: String { rawValue }
+
+    /// What the "Showing only" line says; nil while nothing is left out.
+    public var bandLabel: String? {
+        switch self {
+        case .anyone:  return nil
+        case .thisMac: return L("started by this Mac")
+        case .others:  return L("started by others")
+        }
+    }
+
+    /// The servers the record holds and what came in, as three lists that
+    /// never count a byte twice: what came from the internet is in both.
+    public static func split(_ servers: [ServerUsage], incoming: [IncomingUsage]) -> [ServerUsage] {
+        var left: [String: [String: ByteCounts]] = [:]
+        for item in incoming where item.place.isCounted {
+            left[item.appKey, default: [:]][item.address, default: ByteCounts(bytesIn: 0, bytesOut: 0)]
+                += ByteCounts(bytesIn: item.bytesIn, bytesOut: item.bytesOut)
+        }
+        guard !left.isEmpty else { return servers }
+        func take(_ usage: ServerUsage, _ bytes: ByteCounts) -> ServerUsage {
+            ServerUsage(appKey: usage.appKey, address: usage.address,
+                        bytesIn: max(usage.bytesIn - bytes.bytesIn, 0), bytesOut: max(usage.bytesOut - bytes.bytesOut, 0),
+                        firstSeen: usage.firstSeen, appName: usage.appName, bundlePath: usage.bundlePath,
+                        isSystem: usage.isSystem, parentName: usage.parentName, name: usage.name,
+                        otherNames: usage.otherNames)
+        }
+        var own = servers.map { usage -> ServerUsage in
+            guard let bytes = left[usage.appKey]?.removeValue(forKey: usage.address) else { return usage }
+            return take(usage, bytes)
+        }
+        // One past the app's hourly limit was added up with its other servers.
+        for (app, addresses) in left {
+            guard let index = own.firstIndex(where: { $0.appKey == app && $0.address == UsageHistory.otherServers }) else { continue }
+            for bytes in addresses.values { own[index] = take(own[index], bytes) }
+        }
+        return own.filter { $0.total > 0 }
+    }
+}
+
 /// The four things a connection can be grouped by.
 public enum ConnectionsDimension: String, CaseIterable, Identifiable {
     case company, app, country, server
 
     public var id: String { rawValue }
+
+    /// The same where everything came in: devices, not companies.
+    public func plural(_ startedBy: StartedBy) -> String {
+        guard startedBy == .others else { return plural }
+        switch self {
+        case .company: return L("Devices")
+        case .server:  return L("Addresses")
+        default:       return plural
+        }
+    }
 
     /// A section's heading inside a group.
     public var plural: String {
@@ -82,7 +158,11 @@ public struct ConnectionsItem: Identifiable, Equatable {
     public let dimension: ConnectionsDimension
     public let key: String
     public let title: String
-    public let subtitle: String?
+    public var subtitle: String?
+    /// Everything in it was started by another device (#955).
+    public var cameIn = false
+    /// For a device, or the row of the Mac's own network: it's at home.
+    public var isOwnNetwork = false
     /// A network that carries other companies' traffic.
     public let isHost: Bool
     /// The flag for a country.
@@ -145,6 +225,12 @@ public struct ConnectionsSummary: Equatable {
     public var countries = 0
     public var apps = 0
     public var servers = 0
+    /// Devices that reached this Mac (#955).
+    public var devices = 0
+    /// What they moved without leaving the Mac's own network, which is in no
+    /// total of the app; in this one only when it's of what came in.
+    public var ownNetworkIn: Int64 = 0
+    public var ownNetworkOut: Int64 = 0
 
     public var total: Int64 { bytesIn + bytesOut }
 }
@@ -156,7 +242,8 @@ public struct ConnectionsGeography: Equatable {
     public var everywhere: Int64 = 0
     /// Those networks, biggest first: "Cloudflare", "Fastly".
     public var everywhereCompanies: [String] = []
-
+    /// Devices on the Mac's own network, which are nowhere on a map (#955).
+    public var ownNetworkDevices = 0
 }
 
 /// Groups named connections into the window's list. No AppKit and no storage,
@@ -165,10 +252,29 @@ public enum ConnectionsReport {
 
     public static let unknownKey = "unknown"
     public static let otherKey = "other"
+    /// The Mac's own network, among the countries (#955).
+    public static let ownNetworkKey = "own"
+
+    /// One device, by its address: its name can't be read without macOS's
+    /// Local Network permission.
+    static func deviceKey(_ incoming: IncomingUsage) -> String {
+        incoming.place.isOwnNetwork ? "device:own:" + incoming.address
+                                    : "device:" + incoming.address
+    }
 
     /// What `connection` is, along `dimension`. Two connections with the same
     /// key share a row.
     public static func key(of connection: Connection, _ dimension: ConnectionsDimension) -> String {
+        if let incoming = connection.incoming {
+            switch dimension {
+            case .company: return deviceKey(incoming)
+            // Apart from what the app itself opened: AirPlay Receiver isn't
+            // Control Center's own traffic.
+            case .app:     return incoming.appKey + "|" + (connection.reached ?? "")
+            case .country: if incoming.place.isOwnNetwork { return ownNetworkKey }
+            case .server:  break
+            }
+        }
         switch dimension {
         case .company:
             if connection.isOtherServers { return otherKey }
@@ -188,6 +294,7 @@ public enum ConnectionsReport {
     public static func item(for connection: Connection, _ dimension: ConnectionsDimension,
                             locale: Locale = .current) -> ConnectionsItem {
         let key = key(of: connection, dimension)
+        if let item = incomingItem(for: connection, dimension, key: key) { return item }
         switch dimension {
         case .company:
             if connection.isOtherServers {
@@ -244,6 +351,66 @@ public enum ConnectionsReport {
         }
     }
 
+    /// The row of one that came in; nil where it's as any other's.
+    private static func incomingItem(for connection: Connection, _ dimension: ConnectionsDimension,
+                                     key: String) -> ConnectionsItem? {
+        guard let incoming = connection.incoming else { return nil }
+        let own = incoming.place.isOwnNetwork
+        var item: ConnectionsItem
+        switch dimension {
+        case .company:
+            let title = connection.isOtherServers ? L("Other devices") : incoming.address
+            item = ConnectionsItem(dimension: dimension, key: key, title: title, subtitle: nil,
+                                   isHost: false, symbol: nil, bundlePath: nil)
+        case .app:
+            item = ConnectionsItem(dimension: dimension, key: key, title: connection.reached ?? incoming.appName,
+                                   subtitle: nil, isHost: false, symbol: nil, bundlePath: incoming.bundlePath)
+        case .country:
+            guard own else { return nil }
+            item = ConnectionsItem(dimension: dimension, key: key, title: L("Your own network"), subtitle: nil,
+                                   isHost: false, symbol: nil, bundlePath: nil)
+        case .server:
+            guard own else { return nil }
+            item = ConnectionsItem(dimension: dimension, key: key, title: incoming.address,
+                                   subtitle: L("On your own network"), isHost: false, symbol: nil, bundlePath: nil)
+        }
+        item.isOwnNetwork = own
+        return item
+    }
+
+    /// Under a device, what it reached and from where; under what was reached,
+    /// who reached it.
+    static func incomingSubtitle(_ dimension: ConnectionsDimension, _ connections: [Connection],
+                                 locale: Locale) -> String? {
+        switch dimension {
+        case .company:
+            var reached: [String] = []
+            for name in connections.sorted(by: { $0.usage.total > $1.usage.total }).compactMap(\.reached)
+            where !reached.contains(name) { reached.append(name) }
+            let what = reached.count > 2 ? L("%@ and %@ more", reached[0], String(reached.count - 1))
+                                         : reached.joined(separator: L(", "))
+            guard let first = connections.first else { return nil }
+            if first.incoming?.place.isOwnNetwork == true { return L("Reached %@ · your own network", what) }
+            guard let country = first.country else { return L("Reached %@ · from the internet", what) }
+            return L("Reached %@ · from %@", what, countryName(country, locale: locale))
+        case .app:
+            let own = connections.filter { $0.incoming?.place.isOwnNetwork == true }
+            let devices = Set(connections.compactMap { $0.incoming.map(deviceKey) }).count
+            guard let name = connections.first?.incoming?.address else { return nil }
+            if own.count == connections.count {
+                return devices == 1 ? L("Reached by %@, on your own network", name)
+                                    : L("Reached by %@ devices on your own network", String(devices))
+            }
+            if own.isEmpty {
+                return devices == 1 ? L("Reached by %@, from the internet", name)
+                                    : L("Reached by %@ devices from the internet", String(devices))
+            }
+            return L("Reached by %@ devices", String(devices))
+        case .country, .server:
+            return nil
+        }
+    }
+
     /// The list: `connections` narrowed by `filter` and `search`, grouped, each
     /// group and each section biggest first, by what went `direction` (#955);
     /// what moved nothing that way is left out.
@@ -257,6 +424,20 @@ public enum ConnectionsReport {
         var order: [String] = []
         var heads: [String: ConnectionsItem] = [:]
         var sections: [String: [ConnectionsDimension: [String: ConnectionsItem]]] = [:]
+        // What came in, by the row it's in, for the words under it (#955).
+        var cameIn: [String: [Connection]] = [:]
+        // Rows this Mac started anything in.
+        var started = Set<String>()
+        func note(_ connection: Connection, _ id: String) {
+            if connection.incoming == nil { started.insert(id) } else { cameIn[id, default: []].append(connection) }
+        }
+        func finished(_ item: ConnectionsItem, _ id: String) -> ConnectionsItem {
+            guard let incoming = cameIn[id], !started.contains(id) else { return item }
+            var item = item
+            item.cameIn = true
+            item.subtitle = incomingSubtitle(item.dimension, incoming, locale: locale) ?? item.subtitle
+            return item
+        }
 
         for connection in shown {
             let key = key(of: connection, grouping.dimension)
@@ -265,6 +446,7 @@ public enum ConnectionsReport {
                 order.append(key)
             }
             heads[key]?.add(connection.usage)
+            note(connection, key)
             for dimension in grouping.sections {
                 let child = self.key(of: connection, dimension)
                 if sections[key, default: [:]][dimension, default: [:]][child] == nil {
@@ -272,6 +454,7 @@ public enum ConnectionsReport {
                         = item(for: connection, dimension, locale: locale)
                 }
                 sections[key]?[dimension]?[child]?.add(connection.usage)
+                note(connection, key + "/" + dimension.rawValue + "/" + child)
             }
         }
 
@@ -280,33 +463,52 @@ public enum ConnectionsReport {
             let groupSections = grouping.sections.map { dimension in
                 ConnectionsGroup.Section(
                     dimension: dimension,
-                    items: (sections[key]?[dimension] ?? [:]).values.sorted(by: biggestFirst))
+                    items: (sections[key]?[dimension] ?? [:]).values
+                        .map { finished($0, key + "/" + dimension.rawValue + "/" + $0.key) }
+                        .sorted(by: biggestFirst))
             }
-            return ConnectionsGroup(item: head, sections: groupSections)
+            return ConnectionsGroup(item: finished(head, key), sections: groupSections)
         }
         .sorted { biggestFirst($0.item, $1.item) }
     }
 
     /// The totals for the same narrowing: both directions' bytes, which the
     /// switch between them shows, and how many moved anything `direction`.
+    /// What stayed on the Mac's own network is apart, and in the total only
+    /// where the total is of what came in (#955).
     public static func summary(_ connections: [Connection], filter: ConnectionsFilter = ConnectionsFilter(),
-                               search: String = "", direction: DataDirection = .both, locale: Locale = .current) -> ConnectionsSummary {
+                               search: String = "", direction: DataDirection = .both,
+                               startedBy: StartedBy = .anyone, locale: Locale = .current) -> ConnectionsSummary {
         let shown = narrowed(connections, filter: filter, search: search, locale: locale)
         var summary = ConnectionsSummary()
         var seen: [ConnectionsDimension: Set<String>] = [:]
+        var devices = Set<String>(), apps = Set<String>()
         for connection in shown {
-            summary.bytesIn += connection.usage.bytesIn
-            summary.bytesOut += connection.usage.bytesOut
+            if connection.isCounted || startedBy == .others {
+                summary.bytesIn += connection.usage.bytesIn
+                summary.bytesOut += connection.usage.bytesOut
+            }
+            if !connection.isCounted {
+                summary.ownNetworkIn += connection.usage.bytesIn
+                summary.ownNetworkOut += connection.usage.bytesOut
+            }
             guard connection.value(direction) > 0 else { continue }
+            apps.insert(connection.usage.appKey)
+            if let incoming = connection.incoming {
+                devices.insert(deviceKey(incoming))
+                seen[.country, default: []].insert(key(of: connection, .country))
+                continue
+            }
             for dimension in ConnectionsDimension.allCases {
                 seen[dimension, default: []].insert(key(of: connection, dimension))
             }
         }
         // Rows that stand for no one company or country aren't counted as one.
-        let placeholders: Set<String> = [unknownKey, otherKey]
+        let placeholders: Set<String> = [unknownKey, otherKey, ownNetworkKey]
+        summary.devices = devices.count
         summary.companies = seen[.company, default: []].subtracting(placeholders).count
         summary.countries = seen[.country, default: []].subtracting(placeholders).count
-        summary.apps = seen[.app, default: []].count
+        summary.apps = apps.count
         summary.servers = seen[.server, default: []].subtracting([UsageHistory.otherServers]).count
         return summary
     }
@@ -318,9 +520,14 @@ public enum ConnectionsReport {
                                  locale: Locale = .current) -> ConnectionsGeography {
         var geography = ConnectionsGeography()
         var everywhere: [String: Int64] = [:]
+        var atHome = Set<String>()
         for connection in narrowed(connections, filter: filter, search: search, locale: locale) {
             let bytes = connection.value(direction)
             guard bytes > 0 else { continue }
+            if let incoming = connection.incoming, incoming.place.isOwnNetwork {
+                atHome.insert(deviceKey(incoming))
+                continue
+            }
             if let company = connection.owner?.company, company.answersEverywhere {
                 geography.everywhere += bytes
                 everywhere[company.name, default: 0] += bytes
@@ -328,6 +535,7 @@ public enum ConnectionsReport {
                 geography.countries[country, default: 0] += bytes
             }
         }
+        geography.ownNetworkDevices = atHome.count
         geography.everywhereCompanies = everywhere.sorted { $0.value > $1.value }.map(\.key)
         return geography
     }
@@ -349,7 +557,7 @@ public enum ConnectionsReport {
     /// far as the network's owner can tell.
     public static func companies(ofApp appKey: String, in connections: [Connection]) -> Set<String> {
         Set(connections.compactMap { connection -> String? in
-            guard connection.usage.appKey == appKey, let company = connection.company,
+            guard connection.usage.appKey == appKey, connection.incoming == nil, let company = connection.company,
                   !company.isHost else { return nil }
             return company.name
         })
@@ -368,6 +576,10 @@ public enum ConnectionsReport {
         var fields = [connection.usage.appName, connection.usage.address]
         if let name = connection.usage.name { fields.append(name) }
         fields += connection.usage.otherNames
+        if let incoming = connection.incoming {
+            if let reached = connection.reached { fields.append(reached) }
+            if incoming.place.isOwnNetwork { fields.append(L("Your own network")) }
+        }
         if let company = connection.company { fields.append(company.name) }
         if let parent = connection.usage.parentName { fields.append(parent) }
         if let owner = connection.owner {

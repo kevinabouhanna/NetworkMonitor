@@ -488,6 +488,10 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
         actions.ads = { [weak self] in self?.show(.ads) }
         actions.network = { [weak self] in self?.show(.network) }
         actions.live = { [weak self] in self?.show(.live) }
+        actions.incoming = { [weak self] in
+            self?.show(.connections)
+            self?.connectionsModel.showIncoming()
+        }
         actions.openSettings = { [weak self] section in self?.showSettings(for: section, from: .settings) }
         return actions
     }

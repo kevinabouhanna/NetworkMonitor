@@ -203,6 +203,23 @@ func activity(_ hourOfDay: Int, _ day: Int) -> Double {
     return curve[hour] * weekday
 }
 
+/// What other devices opened to this Mac (#955): a phone playing to it, a
+/// Mac watching its screen, and one from the internet.
+func cameIn(_ level: Double) -> [SampleSummary.Incoming] {
+    let control = AppIdentity(key: "/System/Library/CoreServices/ControlCenter.app", displayName: "Control Center",
+                              bundlePath: "/System/Library/CoreServices/ControlCenter.app", isSystem: true)
+    let sharing = AppIdentity(key: "/System/Library/CoreServices/RemoteManagement/screensharingd", displayName: "screensharingd",
+                              bundlePath: nil, isSystem: true)
+    func item(_ app: AppIdentity, _ address: String, _ port: Int, _ place: IncomingPlace, _ down: Double, _ up: Double)
+        -> SampleSummary.Incoming {
+        SampleSummary.Incoming(identity: app, address: address, port: port, place: place,
+                               bytes: ByteCounts(bytesIn: Int64(down * level * 1_000_000), bytesOut: Int64(up * level * 1_000_000)))
+    }
+    return [item(control, "192.168.1.31", 7000, .ownNetwork, 28, 0.4),
+            item(sharing, "192.168.1.40", 5900, .ownNetwork, 0.3, 9),
+            item(chrome, "81.2.69.142", 8080, .internet, 0.2, 2)]
+}
+
 enum Scenario { case full, empty }
 
 /// What the lists stopped today, for the counter Settings shows.
@@ -248,6 +265,7 @@ func makeHistory(_ scenario: Scenario, at url: URL) -> UsageHistory {
             history.recordInterface(bytesIn: Int64(Double(total) * 0.95), bytesOut: Int64(Double(total) * 0.08), now: at)
             history.recordApps(entries, servers: servers, now: at)
             history.recordServerNames(sightings, now: at)
+            if day == 0 { history.recordIncoming(cameIn(level), now: at) }
             var blocks: [(identity: AppIdentity, name: String, list: String)] = []
             for item in listed {
                 let count = Int((Double(item.perHour) * level).rounded())
@@ -628,6 +646,10 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
         shoot("notice-history-wifi", settle: 1.5)
         world.historyModel.closeWiFiNamesNotice()
     }
+    // Only what went up (#955): the heading's figures are the switch.
+    world.historyModel.direction = .up
+    shoot("history-uploads", settle: 1.0)
+    world.historyModel.direction = .both
     // The View's layouts (#524), at the window's default size and its least.
     for layout in ChartLayout.allCases {
         world.historyModel.layout = layout
@@ -664,6 +686,33 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
         world.connections.layout = layout
         shoot("connections-\(layout.rawValue)", settle: 1.5)
     }
+    // One direction (#955), at the default size and the least.
+    world.connections.layout = .both
+    world.connections.direction = .up
+    shoot("connections-uploads", settle: 1.0)
+    world.connections.direction = .down
+    shootAtMinimum("connections-downloads-min", settle: 1.0)
+    world.connections.direction = .both
+    // Who started them (#955): only what other devices did, by device and by
+    // app, at both sizes, and the line when one is new.
+    world.model.incoming.preview([IncomingArrival(address: "192.168.1.31", place: .ownNetwork,
+                                                  country: nil, appKey: "airplay", reached: L("AirPlay Receiver"))])
+    shoot("connections-new-device", settle: 1.0)
+    shootAtMinimum("connections-new-device-min", settle: 1.0)
+    if wanted(prefix + "popover-new-device") {
+        world.model.popoverSection = .companies
+        RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+        popover.setContentSize(host.view.fittingSize)
+        show(popover, appearance: appearance, settle: 0.8)
+        save(popover, prefix + "popover-new-device", appearance: appearance)
+    }
+    world.connections.startedBy = .others
+    shoot("connections-others", settle: 1.0)
+    shootAtMinimum("connections-others-min", settle: 1.0)
+    world.connections.grouping = .apps
+    shoot("connections-others-apps", settle: 1.0)
+    world.connections.grouping = .companies
+    world.connections.startedBy = .anyone
     // The chart in the map's place, in Both and Map (#798).
     world.connections.pane = .chart
     for layout in [ConnectionsViewModel.Layout.both, .map] {

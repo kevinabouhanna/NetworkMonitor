@@ -439,6 +439,14 @@ func runKeyboardTests() {
                 case .up:   return L("↑ %@ uploaded", ByteFormat.bytes(historyModel.report.bytesOut))
                 }
             }),
+            // Who opened the connections, on the date's line (#955).
+            (.connections, L("Started by"), "AXTabGroup", {
+                switch connections.startedBy {
+                case .anyone:  return L("Anyone")
+                case .thisMac: return L("This Mac")
+                case .others:  return L("Others (%@)", String(connections.deviceCount))
+                }
+            }),
         ]
         for control in switches {
             Check.test("\(control.section.rawValue) › \(control.name) is one stop whose choice ← and → change") {
@@ -459,11 +467,28 @@ func runKeyboardTests() {
                 let before = control.choice()
                 Check.expectEqual(KeyboardTour.focused(in: window)?.value, before, "VoiceOver doesn't hear the choice")
                 KeyboardTour.press(.right, in: window)
-                Check.expectTrue(control.choice() != before, "→ didn't change the choice")
-                Check.expectEqual(KeyboardTour.focused(in: window)?.value, control.choice(),
-                                  "VoiceOver doesn't hear the new choice")
+                settle(0.3)
+                let changed = control.choice()
+                Check.expectTrue(changed != before, "→ didn't change the choice")
+                // A choice that narrows adds the Showing only line, which moves
+                // the switch down (#955). It keeps the keyboard, as ← shows, but
+                // SwiftUI's view for its focus stays where it was, so there the
+                // tour finds the switch by its name instead.
+                let moved = historyModel.direction != .both || connections.startedBy != .anyone
+                if !moved {
+                    Check.expectEqual(KeyboardTour.focused(in: window)?.value, changed,
+                                      "VoiceOver doesn't hear the new choice")
+                }
                 KeyboardTour.press(.left, in: window)
                 Check.expectEqual(control.choice(), before, "← didn't change it back")
+                guard moved else { return }
+                settle(0.3)
+                KeyboardTour.press(.right, in: window)
+                settle(0.3)
+                Check.expectEqual(KeyboardTour.walk(window).stops.first { $0.name == control.name }?.value, changed,
+                                  "VoiceOver doesn't hear the new choice")
+                historyModel.direction = .both
+                connections.startedBy = .anyone
             }
         }
 

@@ -261,6 +261,13 @@ public struct ServerReport {
     public let hours: [ServerHour]
     /// The first hour any server was recorded: how far back there is to go.
     public let recordingSince: Date?
+    /// What other devices moved over connections they opened (#955), for the
+    /// same span; its hours, those in no figure of the app apart; and the
+    /// moment it began to be recorded.
+    public var incoming: [IncomingUsage] = []
+    public var incomingHours: [ServerHour] = []
+    public var countedIncomingHours: [ServerHour] = []
+    public var incomingSince: Date? = nil
 }
 
 /// One hour's bytes to and from servers, or its blocked connections, which
@@ -389,6 +396,8 @@ public final class UsageHistory {
     /// Where an app's servers beyond `serversPerAppPerHour` are added up.
     public static let otherServers = "*"
     private var serversThisHour: (hour: Int64, byApp: [String: Set<String>]) = (0, [:])
+    /// The same limit for addresses that came in (#955).
+    private var incomingThisHour: (hour: Int64, byApp: [String: Set<String>]) = (0, [:])
 
     public var retention: HistoryRetention = .forever {
         didSet { if retention != oldValue { prune(now: Date()) } }
@@ -566,6 +575,61 @@ public final class UsageHistory {
         }
         pending.servers[slot] = byServer
         return receipt
+    }
+
+    /// What other devices moved over connections they opened, in one sample
+    /// (#955). Their internet bytes are in `recordApps`' too: this says which.
+    public func recordIncoming(_ incoming: [SampleSummary.Incoming], now: Date = Date()) {
+        guard !incoming.isEmpty, let slot = slot(at: now) else { return }
+        if incomingThisHour.hour != slot.hour { incomingThisHour = (slot.hour, [:]) }
+        var sums = pending.incoming[slot, default: [:]]
+        for item in incoming {
+            var address = item.address
+            if incomingThisHour.byApp[item.identity.key]?.contains(address) != true {
+                if incomingThisHour.byApp[item.identity.key]?.count ?? 0 < Self.serversPerAppPerHour {
+                    incomingThisHour.byApp[item.identity.key, default: []].insert(address)
+                } else {
+                    address = Self.otherServers
+                }
+            }
+            sums[IncomingKey(appKey: item.identity.key, address: address, port: item.port, place: item.place.rawValue),
+                 default: ByteCounts(bytesIn: 0, bytesOut: 0)] += item.bytes
+            pending.identities[item.identity.key] = item.identity
+        }
+        pending.incoming[slot] = sums
+    }
+
+    /// Since when who started a connection is recorded, kept once.
+    private static func markIncomingRecorded(_ database: SQLiteDatabase) throws {
+        try database.prepare("INSERT OR IGNORE INTO incoming_known (key, first_seen) VALUES ('', ?1)")
+            .run([.real(Date().timeIntervalSince1970)])
+    }
+
+    /// Which devices and apps have been said already (`IncomingWatch`).
+    public func knownIncoming() -> Set<String> {
+        guard let database else { return [] }
+        return queue.sync {
+            var known = Set<String>()
+            guard let query = try? database.prepare("SELECT key FROM incoming_known") else { return known }
+            while (try? query.step()) == true { if let key = query.string(0), !key.isEmpty { known.insert(key) } }
+            return known
+        }
+    }
+
+    func rememberIncoming(_ keys: [String], now: Date = Date()) {
+        write("remembering what came in") { database in
+            for key in keys {
+                try database.prepare("INSERT OR IGNORE INTO incoming_known (key, first_seen) VALUES (?1, ?2)")
+                    .run([.text(key), .real(now.timeIntervalSince1970)])
+            }
+        }
+    }
+
+    private func write(_ what: String, _ body: @escaping (SQLiteDatabase) throws -> Void) {
+        guard let database else { return }
+        queue.async {
+            do { try body(database) } catch { NSLog("NetworkMonitor: \(what) failed: \(error)") }
+        }
     }
 
     /// A whole report window must belong to the current visit and to one
@@ -903,6 +967,28 @@ public final class UsageHistory {
             FilterController.log.notice("download-history transaction committed=\(wroteUsage, privacy: .public) slots=\(batch.filterDownloads.count, privacy: .public)")
         }
 
+        if !batch.incoming.isEmpty {
+            do {
+                try database.transaction {
+                    let incoming = try database.prepare("""
+                        INSERT INTO incoming_traffic (hour, session_id, app_key, address, port, place, bytes_in, bytes_out)
+                        VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)
+                        ON CONFLICT(hour, session_id, app_key, address, port, place) DO UPDATE SET
+                            bytes_in = bytes_in + excluded.bytes_in, bytes_out = bytes_out + excluded.bytes_out
+                        """)
+                    for (slot, sums) in batch.incoming {
+                        for (key, bytes) in sums {
+                            try incoming.run([.int(slot.hour), .int(slot.session), .text(key.appKey), .text(key.address),
+                                              .int(Int64(key.port)), .int(Int64(key.place)),
+                                              .int(bytes.bytesIn), .int(bytes.bytesOut)])
+                        }
+                    }
+                }
+            } catch {
+                NSLog("NetworkMonitor: writing what came in failed: \(error)")
+            }
+        }
+
         // Servers in a transaction of their own: whatever goes wrong with them
         // must never cost Usage History the figures above.
         guard !batch.servers.isEmpty || !batch.blocked.isEmpty || !batch.names.isEmpty else { return wroteUsage }
@@ -1007,12 +1093,14 @@ public final class UsageHistory {
                     try database.prepare("DELETE FROM server_traffic WHERE hour < ?1").run([.int(hour)])
                     try database.prepare("DELETE FROM server_names WHERE hour < ?1").run([.int(hour)])
                     try database.prepare("DELETE FROM list_blocks WHERE hour < ?1").run([.int(hour)])
+                    try database.prepare("DELETE FROM incoming_traffic WHERE hour < ?1").run([.int(hour)])
                     try database.prepare("DELETE FROM sessions WHERE ended_at < ?1 AND id != ?2")
                         .run([.real(cutoff.timeIntervalSince1970), .int(keep)])
                     try database.execute("DELETE FROM updates WHERE session_id NOT IN (SELECT id FROM sessions)")
                     try database.execute("""
                         DELETE FROM apps WHERE key NOT IN (SELECT DISTINCT app_key FROM app_traffic)
                           AND key NOT IN (SELECT DISTINCT app_key FROM list_blocks)
+                          AND key NOT IN (SELECT DISTINCT app_key FROM incoming_traffic)
                           AND key NOT IN (SELECT DISTINCT app_key FROM filter_downloads)
                           AND key NOT IN (SELECT '\(VirtualMachines.key)' FROM vm_traffic LIMIT 1)
                         """)
@@ -1039,6 +1127,7 @@ public final class UsageHistory {
         historyGeneration &+= 1
         pending = Pending()
         serversThisHour = (0, [:])
+        incomingThisHour = (0, [:])
         lastWrittenOpen = nil
         if let current = open {
             open = OpenSession(id: nextSessionID, network: current.network, start: now,
@@ -1051,9 +1140,10 @@ public final class UsageHistory {
                 try database.transaction {
                     for table in ["list_blocks", "server_names", "server_traffic", "app_servers", "servers",
                                   "filter_downloads", "vm_traffic", "app_traffic", "traffic", "updates", "sessions",
-                                  "apps"] {
+                                  "incoming_traffic", "incoming_known", "apps"] {
                         try database.execute("DELETE FROM \(table)")
                     }
+                    try Self.markIncomingRecorded(database)
                 }
                 try database.execute("PRAGMA incremental_vacuum")
             } catch {
@@ -1264,14 +1354,79 @@ public final class UsageHistory {
         }
         flush()
         queue.async {
-            let report = ServerReport(
+            var report = ServerReport(
                 servers: Self.queryServers(database, from: span.start, to: span.end, filter: filter,
                                            measure: measure),
                 hours: Self.queryServerHours(database, from: period.start, to: period.end, filter: filter,
                                              measure: measure),
                 recordingSince: (try? database.scalar("SELECT MIN(hour) FROM server_traffic"))
                     .map { Date(timeIntervalSince1970: TimeInterval($0)) })
+            if measure == .bytes {
+                report.incoming = Self.queryIncoming(database, from: span.start, to: span.end, filter: filter)
+                report.incomingHours = Self.queryIncomingHours(database, period, filter, countedOnly: false)
+                report.countedIncomingHours = Self.queryIncomingHours(database, period, filter, countedOnly: true)
+                report.incomingSince = (try? database.scalar("SELECT CAST(first_seen AS INTEGER) FROM incoming_known WHERE key = ''"))
+                    .flatMap { $0 > 0 ? Date(timeIntervalSince1970: TimeInterval($0)) : nil }
+            }
             DispatchQueue.main.async { completion(report) }
+        }
+    }
+
+    static func queryIncoming(_ database: SQLiteDatabase, from start: Date, to end: Date,
+                              filter: HistoryFilter) -> [IncomingUsage] {
+        let (whereSQL, values) = conditions(filter, hourColumn: "t.hour", appTable: "t")
+        do {
+            let query = try database.prepare("""
+                SELECT t.app_key, p.name, p.bundle_path, p.is_system, t.address, t.port, t.place,
+                       SUM(t.bytes_in), SUM(t.bytes_out)
+                FROM incoming_traffic t
+                JOIN sessions s ON s.id = t.session_id
+                LEFT JOIN apps p ON p.key = t.app_key
+                WHERE \(whereSQL)
+                GROUP BY t.app_key, t.address, t.port, t.place
+                """)
+            query.bind([.int(Int64(start.timeIntervalSince1970)), .int(Int64(end.timeIntervalSince1970))] + values)
+            var rows: [IncomingUsage] = []
+            while try query.step() {
+                let key = query.string(0) ?? ""
+                rows.append(IncomingUsage(
+                    appKey: key, appName: query.string(1) ?? (key as NSString).lastPathComponent,
+                    bundlePath: query.string(2), isSystem: query.int64(3) != 0,
+                    address: query.string(4) ?? "", port: Int(query.int64(5)),
+                    place: IncomingPlace(rawValue: Int(query.int64(6))) ?? .internet,
+                    bytesIn: query.int64(7), bytesOut: query.int64(8)))
+            }
+            return rows
+        } catch {
+            NSLog("NetworkMonitor: reading what came in failed: \(error)")
+            return []
+        }
+    }
+
+    private static func queryIncomingHours(_ database: SQLiteDatabase, _ span: DateInterval, _ filter: HistoryFilter,
+                                           countedOnly: Bool) -> [ServerHour] {
+        let (whereSQL, values) = conditions(filter, hourColumn: "t.hour", appTable: "t")
+        do {
+            let query = try database.prepare("""
+                SELECT t.hour, SUM(t.bytes_in), SUM(t.bytes_out)
+                FROM incoming_traffic t
+                JOIN sessions s ON s.id = t.session_id
+                LEFT JOIN apps p ON p.key = t.app_key
+                WHERE \(whereSQL)\(countedOnly ? " AND t.place != \(IncomingPlace.ownNetwork.rawValue)" : "")
+                GROUP BY t.hour
+                ORDER BY t.hour
+                """)
+            query.bind([.int(Int64(span.start.timeIntervalSince1970)),
+                        .int(Int64(span.end.timeIntervalSince1970))] + values)
+            var hours: [ServerHour] = []
+            while try query.step() {
+                hours.append(ServerHour(hour: Date(timeIntervalSince1970: TimeInterval(query.int64(0))),
+                                        bytesIn: query.int64(1), bytesOut: query.int64(2)))
+            }
+            return hours
+        } catch {
+            NSLog("NetworkMonitor: reading what came in failed: \(error)")
+            return []
         }
     }
 
@@ -1923,6 +2078,26 @@ public final class UsageHistory {
                 count INTEGER NOT NULL DEFAULT 0,
                 PRIMARY KEY (hour, session_id, app_key, name, list)
             ) WITHOUT ROWID;
+            -- What other devices moved over connections they opened (#955): per
+            -- hour, session and app, the device's address, the port it reached
+            -- and where it is (IncomingPlace). Nothing here adds to any total.
+            CREATE TABLE IF NOT EXISTS incoming_traffic (
+                hour INTEGER NOT NULL,
+                session_id INTEGER NOT NULL,
+                app_key TEXT NOT NULL,
+                address TEXT NOT NULL,
+                port INTEGER NOT NULL,
+                place INTEGER NOT NULL,
+                bytes_in INTEGER NOT NULL DEFAULT 0,
+                bytes_out INTEGER NOT NULL DEFAULT 0,
+                PRIMARY KEY (hour, session_id, app_key, address, port, place)
+            ) WITHOUT ROWID;
+            -- Which devices and apps were said to be new, so each is once.
+            -- The one with no name is when this began to be recorded.
+            CREATE TABLE IF NOT EXISTS incoming_known (
+                key TEXT PRIMARY KEY,
+                first_seen REAL NOT NULL
+            ) WITHOUT ROWID;
             -- Updates that got through on a metered connection (#96), once per
             -- report: the watch's list for one connection, which can span
             -- several sessions. Kept with the session it was first seen on.
@@ -1949,6 +2124,7 @@ public final class UsageHistory {
             "SELECT COUNT(*) FROM pragma_table_info('server_traffic') WHERE name = 'blocked'")) == 0 {
             try database.execute("ALTER TABLE server_traffic ADD COLUMN blocked INTEGER NOT NULL DEFAULT 0")
         }
+        try markIncomingRecorded(database)
         try makeCreditViews(database)
         try renameTools(database)
         // Once: rows of copies of one app, stored apart before #663.
@@ -2035,6 +2211,14 @@ public final class UsageHistory {
             ON CONFLICT(hour, session_id, app_key, name, list) DO UPDATE SET count = count + excluded.count
             """).run(keys)
         try database.prepare("DELETE FROM list_blocks WHERE app_key = ?1").run([.text(old)])
+
+        try database.prepare("""
+            INSERT INTO incoming_traffic (hour, session_id, app_key, address, port, place, bytes_in, bytes_out)
+            SELECT hour, session_id, ?2, address, port, place, bytes_in, bytes_out FROM incoming_traffic WHERE app_key = ?1
+            ON CONFLICT(hour, session_id, app_key, address, port, place) DO UPDATE SET
+                bytes_in = bytes_in + excluded.bytes_in, bytes_out = bytes_out + excluded.bytes_out
+            """).run(keys)
+        try database.prepare("DELETE FROM incoming_traffic WHERE app_key = ?1").run([.text(old)])
 
         // Each server it talked to: moved, or added to the one the new key
         // already has, with its traffic and names.
@@ -2313,6 +2497,8 @@ public final class UsageHistory {
         var names: [Slot: [NameKey: NameCounts]] = [:]
         /// What the lists blocked (#250).
         var listBlocks: [Slot: [ListBlockKey: Int64]] = [:]
+        /// What other devices opened connections for (#955).
+        var incoming: [Slot: [IncomingKey: ByteCounts]] = [:]
         var identities: [String: AppIdentity] = [:]
         var sessions: [Int64: SessionRow] = [:]
         var updates: [String: UpdateRow] = [:]
@@ -2320,8 +2506,15 @@ public final class UsageHistory {
         var isEmpty: Bool {
             traffic.isEmpty && apps.isEmpty && servers.isEmpty && blocked.isEmpty && names.isEmpty && listBlocks.isEmpty
                 && identities.isEmpty && sessions.isEmpty && updates.isEmpty && appMoves.isEmpty && filterDownloads.isEmpty
-                && virtualMachines.isEmpty
+                && virtualMachines.isEmpty && incoming.isEmpty
         }
+    }
+
+    private struct IncomingKey: Hashable {
+        let appKey: String
+        let address: String
+        let port: Int
+        let place: Int
     }
 
     private struct UpdateRow {

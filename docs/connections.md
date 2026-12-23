@@ -25,7 +25,7 @@ networks it covers. Then the period's name, its figures, and the counts.
   keeps its arrow so it's never read as the whole. It's one choice with Usage History's,
   the *Showing only* line names it, and the app opens on everything. **Blocked** and
   **Rules** have none: they count times, not data. Down and up are which way the data
-  went, not who started the connection.
+  went, not who started the connection: that's **Started by**, on the date's line.
 - **Each row's upload** is under its figure, *↑ 37.3 MB*, and its bar ends in a paler part
   for it, as in Usage History.
 - **Group by Companies, Apps or Countries.** Companies is the default, because that's the
@@ -62,6 +62,44 @@ networks it covers. Then the period's name, its figures, and the counts.
 - **Under each app is who made it**, read from its code signature, and the companies it
   talks to besides its maker. Hosts aren't counted: an app on Amazon's network isn't
   talking to Amazon.
+
+## Who started it
+
+A connection moves data both ways, whoever opened it. **Started by**, on the date's line,
+says who did (#955):
+
+- **Anyone**, the default, is everything together. A row another device started is marked
+  **CAME IN**.
+- **This Mac** is only what your apps opened.
+- **Others** is only what other devices opened to this Mac: a phone playing to AirPlay, a
+  computer using a shared folder or Remote Login, a stranger reaching a file-sharing app.
+  Each device is a row that says what it reached and whether it came from the internet or
+  your own network. **Group by Apps** turns that round: what was reached, and by whom.
+
+It works with the total's three figures, the chart, the map and the *Showing only* line,
+which names it.
+
+- **Your own network isn't in the total,** as everywhere in the app: it isn't your internet
+  data. A line under the figures says how much it was. Under **Others** the total holds it
+  too, and the same line says so. It isn't on the map.
+- **A new device is said once.** A line at the top of Connections and in the popover says
+  *New: 192.168.1.20 reached AirPlay Receiver*, with **Show** and **Dismiss**, and a
+  notification comes with it. It's once for each device and app on your own network, and
+  once for each app from the internet, where a file-sharing app hears from strangers all
+  day. macOS asks whether NetworkMonitor may notify you the first time there's something to
+  say. **Notify me when a new device reaches this Mac**, in Connections' settings, turns the
+  notification off; the line stays.
+- **A device goes by its address.** Asking it for its name needs macOS's Local Network
+  permission, which NetworkMonitor never asks for. A device can show at two addresses, one
+  of them IPv6. Most IPv6 addresses change every day, so a device at one of those is said to
+  be new once for each app, not once for each device.
+- **What it can't tell.** Who started a connection is recorded from the version that brought
+  this on; for an earlier day, Connections says so. Only TCP connections have a start to
+  see, so calls and games over UDP count as this Mac's. AirDrop and virtual machines aren't
+  told apart either. An app that listens on a high port only for a moment can be missed.
+- **It only watches.** Nothing that comes in is stopped: rules are for what your apps open,
+  so these rows have none. macOS's own firewall, in System Settings › Network › Firewall,
+  is what turns devices away.
 
 ## The map
 

@@ -290,6 +290,9 @@ public final class MonitorViewModel: ObservableObject {
 
     /// Download, upload or both: one choice for Usage History and Connections (#955).
     public let direction = DirectionChoice()
+    /// Devices that reached this Mac for the first time (#955).
+    public let incoming: IncomingWatch
+    private let ownNetwork = OwnNetwork()
 
     public init(store: UsageStore = UsageStore(history: UsageHistory()),
                 metering: MeteringController? = nil,
@@ -300,6 +303,7 @@ public final class MonitorViewModel: ObservableObject {
                 tunnelCredit: TunnelCreditor? = nil,
                 speedRefresh: SpeedRefreshSetting = .shared) {
         self.store = store
+        self.incoming = IncomingWatch(history: store.history)
         self.metering = metering ?? MeteringController(store: store)
         self.speedTest = speedTest
         self.menuBarColors = menuBarColors
@@ -898,7 +902,7 @@ public final class MonitorViewModel: ObservableObject {
             // One taken on the network just left and recorded during the gap (#763)
             // goes to that network's totals only: nothing live is about it.
             let live = bucket == self.store.currentNetwork.id
-            let summary = SampleSummary(sample) {
+            let summary = SampleSummary(sample, isOwnNetwork: self.ownNetwork.contains) {
                 self.identityResolver.trafficIdentity(pid: $0.pid, fallbackName: $0.processName)
             }
             let entries = summary.apps
@@ -935,7 +939,8 @@ public final class MonitorViewModel: ObservableObject {
             }
             self.lastSeenPIDs = summary.pids
             self.identityResolver.retainOnly(pids: summary.pids)
-            self.store.recordAppSample(entries, servers: summary.servers,
+            if !summary.incoming.isEmpty { self.incoming.saw(summary.incoming) }
+            self.store.recordAppSample(entries, servers: summary.servers, incoming: summary.incoming,
                                        localBytesIn: summary.localIn, localBytesOut: summary.localOut,
                                        sampledOn: network,
                                        backgroundDownloads: .init(samples: summary.backgroundDownloads, time: observedAt),

@@ -186,14 +186,14 @@ struct ConnectionsMap: View {
             }
             Spacer()
             HStack(alignment: .bottom) {
-                if model.geography.everywhere > 0 {
-                    Text(everywhereNote)
+                if model.geography.everywhere > 0 || model.geography.ownNetworkDevices > 0 {
+                    Text(notes)
                         .font(.system(size: 10))
                         .foregroundStyle(.secondary)
                         .padding(6)
                         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 6))
                         .frame(maxWidth: 280, alignment: .leading)
-                        .help(L("These networks answer each address from whichever of their data centres is nearest, so no one country is where it went."))
+                        .help(L("These networks answer each address from whichever of their data centres is nearest, so no one country is where it went. A device on your own network is where your Mac is."))
                 }
                 Spacer()
                 // Clicks and hover go through it to the map, as the cards'.
@@ -211,6 +211,15 @@ struct ConnectionsMap: View {
                 .position(cardPosition(in: frame.size))
                 .allowsHitTesting(false)
         }
+    }
+
+    /// What isn't on the map, and why.
+    private var notes: String {
+        let own = model.geography.ownNetworkDevices
+        return [model.geography.everywhere > 0 ? everywhereNote : nil,
+                own == 0 ? nil : own == 1 ? L("1 device on your own network isn't on the map.")
+                    : L("%@ devices on your own network aren't on the map.", String(own))]
+            .compactMap { $0 }.joined(separator: "\n")
     }
 
     private var everywhereNote: String {

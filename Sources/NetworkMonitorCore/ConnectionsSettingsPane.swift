@@ -44,6 +44,8 @@ struct ConnectionsSettingsPane: View {
                 lookupsSection
             }
 
+            IncomingSettings(watch: model.incoming)
+
             Section {
                 LabeledContent(L("Opens with")) {
                     SettingsSwitch(L("Opens with"), selection: Binding(get: { model.layout }, set: { model.layout = $0 }),
@@ -254,5 +256,32 @@ struct ConnectionsSettingsPane: View {
         case .server:  return "point.3.connected.trianglepath.dotted"
         case .site:    return "link"
         }
+    }
+}
+
+/// Whether a device new to this Mac raises a notification (#955). The line in
+/// Connections and the popover comes either way.
+private struct IncomingSettings: View {
+    @ObservedObject var watch: IncomingWatch
+
+    var body: some View {
+        Section {
+            Toggle(L("Notify me when a new device reaches this Mac"), isOn: $watch.notifies)
+                .toggleStyle(.switch)
+            if watch.notifies, watch.isRefused {
+                LabeledContent {
+                    Button(L("Open System Settings")) {
+                        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Notifications-Settings.extension")!)
+                    }
+                } label: {
+                    Text(L("macOS isn't letting NetworkMonitor notify you.")).foregroundStyle(.orange)
+                }
+            }
+        } header: {
+            Text(L("Connections from other devices"))
+        } footer: {
+            SettingsFootnote(L("Once for each device and app on your own network, and once for each app from the internet. A line in Connections and the menu bar popover says so too, either way. Nothing is stopped or slowed down."))
+        }
+        .onAppear { watch.refreshRefusal() }
     }
 }
