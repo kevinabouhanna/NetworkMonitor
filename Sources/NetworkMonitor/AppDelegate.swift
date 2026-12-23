@@ -22,6 +22,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     /// Which parts are on and what they count, from Settings or a part's menu.
     private var partsObserver: AnyCancellable?
     private var partAppearanceObservers: [MenuBarPart: NSKeyValueObservation] = [:]
+    /// Data used's color, followed (#1009).
+    private var partColorObserver: AnyCancellable?
     /// Follows What matters most (#936).
     private var dockShowsObserver: AnyCancellable?
     /// What the figures count moving: the network, the lists' count, a pause.
@@ -309,6 +311,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             self?.drawParts()
             self?.drawDockFigure()
         }
+        // Data used's color picked (#1009): the same figure, drawn again.
+        partColorObserver = model.menuBarColors.$data.dropFirst()
+            .map { $0.map(MenuBarColors.hex) }.removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.drawParts(force: true) }
         // Where each sits is macOS's: a ⌘-drag is kept (#956).
         buildItems()
     }
@@ -440,7 +447,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             guard let button = item.button, let figure = figures.figure(part) else { continue }
             if !force, partsShown[part] == figure { continue }
             partsShown[part] = figure
-            button.image = MenuBarPartImage.image(figure, part: part)
+            button.image = MenuBarPartImage.image(figure, part: part, color: model.menuBarColors.color(of: part))
             if button.toolTip != figure.tooltip { button.toolTip = figure.tooltip }
             button.setAccessibilityLabel(part.title)
             button.setAccessibilityValue(figure.spoken)
