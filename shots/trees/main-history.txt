@@ -21,10 +21,11 @@ AXWindow (AXStandardWindow) title="Usage History" 1300
         AXRadioButton (AXTabButton) description="Wi-Fi" 12x16
         AXRadioButton (AXTabButton) description="Hotspot" 12x16
       AXStaticText value="Today" h24
-      AXStaticText value="# ‹unit›" h16
-      AXStaticText value="used" h16
-      AXStaticText value="·" h16
-      AXStaticText value="↓ # ‹unit› downloaded · ↑ # ‹unit› uploaded" h16
+      AXTabGroup description="Download or upload" 384x28
+        AXRadioButton (AXTabButton) description="# ‹unit› in all" h16
+        AXRadioButton (AXTabButton) description="↓ # ‹unit› downloaded" h16
+        AXRadioButton (AXTabButton) description="↑ # ‹unit› uploaded" h16
+      AXButton description="About uploads" help="Uploads Safari sends through iCloud Private Relay can't all be counted: macOS doesn't tell apps how much they are." 12x12
       AXScrollArea description="Apps"
         data: AXButton AXOpaqueProviderGroup(AXOpaqueProviderList) AXStaticText
       data: AXButton AXGroup AXStaticText AXUnknown
@@ -43,9 +44,9 @@ AXWindow (AXStandardWindow) title="Usage History" 1300
         AXRadioButton (AXSegment) description="Year" 72x36
     AXGroup help="Move through time" h52
       AXGroup description="Go" h40
-        AXButton (AXSegment) description="Previous" help="Previous (⌘←)" 36x36
+        AXButton (AXSegment) description="Previous Period" help="Previous (⌘←)" 36x36
         AXButton (AXSegment) description="Today" help="Back to the present" 60x36
-        AXButton (AXSegment) description="Next" help="Next (⌘→)" 36x36
+        AXButton (AXSegment) description="Next Period" help="Next (⌘→)" 36x36
     AXGroup help="Search apps and networks (⌘F)" h52
       AXButton (AXSearchField) description="Search" help="Search apps and networks (⌘F)" h40
     AXButton description="Settings" help="Settings for Usage History" 40x52

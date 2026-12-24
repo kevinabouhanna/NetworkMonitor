@@ -54,5 +54,6 @@ AXWindow (AXStandardWindow) title="连接设置" 1300x800
   AXButton (AXCloseButton) 16x16
   AXButton (AXFullScreenButton) help="此按钮也可以执行缩放窗口的操作" 16x16
     AXGroup h16
+      AXGroup h16
   AXButton (AXMinimizeButton) 16x16
   AXStaticText value="连接设置" h52

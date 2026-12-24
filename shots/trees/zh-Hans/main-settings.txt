@@ -73,17 +73,14 @@ AXWindow (AXStandardWindow) title="设置" 1300x800
             AXButton description="数据，今天，# ‹unit›" help="拖到顶部可显示在那里，左右拖移可更改顺序" h44
             AXButton description="连接，今天，#" help="拖到顶部可显示在那里，左右拖移可更改顺序" h44
             AXButton description="广告拦截，已打开" help="拖到顶部可显示在那里，左右拖移可更改顺序" 72x44
-            AXButton description="网络，以太网" help="拖到顶部可显示在那里，左右拖移可更改顺序" 72x44
+            AXButton description="网络，离线" help="拖到顶部可显示在那里，左右拖移可更改顺序" 72x44
             AXTabGroup description="图表" 164x24
               AXRadioButton (AXTabButton) description="# 分钟" h16
               AXRadioButton (AXTabButton) description="# 分钟" h16
               AXRadioButton (AXTabButton) description="# 分钟" h16
             AXStaticText value="现在 # 个应用" h12
             AXUnknown description="下载和上传网速图表，最近 # 分钟，最高 # ‹unit›" h76
-            AXUnknown description="cloudd，下载 # ‹unit›每秒，上传 # ‹unit›每秒" h16
-            AXUnknown description="trustd，下载 # ‹unit›每秒，上传 # ‹unit›每秒" h16
-            AXUnknown description="mDNSResponder，下载 # ‹unit›每秒，上传 # ‹unit›每秒" h16
-            AXUnknown description="rtcreportingd，下载 # ‹unit›每秒，上传 # ‹unit›每秒" h16
+            AXUnknown description="nsurlsessiond，下载 # ‹unit›每秒，上传 # ‹unit›每秒" h16
             AXStaticText value="网速测试、尚未测试" h32
             AXButton description="测试网速" 64x20
   AXToolbar 1300x52
