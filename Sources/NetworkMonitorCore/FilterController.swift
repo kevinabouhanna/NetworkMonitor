@@ -219,7 +219,7 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
     // MARK: Only while it's needed (#1045)
 
     /// Whether anything that's on needs the filter. Not needed, it's switched
-    /// off, and macOS stops running it; needed again, it's switched on as it
+    /// off, and macOS passes it no traffic; needed again, it's switched on as it
     /// was, which macOS doesn't ask about. One the person never turned on, or
     /// turned off in System Settings, stays off.
     public private(set) var isNeeded = true
