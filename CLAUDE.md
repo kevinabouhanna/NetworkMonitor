@@ -9,8 +9,8 @@ through without asking. What's particular to NetworkMonitor:
   release, the installed app and the website without asking. (The holds of 11–14 Nov
   2026, #559, and 17 Nov, #667, ended with 1.31.0 and 1.31.1.)
   - **A fix that changes nothing on screen skips the pictures and the audit** (Kevin, 17 Nov
-    2026: "we haven't changed anything. This was a bug"): no `make site-shots`, `make
-    site-audit` or translation review when the release's windows look and read as before. The
+    2026: "we haven't changed anything. This was a bug"): no `make site-shots` or
+    `make site-audit` when the release's windows look and read as before. The
     site's facts (version, size) still follow.
   - **Only when the app changes (#484).** A tag offers every installed copy an update, so
     tooling-only work (Scripts/, CI, the site's tooling, development docs) is done once
@@ -54,7 +54,7 @@ through without asking. What's particular to NetworkMonitor:
   - **`product-kit status --release` is the checklist** (product-kit#47): run it before tagging
     and again once the release is published. It lists each step below that's still due (the
     notes in every language, the site's docs, the facts, the pictures and their alt text, the
-    scripted videos, the native review), with the command for each, and fails on what's broken.
+    scripted videos), with the command for each, and fails on what's broken.
     The rest of this list is what only a person, or this Mac's keys, can do.
   - Write its What's new in `ReleaseNotes/X.Y.Z.md`, merged with a pull
     request before tagging: short bullets, each a bold lead and the issue,
@@ -106,9 +106,13 @@ through without asking. What's particular to NetworkMonitor:
       request into `main`.
   - `make site-audit` against the new install: every window, with real data
     in its lists, checked for what VoiceOver can't name. Fix what it finds.
-  - The native review: when the release changes text in a language, post
-    `make translation-review FROM=<last tag>` on the release's issue (it
-    mentions the reviewer). Nothing waits on it; their changes follow there.
+  - No native review: skip that line of `product-kit status --release` (#1037).
+
+## Mentioning people
+
+Never mention anyone on GitHub (`@name`), in an issue, a pull request, a comment or a
+release, unless Kevin asks for it for that one comment (#1037). His yes covers that comment
+only. Someone who helped once, or asked for a feature, hasn't signed up to be asked again.
 
 ## The plan
 

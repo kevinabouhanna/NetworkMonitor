@@ -1,7 +1,6 @@
 {
   "language": "zh-Hans",
   "name": "简体中文",
-  "reviewer": "qunqin24",
   "about": "The names of NetworkMonitor's windows, sections, features and settings in Simplified Chinese, settled with the native reviewer in #429 and #430. The app's table, the docs, the README, the wiki and the website use these words. `make test` fails when the app's table says something else: see docs/development.md#adding-a-language.",
   "style": [
     "Address the user as 你, never 您.",
