@@ -16,7 +16,7 @@ AXPopover 348x548
     AXStaticText value="下载" h12
     AXStaticText value="# ‹unit›" h16
     AXStaticText value="上传" h12
-    AXStaticText value="—" h16
+    AXStaticText value="# ‹unit›" h16
     AXStaticText value="以太网 · 已用 # ‹unit› · #" h12
     AXStaticText value="延迟" help="线路空闲时到测试服务器的往返时间。低于 # ms 很好；超过 # ms 时，通话和游戏中会明显感觉到。" h12
     AXStaticText value="抖动" help="延迟随时间波动的幅度。低于 # ms 为好；更高会让通话断断续续。" h12
@@ -25,6 +25,7 @@ AXPopover 348x548
     AXStaticText value="下载时的延迟" help="测试占满线路时测得的延迟。如果比线路空闲时的延迟高出很多，那么每当有内容下载或上传时，通话和游戏就会卡顿。" h12
     AXStaticText value="上传时的延迟" help="测试占满线路时测得的延迟。如果比线路空闲时的延迟高出很多，那么每当有内容下载或上传时，通话和游戏就会卡顿。" h12
     AXStaticText value="# ms" help="测试占满线路时测得的延迟。如果比线路空闲时的延迟高出很多，那么每当有内容下载或上传时，通话和游戏就会卡顿。" h16
-    AXStaticText value="—" help="测试占满线路时测得的延迟。如果比线路空闲时的延迟高出很多，那么每当有内容下载或上传时，通话和游戏就会卡顿。" h16
+    AXStaticText value="# ms" help="测试占满线路时测得的延迟。如果比线路空闲时的延迟高出很多，那么每当有内容下载或上传时，通话和游戏就会卡顿。" h16
+    AXStaticText value="测试期间 helpd、nsurlsessiond 及另外 # 个 使用了 # ‹unit› — 结果可能偏低" h28
     AXButton description="返回" 44x20
     AXButton description="再测一次" 64x20

@@ -26,5 +26,6 @@ AXPopover 348x548
     AXStaticText value="Ping while uploading" help="Ping measured while the test fills the line. A big rise over the quiet-line ping means calls and games lag whenever something downloads or uploads." h12
     AXStaticText value="# ms" help="Ping measured while the test fills the line. A big rise over the quiet-line ping means calls and games lag whenever something downloads or uploads." h16
     AXStaticText value="# ms" help="Ping measured while the test fills the line. A big rise over the quiet-line ping means calls and games lag whenever something downloads or uploads." h16
+    AXStaticText value="nsurlsessiond, Software Update and # more used # ‹unit› during the test — figures may read low" h28
     AXButton description="Back" 48x20
     AXButton description="Test Again" 76x20
