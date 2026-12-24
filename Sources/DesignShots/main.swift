@@ -128,6 +128,16 @@ func homeDay() -> HomeReport {
     return day.report
 }
 
+/// What was chosen for that home (#1063).
+var homeRules: HomeRules {
+    var rules = HomeRules()
+    rules.set(.block, "images.example", for: .device("192.168.1.30"))
+    rules.set(.allow, "metrics.tv.example", for: .everyDevice)
+    return rules
+}
+let homeServices = HomeServices(all: ["Discord", "Netflix", "Roblox", "TikTok", "YouTube"].map { HomeService(id: $0, name: $0) },
+                                everywhere: ["TikTok"], own: ["192.168.1.30": ["TikTok", "Roblox"]])
+
 guard Bundle.main.bundleIdentifier == "com.networkmonitor.designshots" else {
     FileHandle.standardError.write("run it from build/DesignShots.app (make design-shots)\n".data(using: .utf8)!)
     exit(2)
@@ -968,10 +978,18 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
     for (name, state) in [("connected", HomeServerController.State.connected),
                           ("stopped", .failing(.noAnswer, since: Date().addingTimeInterval(-720)))] {
         guard case .success(let address) = HomeAddress.read("192.168.1.20:3000") else { break }
-        world.model.homeServer.showForPictures(state, report: homeDay(), address: address)
+        world.model.homeServer.showForPictures(state, report: homeDay(), address: address, rules: homeRules,
+                                              status: HomeStatus(version: "v1.0.3", isBlocking: true))
         shoot("devices-\(name)")
         if name == "connected" {
             shootAtMinimum("devices-min")
+            world.model.homeServer.showForPictures(state, report: homeDay(), address: address, rules: homeRules,
+                                                  services: homeServices, panel: .services)
+            shoot("devices-services")
+            world.model.homeServer.showForPictures(state, report: homeDay(), address: address, rules: homeRules, panel: .naming,
+                                                  status: HomeStatus(version: "v1.0.3", isBlocking: false, pausedUntil: Date().addingTimeInterval(500)),
+                                                  changeError: .noEffect)
+            shoot("devices-paused")
             main.showSettings()
             shoot("devices-settings")
             main.show(.devices)

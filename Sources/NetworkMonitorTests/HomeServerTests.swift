@@ -10,6 +10,8 @@ func runHomeServerTests() {
     Check.suite("The home server") {
         addressTests()
         clientTests()
+        ruleTests()
+        changeTests()
         readerTests()
         controllerTests()
     }
@@ -122,6 +124,165 @@ private func clientTests() {
             server.change { $0.fixed = Reply(200, body) }
             Check.expectEqual(result { try await server.client().log(olderThan: nil, limit: 10) }, .failure(.unreadable), body)
         }
+    }
+}
+
+// MARK: Blocking (#1063)
+
+private let theirs = ["! years of rules", "", "||x.example^$important", "  ||odd.example^ ", "@@||bank.example^", "# hash"]
+
+private func ruleTests() {
+    Check.test("the server's own rules are the same after the app adds and removes one, wherever they stand") {
+        var rules = HomeRules(theirs)
+        Check.expectEqual(rules.lines, theirs)
+        Check.expectTrue(rules.sites.isEmpty, "none of theirs is taken for ours")
+        rules.set(.block, "a.example", for: .everyDevice)
+        Check.expectEqual(rules.lines, theirs + [HomeRules.first, "||a.example^$important", HomeRules.last])
+        // Someone writes more on the server's own page, even between ours.
+        var later = HomeRules(["||new.example^"] + rules.lines.flatMap { $0 == HomeRules.last ? ["||mine.example^", $0] : [$0] } + ["||after.example^"])
+        Check.expectEqual(later.sites, rules.sites)
+        later.set(nil, "a.example", for: .everyDevice)
+        Check.expectEqual(later.lines, ["||new.example^"] + theirs + ["||mine.example^", "||after.example^"])
+    }
+    Check.test("choices are read back as they were written, whatever a device is called") {
+        var rules = HomeRules()
+        for name in ["Kid's TV, \"big\" | one", "192.168.1.40", "2001:db8::1", "厨房电视", "back\\slash", "~tilde"] {
+            rules.set(.block, "a.example", for: .device(name))
+            rules.set(.allow, "b.example", for: .device(name))
+        }
+        Check.expectEqual(HomeRules(rules.lines).sites, rules.sites)
+        rules.set(.allow, "a.example", for: .everyDevice)
+        Check.expectEqual(rules.sites["a.example"], [.everyDevice: .allow], "every device's choice replaces each one's")
+        rules.set(.block, "a.example", for: .device("Kid's TV, | one"))
+        rules.set(.block, "a.example", for: .device("192.168.1.40"))
+        Check.expectEqual(HomeRules(rules.lines), rules)
+    }
+    Check.test("a device's choice comes before the home's, a site's before a wider one's") {
+        var rules = HomeRules()
+        rules.set(.block, "video.example", for: .everyDevice)
+        rules.set(.allow, "video.example", for: .device("TV"))
+        Check.expectTrue(rules.choice("www.video.example", on: "TV")?.choice == .allow)
+        Check.expectTrue(rules.choice("www.video.example", on: "Tablet")?.who == .everyDevice)
+        Check.expectTrue(rules.choice("othervideo.example", on: "TV") == nil)
+        rules.rename("TV", to: "Kitchen TV")
+        Check.expectTrue(rules.choice("video.example", on: "Kitchen TV")?.choice == .allow)
+        Check.expectTrue(rules.choice("video.example", on: "TV")?.who == .everyDevice)
+        rules = HomeRules()
+        rules.set(.allow, "a.example", for: .everyDevice)
+        rules.set(.block, "a.example", for: .device("TV"))
+        Check.expectTrue(rules.lines.contains("@@||a.example^$important,client=~'TV'"), "allowed for all but the one blocked")
+    }
+    Check.test("nothing but a site's name goes into a rule") {
+        for name in ["a.example", "_tcp.local", "xn--e1afmkfd.example"] { Check.expectTrue(HomeRules.isSite(name), name) }
+        for name in ["", "localhost", "a.example^$dnsrewrite=1.2.3.4", "a.example\n||b.example", "*.example", "a b.example", ".example", "A.example"] {
+            Check.expectFalse(HomeRules.isSite(name), name)
+        }
+    }
+}
+
+private func changeTests() {
+    let tv = "192.168.1.40", tablet = "192.168.1.41"
+    Check.test("a site blocked for one device is refused for it alone, then allowed again with nothing left behind") {
+        let server = StandIn()
+        server.change { $0.rules = theirs }
+        let client = server.client(), editor = HomeEditor(blocker: client, pause: 0.01)
+        _ = result { try await editor.choose(.block, "a.example", for: .device("Kitchen TV"), at: tv, isBlocking: true) }
+        Check.expectEqual(result { try await client.isBlocked("a.example", for: tv) }, .success(true))
+        Check.expectEqual(result { try await client.isBlocked("a.example", for: tablet) }, .success(false))
+        _ = result { try await editor.choose(.allow, "a.example", for: .device("Kitchen TV"), at: tv, isBlocking: true) }
+        Check.expectEqual(result { try await client.isBlocked("a.example", for: tv) }, .success(false))
+        Check.expectEqual(result { try await client.rules() }, .success(theirs))
+        // On one of the server's lists, taking ours back isn't enough.
+        server.change { $0.rules = theirs + ["||b.example^"] }
+        _ = result { try await editor.choose(.allow, "b.example", for: .everyDevice, at: tv, isBlocking: true) }
+        Check.expectEqual(result { try await client.isBlocked("b.example", for: tablet) }, .success(false))
+    }
+    Check.test("a change that makes no difference is said to, and put back") {
+        let server = StandIn()
+        server.change { $0.rules = theirs; $0.filters = false }
+        let client = server.client(), editor = HomeEditor(blocker: client, pause: 0.01, tries: 3)
+        let answer = result { try await editor.choose(.block, "a.example", for: .everyDevice, at: tv, isBlocking: true); return true }
+        Check.expectEqual(answer, .failure(.noEffect))
+        Check.expectEqual(result { try await client.rules() }, .success(theirs))
+        // Paused, there's nothing to ask it: the choice stands for later.
+        _ = result { try await editor.choose(.block, "a.example", for: .everyDevice, at: tv, isBlocking: false) }
+        Check.expectEqual(result { HomeRules(try await client.rules()).sites.count }, .success(1))
+    }
+    Check.test("rules that can't be read are never written over") {
+        let server = StandIn()
+        for body in ["{\"enabled\":true}", "{\"user_rules\":[1]}", "<html>"] {
+            server.change { $0.status = body }
+            let client = server.client()
+            let answer = result { try await HomeEditor(blocker: client).choose(.block, "a.example", for: .everyDevice, at: tv, isBlocking: true); return true }
+            Check.expectEqual(answer, .failure(.unreadable), body)
+        }
+        Check.expectFalse(server.asked.contains("/control/filtering/set_rules"))
+    }
+    Check.test("a service goes on the server's own list, for a device or the home, and the rest of the device stays") {
+        let server = StandIn()
+        let client = server.client()
+        _ = result { try await client.setService("video", blocked: true, for: .device("Kitchen TV")) }
+        guard case .success(let one) = result({ try await client.services() }) else { return Check.expectTrue(false, "not read") }
+        Check.expectTrue(one.isBlocked("video", on: "Kitchen TV") && !one.isBlocked("video", on: "Tablet"))
+        Check.expectEqual(one.all.map(\.name), ["Games", "Video"])
+        // The home's choice reaches a device with a list of its own.
+        _ = result { try await client.setService("games", blocked: true, for: .everyDevice) }
+        guard case .success(let two) = result({ try await client.services() }) else { return Check.expectTrue(false, "not read") }
+        Check.expectEqual(two.own["Kitchen TV"], ["video", "games"])
+        Check.expectEqual(two.everywhere, ["games"])
+        // The same as the home's again, it follows the home's again.
+        _ = result { try await client.setService("video", blocked: false, for: .device("Kitchen TV")) }
+        let device = server.clients[0]
+        Check.expectEqual(device["use_global_blocked_services"] as? Bool, true)
+        Check.expectEqual(device["something_new"] as? String, "kept")
+        Check.expectEqual(result { try await client.setService("video", blocked: true, for: .device("Nobody")); return true }, .failure(.refused))
+    }
+    Check.test("a device named keeps what was chosen for it; a name that's taken is refused") {
+        let server = StandIn()
+        let client = server.client(), editor = HomeEditor(blocker: client, pause: 0.01)
+        _ = result { try await editor.choose(.block, "a.example", for: .device(tablet), at: tablet, isBlocking: true) }
+        _ = result { try await editor.setName("Tablet", of: tablet, at: tablet) }
+        Check.expectEqual(result { try await client.namedDevices()["Tablet"] }, .success([tablet]))
+        Check.expectTrue((try? result { HomeRules(try await client.rules()).choice("a.example", on: "Tablet") != nil }.get()) == true)
+        Check.expectEqual(result { try await editor.setName("Kitchen TV", of: "Tablet", at: tablet); return true }, .failure(.refused))
+        _ = result { try await editor.setName("Living room", of: "Kitchen TV", at: tv) }
+        Check.expectEqual(server.clients.first?["something_new"] as? String, "kept")
+    }
+    Check.test("pausing gives the server a time to end it by, and it can end early") {
+        let server = StandIn()
+        let client = server.client()
+        _ = result { try await client.pause(for: 600) }
+        guard case .success(let paused) = result({ try await client.status() }) else { return Check.expectTrue(false, "not read") }
+        Check.expectFalse(paused.isBlocking)
+        Check.expectTrue(abs((paused.pausedUntil?.timeIntervalSinceNow ?? 0) - 600) < 5)
+        _ = result { try await client.resume() }
+        Check.expectEqual(result { try await client.status() }, .success(HomeStatus(version: "v1.0.3", isBlocking: true)))
+    }
+    Check.test("from the page: blocked, named, paused, and nothing sent on another network") {
+        let server = StandIn()
+        let home = HomeServerController(defaults: Check.defaults("home-change"), passwords: MemoryPasswords(), interval: 0.2)
+        home.connect(to: "localhost:\(server.port)", user: user, password: password)
+        home.setShown(true)
+        settle { home.state == .connected && home.rules != nil }
+        guard let device = home.report?.devices.first, let site = device.sites.first(where: { !$0.isBlockedNow }) else {
+            return Check.expectTrue(false, "no device: \(home.state)")
+        }
+        Check.expectFalse(home.isBlocked(site, on: device))
+        home.choose(.block, site.name, for: .device(device.id), on: device)
+        Check.expectEqual(home.changing, .site(site.name))
+        settle { home.changing == nil }
+        Check.expectTrue(home.isBlocked(site, on: device))
+        home.choose(.allow, site.name, for: .device(device.id), on: device)
+        settle { home.changing == nil && home.canChange }
+        Check.expectFalse(home.isBlocked(site, on: device))
+        Check.expectTrue(home.rules?.sites.isEmpty == true)
+        home.setPaused(true)
+        settle { home.changing == nil }
+        Check.expectEqual(home.status?.isBlocking, false)
+        Check.expectTrue(home.changeError == nil)
+        home.setShown(false)
+        home.disconnect()
+        Check.expectTrue(home.rules == nil)
     }
 }
 
@@ -460,6 +621,15 @@ private final class StandIn {
         var isSilent = false
         var fixed: Reply?
         var missing: Set<String> = []
+        var rules: [String] = []
+        /// Whether its filtering is on: off, no rule does anything.
+        var filters = true
+        /// What it says its filtering is, instead of what it is.
+        var status: String?
+        var pause = 0
+        var services: [String] = []
+        var clients: [[String: Any]] = [["name": "Kitchen TV", "ids": ["192.168.1.40", "aa:bb:cc:dd:ee:ff"],
+                                        "use_global_blocked_services": true, "something_new": "kept"]]
     }
 
     private let listener: NWListener
@@ -498,6 +668,7 @@ private final class StandIn {
     }
     func change(_ change: (inout Behaviour) -> Void) { queue.sync { change(&behaviour) } }
     var asked: [String] { queue.sync { paths } }
+    var clients: [[String: Any]] { queue.sync { behaviour.clients } }
 
     func client(password given: String = password, timeout: TimeInterval = 5) -> AdGuardHome {
         guard case .success(let address) = HomeAddress.read("localhost:\(port)") else { fatalError("no address") }
@@ -508,7 +679,8 @@ private final class StandIn {
         connection.receive(minimumIncompleteLength: 1, maximumLength: 65_536) { [weak self] data, _, isDone, _ in
             guard let self, let data else { return }
             let all = sofar + data
-            guard let request = String(data: all, encoding: .utf8), request.contains("\r\n\r\n") else {
+            guard let request = String(data: all, encoding: .utf8), let split = request.range(of: "\r\n\r\n"),
+                  request[split.upperBound...].utf8.count >= Self.length(request[..<split.lowerBound]) else {
                 if !isDone { self.read(connection, all) }
                 return
             }
@@ -523,18 +695,71 @@ private final class StandIn {
         }
     }
 
+    private static func length(_ head: Substring) -> Int {
+        head.components(separatedBy: "\r\n").first { $0.lowercased().hasPrefix("content-length:") }
+            .flatMap { Int($0.dropFirst(15).trimmingCharacters(in: .whitespaces)) } ?? 0
+    }
+
+    private func json(_ object: Any) -> Reply {
+        Reply(200, String(data: try! JSONSerialization.data(withJSONObject: object), encoding: .utf8)!)
+    }
+
+    /// As a real one was seen to (v1.0.3): any rule that allows wins.
+    private func refuses(_ site: String, _ address: String) -> Bool {
+        let name = behaviour.clients.first { ($0["ids"] as? [String])?.contains(address) == true }?["name"] as? String ?? address
+        func applies(_ rule: String) -> Bool {
+            guard let end = rule.firstIndex(of: "^"), site == rule[..<end].drop(while: { "@|".contains($0) }) else { return false }
+            guard let clients = rule.range(of: "client=") else { return true }
+            let all = rule[clients.upperBound...].split(separator: "|").map { $0.replacingOccurrences(of: "'", with: "") }
+            return all[0].hasPrefix("~") ? !all.contains("~" + name) && !all.contains("~" + address) : all.contains(name) || all.contains(address)
+        }
+        let rules = behaviour.rules.filter(applies)
+        return behaviour.filters && behaviour.isBlocking && !rules.isEmpty && !rules.contains { $0.hasPrefix("@@") }
+    }
+
     private func answer(_ path: String, _ request: String) -> Reply {
         let right = "Basic " + Data("\(user):\(password)".utf8).base64EncodedString()
         guard request.contains(right) else { return Reply(401) }
         let page = path.split(separator: "?").first.map(String.init)
         if let page, behaviour.missing.contains(page) { return Reply(404) }
+        let sent = request.range(of: "\r\n\r\n").flatMap {
+            try? JSONSerialization.jsonObject(with: Data(request[$0.upperBound...].utf8)) as? [String: Any]
+        } ?? [:]
+        let query = URLComponents(string: path)?.queryItems ?? []
         switch page {
+        case "/control/filtering/status": return behaviour.status.map { Reply(200, $0) } ?? json(["user_rules": behaviour.rules])
+        case "/control/filtering/set_rules": behaviour.rules = sent["rules"] as? [String] ?? []; return Reply(200)
+        case "/control/filtering/check_host":
+            let isRefused = refuses(query.first { $0.name == "name" }?.value ?? "", query.first { $0.name == "client" }?.value ?? "")
+            return json(["reason": isRefused ? "FilteredBlackList" : "NotFilteredNotFound"])
+        case "/control/protection":
+            behaviour.isBlocking = sent["enabled"] as? Bool ?? true
+            behaviour.pause = sent["duration"] as? Int ?? 0
+            return Reply(200, "OK")
+        case "/control/blocked_services/all":
+            return json(["blocked_services": [["id": "video", "name": "Video"], ["id": "games", "name": "Games"]]])
+        case "/control/blocked_services/get": return json(["ids": behaviour.services, "schedule": ["time_zone": "Local"]])
+        case "/control/blocked_services/update":
+            guard request.hasPrefix("PUT ") else { return Reply(405) }
+            behaviour.services = sent["ids"] as? [String] ?? []
+            return Reply(200)
+        case "/control/clients/add":
+            guard !behaviour.clients.contains(where: { $0["name"] as? String == sent["name"] as? String }) else { return Reply(400) }
+            behaviour.clients.append(sent)
+            return Reply(200)
+        case "/control/clients/update":
+            guard let data = sent["data"] as? [String: Any], let old = sent["name"] as? String,
+                  let index = behaviour.clients.firstIndex(where: { $0["name"] as? String == old }),
+                  !behaviour.clients.contains(where: { $0["name"] as? String != old && $0["name"] as? String == data["name"] as? String })
+            else { return Reply(400) }
+            behaviour.clients[index] = data
+            return Reply(200)
         case "/control/status":
-            return Reply(200, "{\"version\":\"v1.0.3\",\"dns_port\":53,\"protection_enabled\":\(behaviour.isBlocking),\"running\":true}")
+            return Reply(200, "{\"version\":\"v1.0.3\",\"dns_port\":53,\"protection_enabled\":\(behaviour.isBlocking),\"protection_disabled_duration\":\(behaviour.isBlocking ? 0 : behaviour.pause),\"running\":true}")
         case "/control/querylog/config", "/control/querylog_info":
             return Reply(200, "{\"enabled\":\(behaviour.keepsLog),\"interval\":86400000}")
         case "/control/clients":
-            return Reply(200, "{\"clients\":[{\"name\":\"Kitchen TV\",\"ids\":[\"192.168.1.40\",\"aa:bb:cc:dd:ee:ff\"]}],\"auto_clients\":null}")
+            return json(["clients": behaviour.clients, "auto_clients": NSNull()])
         case "/control/querylog":
             // Both just now, so they're today's at any hour but midnight's first second.
             let time = ISO8601DateFormatter().string(from: Date())
@@ -562,8 +787,18 @@ func homePreviews() -> [(name: String, show: (HomeServerController) -> Void)] {
     }
     let report = day.report
     guard case .success(let address) = HomeAddress.read("192.168.1.20:3000") else { return [] }
+    var rules = HomeRules()
+    rules.set(.block, "site1.example", for: .device("192.168.1.40"))
+    let services = HomeServices(all: [HomeService(id: "games", name: "Games"), HomeService(id: "video", name: "Video")],
+                                everywhere: ["games"], own: [:])
     return [
-        ("connected", { $0.showForPictures(.connected, report: report, address: address) }),
+        ("connected", { $0.showForPictures(.connected, report: report, address: address, rules: rules) }),
+        ("read only", { $0.showForPictures(.connected, report: report, address: address) }),
+        ("naming", { $0.showForPictures(.connected, report: report, address: address, rules: rules, panel: .naming) }),
+        ("services", { $0.showForPictures(.connected, report: report, address: address, rules: rules, services: services, panel: .services) }),
+        ("paused, a change refused", { $0.showForPictures(.connected, report: report, address: address, rules: rules,
+                                                          status: HomeStatus(version: "v1", isBlocking: false, pausedUntil: Date().addingTimeInterval(500)),
+                                                          changeError: .noEffect) }),
         ("stopped", { $0.showForPictures(.failing(.noAnswer, since: Date()), report: report, address: address); $0.showsWayBack = true }),
         ("away", { $0.showForPictures(.away, address: address) }),
         ("nobody yet", { $0.showForPictures(.connected, report: .empty, address: address) }),

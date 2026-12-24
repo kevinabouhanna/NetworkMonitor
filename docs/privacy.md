@@ -101,7 +101,8 @@ Six things, and nothing else:
 - **Your home server, only once you've connected one** (#1062): while [Devices](devices.md) is on
   screen, the app asks the AdGuard Home you typed the address of for its state, its named devices
   and today's lookups, with your user name and password. Only that address, and without https only
-  at home, on the network you connected it on. The answers are kept in memory only.
+  at home, on the network you connected it on. The answers are kept in memory only. When you
+  block, allow, name or pause something there (#1063), it sends the server that change.
 
 There is no analytics, no telemetry, no crash reporting and no account.
 
