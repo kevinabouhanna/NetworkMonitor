@@ -50,7 +50,7 @@ document.addEventListener('click', function (e) {
 <p>安装 NetworkMonitor 不会查看你的其他应用，也不会更改任何东西。热点模式默认关闭，只运行流量统计。打开它时：</p>
 <ol>
 <li>
-<strong>macOS 会请你允许一个小型辅助程序，只需一次：</strong> 在“系统设置 › 通用 › 登录项与扩展”中，在 <strong>允许在后台</strong> 下打开 NetworkMonitor（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/131">#131</a>）。macOS 可能会要求你输入密码或使用触控 ID 来允许它；NetworkMonitor 本身从不要求。这一步是可选的；它增加了哪些功能，请参阅<a href="#%E5%AE%83%E4%BC%9A%E6%9A%82%E5%81%9C%E4%BB%80%E4%B9%88">它会暂停什么</a>。</li>
+<strong>macOS 会请你允许一个小型辅助程序，只需一次：</strong> 在“系统设置 › 通用 › 登录项与扩展”中，在可在后台运行的应用列表里打开 NetworkMonitor（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/131">#131</a>）。macOS 可能会要求你输入密码或使用触控 ID 来允许它；NetworkMonitor 本身从不要求。这一步是可选的；它增加了哪些功能，请参阅<a href="#%E5%AE%83%E4%BC%9A%E6%9A%82%E5%81%9C%E4%BB%80%E4%B9%88">它会暂停什么</a>。</li>
 <li>
 <strong>NetworkMonitor 会查看</strong> <code>/Applications</code> 和 <code>~/Applications</code> 中的应用内部，了解每个应用如何更新。它读取的是你 Mac 上的应用文件，不会从任何地方下载列表。</li>
 <li>
@@ -77,6 +77,8 @@ document.addEventListener('click', function (e) {
 <strong>用到 80% 和达到上限时会收到通知</strong>，每个月各一次。第一次设置上限时，macOS 会请你允许通知。</li>
 <li>
 <strong>不会停止任何应用。</strong> 上限只会提醒你；想少用流量，请打开 <strong>在此网络上节省流量</strong>。</li>
+<li>
+<strong>它需要打开“流量历史”</strong>（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/1045">#1045</a>），用量由它统计；<a href="../../../zh/docs/features/#%E5%85%B3%E9%97%AD%E6%9F%90%E4%B8%AA%E5%8A%9F%E8%83%BD">关闭它</a>后，页面会在上限的位置说明这一点。</li>
 <li>
 <strong>它统计这台 Mac 在此网络上的用量</strong>，从开始日期的午夜算起，与该网络的<a href="../../../zh/docs/usage-history/">流量历史</a>一致，所以设置上限之前的用量也计算在内。手机本身和其他设备的用量不包括在内，因为 Mac 看不到，请为它们留一些余量。清除历史记录也会清除已统计的用量。和 NetworkMonitor 的其他地方一样，1 GB 是 1,024 MB，所以按 1,000 MB 计算的运营商会早约 7% 达到上限。</li>
 </ul>
@@ -380,7 +382,7 @@ document.addEventListener('click', function (e) {
 <strong>厂商替换了 Android 网络共享功能的手机</strong> 可能不会表明自己是热点，还可能使用一个谁也猜不到的子网。为它打开 <strong>在此网络上节省流量</strong>，只需一次。</li>
 </ul>
 
-    <p class="page-source">本页来自 <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/zh-Hans/hotspot-mode.md">GitHub 上的文档</a>，版本 <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/1161ea9256d3615dd4e301d71294d81b4a234270"><code>1161ea9</code></a>。想提出修改，请<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">提交问题</a>。</p>
+    <p class="page-source">本页来自 <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/zh-Hans/hotspot-mode.md">GitHub 上的文档</a>，版本 <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/4c9643b0c3365c3ec26b30908ba133857bc83bdc"><code>4c9643b</code></a>。想提出修改，请<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">提交问题</a>。</p>
   </main>
 </div>
 <script>
