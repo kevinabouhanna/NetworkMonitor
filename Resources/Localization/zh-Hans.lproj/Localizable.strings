@@ -1602,7 +1602,6 @@
 "Something else answers at that address. AdGuard Home is often at port 3000 or 80." = "在那个地址应答的是别的程序。AdGuard Home 通常使用端口 3000 或 80。";
 "Type its address with https:// before it." = "请在地址前加上 https://。";
 "macOS doesn't trust the certificate at that address, so nothing was sent." = "macOS 不信任那个地址的证书，所以没有发送任何内容。";
-"It may be a version NetworkMonitor doesn't know yet." = "可能是 NetworkMonitor 还不认识的版本。";
 "AdGuard Home didn't take that user name and password." = "AdGuard Home 不接受这个用户名和密码。";
 "That isn't an address. Try one like 192.168.1.20:3000." = "这不是一个地址。请试试像 192.168.1.20:3000 这样的地址。";
 "That address is outside your home, so it needs https:// before it." = "那个地址不在你家中，所以前面需要加上 https://。";
@@ -1614,3 +1613,7 @@
 "Connect…" = "连接…";
 "Home server" = "家庭服务器";
 "Disconnecting changes nothing on the server: it goes on blocking for your home." = "断开连接不会改变服务器上的任何内容：它会继续为你的家拦截。";
+"The home server's password couldn't be read" = "无法读取家庭服务器的密码";
+"It may be a version NetworkMonitor doesn't know: a newer or a much older one." = "可能是 NetworkMonitor 不认识的版本：较新的版本，或非常旧的版本。";
+"It's in this Mac's keychain. Unlock the keychain or allow NetworkMonitor to use it, then try again." = "它保存在这台 Mac 的钥匙串中。请解锁钥匙串，或允许 NetworkMonitor 使用它，然后重试。";
+"NetworkMonitor can't tell which network this is, so it needs https:// before the address. If you've just joined it, try again in a moment." = "NetworkMonitor 无法分辨这是哪个网络，所以地址前面需要加上 https://。如果你刚刚加入这个网络，请稍后重试。";

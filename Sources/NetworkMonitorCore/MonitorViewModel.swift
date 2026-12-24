@@ -338,9 +338,6 @@ public final class MonitorViewModel: ObservableObject {
         self.nettop = nettop ?? NettopStream(sampleInterval: profile.nettopSampleInterval)
         self.tunnelCredit = tunnelCredit
             ?? TunnelCreditor(stream: NettopStream(sampleInterval: profile.nettopSampleInterval, interfaces: .all))
-        homeServer.network = { [weak store] in
-            store.flatMap { $0.currentNetwork.id == NetworkFingerprint.offline.id ? nil : $0.currentNetwork.id }
-        }
         applyFeatures(off: features.off)
         featuresApplied = features.$off.dropFirst().sink { [weak self] off in self?.applyFeatures(off: off) }
     }
@@ -1218,7 +1215,7 @@ public final class MonitorViewModel: ObservableObject {
         // computed against the network just joined.
         metering.networkDidChange()
         limits.networkDidChange()
-        homeServer.readNow()
+        homeServer.networkDidChange()
         // After the verdict: the header and the firewall's "on a hotspot" follow
         // it, and read before it they'd describe the network just left until
         // the popover next opened.

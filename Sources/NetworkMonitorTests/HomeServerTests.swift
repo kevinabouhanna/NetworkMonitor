@@ -1,3 +1,4 @@
+import Combine
 import Foundation
 import HomeServer
 import Network
@@ -75,6 +76,14 @@ private func clientTests() {
         silent.change { $0.isSilent = true }
         Check.expectEqual(result { try await silent.client(timeout: 0.5).status() }, .failure(.noAnswer))
     }
+    Check.test("an older version is read by the name it has for its log's settings; one without either isn't") {
+        let server = StandIn()
+        server.change { $0.missing = ["/control/querylog/config"] }
+        Check.expectEqual(result { try await server.client().keepsLog() }, .success(true))
+        server.change { $0.missing = ["/control/querylog/config", "/control/querylog_info", "/control/clients"] }
+        Check.expectEqual(result { try await server.client().keepsLog() }, .failure(.unreadable))
+        Check.expectEqual(result { try await server.client().namedDevices() }, .failure(.unreadable))
+    }
     Check.test("something else at that address isn't taken for it") {
         let server = StandIn()
         for reply in [Reply(200, "<html>Router</html>"), Reply(200, "{\"version\":\"1\"}"), Reply(404), Reply(204)] {
@@ -123,14 +132,17 @@ private final class FakeLog: HomeBlocker {
     /// Oldest first.
     var lookups: [HomeLookup] = []
     var pagesRead = 0
+    var named = ["Kitchen TV": ["aa:bb:cc:dd:ee:ff"]]
+    /// AdGuard Home says there's more until it has shown an empty page.
+    var alwaysSaysMore = false
     func status() async throws -> HomeStatus { HomeStatus(version: "v1", isBlocking: true) }
-    func namedDevices() async throws -> [String: [String]] { ["Kitchen TV": ["192.168.1.40"]] }
+    func namedDevices() async throws -> [String: [String]] { named }
     func keepsLog() async throws -> Bool { true }
     func log(olderThan: String?, limit: Int) async throws -> HomeLogPage {
         pagesRead += 1
         let end = olderThan.flatMap(Int.init) ?? lookups.count
         let start = max(0, end - limit)
-        return HomeLogPage(lookups: lookups[start..<end].reversed(), older: start == 0 ? nil : String(start))
+        return HomeLogPage(lookups: lookups[start..<end].reversed(), older: start == 0 && (end == 0 || !alwaysSaysMore) ? nil : String(start))
     }
 }
 
@@ -171,6 +183,34 @@ private func readerTests() {
         }
         Check.expectEqual(report.lookups, 300)
         Check.expectEqual(report.since, Date(timeIntervalSince1970: Double(midnight + 700)))
+    }
+    Check.test("a log that begins after midnight says since when, though it says there's more until its end") {
+        for saysMore in [false, true] {
+            let log = FakeLog()
+            log.alwaysSaysMore = saysMore
+            log.lookups = (0..<200).map { lookup(36_000 + $0) }
+            let reader = HomeReader(blocker: log, pageSize: 100)
+            Check.expectEqual(result { try await reader.read(now: now, calendar: calendar).since },
+                              .success(Date(timeIntervalSince1970: Double(midnight + 36_000))), "\(saysMore)")
+            log.lookups.append(lookup(37_000))
+            Check.expectEqual(result { try await reader.read(now: now, calendar: calendar).lookups }, .success(201))
+        }
+    }
+    Check.test("a device just named keeps its whole day, and one that only calls itself the same stays apart") {
+        let log = FakeLog()
+        log.named = [:]
+        log.lookups = [lookup(-5)] + (0..<5).map { lookup($0, "192.168.1.40") } + [lookup(6, "192.168.1.51", "iPhone")]
+        let reader = HomeReader(blocker: log)
+        Check.expectEqual(result { try await reader.read(now: now, calendar: calendar).devices.count }, .success(2))
+        log.named = ["iPhone": ["192.168.1.40"]]
+        log.lookups = log.lookups.map {
+            $0.device == "192.168.1.40" ? HomeLookup(time: $0.time, device: $0.device, name: "iPhone", site: $0.site, outcome: $0.outcome) : $0
+        } + [lookup(7, "192.168.1.40", "iPhone")]
+        guard case .success(let report) = result({ try await reader.read(now: now, calendar: calendar) }) else {
+            return Check.expectTrue(false, "not read")
+        }
+        Check.expectEqual(report.devices.map(\.id), ["iPhone", "192.168.1.51"])
+        Check.expectEqual(report.devices.map(\.lookups), [6, 1])
     }
     Check.test("each device's day: named by hand it's one at any address, and two iPhones stay two") {
         let log = FakeLog()
@@ -287,9 +327,14 @@ private func controllerTests() {
         settle { if case .failing(.wrongPassword, _) = home.state { return true } else { return false } }
         let asked = server.asked.count
         settle(0.4) { false }
+        // Nor each time the window is covered and shown again.
+        for shown in [false, true, false, true] {
+            home.setShown(shown)
+            settle(0.1) { false }
+        }
         Check.expectEqual(server.asked.count, asked)
         server.change { $0.fixed = nil; $0.keepsLog = false }
-        home.readNow()
+        home.tryAgain()
         settle { home.logIsOff }
         Check.expectTrue(home.logIsOff)
         home.setShown(false)
@@ -309,9 +354,9 @@ private func controllerTests() {
         home.connect(to: "192.168.1.20", user: user, password: password)
         home.setShown(true)
         settle { home.state == .connected }
+        Check.expectEqual(home.state, .connected)
         for elsewhere in ["gw:cafe", nil] {
             network = elsewhere
-            home.readNow()
             settle { home.state == .away }
             Check.expectEqual(home.state, .away)
             let asked = Counting.asked
@@ -321,6 +366,67 @@ private func controllerTests() {
         network = "gw:home"
         settle { home.state == .connected }
         Check.expectEqual(home.state, .connected)
+        home.setShown(false)
+    }
+    Check.test("where the network can't be told, a password over http isn't sent at all") {
+        let home = HomeServerController(defaults: Check.defaults("home-unknown"), passwords: MemoryPasswords(),
+                                        make: { _, _, _ in FakeLog() })
+        home.network = { nil }
+        home.connect(to: "192.168.1.20", user: user, password: password)
+        settle { home.refusal != nil }
+        Check.expectEqual(home.refusal, .unknownNetwork)
+        Check.expectFalse(home.isSetUp)
+        home.connect(to: "https://dns.example.com", user: user, password: password)
+        settle { home.isSetUp }
+        Check.expectTrue(home.isSetUp, "https goes anywhere")
+    }
+    Check.test("one missed answer raises no alarm, a password that can't be read isn't called wrong") {
+        final class Missing: HomeBlocker {
+            var misses = 0
+            func status() async throws -> HomeStatus {
+                if misses > 0 { misses -= 1; throw HomeError.noAnswer }
+                return HomeStatus(version: "v1", isBlocking: true)
+            }
+            func namedDevices() async throws -> [String: [String]] { [:] }
+            func keepsLog() async throws -> Bool { true }
+            func log(olderThan: String?, limit: Int) async throws -> HomeLogPage { HomeLogPage(lookups: [], older: nil) }
+        }
+        let blocker = Missing(), passwords = MemoryPasswords(), defaults = Check.defaults("home-miss")
+        let home = HomeServerController(defaults: defaults, passwords: passwords, interval: 0.05, make: { _, _, _ in blocker })
+        var alarms = 0
+        let watch = home.$state.sink { if case .failing = $0 { alarms += 1 } }
+        home.connect(to: "localhost", user: user, password: password)
+        settle { home.isSetUp }
+        blocker.misses = 1
+        home.setShown(true)
+        settle { home.state == .connected }
+        blocker.misses = 1
+        settle(0.4) { false }
+        Check.expectEqual(home.state, .connected)
+        Check.expectEqual(alarms, 0)
+        blocker.misses = 100
+        settle { alarms > 0 }
+        Check.expectEqual(alarms, 1)
+        home.setShown(false)
+        watch.cancel()
+
+        passwords.kept = [:]
+        let again = HomeServerController(defaults: defaults, passwords: passwords, interval: 0.05, make: { _, _, _ in blocker })
+        again.setShown(true)
+        settle { if case .failing = again.state { return true } else { return false } }
+        guard case .failing(.passwordNotRead, _) = again.state else { return Check.expectTrue(false, "\(again.state)") }
+        again.setShown(false)
+    }
+    Check.test("yesterday's figures don't stay under today") {
+        guard case .success(let address) = HomeAddress.read("192.168.1.20") else { return }
+        let home = HomeServerController(defaults: Check.defaults("home-yesterday"), passwords: MemoryPasswords(), interval: 0.05,
+                                        make: { _, _, _ in FakeLog() })
+        home.network = { nil }
+        home.showForPictures(.away, report: HomeDay(containing: Date().addingTimeInterval(-86_400)).report, address: address)
+        Check.expectTrue(home.report != nil)
+        home.setShown(true)
+        settle { home.report == nil }
+        Check.expectTrue(home.report == nil)
         home.setShown(false)
     }
     Check.test("the keychain keeps a password, changes it and forgets it") {
@@ -353,6 +459,7 @@ private final class StandIn {
         var keepsLog = true
         var isSilent = false
         var fixed: Reply?
+        var missing: Set<String> = []
     }
 
     private let listener: NWListener
@@ -419,10 +526,12 @@ private final class StandIn {
     private func answer(_ path: String, _ request: String) -> Reply {
         let right = "Basic " + Data("\(user):\(password)".utf8).base64EncodedString()
         guard request.contains(right) else { return Reply(401) }
-        switch path.split(separator: "?").first.map(String.init) {
+        let page = path.split(separator: "?").first.map(String.init)
+        if let page, behaviour.missing.contains(page) { return Reply(404) }
+        switch page {
         case "/control/status":
             return Reply(200, "{\"version\":\"v1.0.3\",\"dns_port\":53,\"protection_enabled\":\(behaviour.isBlocking),\"running\":true}")
-        case "/control/querylog/config":
+        case "/control/querylog/config", "/control/querylog_info":
             return Reply(200, "{\"enabled\":\(behaviour.keepsLog),\"interval\":86400000}")
         case "/control/clients":
             return Reply(200, "{\"clients\":[{\"name\":\"Kitchen TV\",\"ids\":[\"192.168.1.40\",\"aa:bb:cc:dd:ee:ff\"]}],\"auto_clients\":null}")
@@ -449,7 +558,7 @@ func homePreviews() -> [(name: String, show: (HomeServerController) -> Void)] {
         day.add((0..<12).map {
             HomeLookup(time: LogTime(seconds: start + $0 * 60), device: "192.168.1.\(40 + index)", name: device,
                        site: "site\($0 % 4).example", outcome: index == 0 && $0 % 4 == 0 ? .blocked : .opened)
-        }, named: [])
+        }, named: [:])
     }
     let report = day.report
     guard case .success(let address) = HomeAddress.read("192.168.1.20:3000") else { return [] }

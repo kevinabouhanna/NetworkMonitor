@@ -36,6 +36,8 @@ public struct HomeDevice: Equatable, Identifiable {
 
 /// The home's day so far.
 public struct HomeReport: Equatable {
+    /// The midnight it begins at.
+    public let day: Date
     /// Most lookups blocked first.
     public let devices: [HomeDevice]
     public let opened: Int
@@ -45,7 +47,7 @@ public struct HomeReport: Equatable {
     public let since: Date?
     public var lookups: Int { opened + blocked }
 
-    public static let empty = HomeReport(devices: [], opened: 0, blocked: 0, since: nil)
+    public static let empty = HomeReport(day: Calendar.current.startOfDay(for: Date()), devices: [], opened: 0, blocked: 0, since: nil)
 }
 
 /// Adds up a day's lookups as they're read, a page at a time.
@@ -72,12 +74,12 @@ public struct HomeDay {
 
     public func contains(_ date: Date) -> Bool { calendar.isDate(date, inSameDayAs: start) }
 
-    /// - Parameter named: the names given by hand, which hold a device
-    ///   together when its address changes. A name a device gives itself
-    ///   doesn't: two of them can both be "iPhone".
-    public mutating func add(_ lookups: [HomeLookup], named: Set<String>) {
+    /// - Parameter named: the names given by hand, with what each is known by.
+    ///   They hold a device together when its address changes. A name a device
+    ///   gives itself doesn't: two of them can both be "iPhone".
+    public mutating func add(_ lookups: [HomeLookup], named: [String: [String]]) {
         for lookup in lookups where lookup.time.date >= start {
-            let id = named.contains(lookup.name) ? lookup.name : lookup.device
+            let id = named[lookup.name].map { Self.isKnown(lookup.device, by: $0) } == true ? lookup.name : lookup.device
             var tally = tallies.removeValue(forKey: id) ?? Tally()
             let isBlocked = lookup.outcome == .blocked
             if lookup.time >= tally.last {
@@ -107,6 +109,15 @@ public struct HomeDay {
         }
     }
 
+    /// Known by plain addresses only, it's at one of them, and anything else
+    /// with its name is another device. A hardware address, a range or a name
+    /// of its own can't be checked from a lookup: the server's word is taken.
+    private static func isKnown(_ address: String, by ids: [String]) -> Bool {
+        var four = in_addr(), six = in6_addr()
+        let isPlain = ids.allSatisfy { inet_pton(AF_INET, $0, &four) == 1 || inet_pton(AF_INET6, $0, &six) == 1 }
+        return !isPlain || ids.contains(address)
+    }
+
     public var report: HomeReport {
         let devices = tallies.map { id, tally -> HomeDevice in
             let opened = tally.hours.reduce(0) { $0 + $1.opened }, blocked = tally.hours.reduce(0) { $0 + $1.blocked }
@@ -115,7 +126,7 @@ public struct HomeDay {
                               sites: tally.sites.values.map(\.site).sorted { ($1.lookups, $0.name) < ($0.lookups, $1.name) },
                               opened: opened, blocked: blocked)
         }.sorted { ($1.blocked, $1.lookups, $0.id) < ($0.blocked, $0.lookups, $1.id) }
-        return HomeReport(devices: devices, opened: devices.reduce(0) { $0 + $1.opened },
+        return HomeReport(day: start, devices: devices, opened: devices.reduce(0) { $0 + $1.opened },
                           blocked: devices.reduce(0) { $0 + $1.blocked }, since: since)
     }
 }
@@ -127,6 +138,7 @@ public actor HomeReader {
     private let pageSize: Int
     private let mostPages: Int
     private var day: HomeDay?
+    private var named: [String: [String]] = [:]
 
     public init(blocker: HomeBlocker, pageSize: Int = 1000, mostPages: Int = 60) {
         self.blocker = blocker
@@ -135,8 +147,10 @@ public actor HomeReader {
     }
 
     public func read(now: Date = Date(), calendar: Calendar = .current) async throws -> HomeReport {
-        let named = Set(try await blocker.namedDevices().keys)
-        let known = day.flatMap { $0.contains(now) ? $0 : nil }
+        let named = try await blocker.namedDevices()
+        // A device just named or renamed: the whole day again, so what it did
+        // before is its own too.
+        let known = named == self.named ? day.flatMap { $0.contains(now) ? $0 : nil } : nil
         let fresh = HomeDay(containing: now, calendar: calendar)
         let floor = known?.newest
         var pages: [[HomeLookup]] = [], older: String?, reachedEnd = false, ranOut = false
@@ -151,7 +165,11 @@ public actor HomeReader {
             // Older ones from here on, or the log's end; and never the same
             // page twice, whatever the server says.
             if new.count < page.lookups.count { reachedEnd = true }
-            else if page.older == nil || page.older == older { reachedEnd = true; ranOut = floor == nil && !page.lookups.isEmpty }
+            else if page.lookups.isEmpty || page.older == nil || page.older == older {
+                // The log itself begins after midnight.
+                reachedEnd = true
+                ranOut = floor == nil
+            }
             older = page.older
         }
         // Too much has happened since the last reading to join the two: what
@@ -160,6 +178,7 @@ public actor HomeReader {
         for page in pages { next.add(page, named: named) }
         if ranOut { next.since = pages.joined().map(\.time).min()?.date }
         day = next
+        self.named = named
         return next.report
     }
 }

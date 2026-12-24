@@ -742,7 +742,7 @@ which is pure Foundation and knows nothing of the app:
 
 `HomeServerController`, in the app, keeps the address in the preferences and the password in the
 login keychain. It reads every 10 seconds while Devices is on screen, and over http only on the
-network it was connected on. A refused password stops it until someone asks again, as AdGuard Home
+network it was connected on, looked up afresh before each reading. A refused password stops it until someone asks again, as AdGuard Home
 locks an address out after a few.
 
 ## The Data Today widget

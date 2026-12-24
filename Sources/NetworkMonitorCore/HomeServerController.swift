@@ -60,6 +60,9 @@ public final class HomeServerController: ObservableObject {
         case address(HomeAddress.Problem)
         case server(HomeError)
         case keychain
+        /// Which network this is can't be told, so a password over http
+        /// couldn't be kept to it.
+        case unknownNetwork
     }
 
     @Published public private(set) var state: State
@@ -85,8 +88,11 @@ public final class HomeServerController: ObservableObject {
     private let passwords: HomePasswordStore
     private let make: MakeBlocker
     private let interval: TimeInterval
-    /// The network the Mac is on, by its router's identity; nil offline.
-    public var network: () -> String? = { nil }
+    /// The network the Mac is on at this very moment, by its router's hardware
+    /// address; nil when that can't be told. Asked before each reading, off
+    /// the main thread: what the app last settled on lags a change by seconds,
+    /// and without that address two networks can look the same.
+    public var network: () -> String? = { GatewayProbe.macAddress().map { "gw:\($0)" } }
     private var connection: (blocker: HomeBlocker, reader: HomeReader)?
     private var work: Task<Void, Never>?
     /// Readings with no answer in a row. One alone is a moment's trouble, on
@@ -124,12 +130,25 @@ public final class HomeServerController: ObservableObject {
         work?.cancel()
         state = .connecting
         let blocker = make(address, user, password)
+        let network = self.network
         work = Task { @MainActor [weak self] in
             do {
+                var here: String?
+                if Self.staysOnItsNetwork(address) {
+                    here = await Task.detached { network() }.value
+                    try Task.checkCancellation()
+                    guard here != nil else {
+                        self?.refusal = .unknownNetwork
+                        self?.state = .notConnected
+                        return
+                    }
+                }
                 let status = try await blocker.status()
+                // Everything a reading asks, so one it can't answer is said now.
+                _ = try await blocker.keepsLog()
                 // Another try, or Cancel, has taken over.
                 try Task.checkCancellation()
-                self?.connected(to: address, user: user, password: password, blocker: blocker, status: status)
+                self?.connected(to: address, user: user, password: password, on: here, blocker: blocker, status: status)
             } catch let error as HomeError {
                 guard let self, !Task.isCancelled else { return }
                 Self.log.notice("home server: not connected, \(String(describing: error), privacy: .public)")
@@ -146,7 +165,8 @@ public final class HomeServerController: ObservableObject {
         state = .notConnected
     }
 
-    private func connected(to address: HomeAddress, user: String, password: String, blocker: HomeBlocker, status: HomeStatus) {
+    private func connected(to address: HomeAddress, user: String, password: String, on network: String?,
+                           blocker: HomeBlocker, status: HomeStatus) {
         guard passwords.set(password, for: address.url.absoluteString) else {
             refusal = .keychain
             state = .notConnected
@@ -154,7 +174,7 @@ public final class HomeServerController: ObservableObject {
         }
         defaults.set(address.url.absoluteString, forKey: Self.addressKey)
         defaults.set(user, forKey: Self.userKey)
-        defaults.set(network(), forKey: Self.networkKey)
+        defaults.set(network, forKey: Self.networkKey)
         self.address = address
         self.user = user
         self.status = status
@@ -199,50 +219,66 @@ public final class HomeServerController: ObservableObject {
         follow()
     }
 
-    /// Try Again, and a network just joined.
-    public func readNow() { follow() }
+    /// Try Again: asks even with a password it refused.
+    public func tryAgain() { follow(tryingAgain: true) }
 
-    private func follow() {
+    /// A network was just joined.
+    func networkDidChange() { follow() }
+
+    private func follow(tryingAgain: Bool = false) {
         guard state != .connecting else { return }
         work?.cancel()
         work = nil
         guard isSetUp, isShown, isOn else { return }
+        misses = 0
         work = Task { @MainActor [weak self] in
+            var tryingAgain = tryingAgain
             while !Task.isCancelled {
                 guard let pause = self?.interval else { return }
-                await self?.read()
+                self?.dropAnEarlierDay()
                 // A wrong password asked again and again locks the sign-in for
                 // everyone, the server's own page included.
-                if self?.waitsForTryAgain != false { return }
+                if tryingAgain || self?.waitsForTryAgain == false { await self?.read() }
+                tryingAgain = false
                 try? await Task.sleep(nanoseconds: UInt64(pause * 1e9))
             }
         }
     }
 
     private var waitsForTryAgain: Bool {
-        if case .failing(let error, _) = state { return error == .wrongPassword || error == .tooManyTries }
+        if case .failing(let error, _) = state { return [.wrongPassword, .tooManyTries, .passwordNotRead].contains(error) }
         return false
     }
 
-    /// Whether the password may go to that address from here. Over http it's
-    /// sent as it is, and another network can have someone else's machine at
-    /// the same number.
-    private var mayAsk: Bool {
-        guard let address else { return false }
-        if address.isEncrypted || address.isThisMac { return true }
-        guard let here = network() else { return false }
-        return here == defaults.string(forKey: Self.networkKey)
+    /// Yesterday's figures never stand under "today", however long the server
+    /// has been away.
+    private func dropAnEarlierDay() {
+        if let day = report?.day, !Calendar.current.isDateInToday(day) { report = nil }
     }
+
+    /// Over http the password is sent as it is, and another network can have
+    /// someone else's machine at the same number.
+    private static func staysOnItsNetwork(_ address: HomeAddress) -> Bool { !address.isEncrypted && !address.isThisMac }
 
     @MainActor private func read() async {
         guard let address else { return }
-        guard mayAsk else {
-            if state != .away { state = .away }
-            return
+        if Self.staysOnItsNetwork(address) {
+            let network = self.network
+            let here = await Task.detached { network() }.value
+            guard !Task.isCancelled else { return }
+            guard let here, here == defaults.string(forKey: Self.networkKey) else {
+                if state != .away { state = .away }
+                return
+            }
         }
+        if state == .away { state = .reading }
         if connection == nil {
-            guard let password = passwords.password(for: address.url.absoluteString) else {
-                fail(.wrongPassword)
+            // Off the main thread: macOS may stop to ask whether it may.
+            let passwords = self.passwords
+            let kept = await Task.detached { passwords.password(for: address.url.absoluteString) }.value
+            guard !Task.isCancelled else { return }
+            guard let password = kept else {
+                fail(.passwordNotRead)
                 return
             }
             let blocker = make(address, user, password)
@@ -266,7 +302,7 @@ public final class HomeServerController: ObservableObject {
         } catch let error as HomeError {
             guard !Task.isCancelled else { return }
             misses += 1
-            if error == .noAnswer, state == .connected, misses < 2 { return }
+            if error == .noAnswer, misses < 2 { return }
             fail(error)
         } catch {}
     }

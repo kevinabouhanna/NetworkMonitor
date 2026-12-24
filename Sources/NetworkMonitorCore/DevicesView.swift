@@ -380,7 +380,7 @@ private struct DevicesTrouble: View {
                     .textSelection(.enabled)
             }
             HStack(spacing: 8) {
-                Button(L("Try Again")) { home.readNow() }
+                Button(L("Try Again")) { home.tryAgain() }
                 if error == .noAnswer {
                     Button(home.showsWayBack ? L("Hide the Steps") : L("Do Without It…")) { home.showsWayBack.toggle() }
                         .help(L("How to set your router back, so websites open again"))
@@ -511,6 +511,7 @@ enum HomeCopy {
         case .movedToHTTPS:         return L("The home server now wants https")
         case .untrustedCertificate: return L("The home server's certificate isn't trusted")
         case .unreadable:           return L("The home server's answer can't be read")
+        case .passwordNotRead:      return L("The home server's password couldn't be read")
         }
     }
 
@@ -529,7 +530,9 @@ enum HomeCopy {
         case .untrustedCertificate:
             return L("macOS doesn't trust the certificate at that address, so nothing was sent.")
         case .unreadable:
-            return L("It may be a version NetworkMonitor doesn't know yet.")
+            return L("It may be a version NetworkMonitor doesn't know: a newer or a much older one.")
+        case .passwordNotRead:
+            return L("It's in this Mac's keychain. Unlock the keychain or allow NetworkMonitor to use it, then try again.")
         }
     }
 
@@ -540,6 +543,7 @@ enum HomeCopy {
         case .address(.useNumber):       return L("Type the server's number instead of its name, like 192.168.1.20.")
         case .server(.wrongPassword):    return L("AdGuard Home didn't take that user name and password.")
         case .server(let error):         return "\(title(error))\n\(explanation(error))"
+        case .unknownNetwork:            return L("NetworkMonitor can't tell which network this is, so it needs https:// before the address. If you've just joined it, try again in a moment.")
         case .keychain:                  return L("The password couldn't be saved in the keychain. Unlock it and try again.")
         }
     }

@@ -13,6 +13,8 @@ public enum HomeError: Error, Equatable {
     case untrustedCertificate
     /// It is one, and said something the app can't read.
     case unreadable
+    /// The kept password couldn't be read, so nothing was asked.
+    case passwordNotRead
 }
 
 /// What it says about itself.

@@ -3,17 +3,16 @@ import Foundation
 /// AdGuard Home (#1062), read through its own interface, as its web page is:
 /// `openapi/openapi.yaml` in its repository. It's a program of its own, and
 /// nothing of it is in the app.
-public final class AdGuardHome: NSObject, HomeBlocker, URLSessionTaskDelegate {
+public final class AdGuardHome: HomeBlocker {
     private let address: HomeAddress
     private let authorization: String
-    private var session: URLSession!
+    private let session: URLSession
     /// More than a page of a thousand lookups ever is.
     static let largestAnswer = 32 << 20
 
     public init(address: HomeAddress, user: String, password: String, timeout: TimeInterval = 8) {
         self.address = address
         authorization = "Basic " + Data("\(user):\(password)".utf8).base64EncodedString()
-        super.init()
         // Nothing of it is written to disk, and no proxy sees it.
         let configuration = URLSessionConfiguration.ephemeral
         configuration.timeoutIntervalForRequest = timeout
@@ -53,20 +52,25 @@ public final class AdGuardHome: NSObject, HomeBlocker, URLSessionTaskDelegate {
 
     public func keepsLog() async throws -> Bool {
         struct Answer: Decodable { let enabled: Bool }
-        return try decode(Answer.self, await get("querylog/config")).enabled
+        do {
+            return try decode(Answer.self, await get("querylog/config")).enabled
+        } catch HomeError.notABlocker {
+            // What older versions call it.
+            return try decode(Answer.self, await read("querylog_info")).enabled
+        }
     }
 
     public func namedDevices() async throws -> [String: [String]] {
         struct Device: Decodable { let name: String; let ids: [String]? }
         struct Answer: Decodable { let clients: [Device]? }
-        let devices = try decode(Answer.self, await get("clients")).clients ?? []
+        let devices = try decode(Answer.self, await read("clients")).clients ?? []
         return Dictionary(devices.map { ($0.name, $0.ids ?? []) }, uniquingKeysWith: +)
     }
 
     public func log(olderThan: String?, limit: Int) async throws -> HomeLogPage {
         var query = [URLQueryItem(name: "limit", value: String(limit))]
         if let olderThan { query.append(URLQueryItem(name: "older_than", value: olderThan)) }
-        return try Self.page(await get("querylog", query))
+        return try Self.page(await read("querylog", query))
     }
 
     static func page(_ data: Data) throws -> HomeLogPage {
@@ -105,6 +109,12 @@ public final class AdGuardHome: NSObject, HomeBlocker, URLSessionTaskDelegate {
 
     private func decode<T: Decodable>(_ type: T.Type, _ data: Data) throws -> T {
         do { return try JSONDecoder().decode(type, from: data) } catch { throw HomeError.unreadable }
+    }
+
+    /// For what's asked once it has said what it is: a page it hasn't got is
+    /// a version the app doesn't know, not another program.
+    private func read(_ path: String, _ query: [URLQueryItem] = []) async throws -> Data {
+        do { return try await get(path, query) } catch HomeError.notABlocker { throw HomeError.unreadable }
     }
 
     private func get(_ path: String, _ query: [URLQueryItem] = []) async throws -> Data {

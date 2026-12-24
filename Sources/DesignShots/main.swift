@@ -123,7 +123,7 @@ func homeDay() -> HomeReport {
             let sites = isBlocked ? blocked : open
             return HomeLookup(time: LogTime(seconds: start + 25_200 + (n * 137) % 50_400), device: "192.168.1.\(30 + index)", name: name,
                               site: sites[n % sites.count], outcome: isBlocked ? .blocked : .opened)
-        }, named: [])
+        }, named: [:])
     }
     return day.report
 }
