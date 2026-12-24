@@ -37,7 +37,9 @@ public struct Company: Hashable {
         for (pattern, company) in byName where lowered.containsWord(pattern) {
             return company
         }
-        let name = plainName(registeredName)
+        // The name its sites go by, so a rule about it holds whichever way it's
+        // recognised (#1047).
+        let name = current(plainName(registeredName))
         return Company(name: name.isEmpty ? "AS\(asn)" : name, isHost: false)
     }
 

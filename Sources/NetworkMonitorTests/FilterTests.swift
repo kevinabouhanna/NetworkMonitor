@@ -255,7 +255,8 @@ func runFilterTests() {
         Check.test("well-known sites are called what they call themselves (#1041)") {
             for (host, name) in ["edition.cnn.com": "CNN", "www.bbc.co.uk": "BBC", "static.files.bbc.com": "BBC",
                                  "i.guim.theguardian.com": "The Guardian", "cdn.nytimes.com": "The New York Times",
-                                 "ebay.de": "eBay", "figma.com": "Figma", "notcnn.com": "Notcnn"] {
+                                 "ebay.de": "eBay", "figma.com": "Figma", "notcnn.com": "Notcnn",
+                                 "ing.dk": "Ing", "www.ft.dk": "Ft"] {
                 Check.expectEqual(company(host)?.name, name, host)
             }
             let names = Array(SiteNames.written.values)
@@ -280,6 +281,24 @@ func runFilterTests() {
             Check.expectEqual((try? JSONDecoder().decode(FirewallRule.self, from: app))?.key, "Cnn", "an app's is its own")
         }
 
+        Check.test("a company has one key, by its site's name or its network's owner (#1047)") {
+            for owner in ["NVIDIA Corporation", "Nvidia Corporation"] {
+                Check.expectEqual(Company.owning(asn: 398037, registeredName: owner).key, company("nvidia.com")?.key, owner)
+            }
+            Check.expectEqual(Company.owning(asn: 1, registeredName: "PayPal, Inc.").key, company("paypal.com")?.key)
+        }
+
+        Check.test("two rules that became one keep the newest, in the app and the filter (#1047)") {
+            let rules = #"[{"subject":"company","key":"PayPal","title":"PayPal","action":"block"},{"subject":"company","key":"Paypal","title":"Paypal","action":"allow"}]"#
+            let suite = "NetworkMonitorTests.merged-rules"
+            guard let defaults = UserDefaults(suiteName: suite) else { return Check.expectTrue(false, "no defaults") }
+            defer { defaults.removePersistentDomain(forName: suite) }
+            defaults.set(Data(rules.utf8), forKey: FirewallRules.rulesKey)
+            Check.expectEqual(FirewallRules(defaults: defaults).rules.map(\.action), [.block])
+            let policy = try? JSONDecoder().decode(FirewallPolicy.self, from: Data(#"{"mode":"anywhere","rules":\#(rules)}"#.utf8))
+            Check.expectEqual(policy?.rules.map(\.action), [.block])
+        }
+
         Check.test("a host's own domain leaves it to the network's owner") {
             Check.expectNil(company("d2x8p0abc.cloudfront.net"))
             Check.expectNil(company("e1234.a.akamaiedge.net"))
@@ -292,7 +311,7 @@ func runFilterTests() {
         }
 
         Check.test("country domains keep their second level") {
-            Check.expectEqual(company("www.bbc.co.uk")?.name, "Bbc")
+            Check.expectEqual(company("www.bbc.co.uk")?.name, "BBC")
         }
 
         Check.test("Connections uses the name over the network's owner") {

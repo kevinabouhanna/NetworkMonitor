@@ -3,8 +3,8 @@ import Foundation
 /// How well-known sites write their own names (#1041), where the first part
 /// of the address with a capital says it wrong: cnn.com is CNN, not Cnn, and
 /// theguardian.com is The Guardian. By that part, whatever follows it, so
-/// bbc.com and bbc.co.uk are one; only names nobody would take for another's, and
-/// no two alike, so a rule about one never comes to cover another.
+/// bbc.com and bbc.co.uk are one; only names nobody would take for another's (not
+/// "ing" or "ft": ing.dk is a newspaper, ft.dk a parliament), and no two alike, so a rule about one never comes to cover another.
 enum SiteNames {
 
     static func name(label: String) -> String { written[label] ?? plain(label) }
@@ -64,12 +64,10 @@ enum SiteNames {
         "fedex": "FedEx",
         "fifa": "FIFA",
         "foxnews": "Fox News",
-        "ft": "Financial Times",
         "fullstory": "FullStory",
         "gitlab": "GitLab",
         "globalsign": "GlobalSign",
         "godaddy": "GoDaddy",
-        "gq": "GQ",
         "hbomax": "HBO Max",
         "homedepot": "Home Depot",
         "hp": "HP",
@@ -83,7 +81,6 @@ enum SiteNames {
         "ikea": "IKEA",
         "imdb": "IMDb",
         "imf": "IMF",
-        "ing": "ING",
         "jetbrains": "JetBrains",
         "jquery": "jQuery",
         "jsdelivr": "jsDelivr",
@@ -99,8 +96,6 @@ enum SiteNames {
         "lg": "LG",
         "lorientlejour": "L'Orient-Le Jour",
         "macrumors": "MacRumors",
-        "mdn": "MDN",
-        "mit": "MIT",
         "mlb": "MLB",
         "mongodb": "MongoDB",
         "msnbc": "MSNBC",
@@ -141,7 +136,6 @@ enum SiteNames {
         "sendgrid": "SendGrid",
         "skynews": "Sky News",
         "soundcloud": "SoundCloud",
-        "spiegel": "Der Spiegel",
         "stackexchange": "Stack Exchange",
         "stackoverflow": "Stack Overflow",
         "steamcommunity": "Steam Community",

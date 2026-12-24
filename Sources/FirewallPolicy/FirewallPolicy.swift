@@ -97,6 +97,15 @@ public struct FirewallRule: Codable, Hashable, Identifiable {
     }
 }
 
+public extension Array where Element == FirewallRule {
+    /// The newest rule of each id, newest first as they're kept: "Paypal" and
+    /// "PayPal" were two companies to rule on, and are one since (#1047).
+    var newestOfEach: [FirewallRule] {
+        var seen = Set<String>()
+        return filter { seen.insert($0.id).inserted }
+    }
+}
+
 /// What everything without a rule does.
 public enum FirewallMode: String, Codable {
     /// Every app connects, except what's blocked. The default.
@@ -300,7 +309,7 @@ public struct FirewallPolicy: Codable, Equatable {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         mode = try container.decode(FirewallMode.self, forKey: .mode)
-        rules = try container.decode([FirewallRule].self, forKey: .rules)
+        rules = try container.decode([FirewallRule].self, forKey: .rules).newestOfEach
         onHotspot = try container.decodeIfPresent(Bool.self, forKey: .onHotspot) ?? false
         pausesUpdates = try container.decodeIfPresent(Bool.self, forKey: .pausesUpdates) ?? false
         lists = try container.decodeIfPresent(Set<BlocklistTopic>.self, forKey: .lists) ?? []
