@@ -7,14 +7,6 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
 
 ## The plans
 
-Now: **turn off the features you don't use** (#1045), Kevin on 24 Dec 2026: "maybe some users
-don't want ad blocking because they already have an ad blocking application … I don't want to feel
-really intrusive." One switch each for Usage History, Connections, Ads and Trackers and Network, in
-Settings › General; off stops the work behind it and keeps what it saved, and the feature stays in the
-sidebar in gray. Setup asks the same question first, in three steps instead of four, then only for the
-permissions those picks can use. Built as Kevin picked in the mockup, for 1.42.0, which takes in
-1.41.1's points (Kevin: one dense release instead of several small ones); next, a beta for him to try.
-
 Now: **1.41.0 for everyone, and the website** (#1020), after Kevin's yes to beta 12 on 24 Dec 2026.
 
 Later: **on macOS 13 and 14, a settings row answers a click anywhere on it**, not only on its
@@ -24,6 +16,16 @@ Later, after the data limit (#1012), from Kevin's choice in the iPhone research 
 
 - **At the data limit, only the apps you allow** (#1013): the step after it, once the limit has
   been used for a while. Its design comes first.
+
+Done on 24 Dec 2026, for 1.42.0, which takes in 1.41.1's points (Kevin: one dense release instead of
+several small ones); next, a beta for Kevin to try:
+
+- **Turn off the features you don't use** (#1045), Kevin on 24 Dec 2026: "maybe some users don't want ad
+  blocking because they already have an ad blocking application … I don't want to feel really
+  intrusive." One switch each for Usage History, Connections, Ads and Trackers and Network, in
+  Settings › General; off stops the work behind it and keeps what it saved, and the feature stays in
+  the sidebar in gray. Setup asks the same question first, in three steps instead of four, then only
+  for the permissions those picks can use. Built as Kevin picked in the mockup.
 
 Done on 24 Dec 2026, in 1.41.1 beta 3:
 
