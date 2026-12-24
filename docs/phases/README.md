@@ -10,14 +10,8 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 | Order | Plan | Phase |
 |---|---|---|
 | 3 | #606 Keep the tooling and the plan in order | [Phase 5: Releases people check first](05-releases.md) |
-| 5.2 | #1063 Block sites and services for one device or the whole home | [Phase 10: The whole home](10-whole-home.md) |
-| 9 | #539 Short videos of features on their docs pages | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
-
-## Next
-
-| Order | Plan | Phase |
-|---|---|---|
 | 5.3 | #1064 Set up home blocking on a Mac that stays on | [Phase 10: The whole home](10-whole-home.md) |
+| 9 | #539 Short videos of features on their docs pages | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
 
 ## Later
 
