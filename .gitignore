@@ -19,6 +19,7 @@ xcuserdata/
 DerivedData/
 # Written by xcodegen from iPhone/project.yml (Scripts/iphone-test.sh)
 /iPhone/*.xcodeproj/
+/iPhone/Driver/*.xcodeproj/
 /iPhone/*/Info.plist
 /iPhone/*/*.entitlements
 

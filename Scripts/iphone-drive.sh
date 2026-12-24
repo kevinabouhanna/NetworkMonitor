@@ -22,8 +22,12 @@ fi
 case "${1:-}" in
   counters) step=testCounters ;;
   settings) step=testSettings ;;
+  settings-shown) step=testSettingsShown ;;
   datatest) step=testDataTest ;;
   reach)    step=testReach ;;
+  wifi-on)  step=testWiFiOn ;;
+  whatsapp-dry) step=testWhatsAppDryRun ;;
+  whatsapp) step=testWhatsApp; export TEST_RUNNER_DRIVE_BYTES="${2:?how many bytes}" ;;
   download) step=testDownload; export TEST_RUNNER_DRIVE_BYTES="${2:?how many bytes}"
     TEST_RUNNER_DRIVE_ADDRESS="$(dig +short +time=3 speed.cloudflare.com A | grep -m1 -E '^[0-9.]+$')"
     export TEST_RUNNER_DRIVE_ADDRESS ;;
