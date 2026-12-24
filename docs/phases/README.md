@@ -9,16 +9,26 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 
 | Order | Plan | Phase |
 |---|---|---|
-| 1 | #1020 Release 1.41.0 for everyone, and the website | [Phase 1: Everyday polish](01-everyday-polish.md) |
-| 1 | #1057 The feature switches and the content filter agree everywhere | [Phase 1: Everyday polish](01-everyday-polish.md) |
 | 3 | #606 Keep the tooling and the plan in order | [Phase 5: Releases people check first](05-releases.md) |
-| 4 | #959 The website, version 2: less text, and a page per feature | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
+| 5.1 | #1062 Connect to an AdGuard Home that's already running | [Phase 10: The whole home](10-whole-home.md) |
 | 9 | #539 Short videos of features on their docs pages | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
+
+## Next
+
+| Order | Plan | Phase |
+|---|---|---|
+| 5.2 | #1063 Block sites and services for one device or the whole home | [Phase 10: The whole home](10-whole-home.md) |
+| 5.3 | #1064 Set up home blocking on a Mac that stays on | [Phase 10: The whole home](10-whole-home.md) |
 
 ## Later
 
 | Order | Plan | Phase |
 |---|---|---|
+| 5.4 | #1065 Set up home blocking on a Linux PC | [Phase 10: The whole home](10-whole-home.md) |
+| 5.45 | #1066 Kevin's whole home uses the server | [Phase 10: The whole home](10-whole-home.md) |
+| 5.5 | #1067 Pi-hole in the Devices section | [Phase 10: The whole home](10-whole-home.md) |
+| 5.6 | #1068 Routers with OpenWrt: home blocking, and data used by each device | [Phase 10: The whole home](10-whole-home.md) |
+| 5.65 | #1069 Our own blocker for the whole home | [Phase 10: The whole home](10-whole-home.md) |
 | 5.7 | #1013 At the data limit, only the apps you allow | [Phase 1: Everyday polish](01-everyday-polish.md) |
 | 5.8 | #1022 A test on a real iPhone: can its mobile data be counted? | [Phase 9: The iPhone app](09-iphone-app.md) |
 | 5.81 | #1024 The iPhone app's design: its screen, widgets and warnings | [Phase 9: The iPhone app](09-iphone-app.md) |
@@ -33,7 +43,6 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 | 11 | #577 Launch NetworkMonitor publicly | [Phase 7: The launch](07-launch.md) |
 | 13 | #77 Idea: a networkmonitor command for Terminal | [Phase 8: Your data outside the app](08-data-outside-the-app.md) |
 | 14 | #308 Idea: ask an AI about what the network is doing | [Phase 8: Your data outside the app](08-data-outside-the-app.md) |
-| 15 | #820 Research: NetworkMonitor on the router, with ad blocking for the whole network | [Phase 8: Your data outside the app](08-data-outside-the-app.md) |
 
 ## Done
 
