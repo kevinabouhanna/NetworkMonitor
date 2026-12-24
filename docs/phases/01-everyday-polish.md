@@ -14,10 +14,6 @@ Settings › General; off stops the work behind it and keeps what it saved, and 
 sidebar in gray. Setup asks the same question first, in three steps instead of four, then only for the
 permissions those picks can use. Built as Kevin picked in the mockup, for 1.42.0, after 1.41.1; next, a beta for him to try.
 
-Next, from going through 1.41.0 as a new user: **a clearer third step, menu bar spacing and site
-names** (#1041): each needs a check or Kevin's choice first.
-The names, and Usage History's false "No history yet", come first (#1047); its opening, timed on a real Mac, takes 0.2 s.
-
 Now: **1.41.0 for everyone, and the website** (#1020), after Kevin's yes to beta 12 on 24 Dec 2026.
 
 Later: **on macOS 13 and 14, a settings row answers a click anywhere on it**, not only on its
@@ -27,6 +23,12 @@ Later, after the data limit (#1012), from Kevin's choice in the iPhone research 
 
 - **At the data limit, only the apps you allow** (#1013): the step after it, once the limit has
   been used for a while. Its design comes first.
+
+Done on 24 Dec 2026, in 1.41.1 beta 3:
+
+- **After the first five minutes** (#1041): Data used is one larger line with its icon beside it
+  (#1049), well-known sites go by their own names and Usage History has no false "No history yet"
+  (#1047). Its first opening, timed on a real Mac, takes 0.2 s. Setup's third step went to #1045.
 
 Done on 24 Dec 2026, in 1.41.1 beta 2:
 
