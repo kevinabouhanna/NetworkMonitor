@@ -25,6 +25,9 @@ case "${1:-}" in
   settings-shown) step=testSettingsShown ;;
   datatest) step=testDataTest ;;
   reach)    step=testReach ;;
+  vpn)      step=testVPN ;;
+  vpn-on)   step=testVPNOn ;;
+  no-vpn)   step=testWithoutVPN; export TEST_RUNNER_DRIVE_BYTES="${2:?how many bytes}" ;;
   wifi-on)  step=testWiFiOn ;;
   whatsapp-dry) step=testWhatsAppDryRun ;;
   whatsapp) step=testWhatsApp; export TEST_RUNNER_DRIVE_BYTES="${2:?how many bytes}" ;;

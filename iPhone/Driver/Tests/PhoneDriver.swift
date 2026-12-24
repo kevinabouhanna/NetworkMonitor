@@ -94,6 +94,10 @@ final class PhoneDriver: XCTestCase {
         driver.launch()
         addTeardownBlock { self.setWiFi(true) }
         setWiFi(false)
+        try send(bytes: bytes, within: 240)
+    }
+
+    private func send(bytes: Int, within limit: TimeInterval) throws {
         let start = counters()
         try chooseOwnChat(bytes: bytes)
         let chips = driver.buttons.matching(NSPredicate(format: "label ENDSWITH 'You'")).count
@@ -103,7 +107,7 @@ final class PhoneDriver: XCTestCase {
         XCUIApplication(bundleIdentifier: "net.whatsapp.WhatsApp").activate()
         let from = mobile(start), began = Date()
         var last = mobile(counters()), quietSince = Date()
-        while Date().timeIntervalSince(began) < 240 {
+        while Date().timeIntervalSince(began) < limit {
             RunLoop.main.run(until: Date().addingTimeInterval(2))
             let now = mobile(counters())
             if now - last > 20_000 { quietSince = Date() }
@@ -113,6 +117,25 @@ final class PhoneDriver: XCTestCase {
         say("sent", ["bytes": bytes, "counted": last - from, "before": start, "after": counters(),
                      "seconds": Date().timeIntervalSince(began)])
         XCTAssertGreaterThan(last - from, bytes, "it didn't all go over mobile data")
+    }
+
+    /// What Settings says of the VPN: its rows, found without changing anything.
+    func testVPN() throws {
+        settings.terminate()
+        settings.launch()
+        for _ in 0..<4 {
+            let rows = settings.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS 'VPN'"))
+                .allElementsBoundByIndex.map { "\($0.elementType.rawValue) \($0.label) = \($0.value ?? "") \($0.frame)" }
+            if !rows.isEmpty {
+                settings.buttons.matching(NSPredicate(format: "label BEGINSWITH 'VPN'")).firstMatch.tap()
+                sleep(2)
+                say("vpn", ["rows": rows, "page": labels(in: try settings.snapshot()),
+                            "switches": settings.switches.allElementsBoundByIndex.map { "\($0.label) = \($0.value ?? "") \($0.frame)" }])
+                break
+            }
+            settings.swipeUp(velocity: 600)
+        }
+        sleep(8)
     }
 
     /// Puts Wi-Fi back on, should a run have stopped before it could.
@@ -138,6 +161,49 @@ final class PhoneDriver: XCTestCase {
         }
         say("wifi", ["asked": on, "is": toggle.value as? String ?? ""])
         XCTAssertEqual(toggle.value as? String, on ? "1" : "0", "Wi-Fi didn't change")
+    }
+
+    /// Turns the VPN off or back on, on its page in Settings, and says whether it still connects by itself.
+    private func setVPN(_ on: Bool) {
+        settings.terminate()
+        settings.launch()
+        let row = settings.buttons.matching(NSPredicate(format: "label BEGINSWITH 'VPN'")).firstMatch
+        guard row.waitForExistence(timeout: 15) else { return XCTFail("no VPN row") }
+        row.tap()
+        let toggle = settings.switches.matching(NSPredicate(format: "label BEGINSWITH 'VPN Status'")).firstMatch
+        guard toggle.waitForExistence(timeout: 15) else { return XCTFail("no VPN switch") }
+        for _ in 0..<3 where (toggle.value as? String == "1") != on {
+            toggle.tap()
+            sleep(8)
+        }
+        let demand = settings.staticTexts.matching(NSPredicate(format: "label CONTAINS 'on demand'")).count
+        say("vpnSwitch", ["asked": on, "is": toggle.value as? String ?? "", "label": toggle.label, "onDemand": demand])
+        XCTAssertEqual(toggle.value as? String, on ? "1" : "0", "the VPN didn't change")
+    }
+
+    /// Puts the VPN back on, should a run have stopped before it could.
+    func testVPNOn() { setVPN(true) }
+
+    /// The counting test with the VPN out of the way: both figures before and after one file.
+    func testWithoutVPN() throws {
+        let bytes = Int(ProcessInfo.processInfo.environment["DRIVE_BYTES"] ?? "") ?? 5_000_000
+        try XCTSkipIf(bytes > 50_000_000, "more than one run should use")
+        driver.launch()
+        addTeardownBlock { self.setVPN(true) }
+        setVPN(false)
+        addTeardownBlock { self.setWiFi(true) }
+        setWiFi(false)
+        sleep(20)
+        let begin = counters()
+        openCellular()
+        say("before", ["counter": begin["pdp_ip0"] ?? 0, "settings": try usage()])
+        try send(bytes: bytes, within: 420)
+        for wait in [5, 45] {
+            sleep(UInt32(wait))
+            openCellular()
+            let shown = try usage(), now = counters()
+            say("after", ["counted": mobile(now) - mobile(begin), "counter": now["pdp_ip0"] ?? 0, "settings": shown])
+        }
     }
 
     private let driver = XCUIApplication(bundleIdentifier: "com.kevinabouhanna.NetworkMonitor.PhoneDriver.App")
