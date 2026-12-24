@@ -12,10 +12,11 @@ don't want ad blocking because they already have an ad blocking application … 
 really intrusive." One switch each for Usage History, Connections, Ads and Trackers and Network, in
 Settings › General; off stops the work behind it and keeps what it saved, and the feature stays in the
 sidebar in gray. Setup asks the same question first, in three steps instead of four, then only for the
-permissions those picks can use. Built as Kevin picked in the mockup; next, a beta for him to try.
+permissions those picks can use. Built as Kevin picked in the mockup, for 1.42.0 with what was in 1.41.1's betas; next, a beta for him to try.
 
 Next, from going through 1.41.0 as a new user: **a clearer third step, menu bar spacing and site
 names** (#1041): each needs a check or Kevin's choice first.
+The names, and Usage History's false "No history yet", come first (#1047); its opening, timed on a real Mac, takes 0.2 s.
 
 Now: **1.41.0 for everyone, and the website** (#1020), after Kevin's yes to beta 12 on 24 Dec 2026.
 

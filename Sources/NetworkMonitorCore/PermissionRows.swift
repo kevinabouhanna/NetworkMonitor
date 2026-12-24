@@ -88,6 +88,7 @@ struct PermissionRow<Trailing: View, Detail: View>: View {
     let summary: String
     /// Marked Needed (#1045): what was picked can't work without it.
     var isNeeded = false
+    var tint = Color.accentColor
     @ViewBuilder let trailing: Trailing
     @ViewBuilder let detail: Detail
 
@@ -95,7 +96,7 @@ struct PermissionRow<Trailing: View, Detail: View>: View {
         HStack(alignment: .top, spacing: 12) {
             Image(systemName: symbol)
                 .font(.system(size: 17))
-                .foregroundStyle(Color.accentColor)
+                .foregroundStyle(tint)
                 .frame(width: 24, height: 20)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
@@ -167,9 +168,11 @@ struct WebsiteNamesRow: View {
     var title = SetupCopy.websitesTitle
     var summary = SetupCopy.websitesSummary
     var isNeeded = false
+    var tint = Color.accentColor
 
     var body: some View {
-        PermissionRow(symbol: symbol, title: title, summary: summary, isNeeded: isNeeded && filter.state != .on) {
+        PermissionRow(symbol: symbol, title: title, summary: summary, isNeeded: isNeeded && filter.state != .on,
+                      tint: tint) {
             trailing
         } detail: {
             detail

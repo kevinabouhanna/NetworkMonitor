@@ -777,19 +777,22 @@ struct MainSidebar: View {
                     .foregroundStyle(!isOn ? .secondary : section == .live ? LiveTints.down(colors) : section.color)
                     .frame(width: 20)
                     .accessibilityHidden(true)
-                Text(section.title)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(isOn ? .primary : .secondary)
-                    .lineLimit(1)
-                Spacer(minLength: 0)
-                if !isOn {
-                    Text(L("Off"))
-                        .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(section.title)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(isOn ? .primary : .secondary)
+                        .lineLimit(1)
+                    // Under the name: beside it, the longer names were cut.
+                    if !isOn {
+                        Text(L("Off"))
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                    }
                 }
+                Spacer(minLength: 0)
             }
             .padding(.horizontal, 10)
-            .frame(height: MainMetrics.sidebarRowHeight)
+            .frame(height: isOn ? MainMetrics.sidebarRowHeight : MainMetrics.sidebarOffRowHeight)
             .background {
                 if chosen {
                     SidebarSelection().matchedGeometryEffect(id: "selection", in: selection)
@@ -895,6 +898,8 @@ struct MainSettingsPage: View {
 enum MainMetrics {
     static let sidebarWidth: CGFloat = 190
     static let sidebarRowHeight: CGFloat = 32
+    /// With Off under the name (#1045).
+    static let sidebarOffRowHeight: CGFloat = 40
     static let sidebarRowRadius: CGFloat = 10
     /// History's 560, and the toolbar above it: with the content under the
     /// toolbar, 560 alone clipped History's top and bottom.

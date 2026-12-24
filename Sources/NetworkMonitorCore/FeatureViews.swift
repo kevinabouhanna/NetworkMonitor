@@ -46,6 +46,7 @@ struct FeatureOffNotice: View {
                         Button(L("Turn On"), action: onTurnOn)
                             .accessibilityHint(L("Turns %@ on", feature.title))
                     } label: {
+                        Text(L("%@ is off", feature.title))
                         Text(feature.whileOff)
                     }
                 }
@@ -186,7 +187,7 @@ struct SetupSummary: View {
                 if section != shown.first { Divider() }
                 if section == .ads, filter.state != .on {
                     WebsiteNamesRow(filter: filter, symbol: section.symbol, title: section.title,
-                                    summary: SetupCopy.notBlockingYet)
+                                    summary: SetupCopy.notBlockingYet, tint: section.color)
                 } else {
                     HStack(spacing: 12) {
                         Image(systemName: section.symbol)

@@ -40,10 +40,10 @@ public enum Feature: String, CaseIterable, Identifiable {
     /// What being off means: what stops, and what's kept.
     public var whileOff: String {
         switch self {
-        case .history:     return L("Off. Nothing new is recorded; what was saved is kept.")
-        case .connections: return L("Off. Nothing new is recorded, and your blocking rules are paused.")
-        case .ads:         return L("Off. Nothing is blocked or downloaded; your lists and rules are kept.")
-        case .network:     return L("Off. Hotspot saving and data limits are stopped.")
+        case .history:     return L("Nothing new is recorded; what was saved is kept.")
+        case .connections: return L("Nothing new is recorded, and your blocking rules are paused.")
+        case .ads:         return L("Nothing is blocked or downloaded; your lists and rules are kept.")
+        case .network:     return L("Hotspot saving and data limits are stopped.")
         }
     }
 }

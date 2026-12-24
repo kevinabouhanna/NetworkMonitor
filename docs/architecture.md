@@ -566,7 +566,8 @@ to recognise local traffic, and since #111 the internet ones are kept too:
    `GRQKG7M8CL.com.kevinabouhanna.NetworkMonitor.Filter`. Both ends check each other's code
    signature by team. Each new flow is allowed and reported in batches; its name goes to
    `UsageHistory.noteServerNames`, and `Company.named(byHostname:)` names the company,
-   so a host's customer is no longer *Hosted on…*.
+   so a host's customer is no longer *Hosted on…*. Well-known sites go by the name they write
+   (`SiteNames`: CNN, The Guardian); a rule made under the old one, *Cnn*, is read as theirs (#1041).
 
    **Names from the handshake** (#196). A flow to port 443 that arrives with no
    `remoteHostname`, as Chrome's do, gets a data verdict for its first outbound bytes, and

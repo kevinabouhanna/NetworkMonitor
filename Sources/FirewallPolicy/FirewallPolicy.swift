@@ -1,5 +1,6 @@
 import Foundation
 import HostsFile
+import ServerDirectory
 import Security
 
 // What may connect (#114): the rules a person made in Connections, and what
@@ -67,6 +68,24 @@ public struct FirewallRule: Codable, Hashable, Identifiable {
         self.team = team
     }
 
+    /// A rule about a company keeps to it when its site is called by its own
+    /// name since (#1041).
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        subject = try values.decode(RuleSubject.self, forKey: .subject)
+        let key = try values.decode(String.self, forKey: .key)
+        let title = try values.decode(String.self, forKey: .title)
+        self.key = subject == .company ? Company.current(key) : key
+        self.title = subject == .company ? Company.current(title) : title
+        action = try values.decode(RuleAction.self, forKey: .action)
+        appKey = try values.decodeIfPresent(String.self, forKey: .appKey)
+        appTitle = try values.decodeIfPresent(String.self, forKey: .appTitle)
+        untilQuit = try values.decodeIfPresent(Bool.self, forKey: .untilQuit)
+        network = try values.decodeIfPresent(String.self, forKey: .network)
+        networkTitle = try values.decodeIfPresent(String.self, forKey: .networkTitle)
+        team = try values.decodeIfPresent(String.self, forKey: .team)
+    }
+
     /// The app this rule is about, if it's about one: its subject, or the
     /// one app it's for.
     public var ruledApp: String? { appKey ?? (subject == .app ? key : nil) }
@@ -75,6 +94,15 @@ public struct FirewallRule: Codable, Hashable, Identifiable {
     public func signed(by team: String?) -> FirewallRule {
         FirewallRule(subject: subject, key: key, title: title, action: action, appKey: appKey, appTitle: appTitle,
                      untilQuit: lastsUntilQuit, network: network, networkTitle: networkTitle, team: team)
+    }
+}
+
+public extension Array where Element == FirewallRule {
+    /// The newest rule of each id, newest first as they're kept: "Paypal" and
+    /// "PayPal" were two companies to rule on, and are one since (#1047).
+    var newestOfEach: [FirewallRule] {
+        var seen = Set<String>()
+        return filter { seen.insert($0.id).inserted }
     }
 }
 
@@ -281,7 +309,7 @@ public struct FirewallPolicy: Codable, Equatable {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         mode = try container.decode(FirewallMode.self, forKey: .mode)
-        rules = try container.decode([FirewallRule].self, forKey: .rules)
+        rules = try container.decode([FirewallRule].self, forKey: .rules).newestOfEach
         onHotspot = try container.decodeIfPresent(Bool.self, forKey: .onHotspot) ?? false
         pausesUpdates = try container.decodeIfPresent(Bool.self, forKey: .pausesUpdates) ?? false
         lists = try container.decodeIfPresent(Set<BlocklistTopic>.self, forKey: .lists) ?? []

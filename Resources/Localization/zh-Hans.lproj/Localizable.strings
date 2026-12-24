@@ -1545,7 +1545,7 @@
 "Which companies and countries your apps talk to, and blocking them." = "你的应用连接了哪些公司和国家或地区，并可阻止这些连接。";
 "Blocks ads and trackers in every app. Leave it off if you use another blocker." = "在所有应用中拦截广告和跟踪器。如果你使用其他拦截工具，可以不打开。";
 "Uses less data on a hotspot, and warns you at a limit you set." = "在热点上节省流量，并在达到你设置的上限时提醒你。";
-"Off. Nothing new is recorded; what was saved is kept." = "已关闭。不再记录新内容；已保存的内容会保留。";
-"Off. Nothing new is recorded, and your blocking rules are paused." = "已关闭。不再记录新内容，你的阻止规则已暂停。";
-"Off. Nothing is blocked or downloaded; your lists and rules are kept." = "已关闭。不再拦截或下载任何内容；你的列表和规则会保留。";
-"Off. Hotspot saving and data limits are stopped." = "已关闭。热点上的流量节省和流量上限均已停止。";
+"Nothing new is recorded; what was saved is kept." = "不再记录新内容；已保存的内容会保留。";
+"Nothing new is recorded, and your blocking rules are paused." = "不再记录新内容，你的阻止规则已暂停。";
+"Nothing is blocked or downloaded; your lists and rules are kept." = "不再拦截或下载任何内容；你的列表和规则会保留。";
+"Hotspot saving and data limits are stopped." = "热点上的流量节省和流量上限均已停止。";

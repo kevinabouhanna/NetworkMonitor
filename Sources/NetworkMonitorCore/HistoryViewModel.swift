@@ -27,6 +27,9 @@ public final class HistoryViewModel: ObservableObject {
     @Published public private(set) var period: HistoryPeriod
     @Published public private(set) var filter = HistoryFilter()
     @Published public private(set) var report: HistoryReport
+    /// Whether a report has been read, so "No history yet" is never said
+    /// before anyone looked (#1041).
+    @Published public private(set) var hasRead = false
     @Published public var tab: Tab = .apps
     /// Download, upload or both, chosen here or in Connections (#955).
     @Published public private(set) var chosenDirection: DataDirection = .both
@@ -512,9 +515,10 @@ public final class HistoryViewModel: ObservableObject {
     public func reload() {
         generation += 1
         let request = generation
-        guard let history else { return }
+        guard let history else { hasRead = true; return }
         history.loadReport(for: period, filter: filter) { [weak self] report in
             guard let self, request == self.generation else { return }
+            self.hasRead = true
             self.report = report
             // Another period's apps: open the ones the search finds inside.
             if !self.search.trimmingCharacters(in: .whitespaces).isEmpty { self.openForSearch(fresh: false) }
