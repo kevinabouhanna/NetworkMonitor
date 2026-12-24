@@ -117,6 +117,13 @@ func runAccessibilityTests() {
             }
             func namesNow() -> [String] { AccessibilityAudit.namesOwnWindow(titled: window.title) }
             func outlineNow() -> [String] { AccessibilityAudit.outlineOwnWindow(titled: window.title) }
+            /// Waited for, not timed: a slow Mac takes a while to fade one
+            /// page into the next, and both are read until it has.
+            func settle(until done: () -> Bool) {
+                let end = Date().addingTimeInterval(8)
+                RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+                while !done(), Date() < end { RunLoop.main.run(until: Date().addingTimeInterval(0.2)) }
+            }
 
             main.show(.connections)
             checkMain("Connections")
@@ -140,9 +147,10 @@ func runAccessibilityTests() {
             // sidebar, the section's toolbar and the section's own controls,
             // through the split view the parts were once checked apart for.
             Check.test("The main window reads as one: sidebar, toolbar and section\(language)") {
-                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                let wanted = MainSection.allCases.map(\.title) + [L("View"), L("Period"), L("Show")]
+                settle { Set(wanted).isSubset(of: namesNow()) }
                 let names = namesNow()
-                for name in MainSection.allCases.map(\.title) + [L("View"), L("Period"), L("Show")] {
+                for name in wanted {
                     Check.expectTrue(names.contains(name), "the main window has no \(name) in \(names)")
                 }
             }
@@ -785,6 +793,7 @@ func runAccessibilityTests() {
                     }
                     for problem in problems { Check.expectTrue(false, problem.description) }
                     let names = AccessibilityAudit.namesOwnWindow(titled: welcome.window.title)
+                    let read = AccessibilityAudit.readingOrderOwnWindow(titled: welcome.window.title)
                     let cards: [String]
                     switch step {
                     case .features:  cards = MainSection.features.map(\.title)
@@ -794,7 +803,8 @@ func runAccessibilityTests() {
                     default:         cards = [MainSection.ads.title, L("Show me around Settings afterwards")]
                     }
                     for card in cards {
-                        Check.expectTrue(names.contains(card), "no \(card) in \(names)")
+                        // A text's words are its value, not its name.
+                        Check.expectTrue(read.contains { $0.contains(card) }, "no \(card) in \(read)")
                     }
                     Check.expectTrue(names.contains(L("Next")) || names.contains(L("Done")), "no Next or Done in \(names)")
                 }
@@ -972,15 +982,15 @@ func runAccessibilityTests() {
                 model.setFeature(feature, false)
                 checkMain("\(feature.title), off")
                 Check.test("\(feature.title) off says so, and Turn On brings it back\(language) (#1045)") {
-                    RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                    settle { namesNow().contains(L("%@ is off", feature.title)) }
                     Check.expectEqual(main.section, feature.section, "it stays in the sidebar")
                     Check.expectFalse(main.canSearch)
-                    let outline = outlineNow()
-                    Check.expectTrue(outline.contains { $0.hasPrefix("AXButton name=\(feature.title) ") && $0.contains(L("Off")) },
-                                     "not marked Off in the sidebar: \(outline)")
+                    let read = AccessibilityAudit.readingOrderOwnWindow(titled: window.title)
+                    Check.expectTrue(read.contains("AXButton: \(feature.title), \(L("Off"))"),
+                                     "not marked Off in the sidebar: \(read)")
                     Check.expectTrue(namesNow().contains(L("%@ is off", feature.title)), "nothing says it's off: \(namesNow())")
                     Check.expectTrue(AccessibilityAudit.pressOwnWindow(titled: window.title, named: L("Turn On")), "no Turn On")
-                    RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                    settle { !namesNow().contains(L("%@ is off", feature.title)) }
                     Check.expectTrue(model.features.isOn(feature))
                     Check.expectFalse(namesNow().contains(L("%@ is off", feature.title)), "its page didn't come back")
                 }
@@ -996,11 +1006,11 @@ func runAccessibilityTests() {
             main.show(.settings)
             checkMain("General, with a feature off")
             Check.test("General's switches turn features off and on\(language) (#1045)") {
-                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                settle { namesNow().contains(L("%@ Settings", MainSection.history.title)) }
                 Check.expectTrue(namesNow().contains(L("%@ Settings", MainSection.history.title)), "no way to its settings")
                 Check.expectTrue(AccessibilityAudit.pressOwnWindow(titled: window.title, named: MainSection.history.title,
-                                                                   within: L("Features")), "no switch for Usage History")
-                RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+                                                                   role: "AXCheckBox"), "no switch for Usage History: \(outlineNow())")
+                settle { model.features.isOn(.history) }
                 Check.expectTrue(model.features.isOn(.history), "the switch didn't turn it on")
             }
             model.setFeature(.history, true)

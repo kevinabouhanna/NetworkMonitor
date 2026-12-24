@@ -98,6 +98,7 @@ struct PermissionRow<Trailing: View, Detail: View>: View {
                 .font(.system(size: 17))
                 .foregroundStyle(tint)
                 .frame(width: 24, height: 20)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(spacing: 6) {
                     Text(title).fontWeight(.semibold)
