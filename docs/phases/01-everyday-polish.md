@@ -1,13 +1,11 @@
 # Phase 1: Everyday polish
 
-**Milestone:** Phase 1: Everyday polish · **Status:** Now
+**Milestone:** Phase 1: Everyday polish · **Status:** Later
 
 **Goal:** what people touch every day feels finished: the popover never jumps, the main
 window's three lists behave the same, and the VoiceOver and keyboard work of 1.29 is checked.
 
 ## The plans
-
-Now: **1.41.0 for everyone, and the website** (#1020), after Kevin's yes to beta 12 on 24 Dec 2026.
 
 Later: **on macOS 13 and 14, a settings row answers a click anywhere on it**, not only on its
 words (#1035), found while fixing #1031.
@@ -17,8 +15,8 @@ Later, after the data limit (#1012), from Kevin's choice in the iPhone research 
 - **At the data limit, only the apps you allow** (#1013): the step after it, once the limit has
   been used for a while. Its design comes first.
 
-Done on 24 Dec 2026, for 1.42.0, which takes in 1.41.1's points (Kevin: one dense release instead of
-several small ones); next, a beta for Kevin to try:
+Done on 24 Dec 2026, in 1.42.0, for everyone, which takes in 1.41.1's points (Kevin: one dense release
+instead of several small ones):
 
 - **Turn off the features you don't use** (#1045), Kevin on 24 Dec 2026: "maybe some users don't want ad
   blocking because they already have an ad blocking application … I don't want to feel really
@@ -45,6 +43,9 @@ Done on 24 Dec 2026, in 1.41.1 beta 1:
 
 - **A settings row answers a click anywhere on it** (#1031): "the setting here seems buggy, I was
   clicking it at first in live, I clicked several times it didn't work".
+
+Done on 24 Dec 2026: **1.41.0 for everyone, and the website** (#1020); its pictures were retaken with
+1.42.0.
 
 Done on 23 Dec 2026, in 1.41.0 beta 12:
 
