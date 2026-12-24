@@ -25,6 +25,8 @@ enum AppPalette {
     }
     static let blocked = dynamic(light: 0xD3302C, dark: 0xFF6B66)
     static let hotspot = dynamic(light: 0xD9570F, dark: 0xFF9A3D)
+    /// Devices, and what they opened (#1061).
+    static let devices = dynamic(light: 0x7A3FC4, dark: 0xC79BFF)
     /// On: ad blocking's switch and shield (#956, #974), the Dock's green.
     static let on = dynamic(light: 0x1E8E3E, dark: 0x30D158)
 

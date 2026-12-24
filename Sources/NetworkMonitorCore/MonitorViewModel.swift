@@ -109,6 +109,8 @@ public final class MonitorViewModel: ObservableObject {
     private var filterNames: AnyCancellable?
     /// What the filter blocks or always allows (#114), made in Connections.
     public let firewall = FirewallRules()
+    /// The home's own blocker, for Devices (#1062).
+    public let homeServer = HomeServerController()
     /// The monthly refresh of the country and owner data (#121).
     public let geoData = GeoDataUpdater()
     /// The ad, tracker and malware lists (#176), and what they blocked today.
@@ -336,6 +338,9 @@ public final class MonitorViewModel: ObservableObject {
         self.nettop = nettop ?? NettopStream(sampleInterval: profile.nettopSampleInterval)
         self.tunnelCredit = tunnelCredit
             ?? TunnelCreditor(stream: NettopStream(sampleInterval: profile.nettopSampleInterval, interfaces: .all))
+        homeServer.network = { [weak store] in
+            store.flatMap { $0.currentNetwork.id == NetworkFingerprint.offline.id ? nil : $0.currentNetwork.id }
+        }
         applyFeatures(off: features.off)
         featuresApplied = features.$off.dropFirst().sink { [weak self] off in self?.applyFeatures(off: off) }
     }
@@ -383,6 +388,7 @@ public final class MonitorViewModel: ObservableObject {
                                                       ads: isOn(.ads))
         if metering.isFeatureOn != isOn(.network) { metering.isFeatureOn = isOn(.network) }
         limits.isAllowed = isOn(.network) && isOn(.history)
+        homeServer.setOn(isOn(.devices))
         if !isOn(.connections) { incoming.dismiss() }
         // What's drawn or sent from the property, once it has changed.
         DispatchQueue.main.async { [weak self] in
@@ -1212,6 +1218,7 @@ public final class MonitorViewModel: ObservableObject {
         // computed against the network just joined.
         metering.networkDidChange()
         limits.networkDidChange()
+        homeServer.readNow()
         // After the verdict: the header and the firewall's "on a hotspot" follow
         // it, and read before it they'd describe the network just left until
         // the popover next opened.
@@ -1280,6 +1287,8 @@ public final class MonitorViewModel: ObservableObject {
         guard helper == .done else { return helper }
 
         metering.revertAll()
+        // Its password in the keychain with it.
+        homeServer.disconnect()
         LoginItem.withdraw()
 
         uninstalled = true

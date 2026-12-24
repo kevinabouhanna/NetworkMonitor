@@ -29,7 +29,7 @@ let package = Package(
         .target(
             name: "NetworkMonitorCore",
             dependencies: ["LowDataMode", "ServerDirectory", "FilterProtocol", "FirewallPolicy", "PacketUsage",
-                           "BrowserBridge", "DataTodayWidget", .product(name: "Sparkle", package: "Sparkle")],
+                           "BrowserBridge", "DataTodayWidget", "HomeServer", .product(name: "Sparkle", package: "Sparkle")],
             path: "Sources/NetworkMonitorCore"
         ),
         .executableTarget(
@@ -91,6 +91,13 @@ let package = Package(
         .target(
             name: "FilterProtocol",
             path: "Sources/FilterProtocol"
+        ),
+        // The blocker that answers for the whole home (#1062): its address, what
+        // it's asked, and its log added up into each device's day. Pure
+        // Foundation.
+        .target(
+            name: "HomeServer",
+            path: "Sources/HomeServer"
         ),
         // What may connect (#114): the rules, the mode, and the decision, for
         // the app that keeps them and the filter that applies them. Pure
@@ -199,7 +206,7 @@ let package = Package(
         // never part of the app.
         .executableTarget(
             name: "DesignShots",
-            dependencies: ["NetworkMonitorCore", "FirewallPolicy", "ServerDirectory", "DataTodayWidget"],
+            dependencies: ["NetworkMonitorCore", "FirewallPolicy", "ServerDirectory", "DataTodayWidget", "HomeServer"],
             path: "Sources/DesignShots"
         ),
         // An executable, not a .testTarget: neither XCTest nor swift-testing is
@@ -209,7 +216,7 @@ let package = Package(
             name: "NetworkMonitorTests",
             dependencies: ["NetworkMonitorCore", "HostsFile", "LowDataMode", "ServerDirectory", "FilterProtocol", "PacketUsage",
                            "FirewallPolicy", "HandshakeName", "SiteCertificates", "PageRewriter", "SecureBridge",
-                           "BrowserBridge", "DataTodayWidget", "MobileData", .product(name: "Sparkle", package: "Sparkle")],
+                           "BrowserBridge", "DataTodayWidget", "MobileData", "HomeServer", .product(name: "Sparkle", package: "Sparkle")],
             path: "Sources/NetworkMonitorTests"
         ),
     ]
