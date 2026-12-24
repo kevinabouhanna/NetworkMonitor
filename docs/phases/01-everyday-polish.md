@@ -7,9 +7,8 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
 
 ## The plans
 
-Now, from going through 1.41.0 as a new user (24 Dec 2026, #573): **a new user's first five
-minutes** (#1038). Setup's last step was taller than the screen, the shield had its tick before
-anything was blocked, and opening the app again showed nothing. In 1.41.1 beta 2.
+Next, from going through 1.41.0 as a new user: **a clearer third step, menu bar spacing and site
+names** (#1041): each needs a check or Kevin's choice first.
 
 Now: **1.41.0 for everyone, and the website** (#1020), after Kevin's yes to beta 12 on 24 Dec 2026.
 
@@ -20,6 +19,11 @@ Later, after the data limit (#1012), from Kevin's choice in the iPhone research 
 
 - **At the data limit, only the apps you allow** (#1013): the step after it, once the limit has
   been used for a while. Its design comes first.
+
+Done on 24 Dec 2026, in 1.41.1 beta 2:
+
+- **A new user's first five minutes** (#1038): setup fits the screen and asks before it adds a login
+  item, the shield has its tick only while ads are blocked, and opening the app again opens it.
 
 Done on 24 Dec 2026, in 1.41.1 beta 1:
 
