@@ -12,6 +12,7 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 | 1 | #1020 Release 1.41.0 for everyone, and the website | [Phase 1: Everyday polish](01-everyday-polish.md) |
 | 3 | #606 Keep the tooling and the plan in order | [Phase 5: Releases people check first](05-releases.md) |
 | 4 | #959 The website, version 2: less text, and a page per feature | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
+| 5.65 | #1031 Settings › Appearance: Settings for Live doesn't open at first | [Phase 1: Everyday polish](01-everyday-polish.md) |
 | 9 | #539 Short videos of features on their docs pages | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
 
 ## Later
