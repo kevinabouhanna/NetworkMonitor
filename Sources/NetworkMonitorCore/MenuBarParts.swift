@@ -234,12 +234,12 @@ public enum MenuBarFigureText {
             .joined(separator: L(", "))
         // The one the menu bar shows first: its name isn't in the bar (#1049).
         var tip: [(MenuBarDataCount, String)] = [(.today, L("Today: %@", ByteFormat.bytes(amounts.today)))]
-        if let connection = amounts.connection {
-            tip.append((.connection, L("This connection: %@", ByteFormat.bytes(connection))))
+        if amounts.connection != nil || count == .connection {
+            tip.append((.connection, L("This connection: %@", ByteFormat.bytes(amounts.connection ?? 0))))
         }
         tip.append((.month, L("This month: %@", ByteFormat.bytes(amounts.month))))
-        if count == .allTime, let all = amounts.allTime {
-            tip.append((.allTime, L("All time on this network: %@", ByteFormat.bytes(all))))
+        if count == .allTime {
+            tip.append((.allTime, L("All time on this network: %@", ByteFormat.bytes(amounts.allTime ?? 0))))
         }
         let ordered = tip.filter { $0.0 == count } + tip.filter { $0.0 != count }
         let offline = place.isOffline && (count == .connection || count == .allTime)

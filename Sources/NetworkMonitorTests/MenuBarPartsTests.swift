@@ -104,6 +104,13 @@ func runMenuBarPartsTests() {
             Check.expectEqual(away.label, "Offline")
             Check.expectTrue(away.dimmed)
             Check.expectTrue(away.tooltip.hasPrefix("Offline · This connection: 412.6 MB"), away.tooltip)
+
+            // Nothing to count yet: the bar says 0, and the tooltip says of what (#1049).
+            let none = MenuBarFigureText.DataAmounts(today: 1_000_000, connection: nil, month: 1_000_000, allTime: nil)
+            for (count, name) in [(MenuBarDataCount.connection, "This connection: "), (.allTime, "All time on this network: ")] {
+                let empty = MenuBarFigureText.data(none, count: count, networks: .all, place: place, locale: english)
+                Check.expectTrue(empty.tooltip.hasPrefix(name + empty.figure), empty.tooltip)
+            }
         }
 
         // #956: ad blocking's state, not a count, as a shield's shape.
