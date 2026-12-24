@@ -46,8 +46,8 @@ struct AdsSettingsPane: View {
                     Section {
                         ExplainedRow(L("Block ads and trackers"), Self.listsExplanation, docs: .adsAndTrackers) {
                             Toggle(L("Block ads and trackers"), isOn: Binding(
-                                get: { !firewall.lists.isEmpty },
-                                set: { connections.setLists($0 ? Set(BlocklistTopic.allCases) : []) }))
+                                get: { !firewall.lists.isEmpty && !isOff },
+                                set: { connections.setBlocksAds($0) }))
                                 .toggleStyle(.switch)
                                 .labelsHidden()
                         }
@@ -63,7 +63,7 @@ struct AdsSettingsPane: View {
                     // Not while Ads and Trackers is off (#1045): its proxy, which
                     // makes the certificate macOS asks about, isn't running.
                     EnhancedBlockingSection(enhanced: enhanced, firewall: firewall)
-                        .disabled(filter.featuresOff.contains(.ads))
+                        .disabled(isOff)
                     // Inside pages in Chrome, with the app's rules (#298).
                     BrowserExtensionSection(bridge: browserExtension)
                     // Bringing rules over from uBlock Origin or AdGuard, and
@@ -124,12 +124,16 @@ struct AdsSettingsPane: View {
         return L("%@, %@ made with Block Ad Manually", count, String(hidden))
     }
 
+    /// Switched off whole (#1045), nothing is blocked, whatever is chosen here.
+    private var isOff: Bool { filter.featuresOff.contains(.ads) }
+
     private var status: String {
-        guard !firewall.lists.isEmpty else { return L("Ad blocking is off") }
+        guard !firewall.lists.isEmpty, !isOff else { return L("Ad blocking is off") }
         return L("%@ blocked today", listBlocks.today.formatted())
     }
 
     private var statusDetail: String {
+        if isOff { return Feature.ads.whileOff }
         guard !firewall.lists.isEmpty else { return L("Switch it on below to stop ads, trackers and malware sites in every app.") }
         if PermissionNotice.filter(filter, for: .adBlocking) != nil { return L("Not blocking now: the content filter isn't running.") }
         return L("Ads, trackers and malware sites stopped in every app")

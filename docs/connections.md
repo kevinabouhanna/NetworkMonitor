@@ -597,7 +597,8 @@ Mac's DNS lookups encrypted, over DNS over HTTPS, to **Cloudflare** (1.1.1.1), *
 server, so the internet provider and anyone on the Wi-Fi can read every name looked up.
 
 - **It needs the content filter**, whose system extension carries it as a DNS proxy. macOS asks
-  once to allow it.
+  once to allow it. With Connections and Ads and Trackers both switched off (#1045), it still
+  works by itself, once the filter has been allowed: switched on, it brings the filter back.
 - **Answers come back unchanged**, and the filter still reads their aliases (#255).
 - **Names only the network knows stay on it:** single names like `router`, `.local`, `.lan`,
   `.home`, `.home.arpa`, `.internal`, `.corp`, and reverse lookups of local addresses.

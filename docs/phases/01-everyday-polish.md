@@ -26,6 +26,9 @@ several small ones); next, a beta for Kevin to try:
   Settings › General; off stops the work behind it and keeps what it saved, and the feature stays in
   the sidebar in gray. Setup asks the same question first, in three steps instead of four, then only
   for the permissions those picks can use. Built as Kevin picked in the mockup.
+- **The feature switches and the content filter agree everywhere** (#1057), from the review of the
+  whole release before its beta: ad blocking is offered only while it's switched on, encrypted lookups
+  work by themselves, and nothing asks macOS for a filter that nothing needs.
 
 Done on 24 Dec 2026, in 1.41.1 beta 3:
 

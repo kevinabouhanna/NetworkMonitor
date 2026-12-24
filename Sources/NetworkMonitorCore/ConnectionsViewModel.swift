@@ -222,6 +222,17 @@ public final class ConnectionsViewModel: ObservableObject {
         if !lists.isEmpty { turnOnFilterForRules() }
     }
 
+    /// Block ads and trackers, in Ads and Trackers' settings. On, it switches
+    /// the feature on with it when that's off (#1057): macOS would be asked to
+    /// allow a filter that then blocks nothing. The lists chosen are kept.
+    public func setBlocksAds(_ on: Bool) {
+        guard on else { setLists([]); return }
+        let lists = firewall.lists.isEmpty ? Set(BlocklistTopic.allCases) : firewall.lists
+        firewall.lists = lists
+        monitor.setFeature(.ads, true, asks: false)
+        setLists(lists)
+    }
+
     /// The list holding a named server, for its tag (#176).
     public func listed(_ item: ConnectionsItem) -> BlocklistTopic? {
         guard let name = FirewallRules.serverName(of: item) else { return nil }

@@ -489,10 +489,9 @@ public final class MonitorViewModel: ObservableObject {
         // The filter only while something that's on needs it (#1045).
         filterNeed = Publishers.CombineLatest4(features.$off, metering.$isEnabled, lookups.$state, lookups.$hasResolved)
             .sink { [weak self] off, saves, state, resolved in
-                self?.filter.setNeeded(FeatureSwitches.needsFilter(
-                    off: off, savesData: saves,
-                    // Until it's known, as if on: never off and on at launch.
-                    encryptsLookups: !resolved || EncryptedLookups.isOn(state)), off: off)
+                let need = FeatureSwitches.filterNeed(off: off, savesData: saves,
+                                                      encryptsLookups: resolved ? EncryptedLookups.isOn(state) : nil)
+                self?.filter.setNeeded(need.needed, isKnown: need.isKnown, off: off)
             }
         filter.resume()
         lookups.resume()

@@ -202,6 +202,68 @@ func runFeatureTests() {
             body(model, fake, store)
         }
 
+        Check.test("the filter is switched only on what's known, and stops asking once nothing needs it (#1057)") {
+            typealias Filter = FilterController
+            func settling(_ state: Filter.State, needed: Bool, known: Bool = true, resting: Bool = false) -> Filter.Settling {
+                Filter.settling(state: state, isNeeded: needed, isKnown: known, isResting: resting)
+            }
+            Check.expectEqual(settling(.waitingForApproval, needed: false), .stopAsking)
+            Check.expectEqual(settling(.on, needed: false), .switchOff)
+            Check.expectEqual(settling(.starting, needed: false), .nothing, "each step ends by asking again")
+            Check.expectEqual(settling(.off, needed: true, resting: true), .switchOn)
+            Check.expectEqual(settling(.off, needed: true), .nothing, "one never turned on stays off")
+            Check.expectEqual(settling(.off, needed: true, known: false, resting: true), .nothing, "only assumed, at launch")
+            Check.expectEqual(settling(.on, needed: true, known: false), .nothing)
+
+            let none: Set<Feature> = [.ads, .connections]
+            func need(_ off: Set<Feature>, saves: Bool = false, _ encrypts: Bool?) -> [Bool] {
+                let need = FeatureSwitches.filterNeed(off: off, savesData: saves, encryptsLookups: encrypts)
+                return [need.needed, need.isKnown]
+            }
+            Check.expectEqual(need(none, nil), [true, false], "not known yet")
+            Check.expectEqual(need(none, false), [false, true])
+            Check.expectEqual(need(none, true), [true, true])
+            Check.expectEqual(need([], nil), [true, true], "needed whatever lookups are")
+            Check.expectEqual(need(none, saves: true, nil), [true, true])
+        }
+
+        Check.test("Encrypt lookups can wake a filter that's off only because nothing needs it (#1057)") {
+            func can(_ state: FilterController.State, needed: Bool, resting: Bool) -> Bool {
+                FilterController.canCarryLookups(state: state, isNeeded: needed, isResting: resting)
+            }
+            Check.expectTrue(can(.on, needed: true, resting: false))
+            Check.expectTrue(can(.off, needed: false, resting: true))
+            Check.expectFalse(can(.off, needed: false, resting: false), "never allowed: nothing to wake")
+            Check.expectFalse(can(.off, needed: true, resting: false), "Turn On… is offered instead")
+            Check.expectFalse(can(.waitingForApproval, needed: true, resting: false))
+        }
+
+        Check.test("General offers ad blocking only while it's switched on (#1057)") {
+            Check.expectEqual(SetupChecklist.off([], blocksAds: true), [])
+            let off = SetupChecklist.off([], blocksAds: false)
+            Check.expectEqual(off, [.ads])
+            Check.expectEqual(SetupCopy.filterTitle(off: off), SetupCopy.websitesTitle)
+            Check.expectTrue(SetupChecklist.hasAny(filter: .off, wifi: .allowed, helper: nil, off: off), "website names still are")
+            Check.expectFalse(SetupChecklist.hasAny(filter: .off, wifi: .allowed, helper: nil,
+                                                    off: SetupChecklist.off([.connections], blocksAds: false)))
+        }
+
+        Check.test("Block ads and trackers, in the settings of a switched-off feature, switches it on (#1057)") {
+            world("ads-settings") { model, _, _ in
+                let connections = ConnectionsViewModel(monitor: model, defaults: Check.defaults("features-ads-settings-window"))
+                model.firewall.lists = [.ads]
+                model.setFeature(.ads, false)
+                connections.setBlocksAds(true)
+                Check.expectTrue(model.features.isOn(.ads))
+                Check.expectEqual(model.firewall.lists, [.ads], "the lists chosen are kept")
+                connections.setBlocksAds(false)
+                Check.expectTrue(model.firewall.lists.isEmpty)
+                Check.expectTrue(model.features.isOn(.ads), "off, it's only the blocking")
+                connections.setBlocksAds(true)
+                Check.expectFalse(model.firewall.lists.isEmpty)
+            }
+        }
+
         Check.test("Network off undoes hotspot saving and its limit, and on brings both back") {
             world("network", enabled: true) { model, fake, _ in
                 model.metering.start()

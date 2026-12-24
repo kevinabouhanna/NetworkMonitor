@@ -292,14 +292,12 @@ struct DataColorSection: View {
 
     /// Data used's figure as the menu bar shows it, in one color.
     private func sample(_ color: NSColor, background: Color) -> some View {
-        VStack(alignment: .trailing, spacing: 0) {
-            Text(verbatim: ByteFormat.bytes(1_200_000_000)).foregroundStyle(Color(nsColor: color))
-            Text(L("Today")).foregroundStyle(Color(nsColor: color).opacity(0.72))
-        }
-        .font(.system(size: 10, design: .monospaced))
-        .lineLimit(1).minimumScaleFactor(0.6)
-        .padding(.horizontal, 5).padding(.vertical, 4)
-        .frame(maxWidth: .infinity, alignment: .trailing)
+        Text(verbatim: ByteFormat.bytes(1_200_000_000))
+            .foregroundStyle(Color(nsColor: color))
+            .font(Font(MenuBarPartImage.figureFont))
+            .lineLimit(1).minimumScaleFactor(0.6)
+            .padding(.horizontal, 4)
+            .frame(maxWidth: .infinity, minHeight: 32)
         .background(background)
         .accessibilityHidden(true)
     }
