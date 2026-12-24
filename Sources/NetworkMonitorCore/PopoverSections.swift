@@ -400,7 +400,8 @@ public struct AdBlockingSwitch: View {
             .frame(width: 66, height: 40)
             .disabled(!canBlock)
             .accessibilityValue(spokenState)
-            .help(isOn ? L("Ads, trackers and malware sites are blocked in every app. Click to turn it off.")
+            .help(isOn && filter.state != .on ? line
+                       : isOn ? L("Ads, trackers and malware sites are blocked in every app. Click to turn it off.")
                        : L("Click to block ads, trackers and malware sites in every app."))
         }
     }
