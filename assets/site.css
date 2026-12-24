@@ -296,6 +296,13 @@ footer .row > span a { color: inherit; text-decoration: underline; }
 .brew { margin-top: 28px; color: var(--text-3); font-size: 14px; }
 code { font-family: var(--mono); font-size: .93em; letter-spacing: 0; color: var(--text-2); overflow-wrap: anywhere; }
 
+/* Directory badges, above the footer */
+.featured { padding: 40px 0 56px; text-align: center; }
+.featured h2 { margin: 0 0 24px; font-size: 15px; font-weight: 500; line-height: 1.4; letter-spacing: 0; color: var(--text-2); }
+.featured-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 20px 32px; }
+.featured-row a { display: block; } .featured-row img { display: block; }
+.featured-row a:focus-visible { outline: 2px solid var(--green); outline-offset: 4px; border-radius: 12px; }
+
 /* The other features, at the foot of each page */
 .next { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
 .next a { background: var(--tile); border-radius: 26px; padding: 30px 28px; color: var(--text); transition: background .2s; }
