@@ -52,13 +52,13 @@ icon stays.
   arrows, in one color that follows the menu bar like the icons beside it, the speed test's
   colors while a test shows, and red while **Block Everything** is on. Hold the pointer over
   the icon for the speeds; VoiceOver reads them as above. Click it for the popover on Live.
-- **Data used**: how much data you've used, with what it counts under it. **Count**:
+- **Data used**: how much data you've used, on one line near the clock's size (#1049). **Count**:
   **Today** (since midnight, the popover's Today), **This connection** (this visit to this
   network, the newest row in Usage History's Sessions: it starts over on another network or
   after 30 minutes with no traffic, not at midnight), **This month** (since the 1st) or **All
   time** on this network, as far back as Usage History keeps it. **Networks**: **All**, or
-  **Hotspots only**, which says *Hotspot* under the figure in the hotspot orange. Click it
-  for the popover on Data; hold the pointer over it for today, this connection and this month.
+  **Hotspots only**. Click it for the popover on Data; hold the pointer over it for what it
+  counts, then today, this connection and this month.
 - **Ad blocking**: not a count, a shield that says whether ad blocking is working (#956):
   whole, with a check, while it's on; struck through while it's off or paused. Hold the pointer
   over it, or ask VoiceOver, for its state and until when it's paused. Click it for the popover
@@ -67,8 +67,8 @@ icon stays.
 Every part is drawn in the menu bar's own color, as macOS draws its icons, unless you pick
 one: Live speed's **Speed colors**, and **Data used's color** (#1009): **Menu bar**, one of six
 ready-made colors, or Custom… for your own, drawn darker on a light menu bar so it reads. Data used has the
-sidebar's sign beside it and keeps one width, so nothing beside it shifts as its figure grows. Counting this connection, it keeps
-its last figure, greyed, with *Offline* under it while the Mac isn't connected. VoiceOver
+sidebar's sign right beside it, and its digits are all as wide, so nothing shifts while they change. Counting this connection, it keeps
+its last figure, greyed, while the Mac isn't connected; hold the pointer over it and it says *Offline*. VoiceOver
 reads each part's name, then its figure and what it counts: *Data used, Today, 1.8 GB, on
 every network*.
 
