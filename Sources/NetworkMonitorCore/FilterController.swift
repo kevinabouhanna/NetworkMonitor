@@ -226,6 +226,9 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
     /// False at launch while it's only assumed: enough to leave a running
     /// filter alone, not to switch one on (#1057).
     private var needIsKnown = true
+    /// The extension was allowed once nothing needed it any more (#1057): the
+    /// filter itself is asked for when something does.
+    private var allowedWhileUnneeded = false
 
     /// The features switched off: what they'd say about the filter isn't
     /// said, and an open question of Connections' goes.
@@ -251,8 +254,9 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
     }
 
     /// What brings the filter to what's needed, from where it is.
-    enum Settling: Equatable { case nothing, stopAsking, switchOff, switchOn }
-    static func settling(state: State, isNeeded: Bool, isKnown: Bool, isResting: Bool) -> Settling {
+    enum Settling: Equatable { case nothing, stopAsking, switchOff, switchOn, finishTurningOn }
+    static func settling(state: State, isNeeded: Bool, isKnown: Bool, isResting: Bool,
+                         allowedWhileUnneeded: Bool = false) -> Settling {
         if !isNeeded {
             switch state {
             case .waitingForApproval: return .stopAsking
@@ -260,7 +264,8 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
             default:                  return .nothing
             }
         }
-        return isKnown && isResting && state.canTurnOn ? .switchOn : .nothing
+        guard isKnown, state.canTurnOn else { return .nothing }
+        return isResting ? .switchOn : allowedWhileUnneeded ? .finishTurningOn : .nothing
     }
 
     /// Brings the filter to what's needed. While it's being switched, replaced
@@ -268,11 +273,17 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
     private func settleNeed() {
         guard Self.isBundled, hasResolved, !restarting, swap == nil, !removing else { return }
         let defaults = UserDefaults.standard
-        switch Self.settling(state: state, isNeeded: isNeeded, isKnown: needIsKnown, isResting: isResting) {
+        switch Self.settling(state: state, isNeeded: isNeeded, isKnown: needIsKnown, isResting: isResting,
+                              allowedWhileUnneeded: allowedWhileUnneeded) {
         case .nothing:
             return
         case .stopAsking:
             cancelWaiting()
+        case .finishTurningOn:
+            Self.log.notice("the filter is needed again, and already allowed; turning it on")
+            allowedWhileUnneeded = false
+            state = .starting
+            enableFilter()
         case .switchOff:
             Self.log.notice("nothing on needs the filter; switching it off")
             defaults.set(true, forKey: Self.restingKey)
@@ -382,6 +393,7 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
     public func turnOn() {
         guard Self.isBundled, Self.isInApplications, isNeeded else { return }
         cancelledRequest = nil
+        allowedWhileUnneeded = false
         UserDefaults.standard.removeObject(forKey: Self.restingKey)
         state = .starting
         removing = false
@@ -504,7 +516,7 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
             cancelledRequest = nil
             // Nothing on needs it any more: the filter itself isn't asked
             // for until something does (#1057).
-            if isNeeded { enableFilter() }
+            if isNeeded { enableFilter() } else { allowedWhileUnneeded = true }
             return
         }
         guard request === activeRequest else { return }
@@ -523,6 +535,7 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
         } else if isNeeded {
             enableFilter()
         } else {
+            allowedWhileUnneeded = true
             state = Self.offState
         }
     }

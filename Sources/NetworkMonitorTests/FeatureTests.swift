@@ -214,6 +214,11 @@ func runFeatureTests() {
             Check.expectEqual(settling(.off, needed: true), .nothing, "one never turned on stays off")
             Check.expectEqual(settling(.off, needed: true, known: false, resting: true), .nothing, "only assumed, at launch")
             Check.expectEqual(settling(.on, needed: true, known: false), .nothing)
+            for (state, needed, expected) in [(.off, true, .finishTurningOn), (.off, false, .nothing), (.on, true, .nothing)]
+                as [(Filter.State, Bool, Filter.Settling)] {
+                Check.expectEqual(Filter.settling(state: state, isNeeded: needed, isKnown: true, isResting: false,
+                                                  allowedWhileUnneeded: true), expected, "allowed late, \(state), \(needed)")
+            }
 
             let none: Set<Feature> = [.ads, .connections]
             func need(_ off: Set<Feature>, saves: Bool = false, _ encrypts: Bool?) -> [Bool] {
@@ -236,6 +241,9 @@ func runFeatureTests() {
             Check.expectFalse(can(.off, needed: false, resting: false), "never allowed: nothing to wake")
             Check.expectFalse(can(.off, needed: true, resting: false), "Turn On… is offered instead")
             Check.expectFalse(can(.waitingForApproval, needed: true, resting: false))
+            Check.expectTrue(EncryptedLookups.canSwitch(.on, filterCanCarry: false), "on, it can always be switched off")
+            Check.expectFalse(EncryptedLookups.canSwitch(.off, filterCanCarry: false))
+            Check.expectFalse(EncryptedLookups.canSwitch(.starting, filterCanCarry: true))
         }
 
         Check.test("General offers ad blocking only while it's switched on (#1057)") {

@@ -86,7 +86,7 @@ struct ConnectionsSettingsPane: View {
                 Toggle(L("Encrypt lookups"), isOn: Binding(get: { lookups.isOn }, set: { lookups.setOn($0) }))
                     .toggleStyle(.switch)
                     .labelsHidden()
-                    .disabled(!filter.canCarryLookups || lookups.state == .starting)
+                    .disabled(!EncryptedLookups.canSwitch(lookups.state, filterCanCarry: filter.canCarryLookups))
             }
             LabeledContent(L("Sent to")) {
                 Picker(L("Sent to"), selection: $lookups.resolverID) {
@@ -125,7 +125,7 @@ struct ConnectionsSettingsPane: View {
             }
             return filter.isNeeded
                 ? L("Needs the content filter on, which comes with it.")
-                : L("Switch on Connections or Ads and Trackers first: macOS then asks you to allow the content filter, which this needs.")
+                : L("Switch on Connections or Ads and Trackers first, then allow the content filter, which this needs.")
         }
     }
 
