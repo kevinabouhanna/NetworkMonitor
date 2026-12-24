@@ -14,12 +14,6 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 | 4 | #959 The website, version 2: less text, and a page per feature | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
 | 9 | #539 Short videos of features on their docs pages | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
 
-## Next
-
-| Order | Plan | Phase |
-|---|---|---|
-| 2.5 | #1045 Turn off the features you don't use, in Settings and in setup | [Phase 1: Everyday polish](01-everyday-polish.md) |
-
 ## Later
 
 | Order | Plan | Phase |
