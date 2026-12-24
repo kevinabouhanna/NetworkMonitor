@@ -20,6 +20,8 @@
     { "en": "Connections", "text": "连接", "everywhere": true, "note": "the section; also a connection in running text" },
     { "en": "Ads and Trackers", "text": "广告与跟踪器", "note": "the section's name. In running text, ads and trackers is 广告和跟踪器" },
     { "en": "Network", "text": "网络", "note": "the section" },
+    { "en": "Devices", "text": "设备", "note": "the section: every device at home (#1062)" },
+    { "en": "Home server", "text": "家庭服务器", "note": "the computer at home that runs the blocker (#1062)" },
     { "en": "Settings", "text": "设置", "everywhere": true },
     { "en": "Speed test", "text": "网速测试", "everywhere": true },
     { "en": "Live", "text": "实时", "note": "the popover's line of the live speeds above its buttons, and its view: the graph, the apps using the network now and the speed test (#802)" },

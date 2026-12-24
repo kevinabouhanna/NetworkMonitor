@@ -42,6 +42,17 @@
 	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
 	<string>NetworkMonitor uses Location to read your Wi-Fi network's name, for Usage History, and to find which country your Mac is in, for the Connections map. It keeps only the country.</string>
 
+	<!-- Asked by macOS the first time Devices reaches a home server that isn't
+	     this Mac (#1062), and never otherwise. Its own page is often plain
+	     http; HomeAddress takes that only for an address at home. -->
+	<key>NSLocalNetworkUsageDescription</key>
+	<string>NetworkMonitor uses your local network to read your home server, for Devices, once you connect one.</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsLocalNetworking</key>
+		<true/>
+	</dict>
+
 	<key>NSHumanReadableCopyright</key>
 	<string>© 2026 Kevin Abouhanna</string>
 	<key>NSSupportsAutomaticTermination</key>

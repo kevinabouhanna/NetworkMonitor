@@ -48,7 +48,7 @@ send traffic.
 
 ## What it sends
 
-Five things, and nothing else:
+Six things, and nothing else:
 
 - **The speed test, when you start it.** It runs `networkQuality`, the tool Apple ships
   with every Mac, against Apple's own test servers.
@@ -98,6 +98,11 @@ Five things, and nothing else:
   9.9.9.9, 8.8.8.8 or 223.5.5.5, port 443) and closes it at once. Nothing is sent over it. It
   replaces pinging the router, which macOS counts as using the local network.
 
+- **Your home server, only once you've connected one** (#1062): while [Devices](devices.md) is on
+  screen, the app asks the AdGuard Home you typed the address of for its state, its named devices
+  and today's lookups, with your user name and password. Only that address, and without https only
+  at home, on the network you connected it on. The answers are kept in memory only.
+
 There is no analytics, no telemetry, no crash reporting and no account.
 
 Other speed test services were considered and turned down. One of them publishes
@@ -116,7 +121,8 @@ Everything stays on your Mac:
 | Today's figures for the Data Today widget, and the icons of today's top apps, while a widget is out (#108) | `~/Library/Application Support/NetworkMonitor/Widgets/` |
 | The content filter's copy of your rules and of that data | its own container, which macOS removes with it |
 | The helper's own undo records (only with the helper) | `/Library/Application Support/NetworkMonitor/` |
-| Your settings | the app's preferences (`com.kevinabouhanna.NetworkMonitor`) |
+| Your settings, with your home server's address and user name | the app's preferences (`com.kevinabouhanna.NetworkMonitor`) |
+| Your home server's password (#1062) | your login keychain, as *NetworkMonitor home server* |
 
 The speed test works in a temporary folder that is deleted as soon as the result is
 read. The last result is kept in memory only, and dropped when you change network.
@@ -165,7 +171,9 @@ it every server your Mac talks to. The data is
 - **Notifications**, to tell you when a new device reaches this Mac (#955), and when a network's [data limit](hotspot-mode.md#a-data-limit) is
   at 80% and used up (#1012). macOS asks the first time one is due, or when you set a limit. Say no, or switch it off in Connections' settings, and a line in
   Connections and the popover still says it; what's left of a limit stays on the Network page.
-- **Nothing else, normally.** No Local Network, no Accessibility, no Full Disk Access.
+- **Local Network, only if you connect a [home server](devices.md)** (#1062) that isn't this Mac:
+  macOS may ask the first time the app reaches it.
+- **Nothing else, normally.** no Accessibility, no Full Disk Access.
 - **A helper, once, if you choose it.** Switching on Hotspot mode offers a small helper, and
   so does **Allow Helper…** on the Network page with Hotspot mode off (#848),
   which macOS lists under NetworkMonitor in System Settings › General › Login Items &

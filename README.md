@@ -77,13 +77,13 @@ Right-click the menu bar readout and choose **Uninstall NetworkMonitor…**, or 
 
 - **Click** the readout for today, this week or this month: the data your apps used, who they connected to, the ads blocked, and the network you're on.
 - **Right-click** it for the speed test, Block Everything, Usage History, Connections, Ads and Trackers, Network, Settings, About, Check for Updates, Uninstall and Quit.
-- **The main window** has a sidebar: Usage History, Connections, Ads and Trackers and Network, with Settings at the bottom. The gear in each section's toolbar holds that section's settings.
+- **The main window** has a sidebar: Usage History, Connections, Ads and Trackers, Devices and Network, with Settings at the bottom. The gear in each section's toolbar holds that section's settings.
 
 ## 📚 Learn more
 
 The [docs](docs/README.md) explain how every feature works, and why. They're also on the [wiki](https://github.com/kevinabouhanna/NetworkMonitor/wiki).
 
-- **Using it:** [installing](docs/installing.md) · [features](docs/features.md) · [Connections](docs/connections.md) · [Usage History](docs/usage-history.md) · [speed test](docs/speed-test.md) · [Hotspot mode](docs/hotspot-mode.md) · [accuracy and battery](docs/accuracy-and-battery.md) · [privacy](docs/privacy.md)
+- **Using it:** [installing](docs/installing.md) · [features](docs/features.md) · [Connections](docs/connections.md) · [Devices](docs/devices.md) · [Usage History](docs/usage-history.md) · [speed test](docs/speed-test.md) · [Hotspot mode](docs/hotspot-mode.md) · [accuracy and battery](docs/accuracy-and-battery.md) · [privacy](docs/privacy.md)
 - **Working on it:** [architecture](docs/architecture.md) · [building and releasing](docs/development.md) · [decisions](docs/decisions.md) · [roadmap](docs/roadmap.md)
 
 ## 🤝 Contributing

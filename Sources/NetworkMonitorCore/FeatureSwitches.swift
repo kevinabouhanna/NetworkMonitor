@@ -6,7 +6,7 @@ import Foundation
 /// doesn't want it, or has another app for it. Live isn't one: the app is
 /// always at least the speed now and who's using it.
 public enum Feature: String, CaseIterable, Identifiable {
-    case history, connections, ads, network
+    case history, connections, ads, devices, network
 
     public var id: String { rawValue }
 
@@ -16,6 +16,7 @@ public enum Feature: String, CaseIterable, Identifiable {
         case .history:     return .history
         case .connections: return .connections
         case .ads:         return .ads
+        case .devices:     return .devices
         case .network:     return .network
         }
     }
@@ -32,6 +33,7 @@ public enum Feature: String, CaseIterable, Identifiable {
         case .history:     return L("How much data each app used, by day, week, month or year.")
         case .connections: return L("Which companies and countries your apps talk to, and blocking them.")
         case .ads:         return L("Blocks ads and trackers in every app. Leave it off if you use another blocker.")
+        case .devices:     return L("What every device at home looks up, and what was blocked. Needs a home server.")
         case .network:     return L("Uses less data on a hotspot, and warns you at a limit you set.")
         case .settings:    return ""
         }
@@ -43,6 +45,7 @@ public enum Feature: String, CaseIterable, Identifiable {
         case .history:     return L("Nothing new is recorded; what was saved is kept.")
         case .connections: return L("Nothing new is recorded, and your blocking rules are paused.")
         case .ads:         return L("Nothing is blocked or downloaded; your lists and rules are kept.")
+        case .devices:     return L("Your home server isn't asked for anything; it goes on blocking.")
         case .network:     return L("Hotspot saving and data limits are stopped.")
         }
     }

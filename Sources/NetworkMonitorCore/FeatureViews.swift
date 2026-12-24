@@ -117,7 +117,7 @@ struct FeatureCards: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            ForEach(MainSection.features) { section in
+            ForEach(MainSection.inSetup) { section in
                 if let feature = section.feature {
                     let on = features.isOn(feature)
                     Button { state.toggle(feature) } label: { card(section, on: on) }
@@ -181,7 +181,7 @@ struct SetupSummary: View {
     let colors: MenuBarColors?
 
     var body: some View {
-        let shown = MainSection.features.filter { features.isOn($0.feature) }
+        let shown = MainSection.inSetup.filter { features.isOn($0.feature) }
         VStack(alignment: .leading, spacing: 10) {
             ForEach(shown) { section in
                 if section != shown.first { Divider() }

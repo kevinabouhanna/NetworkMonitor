@@ -108,6 +108,8 @@ if [ "$PURGE" -eq 1 ]; then
   echo "==> Purging usage history and settings"
   rm -rf "$STATE"
   defaults delete "$BUNDLE_ID" 2>/dev/null || true
+  # The home server's password, one per server connected (#1062).
+  while security delete-generic-password -s "NetworkMonitor home server" >/dev/null 2>&1; do :; done
 else
   echo "==> Keeping usage history at:"
   echo "    ${STATE}"

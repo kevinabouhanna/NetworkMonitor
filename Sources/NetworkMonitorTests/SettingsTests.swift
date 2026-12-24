@@ -9,10 +9,10 @@ func runSettingsTests() {
         // One window (#436): the sections in the popover's order, Live first
         // (#812), and Settings at the bottom of the sidebar, in place of a
         // Settings window.
-        Check.test("the sidebar runs Live and the four sections, then Settings") {
+        Check.test("the sidebar runs Live and the five sections, then Settings") {
             Check.expectEqual(MainSection.allCases.map(\.rawValue),
-                              ["live", "history", "connections", "ads", "network", "settings"])
-            Check.expectEqual(MainSection.features, [.live, .history, .connections, .ads, .network])
+                              ["live", "history", "connections", "ads", "devices", "network", "settings"])
+            Check.expectEqual(MainSection.features, [.live, .history, .connections, .ads, .devices, .network])
         }
 
         // A missing symbol draws an empty sidebar row, silently.

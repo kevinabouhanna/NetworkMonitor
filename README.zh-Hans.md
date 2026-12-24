@@ -77,13 +77,13 @@ brew install --cask kevinabouhanna/tap/networkmonitor
 
 - <strong>点按</strong>读数，可查看今天、本周或本月的情况：你的应用用掉的数据、它们连接了谁、拦截了多少次广告，以及你正在使用的网络。
 - <strong>右键点按</strong>读数，可使用测试网速、全部阻止、流量历史、连接、广告与跟踪器、网络、设置、关于、检查更新、卸载和退出。
-- <strong>主窗口</strong>有一个边栏：流量历史、连接、广告与跟踪器和网络，“设置”位于底部。每个部分工具栏中的齿轮图标里是该部分自己的设置。
+- <strong>主窗口</strong>有一个边栏：流量历史、连接、广告与跟踪器、设备和网络，“设置”位于底部。每个部分工具栏中的齿轮图标里是该部分自己的设置。
 
 ## 📚 了解更多
 
 [文档](docs/zh-Hans/README.md)介绍了每项功能是如何工作的，以及为什么这样设计。这些内容也在 [Wiki](https://github.com/kevinabouhanna/NetworkMonitor/wiki) 上。
 
-- <strong>使用：</strong>[安装](docs/zh-Hans/installing.md) · [功能](docs/zh-Hans/features.md) · [连接](docs/zh-Hans/connections.md) · [流量历史](docs/zh-Hans/usage-history.md) · [网速测试](docs/zh-Hans/speed-test.md) · [热点模式](docs/zh-Hans/hotspot-mode.md) · [统计准确性与耗电量](docs/zh-Hans/accuracy-and-battery.md) · [隐私](docs/zh-Hans/privacy.md)
+- <strong>使用：</strong>[安装](docs/zh-Hans/installing.md) · [功能](docs/zh-Hans/features.md) · [连接](docs/zh-Hans/connections.md) · [设备](docs/zh-Hans/devices.md) · [流量历史](docs/zh-Hans/usage-history.md) · [网速测试](docs/zh-Hans/speed-test.md) · [热点模式](docs/zh-Hans/hotspot-mode.md) · [统计准确性与耗电量](docs/zh-Hans/accuracy-and-battery.md) · [隐私](docs/zh-Hans/privacy.md)
 - <strong>开发（英文）：</strong>[架构](docs/architecture.md) · [构建与发布](docs/development.md) · [决策](docs/decisions.md) · [路线图](docs/roadmap.md)
 
 ## 🤝 参与贡献

@@ -796,7 +796,7 @@ func runAccessibilityTests() {
                     let read = AccessibilityAudit.readingOrderOwnWindow(titled: welcome.window.title)
                     let cards: [String]
                     switch step {
-                    case .features:  cards = MainSection.features.map(\.title)
+                    case .features:  cards = MainSection.features.filter { $0 != .devices }.map(\.title)
                     case .placement: cards = AppPlacement.allCases.map(\.label) + [L("Preview of your menu bar and Dock")]
                     // What it ends on (#1045): ad blocking named with its
                     // state, and the way to Settings.
@@ -975,6 +975,24 @@ func runAccessibilityTests() {
                 main.showSettings()
                 checkMain("\(section.title) › settings")
             }
+            // Devices as it's connected, and as it isn't (#1062).
+            for (name, show) in homePreviews() {
+                main.show(.devices)
+                show(model.homeServer)
+                checkMain("Devices, \(name)")
+                if name == "connected" {
+                    Check.test("Devices reads each device with what was blocked\(language) (#1062)") {
+                        settle { namesNow().contains("Kitchen TV") }
+                        let read = AccessibilityAudit.readingOrderOwnWindow(titled: window.title)
+                        Check.expectTrue(read.contains { $0.contains("Kitchen TV") && $0.contains(L("%@ blocked of %@ lookups", "3", "12")) },
+                                         "no Kitchen TV with its figures in \(read)")
+                        Check.expectTrue(read.contains { $0.contains("site0.example") }, "no site in \(read)")
+                    }
+                    main.showSettings()
+                    checkMain("Devices › settings, connected")
+                }
+            }
+            model.homeServer.showForPictures(.notConnected)
             // Switched off (#1045): gray and Off in the sidebar, a page that
             // says so with Turn On, and its settings behind the gear as ever.
             for feature in Feature.allCases {

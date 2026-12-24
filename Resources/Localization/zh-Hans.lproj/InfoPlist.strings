@@ -2,3 +2,5 @@
 "NSLocationUsageDescription" = "NetworkMonitor 使用定位服务读取你的 Wi-Fi 网络名称，用于“流量历史”；并确定你的 Mac 所在的国家或地区，用于“连接”地图。它只保留国家或地区。";
 "NSLocationWhenInUseUsageDescription" = "NetworkMonitor 使用定位服务读取你的 Wi-Fi 网络名称，用于“流量历史”；并确定你的 Mac 所在的国家或地区，用于“连接”地图。它只保留国家或地区。";
 "NSLocationAlwaysAndWhenInUseUsageDescription" = "NetworkMonitor 使用定位服务读取你的 Wi-Fi 网络名称，用于“流量历史”；并确定你的 Mac 所在的国家或地区，用于“连接”地图。它只保留国家或地区。";
+/* The Local Network question's text (#1062). */
+"NSLocalNetworkUsageDescription" = "NetworkMonitor 使用你的本地网络读取你的家庭服务器，用于“设备”，仅在你连接服务器之后。";

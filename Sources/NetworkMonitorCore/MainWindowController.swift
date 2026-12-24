@@ -9,10 +9,13 @@ import SwiftUI
 /// Then Settings, pinned to the bottom of the sidebar: what applies to the
 /// whole app, and a way to each section's own settings.
 public enum MainSection: String, CaseIterable, Identifiable {
-    case live, history, connections, ads, network, settings
+    case live, history, connections, ads, devices, network, settings
 
-    /// The five that show what happens, with settings of their own.
-    public static var features: [MainSection] { [.live, .history, .connections, .ads, .network] }
+    /// The six that show what happens, with settings of their own.
+    public static var features: [MainSection] { [.live, .history, .connections, .ads, .devices, .network] }
+    /// What setup offers: not Devices, which does nothing until it's
+    /// connected to a server at home (#1062).
+    static var inSetup: [MainSection] { features.filter { $0 != .devices } }
 
     public var id: String { rawValue }
 
@@ -22,6 +25,7 @@ public enum MainSection: String, CaseIterable, Identifiable {
         case .history:     return L("Usage History")
         case .connections: return L("Connections")
         case .ads:         return L("Ads and Trackers")
+        case .devices:     return L("Devices")
         case .network:     return L("Network")
         case .settings:    return L("Settings")
         }
@@ -36,6 +40,7 @@ public enum MainSection: String, CaseIterable, Identifiable {
         case .history:     return AppPalette.data
         case .connections: return AppPalette.connections
         case .ads:         return AppPalette.blocked
+        case .devices:     return AppPalette.devices
         case .network:     return .primary
         case .settings:    return .secondary
         }
@@ -47,6 +52,7 @@ public enum MainSection: String, CaseIterable, Identifiable {
         case .history:     return "chart.bar.xaxis"
         case .connections: return "globe"
         case .ads:         return "shield.lefthalf.filled"
+        case .devices:     return "house"
         case .network:     return "wifi"
         case .settings:    return "gearshape"
         }
@@ -85,6 +91,10 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
     public let ads: AdsWindowController
     private let network: NSViewController
     private let networkToolbar = NSToolbar(identifier: "Main.network")
+    /// Every device at home (#1062), read only while it's on screen.
+    private let devices: NSViewController
+    private let devicesToolbar = NSToolbar(identifier: "Main.devices")
+    private let home: HomeServerController
     /// Live (#812): the speeds now, the apps and the speed test.
     private let live: NSViewController
     private let liveToolbar = NSToolbar(identifier: "Main.live")
@@ -152,6 +162,10 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
                                                                     filter: model.filter).localizedRoot())
         networkHost.sizingOptions = []
         network = networkHost
+        home = model.homeServer
+        let devicesHost = NSHostingController(rootView: DevicesView(home: model.homeServer).localizedRoot())
+        devicesHost.sizingOptions = []
+        devices = devicesHost
         let liveHost = NSHostingController(rootView: LivePageView(live: model.live, colors: model.menuBarColors,
                                                                   speedTest: model.speedTest,
                                                                   icon: model.icon(forApp:name:bundlePath:))
@@ -185,6 +199,8 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
                                                listBlocks: model.listBlocks,
                                                browserExtension: model.browserExtension, onOpenAds: { go(.ads) },
                                                onShowRules: { go(.ads); adsModel.tab = .rules }))
+            case .devices:
+                view = AnyView(DevicesSettingsPane(home: model.homeServer, onOpen: { go(.devices) }))
             case .live:
                 // How the popover shows the speed test, which runs in Live
                 // (#812).
@@ -245,7 +261,7 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
         window.toolbarStyle = .unified
         window.setFrameAutosaveName("Main")
 
-        for toolbar in [liveToolbar, networkToolbar, offToolbar, settingsToolbar, generalToolbar] {
+        for toolbar in [liveToolbar, networkToolbar, devicesToolbar, offToolbar, settingsToolbar, generalToolbar] {
             toolbar.delegate = self
             toolbar.displayMode = .iconOnly
             toolbar.allowsUserCustomization = false
@@ -293,6 +309,7 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
         if openSection == .connections { connectionsModel.windowIsVisible = visible }
         onLiveShown(openSection == .live && !navigation.showsSettings && visible)
         onNetworkShown(openSection == .network && !navigation.showsSettings && visible)
+        home.setShown(openSection == .devices && !navigation.showsSettings && visible)
         let preview = openSection == .settings && !navigation.showsSettings && visible
             && appearance.page == .appearance && AppPlacementSetting.shared.placement.showsMenuBar
         if preview != popoverPreviewShown {
@@ -365,7 +382,7 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
         case .history:     history.search.begin()
         case .connections: connections.search.begin()
         case .ads:         ads.search.begin()
-        case .live, .network, .settings: break
+        case .live, .devices, .network, .settings: break
         }
     }
 
@@ -449,6 +466,9 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
         case .ads:
             container.show(ads.content)
             use(ads.toolbar)
+        case .devices:
+            container.show(devices)
+            use(devicesToolbar)
         case .network:
             container.show(network)
             use(networkToolbar)
@@ -497,7 +517,7 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
         case .history:     history.windowDidShow(fresh: fresh)
         case .connections: connections.windowDidShow(fresh: fresh); updateVisibility()
         case .ads:         ads.windowDidShow(fresh: fresh)
-        case .live:        updateVisibility()
+        case .live, .devices: updateVisibility()
         case .network, .settings: break
         }
     }
@@ -509,6 +529,7 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
         case .ads:         ads.windowWillClose()
         case .live:        onLiveShown(false)
         case .network:     onNetworkShown(false)
+        case .devices:     home.setShown(false)
         case .settings, .none: break
         }
     }
@@ -518,7 +539,7 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
         case .history:     historyModel.refreshToday()
         case .ads:         adsModel.reloadToday(); glance.refresh()
         case .connections: glance.refresh()
-        case .live, .network, .settings: break
+        case .live, .devices, .network, .settings: break
         }
     }
 
@@ -914,6 +935,7 @@ enum MainMetrics {
         case .connections: return sidebar + ConnectionsMetrics.minWidth
         case .ads:         return sidebar + AdsMetrics.minWidth
         case .history:     return sidebar + HistoryMetrics.windowMinWidth
+        case .devices:     return sidebar + DevicesMetrics.minWidth
         case .network:     return sidebar + 560
         case .settings:    return sidebar + SettingsMetrics.paneWidth
         }

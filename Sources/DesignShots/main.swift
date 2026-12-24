@@ -1,6 +1,7 @@
 import AppKit
 import ScreenCaptureKit
 import FirewallPolicy
+import HomeServer
 import NetworkMonitorCore
 import ServerDirectory
 import SwiftUI
@@ -104,6 +105,29 @@ let only = argument("--only").map { Set($0.split(separator: ",").map(String.init
 // MARK: The dataset
 
 /// Settings of its own: this bundle's domain, never the app's.
+/// A made-up home's day, for Devices.
+func homeDay() -> HomeReport {
+    var day = HomeDay(containing: Date())
+    let start = Int(day.start.timeIntervalSince1970)
+    let homes: [(String, Int, Int, [String], [String])] = [
+        ("Living room TV", 420, 3, ["video.example", "images.example"], ["ads.tv.example", "metrics.tv.example"]),
+        ("Mia's iPhone", 510, 6, ["chat.example", "news.example", "maps.example"], ["tracker.example"]),
+        ("PlayStation", 160, 9, ["games.example"], ["telemetry.example"]),
+        ("Tablet", 230, 8, ["books.example", "video.example"], ["ads.example"]),
+        ("", 40, 40, ["time.example"], []),
+    ]
+    for (index, home) in homes.enumerated() {
+        let (name, count, every, open, blocked) = home
+        day.add((0..<count).map { n in
+            let isBlocked = !blocked.isEmpty && n % every == 0
+            let sites = isBlocked ? blocked : open
+            return HomeLookup(time: LogTime(seconds: start + 25_200 + (n * 137) % 50_400), device: "192.168.1.\(30 + index)", name: name,
+                              site: sites[n % sites.count], outcome: isBlocked ? .blocked : .opened)
+        }, named: [:])
+    }
+    return day.report
+}
+
 guard Bundle.main.bundleIdentifier == "com.networkmonitor.designshots" else {
     FileHandle.standardError.write("run it from build/DesignShots.app (make design-shots)\n".data(using: .utf8)!)
     exit(2)
@@ -938,6 +962,22 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
     shootAtMinimum("live-min", settle: 1.5)
     main.show(.settings)
     shootAtMinimum("settings-min")
+    // Devices (#1062): before it's connected, connected, and with the server off.
+    main.show(.devices)
+    shoot("devices-first")
+    for (name, state) in [("connected", HomeServerController.State.connected),
+                          ("stopped", .failing(.noAnswer, since: Date().addingTimeInterval(-720)))] {
+        guard case .success(let address) = HomeAddress.read("192.168.1.20:3000") else { break }
+        world.model.homeServer.showForPictures(state, report: homeDay(), address: address)
+        shoot("devices-\(name)")
+        if name == "connected" {
+            shootAtMinimum("devices-min")
+            main.showSettings()
+            shoot("devices-settings")
+            main.show(.devices)
+        }
+    }
+    world.model.homeServer.showForPictures(.notConnected)
     main.show(.network)
     shoot("network")
     // With a data limit (#1012).

@@ -728,6 +728,23 @@ protocol's last character (`tcp6`, `udp6`, `quic6`), an IPv4-mapped peer
 content filter (#128). Without it, a server is its address, and a network that hosts
 other companies is marked as a host rather than taken for the company behind the traffic.
 
+## Devices and the home server
+
+Devices (#1062) reads AdGuard Home over its own HTTP interface, from `Sources/HomeServer`,
+which is pure Foundation and knows nothing of the app:
+
+1. **`HomeAddress`** takes what's typed. Plain http is only for an address that can be nowhere
+   but at home, since the password goes with every question.
+2. **`AdGuardHome`** asks: no redirects, no proxy, nothing cached. Each way it can fail is a
+   `HomeError` of its own. `HomeBlocker` is what any other blocker has to answer.
+3. **`HomeReader`** pages back through the query log to midnight once, then reads only what's
+   new, and `HomeDay` adds it up per device. In memory only.
+
+`HomeServerController`, in the app, keeps the address in the preferences and the password in the
+login keychain. It reads every 10 seconds while Devices is on screen, and over http only on the
+network it was connected on, looked up afresh before each reading. A refused password stops it until someone asks again, as AdGuard Home
+locks an address out after a few.
+
 ## The Data Today widget
 
 The widget (#108) is a WidgetKit extension, `Contents/PlugIns/NetworkMonitorWidgets.appex`,
