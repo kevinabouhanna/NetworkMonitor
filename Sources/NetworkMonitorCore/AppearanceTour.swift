@@ -24,7 +24,7 @@ struct AppearanceNames: View {
             FlowLayout(spacing: 6, lineSpacing: 6) {
                 if placement.placement.showsMenuBar {
                     group(L("Menu bar"))
-                    ForEach(MenuBarPart.allCases) { part in
+                    ForEach(placement.partChoices) { part in
                         chip(part.title, pick: .part(part), group: L("Menu bar"),
                              isOn: placement.parts.contains(part))
                     }

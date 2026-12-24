@@ -39,7 +39,7 @@ func runAccessibilityTests() {
         let metering = MeteringController(store: store,
                                           journal: SuppressionJournal(url: dir.appendingPathComponent("journal.json")),
                                           suppressors: [], defaults: defaults)
-        let model = MonitorViewModel(store: store, metering: metering)
+        let model = MonitorViewModel(store: store, metering: metering, features: FeatureSwitches(defaults: defaults))
         let connections = ConnectionsViewModel(monitor: model, defaults: defaults)
         /// A phone's hotspot with 5.7 GB of 10 used, for the data limit (#1012).
         let phone = ConnectionStatus.make(
@@ -117,6 +117,13 @@ func runAccessibilityTests() {
             }
             func namesNow() -> [String] { AccessibilityAudit.namesOwnWindow(titled: window.title) }
             func outlineNow() -> [String] { AccessibilityAudit.outlineOwnWindow(titled: window.title) }
+            /// Waited for, not timed: a slow Mac takes a while to fade one
+            /// page into the next, and both are read until it has.
+            func settle(until done: () -> Bool) {
+                let end = Date().addingTimeInterval(8)
+                RunLoop.main.run(until: Date().addingTimeInterval(0.3))
+                while !done(), Date() < end { RunLoop.main.run(until: Date().addingTimeInterval(0.2)) }
+            }
 
             main.show(.connections)
             checkMain("Connections")
@@ -140,9 +147,10 @@ func runAccessibilityTests() {
             // sidebar, the section's toolbar and the section's own controls,
             // through the split view the parts were once checked apart for.
             Check.test("The main window reads as one: sidebar, toolbar and section\(language)") {
-                RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                let wanted = MainSection.allCases.map(\.title) + [L("View"), L("Period"), L("Show")]
+                settle { Set(wanted).isSubset(of: namesNow()) }
                 let names = namesNow()
-                for name in MainSection.allCases.map(\.title) + [L("View"), L("Period"), L("Show")] {
+                for name in wanted {
                     Check.expectTrue(names.contains(name), "the main window has no \(name) in \(names)")
                 }
             }
@@ -607,7 +615,7 @@ func runAccessibilityTests() {
                 for (dy, dx) in places {
                     main.show(.settings)
                     RunLoop.main.run(until: Date().addingTimeInterval(0.4))
-                    click(MainSection.history.title, dy: dy, dx: dx)
+                    click(L("%@ Settings", MainSection.history.title), dy: dy, dx: dx)
                     Check.expectEqual(main.section, .history, "General's Usage History didn't answer a click \(Int(dy)) points from its middle")
                 }
             } }
@@ -771,7 +779,7 @@ func runAccessibilityTests() {
             // The welcome window (#134), with its update switch (#710).
             // Its first two steps (#940): each card named, with its number
             // or whether it's chosen.
-            for step in [OnboardingStep.parts, .placement, .look] {
+            for step in [OnboardingStep.features, .placement, .finish] {
                 Check.test("The welcome window's \(step) step names everything VoiceOver reads\(language)") {
                     let welcome = WelcomeWindowController(filter: model.filter, wifiNames: model.wifiNames,
                                                           updates: model.updates, model: model)
@@ -785,20 +793,18 @@ func runAccessibilityTests() {
                     }
                     for problem in problems { Check.expectTrue(false, problem.description) }
                     let names = AccessibilityAudit.namesOwnWindow(titled: welcome.window.title)
+                    let read = AccessibilityAudit.readingOrderOwnWindow(titled: welcome.window.title)
                     let cards: [String]
                     switch step {
-                    case .parts:     cards = MenuBarPart.allCases.map(\.title)
-                    case .placement: cards = AppPlacement.allCases.map(\.label)
-                    // Make it yours (#974): the popover's views, each named,
-                    // with a menu bar; what the Dock icon shows, with a Dock.
-                    default:
-                        let placement = AppPlacementSetting.shared
-                        cards = (placement.placement.showsMenuBar
-                                 ? PopoverSection.allCases.map { L("Show %@ in the popover", $0.title) } : [])
-                            + (placement.placement.showsDock ? [L("Dock icon shows")] : [])
+                    case .features:  cards = MainSection.features.map(\.title)
+                    case .placement: cards = AppPlacement.allCases.map(\.label) + [L("Preview of your menu bar and Dock")]
+                    // What it ends on (#1045): ad blocking named with its
+                    // state, and the way to Settings.
+                    default:         cards = [MainSection.ads.title, L("Show me around Settings afterwards")]
                     }
-                    for card in cards + [L("Preview of your menu bar and Dock")] {
-                        Check.expectTrue(names.contains(card), "no \(card) in \(names)")
+                    for card in cards {
+                        // A text's words are its value, not its name.
+                        Check.expectTrue(read.contains { $0.contains(card) }, "no \(card) in \(read)")
                     }
                     Check.expectTrue(names.contains(L("Next")) || names.contains(L("Done")), "no Next or Done in \(names)")
                 }
@@ -853,7 +859,7 @@ func runAccessibilityTests() {
                         Check.expectTrue(place.frame.minY >= top && place.frame.maxY <= top + frame.height,
                                          "\(step): \(button) at \(place.frame), window \(top)–\(top + frame.height), \(all.count) named")
                     }
-                    if step == .parts {
+                    if step == .features {
                         Check.expectTrue(all.contains { $0.name == L("Quit") }, "nothing says to move it to Applications")
                     }
                     welcome.onboarding.fit(height: 2000)
@@ -969,6 +975,46 @@ func runAccessibilityTests() {
                 main.showSettings()
                 checkMain("\(section.title) › settings")
             }
+            // Switched off (#1045): gray and Off in the sidebar, a page that
+            // says so with Turn On, and its settings behind the gear as ever.
+            for feature in Feature.allCases {
+                main.show(feature.section)
+                model.setFeature(feature, false)
+                checkMain("\(feature.title), off")
+                Check.test("\(feature.title) off says so, and Turn On brings it back\(language) (#1045)") {
+                    settle { namesNow().contains(L("%@ is off", feature.title)) }
+                    Check.expectEqual(main.section, feature.section, "it stays in the sidebar")
+                    Check.expectFalse(main.canSearch)
+                    let read = AccessibilityAudit.readingOrderOwnWindow(titled: window.title)
+                    Check.expectTrue(read.contains("AXButton: \(feature.title), \(L("Off"))"),
+                                     "not marked Off in the sidebar: \(read)")
+                    Check.expectTrue(namesNow().contains(L("%@ is off", feature.title)), "nothing says it's off: \(namesNow())")
+                    Check.expectTrue(AccessibilityAudit.pressOwnWindow(titled: window.title, named: L("Turn On")), "no Turn On")
+                    settle { !namesNow().contains(L("%@ is off", feature.title)) }
+                    Check.expectTrue(model.features.isOn(feature))
+                    Check.expectFalse(namesNow().contains(L("%@ is off", feature.title)), "its page didn't come back")
+                }
+                model.setFeature(feature, false)
+                main.showSettings()
+                checkMain("\(feature.title), off › settings")
+                model.setFeature(feature, true, asks: false)
+            }
+            main.show(.network)
+            model.setFeature(.history, false)
+            checkMain("Network, with Usage History off")
+            main.appearance.page = .general
+            main.show(.settings)
+            checkMain("General, with a feature off")
+            Check.test("General's switches turn features off and on\(language) (#1045)") {
+                settle { namesNow().contains(L("%@ Settings", MainSection.history.title)) }
+                Check.expectTrue(namesNow().contains(L("%@ Settings", MainSection.history.title)), "no way to its settings")
+                Check.expectTrue(AccessibilityAudit.pressOwnWindow(titled: window.title, named: MainSection.history.title,
+                                                                   role: "AXCheckBox"), "no switch for Usage History: \(outlineNow())")
+                settle { model.features.isOn(.history) }
+                Check.expectTrue(model.features.isOn(.history), "the switch didn't turn it on")
+            }
+            model.setFeature(.history, true)
+            main.appearance.page = .appearance
             // Enhanced ad blocking on (#685): its apps, an app left alone,
             // waiting for approval with Try Again; then its two sheets.
             let enhancedBefore = model.firewall.enhancedBlocking

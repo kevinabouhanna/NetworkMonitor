@@ -212,6 +212,10 @@ public final class UsageStore {
     /// which network a byte travelled over, or when a connection changed.
     public let history: UsageHistory?
 
+    /// Whether what's used is counted (#1045): not while Usage History is
+    /// switched off. The networks themselves are still told apart.
+    var recordsUsage = true
+
     public init(storeURL: URL? = nil, calendar: Calendar = .current,
                 history: UsageHistory? = nil) {
         self.calendar = calendar
@@ -224,7 +228,7 @@ public final class UsageStore {
 
     /// Adds interface-level bytes to the active bucket. This is the authoritative total.
     public func recordInterface(bytesIn: Int64, bytesOut: Int64, now: Date = Date()) {
-        guard bytesIn > 0 || bytesOut > 0 else { return }
+        guard recordsUsage, bytesIn > 0 || bytesOut > 0 else { return }
         rolloverIfNeeded(now: now)
         withCurrentBucket(now: now) { bucket in
             bucket.interfaceBytesIn += bytesIn
@@ -236,7 +240,7 @@ public final class UsageStore {
     /// One tick's VM internet bytes (`VirtualMachines.internet`), on the
     /// network the tick's interface bytes went to (#856).
     public func recordVirtualMachines(_ bytes: ByteCounts, now: Date = Date()) {
-        guard bytes.bytesIn > 0 || bytes.bytesOut > 0 else { return }
+        guard recordsUsage, bytes.bytesIn > 0 || bytes.bytesOut > 0 else { return }
         rolloverIfNeeded(now: now)
         withCurrentBucket(now: now) { bucket in
             bucket.virtualMachineBytesIn += bytes.bytesIn
@@ -270,7 +274,7 @@ public final class UsageStore {
                          sampledOn: String?, backgroundDownloads: BackgroundDownloads.Observation?, now: Date) {
         rolloverIfNeeded(now: now)
         guard let id = appSampleBucketID(from: sampledOn ?? currentNetwork.id) else { return }
-        withBucket(id: id, now: now) { bucket in
+        if recordsUsage { withBucket(id: id, now: now) { bucket in
             bucket.localBytesIn += localBytesIn
             bucket.localBytesOut += localBytesOut
             for entry in entries where entry.bytesIn > 0 || entry.bytesOut > 0 {
@@ -290,7 +294,7 @@ public final class UsageStore {
                 totals.parent = entry.identity.parent
                 bucket.apps[entry.identity.key] = totals
             }
-        }
+        } }
         history?.recordIncoming(incoming, now: now)
         history?.recordAppSample(entries, servers: servers,
                                  localBytesIn: localBytesIn, localBytesOut: localBytesOut,

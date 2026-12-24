@@ -442,9 +442,21 @@ public final class UsageHistory {
 
     // MARK: Recording
 
+    /// What's written (#1045): nothing for a feature that's switched off. What
+    /// was written before stays, and is read as ever. Set on the main thread.
+    struct Records: Equatable {
+        /// Usage History: what each app and network used.
+        var usage = true
+        /// Connections: servers, their names, what was blocked, what came in.
+        var servers = true
+        /// Ads and Trackers: what each list blocked.
+        var ads = true
+    }
+    var records = Records()
+
     /// Kernel interface bytes, from the 0.5 s sampler.
     public func recordInterface(bytesIn: Int64, bytesOut: Int64, now: Date = Date()) {
-        guard bytesIn > 0 || bytesOut > 0, let slot = slot(at: now) else { return }
+        guard records.usage, bytesIn > 0 || bytesOut > 0, let slot = slot(at: now) else { return }
         pending.traffic[slot, default: Traffic()].add(interfaceIn: bytesIn, interfaceOut: bytesOut)
     }
 
@@ -452,7 +464,7 @@ public final class UsageHistory {
     /// apart from the apps and capped per hour when read (`vm_credit`), so
     /// the hour's total doesn't change.
     public func recordVirtualMachines(_ bytes: ByteCounts, now: Date = Date()) {
-        guard bytes.bytesIn > 0 || bytes.bytesOut > 0, let slot = slot(at: now) else { return }
+        guard records.usage, bytes.bytesIn > 0 || bytes.bytesOut > 0, let slot = slot(at: now) else { return }
         pending.virtualMachines[slot, default: ByteCounts(bytesIn: 0, bytesOut: 0)] += bytes
         pending.identities[VirtualMachines.key] = VirtualMachines.identity
     }
@@ -476,7 +488,7 @@ public final class UsageHistory {
     }
 
     public func recordServerNames(_ sightings: [NameSighting], now: Date = Date()) {
-        guard !sightings.isEmpty, let slot = slot(at: now) else { return }
+        guard records.servers, !sightings.isEmpty, let slot = slot(at: now) else { return }
         var names = pending.names[slot, default: [:]]
         for sighting in sightings {
             let key = NameKey(server: ServerKey(appKey: sighting.identity.key, address: sighting.address),
@@ -494,7 +506,7 @@ public final class UsageHistory {
     /// Connections a list blocked (#250), by app, name and list. Kept apart
     /// from the servers' rows, which have no list, for the Ads window.
     public func recordListBlocks(_ blocks: [(identity: AppIdentity, name: String, list: String)], now: Date = Date()) {
-        guard !blocks.isEmpty, let slot = slot(at: now) else { return }
+        guard records.ads, !blocks.isEmpty, let slot = slot(at: now) else { return }
         var counts = pending.listBlocks[slot, default: [:]]
         for block in blocks {
             counts[ListBlockKey(appKey: block.identity.key, name: block.name, list: block.list), default: 0] += 1
@@ -504,7 +516,7 @@ public final class UsageHistory {
     }
 
     public func recordBlocked(_ attempts: [(identity: AppIdentity, address: String)], now: Date = Date()) {
-        guard !attempts.isEmpty, let slot = slot(at: now) else { return }
+        guard records.servers, !attempts.isEmpty, let slot = slot(at: now) else { return }
         var blocked = pending.blocked[slot, default: [:]]
         for attempt in attempts {
             blocked[ServerKey(appKey: attempt.identity.key, address: attempt.address), default: 0] += 1
@@ -537,28 +549,22 @@ public final class UsageHistory {
             }
         }
         let moving = entries.filter { $0.bytesIn > 0 || $0.bytesOut > 0 }
-        guard !moving.isEmpty || localBytesIn > 0 || localBytesOut > 0,
+        let keepsServers = records.servers && !servers.isEmpty
+        guard records.usage || keepsServers,
+              !moving.isEmpty || localBytesIn > 0 || localBytesOut > 0,
               let slot = slot(at: now)
         else { return nil }
-        receipt = AppSlot(hour: slot.hour, session: slot.session, generation: historyGeneration)
-
-        var traffic = pending.traffic[slot, default: Traffic()]
-        traffic.localIn += localBytesIn
-        traffic.localOut += localBytesOut
-        var apps = pending.apps[slot, default: [:]]
-        for entry in moving {
-            traffic.appIn += entry.bytesIn
-            traffic.appOut += entry.bytesOut
-            apps[entry.identity.key, default: (0, 0)].bytesIn += entry.bytesIn
-            apps[entry.identity.key, default: (0, 0)].bytesOut += entry.bytesOut
-            // Latest naming wins, as in the store: a bundle can resolve after
-            // the first sighting.
-            pending.identities[entry.identity.key] = entry.identity
+        if records.usage {
+            receipt = AppSlot(hour: slot.hour, session: slot.session, generation: historyGeneration)
+            add(moving, localBytesIn: localBytesIn, localBytesOut: localBytesOut, to: slot)
+        } else {
+            // Connections alone still names the apps behind its servers.
+            for entry in moving where servers[entry.identity.key] != nil {
+                pending.identities[entry.identity.key] = entry.identity
+            }
         }
-        pending.traffic[slot] = traffic
-        pending.apps[slot] = apps
 
-        guard !servers.isEmpty else { return receipt }
+        guard keepsServers else { return receipt }
         if serversThisHour.hour != slot.hour { serversThisHour = (slot.hour, [:]) }
         var byServer = pending.servers[slot, default: [:]]
         for (appKey, addresses) in servers {
@@ -578,10 +584,30 @@ public final class UsageHistory {
         return receipt
     }
 
+    /// One sample's bytes, by app and in all, for Usage History.
+    private func add(_ moving: [(identity: AppIdentity, bytesIn: Int64, bytesOut: Int64)],
+                     localBytesIn: Int64, localBytesOut: Int64, to slot: Slot) {
+        var traffic = pending.traffic[slot, default: Traffic()]
+        traffic.localIn += localBytesIn
+        traffic.localOut += localBytesOut
+        var apps = pending.apps[slot, default: [:]]
+        for entry in moving {
+            traffic.appIn += entry.bytesIn
+            traffic.appOut += entry.bytesOut
+            apps[entry.identity.key, default: (0, 0)].bytesIn += entry.bytesIn
+            apps[entry.identity.key, default: (0, 0)].bytesOut += entry.bytesOut
+            // Latest naming wins, as in the store: a bundle can resolve after
+            // the first sighting.
+            pending.identities[entry.identity.key] = entry.identity
+        }
+        pending.traffic[slot] = traffic
+        pending.apps[slot] = apps
+    }
+
     /// What other devices moved over connections they opened, in one sample
     /// (#955). Their internet bytes are in `recordApps`' too: this says which.
     public func recordIncoming(_ incoming: [SampleSummary.Incoming], now: Date = Date()) {
-        guard !incoming.isEmpty, let slot = slot(at: now) else { return }
+        guard records.servers, !incoming.isEmpty, let slot = slot(at: now) else { return }
         if incomingThisHour.hour != slot.hour { incomingThisHour = (slot.hour, [:]) }
         var sums = pending.incoming[slot, default: [:]]
         for item in incoming {
@@ -637,7 +663,7 @@ public final class UsageHistory {
     /// hour: the hour it was in, which may be the last one by the time it's
     /// recorded. A window across a boundary may belong to either side.
     func recordFilterDownloads(_ reports: [FilterDownload], now: Date) {
-        guard !reports.isEmpty else { return }
+        guard records.usage, !reports.isEmpty else { return }
         let diagnostics = UserDefaults.standard.bool(forKey: "flowBytesProbe")
         guard let current = open, current.network.kind != .offline,
               now.timeIntervalSince(current.lastSeen) < Self.sessionGap else {
@@ -763,7 +789,9 @@ public final class UsageHistory {
     private func closeOpenSession(reevaluatingMetered: Bool) {
         guard var current = open else { return }
         if reevaluatingMetered { current.isMetered = isMetered() }
-        pending.sessions[current.id] = SessionRow(current)
+        if records.usage || !pending.isEmpty || lastWrittenOpen != nil {
+            pending.sessions[current.id] = SessionRow(current)
+        }
         open = nil
         lastWrittenOpen = nil
     }
@@ -778,6 +806,7 @@ public final class UsageHistory {
     /// `networkID` it was first seen on: History can split one connection into
     /// several visits, and the list goes on growing across them.
     public func recordUpdates(_ sightings: [UpdateWatch.Sighting], report: Date, networkID: String) {
+        guard records.usage else { return }
         for sighting in sightings {
             pending.updates["\(report.timeIntervalSince1970)|\(sighting.id)"] =
                 UpdateRow(report: report, networkID: networkID, sighting: sighting)
@@ -793,7 +822,9 @@ public final class UsageHistory {
     /// one transaction, well under a millisecond.
     public func flush(now: Date = Date()) {
         guard let database else { return }
-        if var current = open {
+        // The visit is Usage History's, and what's kept for the other two is
+        // filed under it: with nothing to file, it isn't written (#1045).
+        if var current = open, records.usage || !pending.isEmpty {
             current.isMetered = isMetered()
             open = current
             let row = SessionRow(current)
@@ -1099,16 +1130,19 @@ public final class UsageHistory {
                         .run([.real(cutoff.timeIntervalSince1970), .int(keep)])
                     try database.execute("DELETE FROM updates WHERE session_id NOT IN (SELECT id FROM sessions)")
                     try database.execute("""
+                        DELETE FROM app_servers
+                        WHERE id NOT IN (SELECT DISTINCT app_server_id FROM server_traffic)
+                          AND id NOT IN (SELECT DISTINCT app_server_id FROM server_names)
+                        """)
+                    // A server's app keeps its name too: with Usage History
+                    // off (#1045) that's all there is of it.
+                    try database.execute("""
                         DELETE FROM apps WHERE key NOT IN (SELECT DISTINCT app_key FROM app_traffic)
+                          AND key NOT IN (SELECT DISTINCT app_key FROM app_servers)
                           AND key NOT IN (SELECT DISTINCT app_key FROM list_blocks)
                           AND key NOT IN (SELECT DISTINCT app_key FROM incoming_traffic)
                           AND key NOT IN (SELECT DISTINCT app_key FROM filter_downloads)
                           AND key NOT IN (SELECT '\(VirtualMachines.key)' FROM vm_traffic LIMIT 1)
-                        """)
-                    try database.execute("""
-                        DELETE FROM app_servers
-                        WHERE id NOT IN (SELECT DISTINCT app_server_id FROM server_traffic)
-                          AND id NOT IN (SELECT DISTINCT app_server_id FROM server_names)
                         """)
                     try database.execute("""
                         DELETE FROM servers WHERE id NOT IN (SELECT DISTINCT server_id FROM app_servers)

@@ -325,7 +325,7 @@ func makeWorld(_ scenario: Scenario, filter: FilterController.State) -> World {
     let metering = MeteringController(store: store,
                                       journal: SuppressionJournal(url: dir.appendingPathComponent("journal.json")),
                                       suppressors: [], defaults: defaults)
-    let model = MonitorViewModel(store: store, metering: metering)
+    let model = MonitorViewModel(store: store, metering: metering, features: FeatureSwitches(defaults: defaults))
     model.filter.showForPictures(filter)
     // The pictures' Wi-Fi networks have no names: the notice that says so
     // (#868) is taken on its own, as notice-history-wifi.
@@ -651,12 +651,24 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
     popover.orderOut(nil)
 
 
+    // The popover with two features switched off (#1045).
+    if wanted(prefix + "popover-features-off") {
+        for feature in [Feature.history, .ads] { world.model.setFeature(feature, false, asks: false) }
+        world.model.popoverSection = .live
+        RunLoop.main.run(until: Date().addingTimeInterval(0.6))
+        popover.setContentSize(host.view.fittingSize)
+        show(popover, appearance: appearance, settle: 0.8)
+        save(popover, prefix + "popover-features-off", appearance: appearance)
+        for feature in [Feature.history, .ads] { world.model.setFeature(feature, true, asks: false) }
+        world.model.popoverSection = .today
+        popover.orderOut(nil)
+    }
+
     // The welcome window (#870): every row, the helper's with it, and
     // waiting for System Settings.
-    // Its first two steps (#940) before them, the parts with two
-    // parts clicked.
-    for (name, helper, step) in [("welcome-parts", HelperInstaller.State?.none, OnboardingStep.parts),
-                                 ("welcome-placement", nil, .placement), ("welcome-look", nil, .look),
+    // Its first two steps (#940, #1045) before them, and what it ends on.
+    for (name, helper, step) in [("welcome-features", HelperInstaller.State?.none, OnboardingStep.features),
+                                 ("welcome-placement", nil, .placement), ("welcome-finish", nil, .finish),
                                  ("welcome", nil, .permissions), ("welcome-helper", .missing, .permissions),
                                  ("welcome-helper-waiting", .waitingForApproval, .permissions)]
     where wanted(prefix + name) {
@@ -946,6 +958,21 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
     main.appearance.page = .general
     shoot("settings-general")
     main.appearance.page = .appearance
+    // Features switched off (#1045): gray in the sidebar, the page of one,
+    // its settings, General's switches, and Network without the history.
+    for feature in [Feature.history, .ads] { world.model.setFeature(feature, false, asks: false) }
+    main.show(.ads)
+    shoot("off-ads")
+    main.showSettings()
+    shoot("off-ads-settings")
+    main.show(.network)
+    shoot("off-network")
+    main.show(.settings)
+    main.appearance.page = .general
+    shoot("off-general")
+    main.appearance.page = .appearance
+    shoot("off-appearance")
+    for feature in [Feature.history, .ads] { world.model.setFeature(feature, true, asks: false) }
     // A new version waiting on its card, above Settings (#520).
     main.show(.history)
     world.model.updates.preview(.available("9.9.9"))

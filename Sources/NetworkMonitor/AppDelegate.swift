@@ -207,6 +207,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     private func showWelcome() {
         if popover.isShown { closePopover() }
+        // What it opens with picked (#1045), the first time only.
+        if Welcome.isDue() { model.prepareForSetup() }
         let controller = welcomeController ?? WelcomeWindowController(filter: model.filter,
                                                                        wifiNames: model.wifiNames,
                                                                        updates: model.updates,
@@ -375,7 +377,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         partItems = [:]
         partsShown = [:]
         partAppearanceObservers = [:]
-        partsApplied = setting.parts
+        partsApplied = setting.partsShown
         let shown = itemsShown
         for part in MenuBarPart.allCases {
             if part == .live {
@@ -394,7 +396,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     /// The parts whose figures are read: those in the menu bar, and the Dock
     /// icon's when it shows one (#938).
     private var figureParts: [MenuBarPart] {
-        itemsShown + (placement.drawsSpeedsOnDock(dockIcon) ? [setting.dockShows.part].compactMap { $0 } : [])
+        itemsShown + (placement.drawsSpeedsOnDock(dockIcon) ? [setting.dockShown.part].compactMap { $0 } : [])
     }
 
     /// Clicks and right-clicks on one of the app's items come here.
@@ -431,7 +433,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             buildItems()
             return
         }
-        partsApplied = setting.parts
+        partsApplied = setting.partsShown
         statusItem.isVisible = shown.contains(.live)
         for part in MenuBarPart.allCases where part != .live {
             if !shown.contains(part), let item = partItems[part] {
@@ -451,7 +453,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     /// The items in the menu bar, for the placement this app is in now: set
     /// before `applyParts()`, unlike the setting while it's being switched.
     private var itemsShown: [MenuBarPart] {
-        AppPlacementSetting.itemsShown(placement, parts: setting.parts)
+        AppPlacementSetting.itemsShown(placement, parts: setting.partsShown)
     }
 
     /// The figure parts' pictures, each set only when its figure changed.
@@ -490,15 +492,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         let setting = setting
         partsObserver = setting.$parts.map { _ in () }
             .merge(with: setting.$dataCount.map { _ in () }, setting.$dataNetworks.map { _ in () },
-                   setting.$dockShows.map { _ in () })
-            .dropFirst(4)
+                   setting.$dockShows.map { _ in () },
+                   // A feature off takes its part with it (#1045).
+                   model.features.$off.map { _ in () })
+            .dropFirst(5)
             // `@Published` sends before the property changes.
             .receive(on: DispatchQueue.main)
             .sink { [weak self] in self?.applyParts() }
         // What the Dock icon shows (#956): its figure drawn again.
-        dockShowsObserver = setting.$dockShows
-            .removeDuplicates()
-            .dropFirst()
+        dockShowsObserver = setting.$dockShows.removeDuplicates().map { _ in () }
+            .merge(with: model.features.$off.map { _ in () })
+            .dropFirst(2)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
                 guard let self else { return }
@@ -546,7 +550,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         guard placement.showsMenuBar, statusItem.isVisible, let button = statusItem.button else { return }
         // The app's icon while every part is off (#923), or chosen.
         // From what was sent, not the setting, which changes after.
-        let shows: MenuBarShows = AppPlacementSetting.liveShowsIcon(menuBarShows, parts: setting.parts)
+        let shows: MenuBarShows = AppPlacementSetting.liveShowsIcon(menuBarShows, parts: setting.partsShown)
             ? .icon : menuBarShows
         switch shows {
         case .speeds:
@@ -1086,7 +1090,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         guard let item = item(for: part) else { return }
         // Live speed's item while every part is off is the app's icon: the
         // app's menu, with nothing of a part's (#923).
-        let own = part == .live && !setting.parts.contains(.live) ? nil : part
+        let own = part == .live && !setting.partsShown.contains(.live) ? nil : part
         item.menu = makeAppMenu(forDock: false, part: own)
         item.button?.performClick(nil)
         // Detach immediately so the next left-click opens the popover, not the menu.
@@ -1112,7 +1116,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
         if forDock, placement.drawsSpeedsOnDock(dockIcon) {
             // What the icon shows, in words (#938).
-            let shows = setting.dockShows
+            let shows = setting.dockShown
             let figures = model.menuBarFigures
             let line = shows == .live ? model.menuBarSpoken
                 : DockFigure.spoken(shows, figure: shows.part.flatMap(figures.figure), ads: figures.adsState,
@@ -1141,26 +1145,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             menu.addItem(.separator())
         }
 
+        // Nothing of a feature that's off (#1045): Settings has them all.
+        let features = model.features
+        let blocksAds = features.isOn(.ads) && !model.firewall.lists.isEmpty
         if part != .live { addSpeedTest(to: menu) }
-        addBlockEverything(to: menu, separated: part == .ads || model.firewall.lists.isEmpty)
-        if part != .ads, !model.firewall.lists.isEmpty {
+        if features.isOn(.connections) { addBlockEverything(to: menu, separated: part == .ads || !blocksAds) }
+        if part != .ads, blocksAds {
             addAdBlocking(to: menu)
             menu.addItem(.separator())
         }
 
         // In the sidebar's order (#436).
-        if part != .data {
+        if part != .data, features.isOn(.history) {
             menu.addItem(withTitle: L("Usage History…"),
                          action: #selector(showHistory), keyEquivalent: key("y"))
         }
-        menu.addItem(withTitle: L("Connections…"),
-                     action: #selector(showConnections), keyEquivalent: key("k"))
-        if part != .ads {
+        if features.isOn(.connections) {
+            menu.addItem(withTitle: L("Connections…"),
+                         action: #selector(showConnections), keyEquivalent: key("k"))
+        }
+        if part != .ads, features.isOn(.ads) {
             menu.addItem(withTitle: L("Ads and Trackers…"),
                          action: #selector(showAds), keyEquivalent: key("b"))
         }
-        menu.addItem(withTitle: L("Network…"),
-                     action: #selector(showNetwork), keyEquivalent: "")
+        if features.isOn(.network) {
+            menu.addItem(withTitle: L("Network…"),
+                         action: #selector(showNetwork), keyEquivalent: "")
+        }
         menu.addItem(withTitle: L("Settings…"),
                      action: #selector(showSettings), keyEquivalent: key(","))
         menu.addItem(withTitle: L("About NetworkMonitor"),
@@ -1653,7 +1664,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private func drawDockReadout() {
         guard let view = dockSpeedView else { return }
         // Another part first (#938): its figure, drawn as it's read.
-        guard setting.dockShows == .live else { return drawDockFigure() }
+        guard setting.dockShown == .live else { return drawDockFigure() }
         if view.figure != nil {
             view.figure = nil
             view.readout = nil
@@ -1683,7 +1694,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     /// ad blocking's state. Drawn only when it changed.
     private func drawDockFigure() {
         guard let view = dockSpeedView else { return }
-        let shows = setting.dockShows
+        let shows = setting.dockShown
         guard shows != .live else { return }
         let figures = model.menuBarFigures
         let figure = DockFigure.make(shows, figure: shows.part.flatMap(figures.figure), ads: figures.adsState,

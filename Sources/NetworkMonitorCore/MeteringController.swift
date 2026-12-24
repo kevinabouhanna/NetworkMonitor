@@ -25,6 +25,15 @@ public final class MeteringController: ObservableObject {
         }
     }
 
+    /// The Network feature (#1045): switched off, nothing is saved whatever
+    /// `isEnabled` says, which is kept for when it's switched on again. The
+    /// network is still judged, for what else asks whether it's a hotspot.
+    public var isFeatureOn = true {
+        didSet { if isFeatureOn != oldValue { evaluate() } }
+    }
+    /// The setting, while its feature is on.
+    public var savesOnHotspots: Bool { isFeatureOn && isEnabled }
+
     /// True when the setting is on *and* the current connection is metered.
     @Published public private(set) var isSuppressing = false
     /// Why the current connection was judged metered or not.
@@ -176,6 +185,12 @@ public final class MeteringController: ObservableObject {
         // Holding the previous verdict is also what keeps the settings pane from
         // flickering "This connection isn't metered" during a two-second dropout.
         guard store.currentNetwork.id != NetworkFingerprint.offline.id else {
+            // Unless it was switched off with its feature (#1045): undone at
+            // once, as there's no network it's to come back for.
+            if !isFeatureOn {
+                liftSaving()
+                publishLowDataMode()
+            }
             publishStandbyHotspot()
             return
         }
@@ -196,22 +211,25 @@ public final class MeteringController: ObservableObject {
         let hotspot = detection.isMetered && detection != .constrained
         if isHotspot != hotspot { isHotspot = hotspot }
 
-        let shouldSuppress = isEnabled && verdict.isMetered
-        if shouldSuppress {
+        if isSaving {
             applyAll()
         } else {
-            // A release the helper has not confirmed leaves nothing in the
-            // journal, so an empty journal is not enough to stop trying.
-            if isSuppressing || !journal.isEmpty
-                || suppressors.contains(where: { $0.holdsUnreleasedState }) {
-                revertAll()
-            }
-            // Here rather than in `revertAll`, which also runs when one app is
-            // switched off mid-hotspot — and that must not end the report.
-            updateWatch.end()
+            liftSaving()
         }
         publishLowDataMode()
         publishStandbyHotspot()
+    }
+
+    private func liftSaving() {
+        // A release the helper has not confirmed leaves nothing in the
+        // journal, so an empty journal is not enough to stop trying.
+        if isSuppressing || !journal.isEmpty
+            || suppressors.contains(where: { $0.holdsUnreleasedState }) {
+            revertAll()
+        }
+        // Here rather than in `revertAll`, which also runs when one app is
+        // switched off mid-hotspot — and that must not end the report.
+        updateWatch.end()
     }
 
     /// Called by `MonitorViewModel` on every identified network change.
@@ -233,10 +251,11 @@ public final class MeteringController: ObservableObject {
     }
 
     private func publishStandbyHotspot() {
-        let next = StandbyHotspots.pick(standbyCandidates,
-                                        inUse: store.currentNetwork,
-                                        inUseIsMetered: isHotspot || verdict.isMetered,
-                                        label: { store.customLabel(for: $0) })
+        let next = !isFeatureOn ? nil
+            : StandbyHotspots.pick(standbyCandidates,
+                                   inUse: store.currentNetwork,
+                                   inUseIsMetered: isHotspot || verdict.isMetered,
+                                   label: { store.customLabel(for: $0) })
         if next != standbyHotspot { standbyHotspot = next }
     }
 
@@ -316,7 +335,7 @@ public final class MeteringController: ObservableObject {
     @discardableResult
     public func ensureHelper(userAsked: Bool) -> HelperInstaller.Outcome? {
         refreshHelperState()
-        guard isEnabled, helperState != .current, HelperInstaller.canInstall else { return nil }
+        guard savesOnHotspots, helperState != .current, HelperInstaller.canInstall else { return nil }
         if !userAsked {
             let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
             guard defaults.string(forKey: Self.helperOfferedKey) != build else { return nil }
@@ -376,7 +395,7 @@ public final class MeteringController: ObservableObject {
     public var hotspotHelperNotice: PermissionNotice? {
         PermissionNotice.hotspotHelper(previewedHelper ?? helperState,
                                        isAvailable: previewedHelper != nil || HelperService.isAvailable,
-                                       hotspotModeOn: isEnabled)
+                                       hotspotModeOn: savesOnHotspots)
     }
 
     /// A helper state shown as it is, as if the daemon could run here, for
@@ -468,7 +487,7 @@ public final class MeteringController: ObservableObject {
 
     /// Whether data is being saved on this network: the one switch, **Save
     /// data on this network** (#1012).
-    public var isSaving: Bool { isEnabled && verdict.isMetered }
+    public var isSaving: Bool { savesOnHotspots && verdict.isMetered }
 
     /// Whether iCloud and other background downloads wait too, which takes the
     /// helper; without it only app updates do.

@@ -191,10 +191,13 @@ public enum AccessibilityAudit {
 
     /// Presses the first control named `name`, as VO-Space does (#525). False
     /// when there's none, or it won't be pressed.
-    public static func pressOwnWindow(titled title: String, named name: String) -> Bool {
+    /// With `role`, only one of that role: General's Usage History switch, not
+    /// the sidebar's button (#1045).
+    public static func pressOwnWindow(titled title: String, named name: String, role: String? = nil) -> Bool {
         onOwnWindow(titled: title) { window -> Bool in
             func find(_ e: AXUIElement) -> AXUIElement? {
-                if Self.name(of: e) == name, controls.contains(string(e, kAXRoleAttribute) ?? "") { return e }
+                let its = string(e, kAXRoleAttribute) ?? ""
+                if Self.name(of: e) == name, controls.contains(its), role == nil || role == its { return e }
                 for child in children(e) { if let found = find(child) { return found } }
                 return nil
             }

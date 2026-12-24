@@ -78,7 +78,7 @@ func runKeyboardTests() {
         let metering = MeteringController(store: store,
                                           journal: SuppressionJournal(url: dir.appendingPathComponent("journal.json")),
                                           suppressors: [], defaults: defaults)
-        let model = MonitorViewModel(store: store, metering: metering)
+        let model = MonitorViewModel(store: store, metering: metering, features: FeatureSwitches(defaults: defaults))
         let connections = ConnectionsViewModel(monitor: model, defaults: defaults)
         let historyModel = HistoryViewModel(monitor: model, defaults: defaults)
         let adsModel = AdsViewModel(monitor: model, defaults: defaults)
@@ -171,6 +171,22 @@ func runKeyboardTests() {
                 settle(0.8)
                 expectNoProblems(window, "\(section.rawValue) settings")
             }
+        }
+
+        Check.test("a feature switched off: its page, its settings and General, every control reached (#1045)") {
+            model.setFeature(.connections, false)
+            defer { model.setFeature(.connections, true) }
+            main.show(.connections)
+            settle(0.8)
+            expectNoProblems(window, "Connections, off")
+            main.showSettings()
+            settle(0.8)
+            expectNoProblems(window, "Connections, off, settings")
+            main.show(.settings)
+            main.appearance.page = .general
+            defer { main.appearance.page = .appearance }
+            settle(0.8)
+            expectNoProblems(window, "General, with Connections off")
         }
 
         // Settings with Dock and Speeds (#523, #807): Dock icon and its

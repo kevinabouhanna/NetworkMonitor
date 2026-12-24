@@ -115,7 +115,7 @@ public enum DockChoice: Hashable, CaseIterable, Identifiable {
 extension AppPlacementSetting {
     /// The Dock icon's choice, for the mode the app is in.
     public var dockChoice: DockChoice {
-        get { dockIcon == .appIcon ? .appIcon : .shows(dockShows) }
+        get { dockIcon == .appIcon ? .appIcon : .shows(dockShown) }
         set {
             switch newValue {
             case .appIcon:
@@ -126,6 +126,16 @@ extension AppPlacementSetting {
             }
         }
     }
+
+    /// What's offered for the Dock icon, and the menu bar: not a feature
+    /// that's off (#1045).
+    var dockChoices: [DockChoice] {
+        DockChoice.allCases.filter { choice in
+            if case .shows(let shows) = choice { return features.isOn(shows.feature) }
+            return true
+        }
+    }
+    var partChoices: [MenuBarPart] { MenuBarPart.allCases.filter { features.isOn($0.feature) } }
 }
 
 /// What the menu bar item shows, in Menu bar and Both modes (#904):
@@ -225,6 +235,10 @@ public final class AppPlacementSetting: ObservableObject {
     public static let shared = AppPlacementSetting()
 
     private let defaults: UserDefaults
+    /// Which features are on (#1045): a part or a Dock figure whose feature
+    /// is off isn't shown, and is still chosen when it's back.
+    let features: FeatureSwitches
+    private var featuresObserver: AnyCancellable?
 
     /// Takes effect at once: `AppDelegate` follows it.
     @Published public var placement: AppPlacement {
@@ -321,7 +335,7 @@ public final class AppPlacementSetting: ObservableObject {
     /// The speeds in the menu bar: there's a menu bar item, Live speed is one
     /// of its parts (#923), and it's to show them (#904), both or one.
     public var drawsSpeedsInMenuBar: Bool {
-        placement.showsMenuBar && parts.contains(.live) && menuBarShows.drawsSpeeds
+        placement.showsMenuBar && partsShown.contains(.live) && menuBarShows.drawsSpeeds
     }
 
     /// Both speeds somewhere, in the menu bar or on the Dock icon: where
@@ -351,6 +365,13 @@ public final class AppPlacementSetting: ObservableObject {
         }
     }
 
+    /// The parts chosen whose features are on (#1045).
+    public var partsShown: Set<MenuBarPart> { parts.filter { features.isOn($0.feature) } }
+
+    /// What the Dock icon shows: what's chosen, or Live speed while its
+    /// feature is off (#1045).
+    public var dockShown: DockShows { features.isOn(dockShows.feature) ? dockShows : .live }
+
     /// Shows or hides one part, from Settings or its own menu's Hide.
     public func setPart(_ part: MenuBarPart, shown: Bool) {
         if shown { parts.insert(part) } else { parts.remove(part) }
@@ -366,7 +387,7 @@ public final class AppPlacementSetting: ObservableObject {
     /// The parts with an item of their own in the menu bar. None while the
     /// app shows only in the Dock; Live speed's item, as the app's icon,
     /// while every part is off. Where each sits is macOS's: ⌘-drag (#956).
-    public var itemsShown: [MenuBarPart] { Self.itemsShown(placement, parts: parts) }
+    public var itemsShown: [MenuBarPart] { Self.itemsShown(placement, parts: partsShown) }
 
     /// The same for a placement being switched to: `@Published` sends before
     /// the property changes, so an observer passes the new one.
@@ -377,7 +398,7 @@ public final class AppPlacementSetting: ObservableObject {
     }
 
     /// Live speed's item shows the app's icon: chosen, or every part is off.
-    public var liveShowsIcon: Bool { Self.liveShowsIcon(menuBarShows, parts: parts) }
+    public var liveShowsIcon: Bool { Self.liveShowsIcon(menuBarShows, parts: partsShown) }
 
     public static func liveShowsIcon(_ shows: MenuBarShows, parts: Set<MenuBarPart>) -> Bool {
         shows == .icon || !parts.contains(.live)
@@ -409,10 +430,11 @@ public final class AppPlacementSetting: ObservableObject {
 
     /// The speeds on the Dock icon, as the choices make it: a figure there,
     /// and it's Live speed (#938, #956).
-    public var drawsSpeedsOnDock: Bool { drawsOnDock && dockShows == .live }
+    public var drawsSpeedsOnDock: Bool { drawsOnDock && dockShown == .live }
 
-    public init(defaults: UserDefaults = .standard) {
+    public init(defaults: UserDefaults = .standard, features: FeatureSwitches = .shared) {
         self.defaults = defaults
+        self.features = features
         placement = defaults.string(forKey: Self.key).flatMap(AppPlacement.init) ?? .menuBar
         func stored(_ mode: AppPlacement) -> DockIcon {
             defaults.string(forKey: Self.dockIconKey(mode)).flatMap(DockIcon.init) ?? mode.defaultDockIcon
@@ -427,6 +449,7 @@ public final class AppPlacementSetting: ObservableObject {
         dataNetworks = defaults.string(forKey: Self.dataNetworksKey).flatMap(MenuBarNetworks.init) ?? .all
         dockShows = defaults.string(forKey: Self.dockShowsKey).flatMap(DockShows.init)
             ?? defaults.stringArray(forKey: Self.oldPriorityKey)?.first.flatMap(DockShows.init) ?? .live
+        featuresObserver = features.$off.dropFirst().sink { [weak self] _ in self?.objectWillChange.send() }
     }
 
     private func save(_ icon: DockIcon, for mode: AppPlacement) {

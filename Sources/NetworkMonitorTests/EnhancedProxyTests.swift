@@ -22,6 +22,12 @@ func runEnhancedProxyTests() {
             Check.expectEqual(EnhancedBlockingProxy.action(isOn: true, configured: 1), .configure)
         }
 
+        Check.test("with Ads and Trackers off it's paused, not removed: its approval is kept (#1045)") {
+            Check.expectEqual(EnhancedBlockingProxy.action(isOn: true, configured: 1, isPaused: true), .pause)
+            Check.expectEqual(EnhancedBlockingProxy.action(isOn: true, configured: 0, isPaused: true), .nothing)
+            Check.expectEqual(EnhancedBlockingProxy.action(isOn: false, configured: 1, isPaused: true), .remove)
+        }
+
         Check.test("off unless a run is started with the testing argument") {
             Check.expectFalse(EnhancedBlockingProxy.isOnForTesting)
             Check.expectFalse(FirewallPolicy().enhancedBlocking.isOn)

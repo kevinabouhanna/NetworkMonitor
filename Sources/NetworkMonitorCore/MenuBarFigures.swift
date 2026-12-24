@@ -71,7 +71,7 @@ public final class MenuBarFigures {
     /// Ad blocking's state now: for its shield in the menu bar and on the
     /// Dock icon (#938, #956).
     public var adsState: MenuBarFigureText.AdsState {
-        if model.firewall.lists.isEmpty { return .off }
+        if model.firewall.lists.isEmpty || !model.features.isOn(.ads) { return .off }
         switch model.firewall.listsState(on: model.currentNetwork) {
         case .paused(let until): return .paused(until: until)
         case .offHere:           return .offHere

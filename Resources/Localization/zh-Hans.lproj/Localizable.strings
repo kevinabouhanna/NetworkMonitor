@@ -868,7 +868,6 @@
 "Open Network" = "打开“网络”";
 "App updates wait while you're on this network, and Low Data Mode makes iCloud and other background downloads wait too. Turn it on once, and it turns itself on for the hotspots NetworkMonitor recognises. Some phones look like ordinary Wi-Fi, or like Ethernet over USB: turn it on for those, or for a home line with a limited plan. It's remembered for this network. If you turn it off on a hotspot, nothing waits there, and apps blocked on hotspots aren't blocked there." = "连接此网络时，应用更新会等待，低数据模式也会让 iCloud 和其他后台下载等待。打开一次后，遇到 NetworkMonitor 能识别的热点时会自动打开。有些手机看起来像普通 Wi-Fi，或通过 USB 连接时像以太网：遇到这些手机，或家中宽带流量有限时，请打开此开关。此设置会为此网络记住。如果在某个热点上关闭它，那里的下载都不会等待，设为在热点上阻止的应用在那里也不会被阻止。";
 "Open the settings for %@" = "打开“%@”的设置";
-"Also behind the gear in each section." = "也可以点按各部分中的齿轮图标打开。";
 "Sections" = "各部分";
 "Edit" = "编辑";
 "Undo" = "撤销";
@@ -1063,7 +1062,6 @@
 "Hide" = "隐藏";
 "Hide until it installs" = "隐藏，直到安装完成";
 "Install updates automatically" = "自动安装更新";
-"It lives in your menu bar: click it to see which apps are using the internet. A few more things it can do, if you'd like:" = "它就在你的菜单栏中：点按它，即可查看哪些应用正在使用网络。如果你愿意，它还能做这几件事：";
 "Last checked: %@" = "上次检查：%@";
 "NetworkMonitor looks for a new version only when you press Check Now. It installs only when you say so." = "只有在你点按“立即检查”时，NetworkMonitor 才会查找新版本。只有在你同意时才会安装。";
 "New versions install by themselves while NetworkMonitor's windows are closed." = "新版本会在 NetworkMonitor 的窗口都已关闭时自动安装。";
@@ -1185,7 +1183,6 @@
 "Not blocking yet: waiting for you in System Settings." = "尚未拦截：正在等待你在“系统设置”中操作。";
 
 /* The welcome checklist and Finish setting up (#870). */
-"Not now? Whatever you skip stays in Settings › General, under Finish setting up. What it sees stays on your Mac." = "现在不需要？你跳过的项目会保留在“设置 › 通用”的“完成设置”中。它看到的内容只保留在你的 Mac 上。";
 "Remote desktops and calls stop counting as internet, and macOS's own updates pause too while saving data. A small helper macOS asks you to allow once." = "远程桌面和通话不再计为互联网流量；节省流量时，macOS 自己的更新也会暂停。这是一个小型辅助程序，macOS 会请你允许一次。";
 "So the numbers keep counting after a restart. Quitting still quits it until your next login." = "这样重新启动后也会继续计数。退出后，它会保持退出，直到你下次登录。";
 "Finish setting up" = "完成设置";
@@ -1319,16 +1316,10 @@
 "Your menu bar, popover and Dock" = "你的菜单栏、弹出窗口和程序坞";
 "A few permissions" = "几项权限";
 "Chosen" = "已选择";
-"How much you've used today, this month, or on a hotspot." = "你今天、本月或在热点上用了多少流量。";
 "Not picked" = "未选择";
-"Nothing in the menu bar: the Dock icon shows %@." = "菜单栏中不显示任何内容：程序坞图标显示%@。";
 "Skip Setup" = "跳过设置";
 "Step %@ of %@" = "第 %1$@ 步，共 %2$@ 步";
 "Where should it show?" = "它应该显示在哪里？";
-"You can change both in Settings › Appearance whenever you like." = "你随时可以在“设置 › 外观”中更改这两项。";
-"Your picks in the menu bar, and %@ on the Dock icon." = "你选的项显示在菜单栏中，程序坞图标显示%@。";
-"Your picks in the menu bar. A Dock icon only while a window is open." = "你选的项显示在菜单栏中。只有打开窗口时才有程序坞图标。";
-"Your speeds, every second." = "你的网速，每秒更新。";
 "Previous Step" = "上一步";
 "Add %@ to the popover" = "将“%@”添加到弹出窗口";
 "Appearance or General" = "外观或通用";
@@ -1341,12 +1332,9 @@
 "Dock icon shows" = "程序坞图标显示";
 "Hide Ad Blocking from the Menu Bar" = "从菜单栏隐藏“广告拦截”";
 "Menu bar: the Dock icon shows only while a window is open. Dock or Both keep it there, showing what matters most to you or the app's icon." = "菜单栏：仅在窗口打开时显示程序坞图标。选择程序坞或两者都显示时，图标会一直在程序坞中，显示对你最重要的内容或 应用图标。";
-"Pick any. Each gets its own place in your menu bar." = "任选几项。每一项在菜单栏中都有自己的位置。";
 "Picked" = "已选";
 "The Dock icon shows %@." = "程序坞图标显示%@。";
 "The whole Dock icon shows what matters most to you: the live speeds, the data you've used, a shield that says whether ad blocking is on, or the network you're on (Wi-Fi, Ethernet or a hotspot). App icon: NetworkMonitor's own icon. Live speed to begin with in Dock, App icon in Both." = "整个程序坞图标显示对你最重要的内容：实时网速、已用流量、表示广告拦截是否开启的盾牌，或你所在的网络（Wi-Fi、以太网或热点）。应用图标：NetworkMonitor 自己的图标。程序坞模式下默认为实时网速，两者都显示时默认为 应用图标。";
-"What would you like to see?" = "你想看到什么？";
-"Whether ad blocking is on, and a click to turn it off." = "广告拦截是否开启，点按一下即可关闭。";
 "time\tapp\tname\taddress\tport\tdecision\twhy\tlists" = "时间\t应用\t名称\t地址\t端口\t决定\t原因\t列表";
 "%@\n\nNothing was removed, so every setting it changed can still be put back. Try again later." = "%@\n\n没有移除任何内容，因此它更改过的所有设置仍可恢复。请稍后再试。";
 "Launch at Login needs the app to live in a fixed location, but it is running from:\n\n%@\n\nMove NetworkMonitor.app to /Applications (or run 'make install') and try again." = "“登录时启动”需要应用位于固定位置，但它当前运行于：\n\n%@\n\n请将 NetworkMonitor.app 移到 /Applications（或运行 make install），然后再试一次。";
@@ -1428,10 +1416,8 @@
 "Choose what to change: a part of the menu bar, a view of the popover, or the Dock. Clicking it in the preview does the same." = "选择要更改的部分：菜单栏中的一项、弹出窗口的一个视图，或程序坞。在预览中点按它也一样。";
 "Click to block ads, trackers and malware sites in every app." = "点按即可在所有 App 中阻止广告、跟踪器和恶意网站。";
 "Every part, by name" = "每个部分都有名字";
-"How it looks. The preview above changes as you choose." = "它的外观。上方的预览会随你的选择而变化。";
 "Its settings, beside it" = "设置就在旁边";
 "Live speed, Data used and Ad blocking. A dotted + adds one. In the real menu bar, ⌘-drag them to move them." = "实时网速、已用流量和广告拦截。点按虚线 + 可添加一项。在真正的菜单栏中，按住 ⌘ 拖移即可移动它们。";
-"Make it yours" = "按你的喜好设置";
 "1 Hour" = "1 小时";
 "Not on" = "未打开";
 "This Network" = "此网络";
@@ -1525,3 +1511,41 @@
 "Color" = "颜色";
 "Data used in the menu bar's own color, like macOS's icons" = "已用流量使用菜单栏自身的颜色，与 macOS 的图标一样";
 "In the menu bar. Menu bar: its own color, white on a dark bar and black on a light one, like macOS's icons, readable over any wallpaper." = "显示在菜单栏中。菜单栏：使用菜单栏自身的颜色，深色菜单栏上为白色，浅色菜单栏上为黑色，与 macOS 的图标一样，在任何墙纸上都清晰可读。";
+
+/* A switch for each feature, and setup in three steps (#1045). */
+"%@ is off" = "“%@”已关闭";
+"Turns %@ on" = "打开“%@”";
+"Features" = "功能";
+"The arrow opens a feature's own settings, where you can also delete what it saved." = "点按箭头可打开该功能自己的设置，也可以在那里删除它保存的内容。";
+"Always on" = "始终打开";
+"Ready" = "已就绪";
+"Nothing to allow for what you picked." = "你选择的功能无需你允许任何权限。";
+"Only what your picks can use. Skip any you like." = "只列出你选择的功能会用到的权限。你可以跳过任何一项。";
+"What you skipped waits in Settings › General. What NetworkMonitor sees stays on your Mac." = "你跳过的内容都在“设置 › 通用”中。NetworkMonitor 看到的一切都只留在你的 Mac 上。";
+"Block ads, and see which websites your apps visit" = "拦截广告，并查看应用访问了哪些网站";
+"Ad blocking can't work without this. macOS asks you to allow it." = "没有这项权限，广告拦截无法工作。macOS 会请你允许。";
+"Pause macOS's own updates while saving data" = "节省流量时暂停 macOS 自身的更新";
+"A small helper that macOS asks you to allow once." = "一个小型辅助程序，macOS 只会请你允许一次。";
+"Remote desktops and calls stop counting as internet. A small helper that macOS asks you to allow once." = "远程桌面和通话不再计为互联网流量。一个小型辅助程序，macOS 只会请你允许一次。";
+"Not blocking yet: macOS needs your OK." = "尚未开始拦截：macOS 需要你的许可。";
+"Needed" = "必需";
+"What would you like to use?" = "你想使用哪些功能？";
+"Almost there" = "就快完成了";
+"You're all set" = "一切就绪";
+"Pick any. You can turn each on or off later in Settings." = "可任意选择。以后可以在“设置”中逐一打开或关闭。";
+"Click it there any time to see more." = "随时点按它即可查看更多。";
+"At the top of your screen." = "在屏幕顶部。";
+"As an icon that shows your speed." = "以显示网速的图标呈现。";
+"As an icon that shows %@." = "以显示“%@”的图标呈现。";
+"In the two places." = "两处都显示。";
+"Turn On Usage History" = "打开“流量历史”";
+"Limits need Usage History on." = "流量上限需要打开“流量历史”。";
+"Your internet speed now, and the apps using it." = "当前的网速，以及正在使用网络的应用。";
+"How much data each app used, by day, week, month or year." = "每个应用按天、周、月或年使用了多少流量。";
+"Which companies and countries your apps talk to, and blocking them." = "你的应用连接了哪些公司和国家或地区，并可阻止这些连接。";
+"Blocks ads and trackers in every app. Leave it off if you use another blocker." = "在所有应用中拦截广告和跟踪器。如果你使用其他拦截工具，可以不打开。";
+"Uses less data on a hotspot, and warns you at a limit you set." = "在热点上节省流量，并在达到你设置的上限时提醒你。";
+"Nothing new is recorded; what was saved is kept." = "不再记录新内容；已保存的内容会保留。";
+"Nothing new is recorded, and your blocking rules are paused." = "不再记录新内容，你的阻止规则已暂停。";
+"Nothing is blocked or downloaded; your lists and rules are kept." = "不再拦截或下载任何内容；你的列表和规则会保留。";
+"Hotspot saving and data limits are stopped." = "热点上的流量节省和流量上限均已停止。";

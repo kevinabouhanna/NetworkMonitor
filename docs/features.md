@@ -358,8 +358,31 @@ on every step (#1003).
 - **Start at login**
 - **Updates** ([how it updates](installing.md#update)): your version, when it last checked and Check Now, **Check for updates automatically**, **Install updates automatically** and **Get beta versions**
 - **Finish setting up** (#870): website names, Wi-Fi names and the background helper, each
-  while it's still off; gone once everything is on
-- **Sections**: a row to each section's settings, the same pages its gear shows
+  while it's still off and a feature that's on can use it; gone once everything is on
+- **Features** (#1045): a switch for each, and the row or its arrow to its own settings, the
+  same page its gear shows
+
+### Turning a feature off
+
+Usage History, Connections, Ads and Trackers and Network each have a switch, in **Features**
+in Settings › General and in setup (#1045). Live is always on. A feature that's off leaves the
+popover, the menu bar, the Dock icon and the right-click menu. In the sidebar it stays, in gray
+and marked **Off**; its page has **Turn On**, and its settings are still behind the gear.
+
+Off means it stops working, not only that it's hidden. What it saved is kept: turned on again,
+its history, rules, lists and settings are as they were.
+
+| Off | What stops |
+|---|---|
+| **Usage History** | Recording how much each app and network used. [Data limits](hotspot-mode.md#a-data-limit) wait too, as they count from it |
+| **Connections** | Recording which servers your apps talk to and what comes in. Your blocking rules, Ask Me and Block Everything pause |
+| **Ads and Trackers** | Blocking ads and trackers, Enhanced ad blocking included, and downloading lists |
+| **Network** | Saving data on hotspots, put back as when you leave one, and data limits |
+
+The content filter runs only while something that's on needs it: Ads and Trackers, Connections,
+encrypted lookups, or Network with Save data on. Otherwise NetworkMonitor switches it off, and
+back on when it's needed again, without asking you. To delete what a feature saved, use its own
+settings: Clear History… in Usage History's.
 
 **About NetworkMonitor**, in the right-click menu and the app menu, is the standard About
 window: the version, links to the website, what's new and the source code, and the licence.
