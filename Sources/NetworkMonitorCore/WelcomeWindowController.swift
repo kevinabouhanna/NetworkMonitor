@@ -36,6 +36,9 @@ public final class WelcomeWindowController {
     public let login: LoginItemSwitch
     /// Done with "Show me around Settings" on (#974): Settings, and its tour.
     public var onShowAround: (() -> Void)?
+    /// macOS closes the window as the app quits, too: that isn't seeing it
+    /// through, so it's back next time, with nothing added (#1038).
+    public var isQuitting = false
     private var languageObserver: NSObjectProtocol?
     private var closeObserver: NSObjectProtocol?
     private var frameObservers: [NSObjectProtocol] = []
@@ -86,10 +89,14 @@ public final class WelcomeWindowController {
         ) { [weak self] _ in self?.nameControls() }
         closeObserver = NotificationCenter.default.addObserver(
             forName: NSWindow.willCloseNotification, object: window, queue: .main
-        ) { _ in
+        ) { [weak self] _ in
+            guard self?.isQuitting != true else { return }
             Welcome.markSeen(defaults, inApplications: inApplications)
             if login.settle(asked: onboarding.askedPermissions) { defaults.set(true, forKey: LoginItem.setUpKey) }
         }
+        frameObservers.append(NotificationCenter.default.addObserver(
+            forName: NSApplication.willTerminateNotification, object: nil, queue: .main
+        ) { [weak self] _ in self?.isQuitting = true })
         // A step taller than the last grows it downward: back up, so its
         // buttons never end under the Dock (#1038).
         for name in [NSWindow.didResizeNotification, NSWindow.didChangeScreenNotification] {
@@ -132,6 +139,7 @@ struct WelcomeView: View {
     @ObservedObject var login: LoginItemSwitch
     let onDone: () -> Void
     private static let topPadding: CGFloat = 28
+    private static let ringRoom: CGFloat = 6
 
     var body: some View {
         // The header and the buttons always show; what's between them scrolls
@@ -188,7 +196,9 @@ struct WelcomeView: View {
                     .padding(.horizontal, 24)
                     .padding(.top, 14)
             }
-            } }
+            }
+            // Room for the focus ring, which a scroll view cuts.
+            .padding(.bottom, Self.ringRoom) }
             // Each step from its top, not from where the last was scrolled.
             .id(onboarding.step)
 
@@ -220,7 +230,8 @@ struct WelcomeView: View {
                 }
             }
             .padding(.horizontal, 24)
-            .padding(.vertical, 20)
+            .padding(.top, 20 - Self.ringRoom)
+            .padding(.bottom, 20)
         }
         .padding(.top, Self.topPadding)
         // Room for Make it yours' seven colour cards (#974).
