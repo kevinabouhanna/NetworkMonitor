@@ -46,6 +46,31 @@ struct DevicesView: View {
     }
 
     private func header(_ report: HomeReport) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 12) {
+                figures(report)
+                if home.rules != nil {
+                    let isPaused = home.status?.isBlocking == false
+                    Button(isPaused ? L("Resume Blocking") : L("Pause for 10 Minutes")) { home.setPaused(!isPaused) }
+                        .disabled(!home.canChange)
+                        .fixedSize()
+                }
+            }
+            if let error = home.changeError {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Label(HomeCopy.change(error), systemImage: "exclamationmark.triangle.fill")
+                        .foregroundStyle(AppPalette.hotspot)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button(L("OK")) { home.dismissChangeError() }.controlSize(.small)
+                }
+                .font(.system(size: 12))
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 12)
+    }
+
+    private func figures(_ report: HomeReport) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             Text(L("%@ blocked", report.blocked.formatted()))
                 .font(.system(size: 22, weight: .semibold))
@@ -57,15 +82,15 @@ struct DevicesView: View {
                 .fixedSize(horizontal: false, vertical: true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 20)
-        .padding(.vertical, 12)
     }
 
     private func caption(_ report: HomeReport) -> String {
         var parts = [report.since.map { L("%@ lookups since %@", report.lookups.formatted(), DevicesText.time($0)) }
                         ?? L("%@ lookups today", report.lookups.formatted()),
                      report.devices.count == 1 ? L("1 device") : L("%@ devices", report.devices.count.formatted())]
-        if home.status?.isBlocking == false { parts.append(L("Blocking is paused on the server")) }
+        if let status = home.status, !status.isBlocking {
+            parts.append(status.pausedUntil.map { L("Blocking is paused until %@", DevicesText.time($0)) } ?? L("Blocking is paused on the server"))
+        }
         if home.state == .away { parts.append(L("You're away from home")) }
         return parts.joined(separator: " · ")
     }
@@ -77,7 +102,9 @@ struct DevicesView: View {
                 .frame(width: DevicesMetrics.list(of: space.size.width))
             Divider()
             if let device = report.devices.first(where: { $0.id == home.chosen }) ?? report.devices.first {
-                DeviceDay(device: device)
+                Group {
+                    if home.panel == .services { DeviceServices(home: home, device: device) } else { DeviceDay(home: home, device: device) }
+                }
                     .id(device.id)
                     .frame(maxWidth: .infinity)
             }
@@ -210,6 +237,7 @@ private struct DeviceRow: View {
 
 /// The chosen device's day: its hours, then its sites.
 private struct DeviceDay: View {
+    @ObservedObject var home: HomeServerController
     let device: HomeDevice
 
     var body: some View {
@@ -234,10 +262,21 @@ private struct DeviceDay: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+                if home.rules != nil {
+                    if home.panel == .naming { naming } else {
+                        HStack(spacing: 8) {
+                            Button(L("Name…")) { home.beginNaming(device) }
+                                .accessibilityLabel(L("Name “%@”…", device.name))
+                            Button(L("Block Services…")) { home.panel = .services }
+                                .help(L("Block YouTube, Roblox and others whole"))
+                        }
+                        .disabled(!home.canChange)
+                    }
+                }
                 DeviceHours(hours: device.hours)
                 LazyVStack(alignment: .leading, spacing: 0) {
                     ForEach(device.sites.prefix(DevicesMetrics.mostSites)) { site in
-                        SiteRow(site: site)
+                        SiteRow(home: home, device: device, site: site)
                         Divider()
                     }
                 }
@@ -252,12 +291,141 @@ private struct DeviceDay: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
+
+    private var naming: some View {
+        HStack(spacing: 8) {
+            TextField(L("Name"), text: $home.typedName, prompt: Text(L("Living room TV")))
+                .labelsHidden()
+                .textFieldStyle(.roundedBorder)
+                .frame(maxWidth: 220)
+                .accessibilityLabel(L("Name"))
+                .onSubmit { home.setName(of: device) }
+            Button(L("Save")) { home.setName(of: device) }
+                .disabled(!home.canChange || home.typedName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            Button(L("Cancel")) { home.panel = .day }
+        }
+    }
+}
+
+/// Block or Allow, which asks where, as Kevin chose (#1061).
+private struct WhereMenu: View {
+    let isBlocked: Bool
+    /// What it's about, for VoiceOver.
+    let subject: String
+    let device: HomeDevice
+    let isBusy: Bool
+    let isEnabled: Bool
+    let choose: (HomeChoice, HomeWho) -> Void
+
+    var body: some View {
+        if isBusy {
+            ProgressView().controlSize(.small).frame(width: 72).accessibilityLabel(L("Changing"))
+        } else {
+            let choice: HomeChoice = isBlocked ? .allow : .block
+            Menu(isBlocked ? L("Allow") : L("Block")) {
+                Button(L("On “%@”", device.name)) { choose(choice, .device(device.id)) }
+                Button(L("On Every Device")) { choose(choice, .everyDevice) }
+            }
+            .controlSize(.small)
+            .frame(width: 72)
+            .disabled(!isEnabled)
+            .accessibilityLabel(isBlocked ? L("Allow “%@”", subject) : L("Block “%@”", subject))
+        }
+    }
+}
+
+/// Every service the server knows, to block whole.
+private struct DeviceServices: View {
+    @ObservedObject var home: HomeServerController
+    let device: HomeDevice
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 8) {
+                Button { home.panel = .day } label: { Label(L("Back"), systemImage: "chevron.left") }
+                    .accessibilityLabel(L("Back to the device's day"))
+                Text(L("Services on “%@”", device.name))
+                    .font(.system(size: 15, weight: .semibold))
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            TextField(L("Search services"), text: $home.serviceSearch, prompt: Text(L("Search services")))
+                .labelsHidden()
+                .textFieldStyle(.roundedBorder)
+                .accessibilityLabel(L("Search services"))
+            if let services = home.services {
+                let shown = home.serviceSearch.isEmpty ? services.all
+                    : services.all.filter { $0.name.localizedStandardContains(home.serviceSearch) }
+                if shown.isEmpty {
+                    Text(L("No service of that name")).font(.system(size: 12)).foregroundStyle(.secondary)
+                }
+                ScrollView(.vertical) {
+                    LazyVStack(alignment: .leading, spacing: 0) {
+                        ForEach(shown) { service in
+                            row(service, isBlocked: services.isBlocked(service.id, on: device.id), isEverywhere: services.everywhere.contains(service.id))
+                            Divider()
+                        }
+                    }
+                }
+            } else {
+                ProgressView(L("Reading the services…")).controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+    }
+
+    private func row(_ service: HomeService, isBlocked: Bool, isEverywhere: Bool) -> some View {
+        HStack(spacing: 10) {
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: service.name).font(.system(size: 13, weight: .medium)).lineLimit(1)
+                Text(!isBlocked ? L("Allowed") : isEverywhere ? L("Blocked on every device") : L("Blocked on this device"))
+                    .font(.system(size: 11))
+                    .foregroundStyle(isBlocked ? AppPalette.blocked : .secondary)
+            }
+            .accessibilityElement(children: .combine)
+            Spacer(minLength: 0)
+            WhereMenu(isBlocked: isBlocked, subject: service.name, device: device, isBusy: home.changing == .service(service.id),
+                      isEnabled: home.canChange) { choice, who in
+                home.setService(service, blocked: choice == .block, for: who, on: device)
+            }
+        }
+        .padding(.vertical, 6)
+    }
 }
 
 private struct SiteRow: View {
+    @ObservedObject var home: HomeServerController
+    let device: HomeDevice
     let site: HomeSite
 
+    private var isBlocked: Bool { home.isBlocked(site, on: device) }
+    private var outcome: String {
+        guard let (choice, who) = home.rules?.choice(site.name, on: device.id) else { return isBlocked ? L("Blocked") : L("Opened") }
+        switch (choice, who) {
+        case (.block, .everyDevice): return L("Blocked by you on every device")
+        case (.block, .device):      return L("Blocked by you on this device")
+        case (.allow, .everyDevice): return L("Allowed by you on every device")
+        case (.allow, .device):      return L("Allowed by you on this device")
+        }
+    }
+
     var body: some View {
+        HStack(spacing: 10) {
+            words
+            if home.rules != nil, HomeRules.isSite(site.name) {
+                WhereMenu(isBlocked: isBlocked, subject: site.name, device: device, isBusy: home.changing == .site(site.name),
+                          isEnabled: home.canChange) { choice, who in
+                    home.choose(choice, site.name, for: who, on: device)
+                }
+            }
+        }
+        .padding(.vertical, 6)
+    }
+
+    private var words: some View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: site.name)
@@ -265,19 +433,18 @@ private struct SiteRow: View {
                     .lineLimit(1)
                     .truncationMode(.middle)
                     .help(Text(verbatim: site.name))
-                Text(site.isBlockedNow ? L("Blocked") : L("Opened"))
+                Text(outcome)
                     .font(.system(size: 11))
-                    .foregroundStyle(site.isBlockedNow ? AppPalette.blocked : .secondary)
+                    .foregroundStyle(isBlocked ? AppPalette.blocked : .secondary)
             }
             Spacer(minLength: 0)
             Text(site.lookups.formatted())
                 .font(.system(size: 13, weight: .semibold))
                 .monospacedDigit()
         }
-        .padding(.vertical, 6)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(site.name)
-        .accessibilityValue(Text(verbatim: [site.isBlockedNow ? L("Blocked") : L("Opened"),
+        .accessibilityValue(Text(verbatim: [outcome,
                                             site.lookups == 1 ? L("1 lookup") : L("%@ lookups", site.lookups.formatted())]
                 .joined(separator: ", ")))
     }
@@ -512,6 +679,8 @@ enum HomeCopy {
         case .untrustedCertificate: return L("The home server's certificate isn't trusted")
         case .unreadable:           return L("The home server's answer can't be read")
         case .passwordNotRead:      return L("The home server's password couldn't be read")
+        case .refused:              return L("The home server refused the change")
+        case .noEffect:             return L("The change made no difference")
         }
     }
 
@@ -531,8 +700,20 @@ enum HomeCopy {
             return L("macOS doesn't trust the certificate at that address, so nothing was sent.")
         case .unreadable:
             return L("It may be a version NetworkMonitor doesn't know: a newer or a much older one.")
+        case .refused:
+            return L("Another device may have that name already.")
+        case .noEffect:
+            return L("Another rule is stronger, or the server's filtering is off for this device. It was put back as it was.")
         case .passwordNotRead:
             return L("It's in this Mac's keychain. Unlock the keychain or allow NetworkMonitor to use it, then try again.")
+        }
+    }
+
+    /// Why a change didn't happen.
+    static func change(_ error: HomeError) -> String {
+        switch error {
+        case .refused, .noEffect: return "\(title(error)). \(explanation(error))"
+        default:                  return L("The change didn't finish. %@", title(error))
         }
     }
 

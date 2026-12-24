@@ -745,6 +745,17 @@ login keychain. It reads every 10 seconds while Devices is on screen, and over h
 network it was connected on, looked up afresh before each reading. A refused password stops it until someone asks again, as AdGuard Home
 locks an address out after a few.
 
+Changes (#1063) go through `HomeControl`, which `AdGuardHome` answers:
+
+- **A site** is a custom rule, `||site^$important` with `client=` for one device, that `HomeRules`
+  keeps between two marker lines. The server takes only the whole list, so it's read again
+  just before each writing, and every other line goes back as it was. A list that can't be read is never written.
+- **`HomeEditor`** then asks the server (`filtering/check_host`) whether the choice holds, a few
+  times, since rules take a moment, and puts the rules back when it doesn't.
+- **A service** goes on the server's own blocked-services list, the home's or the device's: as
+  rules it can be 443 lines. A device's settings go back whole, with what the app doesn't know in them.
+- **A pause** is timed by the server.
+
 ## The Data Today widget
 
 The widget (#108) is a WidgetKit extension, `Contents/PlugIns/NetworkMonitorWidgets.appex`,

@@ -15,6 +15,10 @@ public enum HomeError: Error, Equatable {
     case unreadable
     /// The kept password couldn't be read, so nothing was asked.
     case passwordNotRead
+    /// It said no to a change.
+    case refused
+    /// It took a change, and goes on as before: a stronger rule of its own.
+    case noEffect
 }
 
 /// What it says about itself.
@@ -22,10 +26,21 @@ public struct HomeStatus: Equatable {
     public let version: String
     /// Whether it's blocking, or paused from its own page.
     public let isBlocking: Bool
+    /// When a pause ends by itself.
+    public let pausedUntil: Date?
 
-    public init(version: String, isBlocking: Bool) {
+    public init(version: String, isBlocking: Bool, pausedUntil: Date? = nil) {
         self.version = version
         self.isBlocking = isBlocking
+        self.pausedUntil = pausedUntil
+    }
+
+    /// Whether it can be asked what it does for one device: since 0.107.58.
+    /// A version that isn't a number, a build of someone's own, is taken as new.
+    public var answersForDevices: Bool {
+        let parts = (version.drop { $0 == "v" }.split(separator: "-").first ?? "").split(separator: ".").map { Int($0) }
+        guard parts.count == 3, let major = parts[0], let minor = parts[1], let patch = parts[2] else { return true }
+        return (major, minor, patch) >= (0, 107, 58)
     }
 }
 

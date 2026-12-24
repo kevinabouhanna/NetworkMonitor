@@ -65,6 +65,19 @@ public final class HomeServerController: ObservableObject {
         case unknownNetwork
     }
 
+    public enum Change: Equatable {
+        case site(String)
+        case service(String)
+        case name
+        case pause
+    }
+
+    public enum Panel: Equatable {
+        case day
+        case naming
+        case services
+    }
+
     @Published public private(set) var state: State
     @Published public private(set) var refusal: Refusal?
     @Published public private(set) var report: HomeReport?
@@ -72,7 +85,24 @@ public final class HomeServerController: ObservableObject {
     /// The server writes nothing down, so there's nothing to show.
     @Published public private(set) var logIsOff = false
     /// The device whose details are beside the list.
-    @Published public var chosen: String?
+    @Published public var chosen: String? {
+        // A name being typed is for the device it was begun on.
+        didSet { if chosen != oldValue, panel == .naming { panel = .day } }
+    }
+    /// What was blocked and allowed from here (#1063); nil until it's read, or
+    /// when this server can't be told anything.
+    @Published public private(set) var rules: HomeRules?
+    @Published public private(set) var services: HomeServices?
+    /// The change on its way to the server. One at a time.
+    @Published public private(set) var changing: Change?
+    /// Why the last change didn't happen.
+    @Published public private(set) var changeError: HomeError?
+    /// What the right side shows for the chosen device.
+    @Published public var panel = Panel.day {
+        didSet { if panel == .services, oldValue != .services { readServices() } }
+    }
+    @Published public var typedName = ""
+    @Published public var serviceSearch = ""
     /// Whether the steps to do without the server are open.
     @Published public var showsWayBack = false
 
@@ -98,6 +128,9 @@ public final class HomeServerController: ObservableObject {
     /// Readings with no answer in a row. One alone is a moment's trouble, on
     /// the Mac's side as often as the server's, and not worth an alarm.
     private var misses = 0
+    /// What the server said of a site just after a change, until the device
+    /// asks for it again: its last lookup is from before.
+    private var said: [String: (isBlocked: Bool, at: Date)] = [:]
     private var isShown = false
     private var isOn = true
 
@@ -198,6 +231,15 @@ public final class HomeServerController: ObservableObject {
         logIsOff = false
         chosen = nil
         refusal = nil
+        rules = nil
+        services = nil
+        changing = nil
+        changeError = nil
+        panel = .day
+        said = [:]
+        expected = nil
+        changeWork?.cancel()
+        changeWork = nil
         showsWayBack = false
         state = .notConnected
     }
@@ -260,16 +302,20 @@ public final class HomeServerController: ObservableObject {
     /// someone else's machine at the same number.
     private static func staysOnItsNetwork(_ address: HomeAddress) -> Bool { !address.isEncrypted && !address.isThisMac }
 
+    @MainActor private func mayAsk(_ address: HomeAddress) async -> Bool {
+        guard Self.staysOnItsNetwork(address) else { return true }
+        let network = self.network
+        guard let here = await Task.detached(operation: { network() }).value else { return false }
+        return here == defaults.string(forKey: Self.networkKey)
+    }
+
     @MainActor private func read() async {
         guard let address else { return }
-        if Self.staysOnItsNetwork(address) {
-            let network = self.network
-            let here = await Task.detached { network() }.value
-            guard !Task.isCancelled else { return }
-            guard let here, here == defaults.string(forKey: Self.networkKey) else {
-                if state != .away { state = .away }
-                return
-            }
+        let isHome = await mayAsk(address)
+        guard !Task.isCancelled else { return }
+        guard isHome else {
+            if state != .away { state = .away }
+            return
         }
         if state == .away { state = .reading }
         if connection == nil {
@@ -289,11 +335,21 @@ public final class HomeServerController: ObservableObject {
             let status = try await connection.blocker.status()
             let keepsLog = try await connection.blocker.keepsLog()
             let report = try await connection.reader.read()
+            var rules: HomeRules?
+            if let control = connection.blocker as? HomeControl {
+                // One whose rules can't be read still has its day to show.
+                do { rules = HomeRules(try await control.rules()) } catch HomeError.unreadable {}
+            }
             try Task.checkCancellation()
             misses = 0
+            if rules != self.rules { self.rules = rules }
             if status != self.status { self.status = status }
             if logIsOff == keepsLog { logIsOff = !keepsLog }
             if report != self.report { self.report = report }
+            if let expected, report.devices.contains(where: { $0.id == expected.new }) {
+                if chosen == expected.old { chosen = expected.new }
+                self.expected = nil
+            }
             if chosen == nil || !report.devices.contains(where: { $0.id == chosen }) { chosen = report.devices.first?.id }
             if state != .connected {
                 state = .connected
@@ -307,6 +363,146 @@ public final class HomeServerController: ObservableObject {
         } catch {}
     }
 
+    // MARK: Changing (#1063)
+
+    public static let pauseLength: TimeInterval = 600
+
+    public var canChange: Bool { state == .connected && rules != nil && changing == nil }
+
+    /// Whether a site is refused to a device now: what was chosen here, then
+    /// what the server said after a change, then the device's last lookup.
+    public func isBlocked(_ site: HomeSite, on device: HomeDevice) -> Bool {
+        if let choice = rules?.choice(site.name, on: device.id) { return choice.choice == .block }
+        let latest = [device.id, ""].compactMap { said[$0 + "\n" + site.name] }.max { $0.at < $1.at }
+        if let latest, latest.at >= site.lastAt { return latest.isBlocked }
+        return site.isBlockedNow
+    }
+
+    public func choose(_ choice: HomeChoice, _ site: String, for who: HomeWho, on device: HomeDevice) {
+        let canCheck = status?.answersForDevices ?? true
+        change(.site(site)) { home, control in
+            try await HomeEditor(blocker: control).choose(choice, site, for: who, on: device.id, at: device.address, canCheck: canCheck)
+            let rules = HomeRules(try await control.rules())
+            try await home.show {
+                home.rules = rules
+                home.said[(who == .everyDevice ? "" : device.id) + "\n" + site] = (choice == .block, Date())
+            }
+        }
+    }
+
+    public func setPaused(_ paused: Bool) {
+        change(.pause) { home, control in
+            if paused { try await control.pause(for: Self.pauseLength) } else { try await control.resume() }
+            let status = try await control.status()
+            try await home.show { home.status = status }
+        }
+    }
+
+    public func setService(_ service: HomeService, blocked: Bool, for who: HomeWho, on device: HomeDevice) {
+        let isNamed = device.id != device.address
+        change(.service(service.id)) { home, control in
+            let editor = HomeEditor(blocker: control)
+            var who = who
+            // The server keeps a device's services with its name.
+            if who != .everyDevice, !isNamed {
+                let name = try await Self.name(device, as: device.name, with: editor)
+                who = .device(name)
+                try await home.show { home.follow(device, to: name) }
+            }
+            try await control.setService(service.id, blocked: blocked, for: who)
+            let services = try await control.services()
+            try await home.show { home.services = services }
+        }
+    }
+
+    /// By the name the device gives itself; by its address when the server
+    /// has another device of that name.
+    private static func name(_ device: HomeDevice, as name: String, with editor: HomeEditor) async throws -> String {
+        do {
+            try await editor.setName(name, of: device.id, at: device.address)
+            return name
+        } catch HomeError.refused where name != device.address {
+            try await editor.setName(device.address, of: device.id, at: device.address)
+            return device.address
+        }
+    }
+
+    public func beginNaming(_ device: HomeDevice) {
+        typedName = device.name == device.address ? "" : device.name
+        panel = .naming
+    }
+
+    public func setName(of device: HomeDevice) {
+        let name = typedName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !name.isEmpty else { return }
+        guard name != device.id else { panel = .day; return }
+        change(.name) { home, control in
+            try await HomeEditor(blocker: control).setName(name, of: device.id, at: device.address)
+            try await home.show {
+                home.follow(device, to: name)
+                if home.panel == .naming { home.panel = .day }
+            }
+        }
+    }
+
+    /// Named, it's under another id from the next reading on.
+    private func follow(_ device: HomeDevice, to name: String) {
+        expected = (device.id, name)
+        rules?.rename(device.id, to: name)
+    }
+    private var expected: (old: String, new: String)?
+    private var changeWork: Task<Void, Never>?
+
+    private func readServices() {
+        guard let address, let control = connection?.blocker as? HomeControl else { return }
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            do {
+                guard await self.mayAsk(address) else { throw HomeError.noAnswer }
+                let services = try await control.services()
+                guard self.address == address else { return }
+                self.services = services
+            } catch {
+                guard self.address == address, self.panel == .services else { return }
+                // Never "reading" for good.
+                self.changeError = self.changeError ?? (error as? HomeError ?? .noAnswer)
+                if self.services == nil { self.panel = .day }
+            }
+        }
+    }
+
+    /// Shows what a change did, unless Disconnect came first.
+    @MainActor private func show(_ body: () -> Void) throws {
+        try Task.checkCancellation()
+        body()
+    }
+
+    public func dismissChangeError() { changeError = nil }
+
+    private func change(_ what: Change, _ body: @escaping (HomeServerController, HomeControl) async throws -> Void) {
+        guard canChange, let address, let control = connection?.blocker as? HomeControl else { return }
+        changing = what
+        changeError = nil
+        changeWork = Task { @MainActor [weak self] in
+            guard let self else { return }
+            do {
+                // The password goes with a change as with a reading.
+                guard await self.mayAsk(address) else { throw HomeError.noAnswer }
+                try await body(self, control)
+            } catch {
+                guard !Task.isCancelled else { return }
+                let error = error as? HomeError ?? .noAnswer
+                Self.log.notice("home server: a change didn't happen, \(String(describing: error), privacy: .public)")
+                self.changeError = error
+                // What it did get to is on the server: read, not guessed.
+                if case .service = what { self.readServices() }
+            }
+            guard !Task.isCancelled else { return }
+            self.changing = nil
+            self.follow()
+        }
+    }
+
     private func fail(_ error: HomeError) {
         if case .failing(error, _) = state { return }
         // The same trouble under another name keeps its start.
@@ -318,8 +514,16 @@ public final class HomeServerController: ObservableObject {
     // MARK: Pictures and tests
 
     /// Shows a state without a server.
-    public func showForPictures(_ state: State, report: HomeReport? = nil, address: HomeAddress? = nil, refusal: Refusal? = nil) {
+    public func showForPictures(_ state: State, report: HomeReport? = nil, address: HomeAddress? = nil, refusal: Refusal? = nil,
+                                rules: HomeRules? = nil, services: HomeServices? = nil, panel: Panel = .day, status: HomeStatus? = nil,
+                                changeError: HomeError? = nil) {
         work?.cancel()
+        self.rules = rules
+        self.services = services
+        self.panel = panel
+        self.status = status
+        self.changeError = changeError
+        said = [:]
         self.address = address
         self.report = report
         self.refusal = refusal

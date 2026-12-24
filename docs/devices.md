@@ -31,13 +31,40 @@ it, or the server can't be reached. Nothing else in the app needs that.
 
 - **At the top**, how many lookups were blocked today, of how many, and from how many devices.
 - **On the left**, every device that asked today, the most blocked first. The name is the one
-  AdGuard Home has for it; a device it can't name goes by its address. Name it in AdGuard Home,
-  under *Settings › Client settings*, and it keeps that name when its address changes.
+  AdGuard Home has for it; a device it can't name goes by its address. **Name…** gives it one, in
+  AdGuard Home too.
 - **On the right**, the chosen device's day: a bar for each hour, then every site it looked up,
-  with how many times, and whether the last one **Opened** or was **Blocked**.
+  with how many times, whether the last one **Opened** or was **Blocked**, and a button to
+  change that.
 - **The keyboard**: Tab to the list, which is one stop, then ↑ and ↓.
 
 It reads the server every 10 seconds while the page is on screen, and not at all otherwise.
+
+## Block and allow
+
+**Block** or **Allow** beside a site asks where (#1063): **On** the device you're looking at, or **On
+Every Device**. It covers the site and everything under it, and the line below its name then says
+that you chose it, and where.
+
+- **It asks the server whether the change holds** before saying so. If another rule is stronger, or
+  its filtering is off, the page says so and puts things back as they were. An AdGuard Home older
+  than 0.107.58 can't be asked about one device, so there the change is made without asking.
+- **A device may go on opening a site for a few minutes**: it remembers the last answer.
+- **A device's own choice comes before every device's**, and a site or a wider one (`example.com` over
+  `www.example.com`) that's allowed opens, whatever else is blocked. Choosing **On Every Device** replaces the
+  choices made for that site on each one.
+- **Block Services…** blocks YouTube, Roblox or any of the services AdGuard Home knows, whole, in
+  the same way. The server keeps a device's services with its name, so a device without one is
+  given the name it goes by. A device with services of its own no longer follows what you change for
+  the whole home in AdGuard Home itself; what you choose here for every device still reaches it.
+- **Pause for 10 Minutes** stops all blocking at home. The server counts the time itself, so blocking comes
+  back even if this Mac is off. **Resume Blocking** ends it early.
+- **Name…** gives a device a name, kept on the server. The name goes with the device's address,
+  so it can end up on another device if your router gives that address away; in AdGuard Home, under
+  *Settings › Client settings*, you can put the device's MAC address instead.
+
+In AdGuard Home, the sites are under *Filters › Custom filtering rules*, between two lines that name
+NetworkMonitor. It writes only there: every other rule stays as it was. Disconnecting leaves them in place.
 
 ## What it can't tell
 

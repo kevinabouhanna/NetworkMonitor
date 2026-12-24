@@ -21,9 +21,10 @@ Kevin approved this plan on 24 Dec 2026. The research and the decision are on #8
 1. **The design** (#1061), done on 24 Dec 2026. Kevin chose a section of its own called **Devices**,
    a list with the chosen device's details beside it, and a Block button that asks where: this
    device, or every device.
-2. **Connect to an AdGuard Home that's already running** (#1062): devices, lookups and what
-   was blocked, with the password in the Keychain.
-3. **Block sites and services** (#1063) for one device or the whole home, and pause.
+2. **Connect to an AdGuard Home that's already running** (#1062), done on 24 Dec 2026: devices,
+   lookups and what was blocked, with the password in the Keychain.
+3. **Block sites and services** (#1063) for one device or the whole home, name a
+   device, and pause. Sites are rules between two marker lines on the server; nothing else there changes.
 4. **Set up on a Mac that stays on** (#1064). First, a check that the app's own filter and
    AdGuard Home work on one Mac. Steps 1 to 4 are the first beta.
 5. **Set up on a Linux PC** (#1065), with one command and a code.

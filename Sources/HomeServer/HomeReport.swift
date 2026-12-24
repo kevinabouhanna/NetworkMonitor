@@ -14,6 +14,8 @@ public struct HomeSite: Equatable, Identifiable {
     public var blocked = 0
     /// How its latest lookup ended.
     public var isBlockedNow = false
+    /// When that was.
+    public var lastAt = Date.distantPast
     public var id: String { name }
     public var lookups: Int { opened + blocked }
 }
@@ -102,6 +104,7 @@ public struct HomeDay {
             if lookup.time >= entry.last {
                 entry.last = lookup.time
                 entry.site.isBlockedNow = isBlocked
+                entry.site.lastAt = lookup.time.date
             }
             tally.sites[lookup.site] = entry
             tallies[id] = tally
