@@ -4,7 +4,7 @@ import Foundation
 import Network
 import NetworkExtension
 import NetworkMonitorCore
-import ServerDirectory
+@testable import ServerDirectory
 import SQLite3
 import SwiftUI
 import SystemExtensions
@@ -250,6 +250,34 @@ func runFilterTests() {
             Check.expectEqual(company("x.raycast-releases.com")?.name, "Raycast")
             Check.expectEqual(company("a-cdn.claudeusercontent.com")?.name, "Anthropic")
             Check.expectEqual(company("proxy.googlezip.net")?.name, "Google")
+        }
+
+        Check.test("well-known sites are called what they call themselves (#1041)") {
+            for (host, name) in ["edition.cnn.com": "CNN", "www.bbc.co.uk": "BBC", "static.files.bbc.com": "BBC",
+                                 "i.guim.theguardian.com": "The Guardian", "cdn.nytimes.com": "The New York Times",
+                                 "ebay.de": "eBay", "figma.com": "Figma", "notcnn.com": "Notcnn"] {
+                Check.expectEqual(company(host)?.name, name, host)
+            }
+            let names = Array(SiteNames.written.values)
+            Check.expectEqual(Set(names).count, names.count, "two sites with one name")
+            for (label, name) in SiteNames.written {
+                Check.expectEqual(label, label.lowercased())
+                Check.expectTrue(name != SiteNames.plain(label), "\(name) needs no entry")
+            }
+        }
+
+        Check.test("a rule made when CNN was called Cnn still holds (#1041)") {
+            let old = Data(#"{"subject":"company","key":"Cnn","title":"Cnn","action":"block"}"#.utf8)
+            let rule = try? JSONDecoder().decode(FirewallRule.self, from: old)
+            Check.expectEqual(rule?.key, company("cnn.com")?.key)
+            Check.expectEqual(rule?.title, "CNN")
+            Check.expectEqual(rule?.action, .block)
+            Check.expectNil(rule?.appKey)
+            if let rule, let again = try? JSONDecoder().decode(FirewallRule.self, from: JSONEncoder().encode(rule)) {
+                Check.expectEqual(again, rule)
+            } else { Check.expectTrue(false, "didn't read back") }
+            let app = Data(#"{"subject":"app","key":"Cnn","title":"Cnn","action":"block"}"#.utf8)
+            Check.expectEqual((try? JSONDecoder().decode(FirewallRule.self, from: app))?.key, "Cnn", "an app's is its own")
         }
 
         Check.test("a host's own domain leaves it to the network's owner") {

@@ -387,6 +387,8 @@ public struct HistoryView: View {
                 Text(L("Nothing matches “%@”", query))
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
+            } else if !model.hasRead {
+                EmptyView()
             } else if report.recordingSince == nil {
                 Text(L("No history yet"))
                     .font(.system(size: 13, weight: .medium))

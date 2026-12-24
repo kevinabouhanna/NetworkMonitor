@@ -97,7 +97,7 @@ let package = Package(
         // Foundation for the same reason as FilterProtocol.
         .target(
             name: "FirewallPolicy",
-            dependencies: ["HostsFile"],
+            dependencies: ["HostsFile", "ServerDirectory"],
             path: "Sources/FirewallPolicy"
         ),
         // Enhanced ad blocking's certificates (#682): the one made on this Mac,

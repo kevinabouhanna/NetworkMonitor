@@ -1,5 +1,6 @@
 import Foundation
 import HostsFile
+import ServerDirectory
 import Security
 
 // What may connect (#114): the rules a person made in Connections, and what
@@ -65,6 +66,24 @@ public struct FirewallRule: Codable, Hashable, Identifiable {
         self.network = network
         self.networkTitle = network == nil ? nil : networkTitle
         self.team = team
+    }
+
+    /// A rule about a company keeps to it when its site is called by its own
+    /// name since (#1041).
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        subject = try values.decode(RuleSubject.self, forKey: .subject)
+        let key = try values.decode(String.self, forKey: .key)
+        let title = try values.decode(String.self, forKey: .title)
+        self.key = subject == .company ? Company.current(key) : key
+        self.title = subject == .company ? Company.current(title) : title
+        action = try values.decode(RuleAction.self, forKey: .action)
+        appKey = try values.decodeIfPresent(String.self, forKey: .appKey)
+        appTitle = try values.decodeIfPresent(String.self, forKey: .appTitle)
+        untilQuit = try values.decodeIfPresent(Bool.self, forKey: .untilQuit)
+        network = try values.decodeIfPresent(String.self, forKey: .network)
+        networkTitle = try values.decodeIfPresent(String.self, forKey: .networkTitle)
+        team = try values.decodeIfPresent(String.self, forKey: .team)
     }
 
     /// The app this rule is about, if it's about one: its subject, or the
