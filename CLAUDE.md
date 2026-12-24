@@ -5,8 +5,18 @@
 `~/.claude/CLAUDE.md` has the workflow: issue → pull request → merge → install, carried
 through without asking. What's particular to NetworkMonitor:
 
-- **Releasing is routine here.** Carry each change on to a
-  release, the installed app and the website without asking. (The holds of 11–14 Nov
+- **Few, dense releases** (Kevin, 24 Dec 2026: "Let's make a dense release, because I feel
+  like I'm annoying my users. I'm doing a lot of releases every day, so I want to change that
+  moving forward"). Merged changes gather on `main`; they don't each become a release.
+  - Several sessions' work goes out together, in one version. Before proposing one, look for
+    what else is ready or nearly (open pull requests, the plan's Now, the Inbox), finish it,
+    and review the whole since the last release.
+  - Betas gather too: one when there's a batch to try, not one per change.
+  - **A version for everyone goes out only when Kevin says so**, never two in a day. The one
+    reason to propose one early is a bug that breaks daily use, loses data or is a security
+    problem.
+  - Once Kevin has said yes, the rest is routine: carry the release on to
+    the installed app and the website without asking. (The holds of 11–14 Nov
   2026, #559, and 17 Nov, #667, ended with 1.31.0 and 1.31.1.)
   - **A fix that changes nothing on screen skips the pictures and the audit** (Kevin, 17 Nov
     2026: "we haven't changed anything. This was a bug"): no `make site-shots` or
@@ -14,8 +24,8 @@ through without asking. What's particular to NetworkMonitor:
     site's facts (version, size) still follow.
   - **Only when the app changes (#484).** A tag offers every installed copy an update, so
     tooling-only work (Scripts/, CI, the site's tooling, development docs) is done once
-    merged into `main` or `gh-pages`, and rides along with the next release. Release when
-    something the app ships changes: `Sources/`, or `Resources/` it bundles.
+    merged into `main` or `gh-pages`, and rides along with the next release. Only what the
+    app ships counts towards a release: `Sources/`, or `Resources/` it bundles.
 - **Work in a worktree of your own, never in the main checkout:** several sessions
   work here at once (`docs/development.md#working-in-parallel`). Before your first
   edit, call `EnterWorktree` with the branch's name; a hook makes
