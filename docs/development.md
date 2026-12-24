@@ -60,7 +60,6 @@ make run     # build build/NetworkMonitor.app and open it
 | `make docs-site SITE=…` | Builds the website's docs pages from `docs/` into that `gh-pages` checkout |
 | `make docs-anchors` | Every docs page's address on the website and its anchors, as JSON |
 | `make translation-check` | Fails when this branch changes an English page for people using the app but not its translation ([Languages](#languages)) |
-| `make translation-review FROM=vX.Y.Z` | The text added or changed since that release in each language, as a table for its native reviewer ([Adding a language](#adding-a-language)) |
 | `make site-audit` | Checks the installed app's windows, with real data, for what VoiceOver can't name |
 | `make design-shots KEYBOARD=1` | Tours every window with Tab, with made-up rows in its lists: each stop and what VoiceOver says there ([Tests](#tests)) |
 | `make extension-test` | The browser extension's tests, in Node and in Playwright's Chromium ([The browser extension](#the-browser-extension)) |
@@ -539,12 +538,6 @@ are kept apart differently:
 5. Update the website (below), including `make site-shots` against the new install.
    The Homebrew cask ([kevinabouhanna/homebrew-tap](https://github.com/kevinabouhanna/homebrew-tap))
    bumps itself daily; to update it at once, `gh workflow run bump.yml -R kevinabouhanna/homebrew-tap`.
-6. **The native review**, when the release changes text in a language (#434). Post
-   `make translation-review FROM=<the last release's tag>` on the release's issue, or on
-   the pull request with its release notes. It's a table of each language's new and
-   changed text, English beside the translation, with the language's reviewer (its
-   glossary's `reviewer`) mentioned. They read it in the updated app; their changes
-   follow on that issue, in a pull request of their own. Nothing waits on the review.
 
 ### Betas
 
@@ -1021,9 +1014,8 @@ way, and its files are the examples. `<code>` is the language's code as macOS wr
    with Chinese's terms to translate, and an empty table. Keep each term's `en` and write
    its `text`; set the
    language's own `name` (the wiki's sidebar uses it), its `style` rules and `avoid`
-   words, and `reviewer`: the GitHub login of the native speaker who asked for it.
-   Settle the words with them on the language's issue before translating anything
-   else, since everything after uses them. `make test` then holds the app's table to it:
+   words. Settle these before translating anything else, since everything after uses
+   them. `make test` then holds the app's table to it:
    - a term whose English is a whole piece of the app's text translates to exactly the
      term;
    - with `"everywhere": true`, every piece of the app's text that says the English, as a
@@ -1048,23 +1040,16 @@ way, and its files are the examples. `<code>` is the language's code as macOS wr
    - **The website:** a page in a folder of its own (`zh/index.html` for Chinese) on
      `gh-pages`, with the language switch and `hreflang` on every page. Add the language
      to `shots/shots.json`'s `languages`, with its page and its pictures' folder
-     (`assets/<code>/`). Until its pictures are taken (step 5), the page uses the
+     (`assets/<code>/`). Until its pictures are taken (step 4), the page uses the
      English ones.
    - `make translation-check` and `make asset-check` pass.
 3. **Release it** ([Releasing](#releasing)) once it's merged. Nothing waits on a review.
-4. **The native review, after the release.** Post
-   `make translation-review FROM=<the last release's tag>` on the language's issue: the
-   first time, that's every piece of text in the language, English beside it, with the
-   reviewer mentioned. They read it in the updated app. Their changes follow on the
-   issue, in pull requests like any other, and go into the glossary where they name
-   something. From then on, each release does the same with what it changed
-   ([Releasing](#releasing), step 6).
-5. **Pictures, by command.** Once the release is installed, `make site-shots` (from a
+4. **Pictures, by command.** Once the release is installed, `make site-shots` (from a
    `main` worktree, with `SITE=` a `gh-pages` worktree) takes every shot in the new
    language too, since it has no trees yet, and copies the README's into
    `Resources/README/<code>/`. Check the run names no label it couldn't translate, and
    add any to the language's `specs`. Then a pull request on each branch.
-6. **Videos, only if Kevin wants them.** Videos and GIFs are recordings made by hand:
+5. **Videos, only if Kevin wants them.** Videos and GIFs are recordings made by hand:
    the README's `demo.gif`, the site's `live.mp4` and `brag.mp4`. Until one is remade,
    the language's pages show the English one. Ask Kevin before remaking any (#432 did
    Chinese's).

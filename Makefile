@@ -1,4 +1,4 @@
-.PHONY: all build test hooks design-shots review app universal dmg run install install-only update helper helper-no-daemon metering-report uninstall icon geodata public-suffixes dmg-background site-check site-map asset-check translation-check docs-check plan-check extension-test extension-zip extension-shots docs-site docs-anchors translation-review site-shots site-trees site-audit clean
+.PHONY: all build test hooks design-shots review app universal dmg run install install-only update helper helper-no-daemon metering-report uninstall icon geodata public-suffixes dmg-background site-check site-map asset-check translation-check docs-check plan-check extension-test extension-zip extension-shots docs-site docs-anchors site-shots site-trees site-audit clean
 
 all: test app
 
@@ -200,12 +200,6 @@ docs-site:
 # Every docs page's address on the website and its anchors, as JSON (#230).
 docs-anchors:
 	@python3 -I Scripts/docs-kit anchors
-
-# What a release says for the first time, or differently, in each language,
-# as a table for its native reviewer to read in the updated app (#434). FROM
-# is the last release's tag; TO is HEAD unless given.
-translation-review:
-	@python3 -I Scripts/lang-kit review $(FROM) $(TO)
 
 # Retaking pictures brings each window forward (#475), so it does that only while the Mac is
 # idle: no keyboard or mouse for 90 s (MAC_LANE_IDLE), or the screen locked. Otherwise it
