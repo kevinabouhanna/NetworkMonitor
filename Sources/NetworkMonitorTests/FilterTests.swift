@@ -799,10 +799,11 @@ func runSetupTests() {
                                                   updates: model.updates, inApplications: true, defaults: defaults)
             Check.expectFalse(defaults.bool(forKey: Welcome.shownKey), "seen before it's been closed")
             // Quitting closes it too, after saying the app will end (#1038).
-            welcome.isQuitting = true
-            welcome.window.close()
+            let quit = WelcomeWindowController(filter: model.filter, wifiNames: model.wifiNames,
+                                               updates: model.updates, inApplications: true, defaults: defaults)
+            quit.isQuitting = true
+            quit.window.close()
             Check.expectFalse(defaults.bool(forKey: Welcome.shownKey), "seen by quitting")
-            welcome.isQuitting = false
             welcome.window.close()
             Check.expectTrue(defaults.bool(forKey: Welcome.shownKey), "not seen after Done or its close button")
         }
