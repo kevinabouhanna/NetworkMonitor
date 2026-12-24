@@ -110,16 +110,21 @@ public final class PopoverLayout: ObservableObject {
     /// One place left or right among the buttons, for the keyboard and
     /// VoiceOver.
     public func move(_ section: PopoverSection, by offset: Int) {
-        guard let from = order.firstIndex(of: section) else { return }
-        let to = from + offset
-        guard order.indices.contains(to) else { return }
+        guard let from = order.firstIndex(of: section), let to = place(section, by: offset) else { return }
         order.swapAt(from, to)
         save()
     }
 
+    /// Where it goes: past a view whose feature is off, which isn't there to
+    /// see (#1045).
+    private func place(_ section: PopoverSection, by offset: Int) -> Int? {
+        let there = order.filter(isAvailable)
+        guard let from = there.firstIndex(of: section), there.indices.contains(from + offset) else { return nil }
+        return order.firstIndex(of: there[from + offset])
+    }
+
     public func canMove(_ section: PopoverSection, by offset: Int) -> Bool {
-        guard let from = order.firstIndex(of: section) else { return false }
-        return order.indices.contains(from + offset)
+        place(section, by: offset) != nil
     }
 
     /// Live on top and the buttons as they came.

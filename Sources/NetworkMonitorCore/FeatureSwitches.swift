@@ -119,9 +119,9 @@ public final class FeatureSwitches: ObservableObject {
     public static let shared = FeatureSwitches()
 
     static let offKey = "featuresOff"
-    /// Ads and Trackers was switched off with its blocking already off, so
-    /// switching it back on leaves that as it was.
-    static let adsWereIdleKey = "featureAdsWereIdle"
+    /// Setup left Ads and Trackers off for someone new, who hasn't chosen
+    /// yet: switching it on turns its blocking on.
+    static let adsAwaitChoiceKey = "featureAdsAwaitChoice"
 
     @Published public private(set) var off: Set<Feature>
     private let defaults: UserDefaults
@@ -147,11 +147,11 @@ public final class FeatureSwitches: ObservableObject {
         if next != off { off = next }
     }
 
-    var adsWereIdle: Bool {
-        get { defaults.bool(forKey: Self.adsWereIdleKey) }
+    var adsAwaitChoice: Bool {
+        get { defaults.bool(forKey: Self.adsAwaitChoiceKey) }
         set {
-            if newValue { defaults.set(true, forKey: Self.adsWereIdleKey) }
-            else { defaults.removeObject(forKey: Self.adsWereIdleKey) }
+            if newValue { defaults.set(true, forKey: Self.adsAwaitChoiceKey) }
+            else { defaults.removeObject(forKey: Self.adsAwaitChoiceKey) }
         }
     }
 

@@ -224,7 +224,12 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
     /// turned off in System Settings, stays off.
     public private(set) var isNeeded = true
 
-    public func setNeeded(_ needed: Bool) {
+    /// The features switched off: what they'd say about the filter isn't
+    /// said, and an open question of Connections' goes.
+    @Published public private(set) var featuresOff: Set<Feature> = []
+
+    public func setNeeded(_ needed: Bool, off: Set<Feature>) {
+        if off != featuresOff { featuresOff = off }
         guard needed != isNeeded else { return }
         isNeeded = needed
         settleNeed()
@@ -267,12 +272,14 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
             state = .starting
             setFilterEnabled(true) { error in
                 self.restarting = false
-                defaults.removeObject(forKey: Self.restingKey)
+                // Left set when it fails, so the next launch, or the next
+                // change to what's needed, tries again.
                 if let error {
                     Self.log.error("switching the filter on again failed: \(error.localizedDescription, privacy: .public)")
                     self.state = Self.state(after: error) ?? Self.offState
                     return
                 }
+                defaults.removeObject(forKey: Self.restingKey)
                 self.state = .on
                 self.update()
                 self.settleNeed()
@@ -342,8 +349,10 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
         state = Self.offState
     }
 
+    /// Not while nothing on needs it (#1045), as from the settings of a
+    /// feature that's off: it would be switched off again at once.
     public func turnOn() {
-        guard Self.isBundled, Self.isInApplications else { return }
+        guard Self.isBundled, Self.isInApplications, isNeeded else { return }
         cancelledRequest = nil
         UserDefaults.standard.removeObject(forKey: Self.restingKey)
         state = .starting

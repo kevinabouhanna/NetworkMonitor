@@ -809,7 +809,7 @@ Preferences (`com.kevinabouhanna.NetworkMonitor`):
 - **Hotspot mode:** `meteringEnabled`, `meteringExcludedItems`, `meteringUpdateSightings`,
   `meteringUpdatesInHistory`, `helperOfferedForBuild`.
 - **Features** (#1045): `featuresOff`, the ones switched off (absent until someone chooses),
-  `featureAdsWereIdle` when Ads and Trackers was switched off with its blocking already off, and
+  `featureAdsAwaitChoice` while setup's own choice left Ads and Trackers off, and
   `filterRestingUnneeded` while the content filter is off because nothing on needs it.
 - **Start at login:** `hasConfiguredLoginItem`.
 - **Menu bar, Dock or both:** `showIn` (`menuBar` when absent; `-showIn dock` as a

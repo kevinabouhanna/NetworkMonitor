@@ -60,7 +60,10 @@ struct AdsSettingsPane: View {
                         SettingsFootnote(listsFootnote)
                     }
                     // Inside pages too, by opening them (#685, #256).
+                    // Not while Ads and Trackers is off (#1045): its proxy, which
+                    // makes the certificate macOS asks about, isn't running.
                     EnhancedBlockingSection(enhanced: enhanced, firewall: firewall)
+                        .disabled(filter.featuresOff.contains(.ads))
                     // Inside pages in Chrome, with the app's rules (#298).
                     BrowserExtensionSection(bridge: browserExtension)
                     // Bringing rules over from uBlock Origin or AdGuard, and

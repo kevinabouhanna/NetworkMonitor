@@ -60,6 +60,16 @@ public final class AppearanceState: ObservableObject {
         if case .popover(let section) = pick { pickPopover(section, in: model) } else { self.pick = pick }
     }
 
+    /// What's chosen belongs to a feature switched off since (#1045): Live
+    /// speed's options instead, which are always there.
+    func leaveWhatsOff(parts: [MenuBarPart], views: [PopoverSection]) {
+        switch pick {
+        case .part(let part) where !parts.contains(part):       pick = .part(.live)
+        case .popover(let section) where !views.contains(section): pick = .part(.live)
+        default: break
+        }
+    }
+
     /// The wallpaper of the screen the window is on, read off the main
     /// thread: a picture can be large.
     public func loadWallpaper(for screen: NSScreen?) {
@@ -186,6 +196,9 @@ struct AppearancePane: View {
         }
         .overlayPreferenceValue(TourStops.self) { anchors in
             AppearanceTourOverlay(tour: tour, anchors: anchors)
+        }
+        .onReceive(model.features.$off.receive(on: DispatchQueue.main)) { _ in
+            state.leaveWhatsOff(parts: placement.partChoices, views: layout.rows)
         }
         .onAppear {
             state.loadWallpaper(for: NSApp.keyWindow?.screen ?? NSScreen.main)

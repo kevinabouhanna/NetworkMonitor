@@ -61,6 +61,43 @@ func runFeatureTests() {
             }
         }
 
+        Check.test("moving a popover button steps over the views that are off, and Appearance leaves their options") {
+            let features = switches("features-move", off: [.connections])
+            let layout = PopoverLayout(defaults: Check.defaults("features-move-layout"), features: features)
+            Check.expectEqual(layout.buttons, [.today, .blocked, .connection])
+            layout.move(.blocked, by: -1)
+            Check.expectEqual(layout.buttons, [.blocked, .today, .connection])
+            Check.expectFalse(layout.canMove(.blocked, by: -1))
+            features.set(.connections, true)
+            features.set(.history, false)
+            layout.move(.blocked, by: 1)
+            Check.expectEqual(layout.buttons, [.companies, .blocked, .connection])
+
+            let state = AppearanceState()
+            state.pick = .popover(.today)
+            state.leaveWhatsOff(parts: [.live], views: layout.rows)
+            Check.expectEqual(state.pick, .part(.live))
+            state.pick = .part(.data)
+            state.leaveWhatsOff(parts: [.live], views: layout.rows)
+            Check.expectEqual(state.pick, .part(.live))
+            state.pick = .popover(.blocked)
+            state.leaveWhatsOff(parts: [.live], views: layout.rows)
+            Check.expectEqual(state.pick, .popover(.blocked), "still on: kept")
+        }
+
+        Check.test("a feature that's off asks for nothing from the filter") {
+            let filter = FilterController()
+            filter.showForPictures(.off)
+            Check.expectTrue(PermissionNotice.filter(filter, for: .adBlocking) != nil)
+            filter.setNeeded(true, off: [.ads])
+            Check.expectTrue(PermissionNotice.filter(filter, for: .adBlocking) == nil)
+            Check.expectTrue(PermissionNotice.filter(filter, for: .rules) != nil, "Connections is still on")
+            filter.setNeeded(false, off: [.ads, .connections])
+            Check.expectTrue(PermissionNotice.filter(filter, for: .rules) == nil)
+            filter.turnOn()
+            Check.expectEqual(filter.state, .off, "nothing on needs it")
+        }
+
         Check.test("with a view on top or alone in the popover switched off, it opens on Live") {
             let features = switches("features-top")
             let layout = PopoverLayout(defaults: Check.defaults("features-top-layout"), features: features)
@@ -216,6 +253,12 @@ func runFeatureTests() {
                 model.setFeature(.ads, false)
                 model.setFeature(.ads, true, asks: false)
                 Check.expectTrue(model.firewall.lists.isEmpty)
+                // Its blocking turned off in its settings, meanwhile.
+                model.firewall.lists = [.ads]
+                model.setFeature(.ads, false)
+                model.firewall.setAdBlocking(false, network: nil)
+                model.setFeature(.ads, true, asks: false)
+                Check.expectTrue(model.firewall.lists.isEmpty, "switched off by the person, it stays off")
             }
             world("ads-new") { model, _, _ in
                 model.firewall.lists = []

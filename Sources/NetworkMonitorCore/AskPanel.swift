@@ -76,6 +76,10 @@ public final class AskController: ObservableObject {
         self.firewall = firewall
         filter.questions.sink { [weak self] in self?.add($0) }.store(in: &subscriptions)
         filter.expiredQuestions.sink { [weak self] in self?.expire($0) }.store(in: &subscriptions)
+        // Connections switched off (#1045): nothing is asked any more, and
+        // what was held goes ahead.
+        filter.$featuresOff.filter { $0.contains(.connections) }
+            .sink { [weak self] _ in self?.dismissAll() }.store(in: &subscriptions)
         // Answers "until it quits" (#199): gone when the app quits, and at
         // launch for apps that quit while NetworkMonitor wasn't running.
         firewall.pruneUntilQuit(running: Set(workspace.runningApplications.compactMap { $0.bundleURL?.path }))
@@ -187,6 +191,13 @@ public final class AskController: ObservableObject {
         }
         filter.answer(item.question.id, answer)
         remove(item.question.id)
+    }
+
+    private func dismissAll() {
+        for item in items {
+            if !item.expired { filter.answer(item.question.id, .allowOnce) }
+            remove(item.question.id)
+        }
     }
 
     private func remove(_ id: String) {

@@ -97,7 +97,7 @@ public struct PermissionNotice: Equatable {
     /// was left on: it starts as off, and a running filter would be offered
     /// Turn On… for a moment at every launch.
     public static func filter(_ filter: FilterController, for feature: FilterFeature) -> PermissionNotice? {
-        guard filter.hasResolved else { return nil }
+        guard filter.hasResolved, !filter.featuresOff.contains(feature == .adBlocking ? .ads : .connections) else { return nil }
         return Self.filter(filter.state, for: feature)
     }
 

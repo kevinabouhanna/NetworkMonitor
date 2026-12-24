@@ -349,14 +349,11 @@ public final class MonitorViewModel: ObservableObject {
     ///   needs. Setup asks on a step of its own.
     public func setFeature(_ feature: Feature, _ on: Bool, asks: Bool = true) {
         guard features.isOn(feature) != on else { return }
-        if feature == .ads {
-            if on {
-                // Never turned on: switching the feature on is asking for it.
-                if firewall.lists.isEmpty, !features.adsWereIdle { firewall.setAdBlocking(true, network: currentNetwork) }
-                features.adsWereIdle = false
-            } else {
-                features.adsWereIdle = firewall.lists.isEmpty
-            }
+        if feature == .ads, on {
+            // Left out by setup, never by the person: switching the feature
+            // on is asking for it. Otherwise its blocking is as they left it.
+            if features.adsAwaitChoice, firewall.lists.isEmpty { firewall.setAdBlocking(true, network: currentNetwork) }
+            features.adsAwaitChoice = false
         }
         features.set(feature, on)
         FilterController.log.notice("feature \(feature.rawValue, privacy: .public) \(on ? "on" : "off", privacy: .public)")
@@ -367,6 +364,7 @@ public final class MonitorViewModel: ObservableObject {
     /// Trackers, unless it's blocking already (#1045).
     public func prepareForSetup() {
         guard !features.wasChosen, firewall.lists.isEmpty else { return }
+        features.adsAwaitChoice = true
         features.set(.ads, false)
     }
 
@@ -494,7 +492,7 @@ public final class MonitorViewModel: ObservableObject {
                 self?.filter.setNeeded(FeatureSwitches.needsFilter(
                     off: off, savesData: saves,
                     // Until it's known, as if on: never off and on at launch.
-                    encryptsLookups: !resolved || EncryptedLookups.isOn(state)))
+                    encryptsLookups: !resolved || EncryptedLookups.isOn(state)), off: off)
             }
         filter.resume()
         lookups.resume()
