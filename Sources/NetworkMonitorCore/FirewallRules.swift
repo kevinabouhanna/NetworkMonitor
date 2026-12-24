@@ -70,7 +70,7 @@ public final class FirewallRules: ObservableObject {
         self.defaults = defaults
         self.teamOf = teamOf
         rules = defaults.data(forKey: Self.rulesKey)
-            .flatMap { try? JSONDecoder().decode([FirewallRule].self, from: $0) } ?? []
+            .flatMap { try? JSONDecoder().decode([FirewallRule].self, from: $0) }?.newestOfEach ?? []
         mode = defaults.string(forKey: Self.modeKey).flatMap(FirewallMode.init) ?? .anywhere
         lists = Set((defaults.stringArray(forKey: Self.listsKey) ?? []).compactMap(BlocklistTopic.init))
         blocksEverything = defaults.bool(forKey: Self.blocksEverythingKey)

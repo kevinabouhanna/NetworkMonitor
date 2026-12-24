@@ -891,10 +891,12 @@ func runUsageHistoryTests() {
 
         Check.test("Today switches to the new day's report and Yesterday keeps its bytes") {
             present = beforeMidnight
+            Check.expectFalse(model.hasRead, "No history yet, before anyone looked (#1041)")
             model.windowDidOpen()
             defer { model.windowDidClose() }
             model.kind = .wifi
             waitUntil { model.report.total == 600 }
+            Check.expectTrue(model.hasRead)
             Check.expectEqual(model.title, "Today")
             Check.expectEqual(model.report.apps.map(\.displayName), ["Safari"])
 

@@ -15,6 +15,7 @@ same question first, with no extra step, and then only for the permissions those
 
 Next, from going through 1.41.0 as a new user: **a clearer third step, menu bar spacing and site
 names** (#1041): each needs a check or Kevin's choice first.
+The names, and Usage History's false "No history yet", come first (#1047); its opening, timed on a real Mac, takes 0.2 s.
 
 Now: **1.41.0 for everyone, and the website** (#1020), after Kevin's yes to beta 12 on 24 Dec 2026.
 

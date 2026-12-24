@@ -37,7 +37,9 @@ public struct Company: Hashable {
         for (pattern, company) in byName where lowered.containsWord(pattern) {
             return company
         }
-        let name = plainName(registeredName)
+        // The name its sites go by, so a rule about it holds whichever way it's
+        // recognised (#1047).
+        let name = current(plainName(registeredName))
         return Company(name: name.isEmpty ? "AS\(asn)" : name, isHost: false)
     }
 
@@ -95,8 +97,12 @@ public struct Company: Hashable {
         if let company = byDomain[domain] { return company }
         // Otherwise the domain is its own best name: figma.com is Figma.
         guard let label = domain.split(separator: ".").first, !label.isEmpty else { return nil }
-        return Company(name: label.prefix(1).uppercased() + label.dropFirst(), isHost: false)
+        return Company(name: SiteNames.name(label: String(label)), isHost: false)
     }
+
+    /// A company's key, or its name, in a rule made before its site was called
+    /// what it calls itself (#1041): "Cnn" is CNN's.
+    public static func current(_ key: String) -> String { SiteNames.renamed[key] ?? key }
 
     /// The part of a name a company registers: `api.slack.com` → `slack.com`,
     /// `www.bbc.co.uk` → `bbc.co.uk`. A short list of second levels covers the

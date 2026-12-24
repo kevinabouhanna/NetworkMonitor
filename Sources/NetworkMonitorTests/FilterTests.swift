@@ -4,7 +4,7 @@ import Foundation
 import Network
 import NetworkExtension
 import NetworkMonitorCore
-import ServerDirectory
+@testable import ServerDirectory
 import SQLite3
 import SwiftUI
 import SystemExtensions
@@ -252,6 +252,53 @@ func runFilterTests() {
             Check.expectEqual(company("proxy.googlezip.net")?.name, "Google")
         }
 
+        Check.test("well-known sites are called what they call themselves (#1041)") {
+            for (host, name) in ["edition.cnn.com": "CNN", "www.bbc.co.uk": "BBC", "static.files.bbc.com": "BBC",
+                                 "i.guim.theguardian.com": "The Guardian", "cdn.nytimes.com": "The New York Times",
+                                 "ebay.de": "eBay", "figma.com": "Figma", "notcnn.com": "Notcnn",
+                                 "ing.dk": "Ing", "www.ft.dk": "Ft"] {
+                Check.expectEqual(company(host)?.name, name, host)
+            }
+            let names = Array(SiteNames.written.values)
+            Check.expectEqual(Set(names).count, names.count, "two sites with one name")
+            for (label, name) in SiteNames.written {
+                Check.expectEqual(label, label.lowercased())
+                Check.expectTrue(name != SiteNames.plain(label), "\(name) needs no entry")
+            }
+        }
+
+        Check.test("a rule made when CNN was called Cnn still holds (#1041)") {
+            let old = Data(#"{"subject":"company","key":"Cnn","title":"Cnn","action":"block"}"#.utf8)
+            let rule = try? JSONDecoder().decode(FirewallRule.self, from: old)
+            Check.expectEqual(rule?.key, company("cnn.com")?.key)
+            Check.expectEqual(rule?.title, "CNN")
+            Check.expectEqual(rule?.action, .block)
+            Check.expectNil(rule?.appKey)
+            if let rule, let again = try? JSONDecoder().decode(FirewallRule.self, from: JSONEncoder().encode(rule)) {
+                Check.expectEqual(again, rule)
+            } else { Check.expectTrue(false, "didn't read back") }
+            let app = Data(#"{"subject":"app","key":"Cnn","title":"Cnn","action":"block"}"#.utf8)
+            Check.expectEqual((try? JSONDecoder().decode(FirewallRule.self, from: app))?.key, "Cnn", "an app's is its own")
+        }
+
+        Check.test("a company has one key, by its site's name or its network's owner (#1047)") {
+            for owner in ["NVIDIA Corporation", "Nvidia Corporation"] {
+                Check.expectEqual(Company.owning(asn: 398037, registeredName: owner).key, company("nvidia.com")?.key, owner)
+            }
+            Check.expectEqual(Company.owning(asn: 1, registeredName: "PayPal, Inc.").key, company("paypal.com")?.key)
+        }
+
+        Check.test("two rules that became one keep the newest, in the app and the filter (#1047)") {
+            let rules = #"[{"subject":"company","key":"PayPal","title":"PayPal","action":"block"},{"subject":"company","key":"Paypal","title":"Paypal","action":"allow"}]"#
+            let suite = "NetworkMonitorTests.merged-rules"
+            guard let defaults = UserDefaults(suiteName: suite) else { return Check.expectTrue(false, "no defaults") }
+            defer { defaults.removePersistentDomain(forName: suite) }
+            defaults.set(Data(rules.utf8), forKey: FirewallRules.rulesKey)
+            Check.expectEqual(FirewallRules(defaults: defaults).rules.map(\.action), [.block])
+            let policy = try? JSONDecoder().decode(FirewallPolicy.self, from: Data(#"{"mode":"anywhere","rules":\#(rules)}"#.utf8))
+            Check.expectEqual(policy?.rules.map(\.action), [.block])
+        }
+
         Check.test("a host's own domain leaves it to the network's owner") {
             Check.expectNil(company("d2x8p0abc.cloudfront.net"))
             Check.expectNil(company("e1234.a.akamaiedge.net"))
@@ -264,7 +311,7 @@ func runFilterTests() {
         }
 
         Check.test("country domains keep their second level") {
-            Check.expectEqual(company("www.bbc.co.uk")?.name, "Bbc")
+            Check.expectEqual(company("www.bbc.co.uk")?.name, "BBC")
         }
 
         Check.test("Connections uses the name over the network's owner") {
