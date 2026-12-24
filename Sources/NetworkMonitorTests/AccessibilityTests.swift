@@ -553,11 +553,27 @@ func runAccessibilityTests() {
                     main.show(.settings)
                     main.appearance.pick = .part(.live)
                 }
+                func frame(_ name: String) -> CGRect? {
+                    AccessibilityAudit.framesOwnWindow(titled: window.title)
+                        .filter { $0.name == name }.max { $0.frame.width < $1.frame.width }?.frame
+                }
+                /// Where the row named `name` comes to rest: it slides there as
+                /// the view changes, for longer on a busy Mac, and a click where
+                /// it was a moment ago lands beside it.
+                func restingFrame(_ name: String) -> CGRect? {
+                    var last = frame(name), still = 0
+                    let deadline = Date().addingTimeInterval(10)
+                    while still < 4, Date() < deadline {
+                        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+                        let now = frame(name)
+                        still = now != nil && now == last ? still + 1 : 0
+                        last = now
+                    }
+                    return still < 4 ? nil : last
+                }
                 /// A real click on the row named `name`, `dy` points under its middle.
                 func click(_ name: String, dy: CGFloat, dx: CGFloat) {
-                    guard let frame = AccessibilityAudit.framesOwnWindow(titled: window.title)
-                        .filter({ $0.name == name }).max(by: { $0.frame.width < $1.frame.width })?.frame,
-                          let screen = NSScreen.screens.first else {
+                    guard let frame = restingFrame(name), let screen = NSScreen.screens.first else {
                         return Check.expectTrue(false, "no \(name) to click")
                     }
                     let point = window.convertPoint(fromScreen: NSPoint(x: frame.minX + frame.width * dx,
