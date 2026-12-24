@@ -27,6 +27,8 @@
 <meta name="twitter:image:alt" content="NetworkMonitor. Every byte. Accounted for. Live network speed in your Mac's menu bar, and which app used your data. Free, open source, macOS 13 or later. Beside it, the real app: its menu bar readout and popover, with today's data, connections, ads blocked and network above a list of apps by how much data each used.">
 <meta name="theme-color" content="#000000">
 <meta name="color-scheme" content="dark">
+<!-- Chomodo's proof that the site is ours: its listing needs it to stay (#941, #1043) -->
+<meta name="chomodo-verification" content="775cc46f8d922afb82b3de43edeb4d65f7b8b13db42a1950">
 <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png?v=2dd491c8">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png?v=9bc3e2d1">
 <link rel="stylesheet" href="assets/site.css">
@@ -215,6 +217,19 @@
       <div class="ctas reveal"><a class="btn" href="https://github.com/kevinabouhanna/NetworkMonitor/releases/latest/download/NetworkMonitor.dmg">Download for Mac</a><a class="more" href="docs/installing/">Need a hand?</a></div>
       <p class="hero-meta">Version <!-- product-kit: version -->1.41.0<!-- /product-kit --> · <!-- product-kit: requires -->macOS 13 or later<!-- /product-kit --></p>
       <p class="brew">Use Homebrew? <code>brew install --cask kevinabouhanna/tap/networkmonitor</code></p>
+    </div>
+  </section>
+
+  <!-- Required by each directory for the free listing: remove a badge and it takes NetworkMonitor
+       down (#1043). They read the page without JavaScript, so nothing here is .reveal. -->
+  <section class="featured" aria-labelledby="featured">
+    <div class="wrap">
+      <h2 id="featured">Featured on</h2>
+      <div class="featured-row">
+        <a href="https://www.trymacapps.com" target="_blank" rel="noopener"><img src="https://www.trymacapps.com/badge-dark.png" alt="Featured on TryMacApps" width="200" height="67"></a>
+        <a href="https://usefulshelf.co/?utm_source=kevinabouhanna.github.io&amp;utm_medium=referral&amp;utm_campaign=badge&amp;utm_content=lime" target="_blank" rel="nofollow noopener"><img src="https://usefulshelf.co/badge/usefulshelf.svg?theme=lime" alt="Featured on UsefulShelf" width="248" height="66"></a>
+        <a href="https://findly.tools/networkmonitor?utm_source=networkmonitor" target="_blank" rel="noopener noreferrer"><img src="https://findly.tools/badges/findly-tools-badge-light.svg" alt="Featured on Findly.tools" width="175" height="55"></a>
+      </div>
     </div>
   </section>
 
