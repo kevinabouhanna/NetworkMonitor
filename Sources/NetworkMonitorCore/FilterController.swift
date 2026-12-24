@@ -114,6 +114,9 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
     /// The DNS proxy (#291) lives in the same extension: off for the swap too,
     /// and on again after.
     static let lookupsOffForUpdateKey = "lookupsOffForUpdate"
+    /// Set while the filter is off because nothing that's on needs it
+    /// (#1045), so it's switched back on, unasked, once something does.
+    static let restingKey = "filterRestingUnneeded"
 
     static let log = Logger(subsystem: "com.kevinabouhanna.NetworkMonitor", category: "filter")
 
@@ -188,8 +191,15 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
                             UserDefaults.standard.removeObject(forKey: Self.offForUpdateKey)
                             Self.setLookupsEnabled(true)
                             self.update()
+                            self.settleNeed()
                         }
                     }
+                } else if manager.isEnabled, !self.isNeeded {
+                    // On its way off: brought up to this build's when it's
+                    // next needed, not swapped while it's being switched off.
+                    UserDefaults.standard.removeObject(forKey: Self.offForUpdateKey)
+                    Self.setLookupsEnabled(true)
+                    self.state = .on
                 } else if manager.isEnabled {
                     UserDefaults.standard.removeObject(forKey: Self.offForUpdateKey)
                     // Lookups switched off for an update cut short come back.
@@ -201,6 +211,71 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
                     self.update()
                 }
                 self.hasResolved = true
+                self.settleNeed()
+            }
+        }
+    }
+
+    // MARK: Only while it's needed (#1045)
+
+    /// Whether anything that's on needs the filter. Not needed, it's switched
+    /// off, and macOS stops running it; needed again, it's switched on as it
+    /// was, which macOS doesn't ask about. One the person never turned on, or
+    /// turned off in System Settings, stays off.
+    public private(set) var isNeeded = true
+
+    public func setNeeded(_ needed: Bool) {
+        guard needed != isNeeded else { return }
+        isNeeded = needed
+        settleNeed()
+    }
+
+    /// Whether it's off only because nothing needs it.
+    var isResting: Bool { UserDefaults.standard.bool(forKey: Self.restingKey) }
+
+    /// Brings the filter to what's needed. While it's being switched, replaced
+    /// or turned on, nothing: each of those ends by calling this.
+    private func settleNeed() {
+        guard Self.isBundled, hasResolved, !restarting, swap == nil, !removing else { return }
+        let defaults = UserDefaults.standard
+        if !isNeeded {
+            if state == .waitingForApproval { cancelWaiting() }
+            guard state == .on else { return }
+            Self.log.notice("nothing on needs the filter; switching it off")
+            defaults.set(true, forKey: Self.restingKey)
+            restarting = true
+            // An update still being asked for isn't waited for: the next one
+            // is asked for when it's needed again.
+            updating = false
+            activeRequest = nil
+            stopGuard()
+            disconnect()
+            setFilterEnabled(false) { error in
+                self.restarting = false
+                if let error {
+                    Self.log.error("switching the filter off failed: \(error.localizedDescription, privacy: .public)")
+                    defaults.removeObject(forKey: Self.restingKey)
+                    self.connect()
+                    return
+                }
+                self.state = Self.offState
+                self.settleNeed()
+            }
+        } else if isResting, state.canTurnOn {
+            Self.log.notice("the filter is needed again; switching it on")
+            restarting = true
+            state = .starting
+            setFilterEnabled(true) { error in
+                self.restarting = false
+                defaults.removeObject(forKey: Self.restingKey)
+                if let error {
+                    Self.log.error("switching the filter on again failed: \(error.localizedDescription, privacy: .public)")
+                    self.state = Self.state(after: error) ?? Self.offState
+                    return
+                }
+                self.state = .on
+                self.update()
+                self.settleNeed()
             }
         }
     }
@@ -214,6 +289,7 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
             DispatchQueue.main.async {
                 guard let self, !self.restarting, self.state == .on || self.state.canTurnOn else { return }
                 if manager.isEnabled, self.state.canTurnOn {
+                    UserDefaults.standard.removeObject(forKey: Self.restingKey)
                     self.state = .on
                     self.connect()
                 } else if !manager.isEnabled, self.state == .on {
@@ -269,6 +345,7 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
     public func turnOn() {
         guard Self.isBundled, Self.isInApplications else { return }
         cancelledRequest = nil
+        UserDefaults.standard.removeObject(forKey: Self.restingKey)
         state = .starting
         removing = false
         updating = false
@@ -345,6 +422,8 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
                     } else {
                         self.state = .on
                         self.connect()
+                        // Its feature may have been switched off meanwhile.
+                        self.settleNeed()
                     }
                 }
             }
@@ -503,6 +582,7 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
             self.watchdog.heard()
             self.connect()
             self.startGuard()
+            self.settleNeed()
         }
     }
 
@@ -767,6 +847,7 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
                 }
                 self.watchdog.heard()
                 if self.state == .on { self.connect() }
+                self.settleNeed()
             }
         }
         manager.loadFromPreferences { error in

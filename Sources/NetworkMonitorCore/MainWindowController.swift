@@ -106,6 +106,13 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
     /// they were opened from its rows.
     private var backTarget: MainSection?
     private let settingsToolbar = NSToolbar(identifier: "Main.settings")
+    /// A section whose feature is switched off (#1045): a page that says so,
+    /// with Turn On, and only the gear above it.
+    private let offToolbar = NSToolbar(identifier: "Main.off")
+    private var offPages: [Feature: NSViewController] = [:]
+    private let makeOffPage: (Feature) -> NSViewController
+    private let features: FeatureSwitches
+    private var featuresObservation: AnyCancellable?
     private let container = MainContainerController()
     private let split = NSSplitViewController()
     private var settingsPages: [MainSection: NSViewController] = [:]
@@ -129,6 +136,13 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
         self.adsModel = adsModel
         self.connectionsModel = connectionsModel
         glance = model.todayGlance
+        features = model.features
+        makeOffPage = { [weak model] feature in
+            let page = FeatureOffPage(feature: feature) { model?.setFeature(feature, true) }
+            let host = NSHostingController(rootView: page.localizedRoot())
+            host.sizingOptions = []
+            return host
+        }
         history = HistoryWindowController(model: historyModel, standalone: false)
         connections = ConnectionsWindowController(model: connectionsModel, standalone: false)
         ads = AdsWindowController(model: adsModel, standalone: false)
@@ -182,7 +196,13 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
                 view = AnyView(SpeedTestStylePane(speedTest: model.speedTest, addresses: model.addresses,
                                                   layout: model.popoverLayout, part: .address))
             }
-            let host = NSHostingController(rootView: MainSettingsPage(content: view).localizedRoot())
+            let page = VStack(alignment: .leading, spacing: 0) {
+                if let feature = section.feature {
+                    FeatureOffNotice(features: model.features, feature: feature) { model.setFeature(feature, true) }
+                }
+                view
+            }
+            let host = NSHostingController(rootView: MainSettingsPage(content: AnyView(page)).localizedRoot())
             host.sizingOptions = []
             return host
         }
@@ -203,6 +223,7 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
 
         let sidebar = NSHostingController(rootView: MainSidebar(navigation: navigation, updates: model.updates,
                                                                 colors: model.menuBarColors,
+                                                                features: model.features,
                                                                 onSelect: { [weak self] in self?.show($0) })
             .localizedRoot())
         // The update card mustn't make the window taller (#710).
@@ -224,7 +245,7 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
         window.toolbarStyle = .unified
         window.setFrameAutosaveName("Main")
 
-        for toolbar in [liveToolbar, networkToolbar, settingsToolbar, generalToolbar] {
+        for toolbar in [liveToolbar, networkToolbar, offToolbar, settingsToolbar, generalToolbar] {
             toolbar.delegate = self
             toolbar.displayMode = .iconOnly
             toolbar.allowsUserCustomization = false
@@ -250,6 +271,11 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
         occlusion = NotificationCenter.default
             .publisher(for: NSWindow.didChangeOcclusionStateNotification, object: window)
             .sink { [weak self] _ in self?.updateVisibility() }
+        // Switched off or on with its section on screen (#1045): the page
+        // changes under it. After the change: `@Published` sends before it.
+        featuresObservation = features.$off.dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in self?.featuresDidChange() }
         previewObservations = [
             appearance.$page.dropFirst().sink { [weak self] _ in DispatchQueue.main.async { self?.updateVisibility() } },
             AppPlacementSetting.shared.$placement.dropFirst()
@@ -290,6 +316,17 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
     /// Whether ⌘F has a search to open: the sections with lists.
     public var canSearch: Bool {
         !navigation.showsSettings && [.history, .connections, .ads].contains(navigation.section)
+            && isOn(navigation.section)
+    }
+
+    private func isOn(_ section: MainSection) -> Bool { features.isOn(section.feature) }
+
+    private func featuresDidChange() {
+        let section = navigation.section
+        guard section.feature != nil, !navigation.showsSettings else { return }
+        place(section)
+        if window.isVisible { open(section) }
+        updateVisibility()
     }
 
     public var isVisible: Bool { window.isVisible }
@@ -323,7 +360,7 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
 
     /// ⌘F: the section's search, opened, with the cursor in it.
     public func beginSearch() {
-        guard !navigation.showsSettings else { return }
+        guard canSearch else { return }
         switch navigation.section {
         case .history:     history.search.begin()
         case .connections: connections.search.begin()
@@ -390,6 +427,15 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
 
     private func place(_ section: MainSection) {
         navigation.section = section
+        if let feature = section.feature, !features.isOn(feature) {
+            let page = offPages[feature] ?? makeOffPage(feature)
+            offPages[feature] = page
+            container.show(page)
+            use(offToolbar)
+            fitMinimum()
+            nameWindow()
+            return
+        }
         switch section {
         case .live:
             container.show(live)
@@ -435,6 +481,12 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
 
     /// One section reads at a time, while it's shown.
     private func open(_ section: MainSection) {
+        // Off, there's nothing to read.
+        guard isOn(section) else {
+            close(openSection)
+            openSection = nil
+            return
+        }
         guard openSection != section else { return }
         close(openSection)
         openSection = section
@@ -474,6 +526,9 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
         let section = navigation.section
         window.title = navigation.showsSettings ? L("%@ Settings", section.title) : section.title
         let target = (backTarget ?? section).title
+        for item in offToolbar.items where item.itemIdentifier == SettingsGear.identifier {
+            item.toolTip = L("%@ Settings", section.title)
+        }
         for item in settingsToolbar.items where item.itemIdentifier == Self.backItem {
             item.label = target
             item.toolTip = L("Back to %@", target)
@@ -556,7 +611,7 @@ public final class MainWindowController: NSObject, NSToolbarDelegate {
         case SettingsGear.identifier:
             return SettingsGear.item(target: self, action: #selector(openSettings),
                                      help: toolbar === liveToolbar ? L("Settings for the speed test")
-                                                                   : L("%@ Settings", L("Network")))
+                                                                   : L("%@ Settings", navigation.section.title))
         default:
             return nil
         }
@@ -633,6 +688,8 @@ struct MainSidebar: View {
     @ObservedObject var updates: UpdateController
     /// Live's icon is in the download colour chosen (#812).
     @ObservedObject var colors: MenuBarColors
+    /// A feature switched off is in gray, marked Off (#1045).
+    @ObservedObject var features: FeatureSwitches
     let onSelect: (MainSection) -> Void
 
     /// Not `@State`; see `SettingsPaneState`. A property wrapper, not a macro.
@@ -650,7 +707,8 @@ struct MainSidebar: View {
                 // What VoiceOver says as Tab reaches it (#455).
                 .accessibilityElement(children: .contain)
                 .accessibilityLabel(L("Sections"))
-                .accessibilityValue(navigation.section.title)
+                .accessibilityValue(features.isOn(navigation.section.feature) ? navigation.section.title
+                                        : L("%@, %@", navigation.section.title, L("Off")))
                 // ↑ and ↓ move through the sections, as in a sidebar list.
                 .keyboardFocusable()
                 .onMoveCommand { direction in
@@ -709,20 +767,26 @@ struct MainSidebar: View {
 
     private func row(_ section: MainSection) -> some View {
         let chosen = navigation.section == section
+        let isOn = features.isOn(section.feature)
         return Button {
             withAnimation(Motion.choice) { onSelect(section) }
         } label: {
             HStack(spacing: 9) {
                 Image(systemName: section.symbol)
                     .font(.system(size: 14, weight: .medium))
-                    .foregroundStyle(section == .live ? LiveTints.down(colors) : section.color)
+                    .foregroundStyle(!isOn ? .secondary : section == .live ? LiveTints.down(colors) : section.color)
                     .frame(width: 20)
                     .accessibilityHidden(true)
                 Text(section.title)
                     .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(isOn ? .primary : .secondary)
                     .lineLimit(1)
                 Spacer(minLength: 0)
+                if !isOn {
+                    Text(L("Off"))
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                }
             }
             .padding(.horizontal, 10)
             .frame(height: MainMetrics.sidebarRowHeight)
@@ -735,6 +799,7 @@ struct MainSidebar: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(section.title)
+        .accessibilityValue(isOn ? "" : L("Off"))
         .accessibilityAddTraits(chosen ? [.isSelected] : [])
     }
 }
@@ -909,7 +974,10 @@ struct NetworkView: View {
                     } footer: {
                         SettingsFootnote(savingFootnote)
                     }
-                    if model.connection.kind != .offline { DataLimitSection(limits: model.limits) }
+                    if model.connection.kind != .offline {
+                        DataLimitSection(limits: model.limits, countsData: model.features.isOn(.history),
+                                         onTurnOnHistory: { model.setFeature(.history, true) })
+                    }
                 }
                 .settingsForm()
                 HotspotSettingsPane(metering: metering, state: state, filter: filter)
@@ -936,8 +1004,10 @@ struct NetworkView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(model.connection.name ?? model.connection.medium ?? L("No connection"))
                     .font(.system(size: 20, weight: .semibold))
-                Text(L("%@ · %@ today", PopoverConnection.word(model.connection, metering: metering),
-                       ByteFormat.bytes(model.totalBytes)))
+                Text(model.features.isOn(.history)
+                        ? L("%@ · %@ today", PopoverConnection.word(model.connection, metering: metering),
+                            ByteFormat.bytes(model.totalBytes))
+                        : PopoverConnection.word(model.connection, metering: metering))
                     .font(.system(size: 13)).foregroundStyle(.secondary)
             }
             .accessibilityElement(children: .combine)

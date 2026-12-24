@@ -44,7 +44,12 @@ public final class EncryptedLookups: ObservableObject {
 
     public var resolver: EncryptedDNS.Resolver { EncryptedDNS.resolver(resolverID) }
 
-    public var isOn: Bool { state == .on || state == .checking || state == .starting }
+    public var isOn: Bool { Self.isOn(state) }
+    static func isOn(_ state: State) -> Bool { state == .on || state == .checking || state == .starting }
+
+    /// Whether it's known if it was left on: false until macOS has said, at
+    /// launch, in a build that can have it.
+    @Published public private(set) var hasResolved = !FilterController.isBundled
 
     /// At launch: whether it was left on, and if so, that names resolve.
     public func resume() {
@@ -52,9 +57,12 @@ public final class EncryptedLookups: ObservableObject {
         let manager = NEDNSProxyManager.shared()
         manager.loadFromPreferences { [weak self] _ in
             DispatchQueue.main.async {
-                guard let self, manager.isEnabled else { return }
-                self.state = .checking
-                self.check()
+                guard let self else { return }
+                if manager.isEnabled {
+                    self.state = .checking
+                    self.check()
+                }
+                self.hasResolved = true
             }
         }
     }

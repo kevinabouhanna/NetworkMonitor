@@ -90,6 +90,11 @@ public final class MonitorViewModel: ObservableObject {
     /// question the user asks, not one the list should pre-empt.
     @Published public var expandedApps: Set<String> = []
 
+    /// Which features are on (#1045). `setFeature` switches them.
+    public let features: FeatureSwitches
+    private var featuresApplied: AnyCancellable?
+    private var filterNeed: AnyCancellable?
+
     public let store: UsageStore
     /// Hotspot metering. Owned here because it has to react to exactly the same
     /// network changes the totals do, and this is where those arrive.
@@ -111,9 +116,10 @@ public final class MonitorViewModel: ObservableObject {
     public let listBlocks = ListBlockCount()
     /// The Data Today widget's figures (#108), kept while a widget is out.
     public private(set) lazy var dataToday = DataTodayFeed(
-        history: { [weak self] in self?.store.history },
+        // Not while Usage History is off (#1045): nothing new to say.
+        history: { [weak self] in self?.features.isOn(.history) == true ? self?.store.history : nil },
         blocked: { [weak self] in
-            guard let self, !self.firewall.lists.isEmpty else { return nil }
+            guard let self, self.features.isOn(.ads), !self.firewall.lists.isEmpty else { return nil }
             self.listBlocks.add(0)
             return Int64(self.listBlocks.today)
         },
@@ -126,14 +132,16 @@ public final class MonitorViewModel: ObservableObject {
     public let enhancedProxy = EnhancedBlockingProxy()
     /// Enhanced ad blocking's switch and the approval of its root (#685).
     public private(set) lazy var enhanced = EnhancedBlockingController(
-        firewall: firewall, configureProxy: { [weak self] in self?.enhancedProxy.apply(isOn: true) })
+        firewall: firewall, configureProxy: { [weak self] in
+            self?.enhancedProxy.apply(isOn: true, isPaused: self?.features.isOn(.ads) == false)
+        })
     /// Each decision the filter reported, for the Ads window's log (#252).
     public let adsLog = AdsLog()
     /// NetworkMonitor's browser extension (#298): your rules and the pause
     /// sent to it, and what it blocked, for the log and the counts.
     public private(set) lazy var browserExtension = BrowserExtensionBridge(firewall: firewall, isPaused: { [weak self] in
         guard let self else { return false }
-        return self.firewall.listsState(on: self.currentNetwork) != .blocking
+        return !self.features.isOn(.ads) || self.firewall.listsState(on: self.currentNetwork) != .blocking
     })
     private var browserExtensionNetwork: AnyCancellable?
     #if DEBUG
@@ -147,7 +155,7 @@ public final class MonitorViewModel: ObservableObject {
     @Published public var popoverSection: PopoverSection = .live
     /// Which of the popover's views show, and the buttons' order, from
     /// Settings (#802).
-    public private(set) lazy var popoverLayout = PopoverLayout(defaults: .standard)
+    public private(set) lazy var popoverLayout = PopoverLayout(defaults: .standard, features: features)
     /// The popover's Live line and view (#802): the menu bar's rates kept for
     /// 15 minutes, and the apps moving data now.
     public private(set) lazy var live = LiveSpeed(defaults: .standard)
@@ -159,7 +167,8 @@ public final class MonitorViewModel: ObservableObject {
         sources: .live(mayAsk: { [weak self] in
             guard let self else { return false }
             let network = self.store.currentNetwork
-            return network.id != NetworkFingerprint.offline.id && !network.isConstrained
+            return self.features.isOn(.network)
+                && network.id != NetworkFingerprint.offline.id && !network.isConstrained
                 && !self.metering.verdict.isMetered
         }),
         defaults: .standard)
@@ -303,8 +312,10 @@ public final class MonitorViewModel: ObservableObject {
                 wifiNames: WiFiNames = WiFiNames(),
                 nettop: NettopStream? = nil,
                 tunnelCredit: TunnelCreditor? = nil,
-                speedRefresh: SpeedRefreshSetting = .shared) {
+                speedRefresh: SpeedRefreshSetting = .shared,
+                features: FeatureSwitches = .shared) {
         self.store = store
+        self.features = features
         self.incoming = IncomingWatch(history: store.history)
         self.limits = DataLimitWatch(store: store)
         self.metering = metering ?? MeteringController(store: store)
@@ -325,11 +336,73 @@ public final class MonitorViewModel: ObservableObject {
         self.nettop = nettop ?? NettopStream(sampleInterval: profile.nettopSampleInterval)
         self.tunnelCredit = tunnelCredit
             ?? TunnelCreditor(stream: NettopStream(sampleInterval: profile.nettopSampleInterval, interfaces: .all))
+        applyFeatures(off: features.off)
+        featuresApplied = features.$off.dropFirst().sink { [weak self] off in self?.applyFeatures(off: off) }
     }
+
+    // MARK: Features (#1045)
+
+    /// Switches a feature on or off. Off stops what it does and keeps what it
+    /// has; on brings it back as it was.
+    ///
+    /// - Parameter asks: whether macOS may be asked now to allow what it
+    ///   needs. Setup asks on a step of its own.
+    public func setFeature(_ feature: Feature, _ on: Bool, asks: Bool = true) {
+        guard features.isOn(feature) != on else { return }
+        if feature == .ads {
+            if on {
+                // Never turned on: switching the feature on is asking for it.
+                if firewall.lists.isEmpty, !features.adsWereIdle { firewall.setAdBlocking(true, network: currentNetwork) }
+                features.adsWereIdle = false
+            } else {
+                features.adsWereIdle = firewall.lists.isEmpty
+            }
+        }
+        features.set(feature, on)
+        FilterController.log.notice("feature \(feature.rawValue, privacy: .public) \(on ? "on" : "off", privacy: .public)")
+        if asks, on, feature == .ads, !firewall.lists.isEmpty, filter.state.canTurnOn { filter.turnOn() }
+    }
+
+    /// Before setup opens for the first time: everything picked but Ads and
+    /// Trackers, unless it's blocking already (#1045).
+    public func prepareForSetup() {
+        guard !features.wasChosen, firewall.lists.isEmpty else { return }
+        features.set(.ads, false)
+    }
+
+    /// Whether ad blocking's lists are kept current: only while it blocks.
+    var wantsLists: Bool { features.isOn(.ads) && !firewall.lists.isEmpty }
+
+    /// Block Everything, while Connections, whose rule it is, is on.
+    public var isBlockingEverything: Bool { features.isOn(.connections) && firewall.blocksEverything }
+
+    /// What each feature that's off stops. From what's sent, as `@Published`
+    /// sends before the property changes.
+    private func applyFeatures(off: Set<Feature>) {
+        func isOn(_ feature: Feature) -> Bool { !off.contains(feature) }
+        store.recordsUsage = isOn(.history)
+        store.history?.records = UsageHistory.Records(usage: isOn(.history), servers: isOn(.connections),
+                                                      ads: isOn(.ads))
+        if metering.isFeatureOn != isOn(.network) { metering.isFeatureOn = isOn(.network) }
+        limits.isAllowed = isOn(.network) && isOn(.history)
+        if !isOn(.connections) { incoming.dismiss() }
+        // What's drawn or sent from the property, once it has changed.
+        DispatchQueue.main.async { [weak self] in
+            guard let self else { return }
+            self.menuBarRateDidChange.send()
+            if self.hasStarted {
+                self.browserExtension.broadcast()
+                self.addresses.networkDidChange(network: self.store.currentNetwork.id)
+                self.addresses.verdictDidChange()
+            }
+        }
+    }
+    private var hasStarted = false
 
     // MARK: Lifecycle
 
     public func start() {
+        hasStarted = true
         // Before the first network is adopted, so the first session written
         // already carries a verdict, and the retention is in force before the
         // first write prunes anything.
@@ -381,9 +454,13 @@ public final class MonitorViewModel: ObservableObject {
             listBlocks.seed(Int(history.listBlockCount(from: midnight, to: now.addingTimeInterval(3600))), now: now)
         }
         filterNames = filter.flows.sink { [weak self] flows in
-            self?.listBlocks.add(flows.filter { BlockReason.list(inReport: $0.blockedBy) != nil }.count)
             guard let self else { return }
-            self.log(flows)
+            // The log and the count are Ads and Trackers'; the history keeps
+            // only what's on (`UsageHistory.records`).
+            if self.features.isOn(.ads) {
+                self.listBlocks.add(flows.filter { BlockReason.list(inReport: $0.blockedBy) != nil }.count)
+                self.log(flows)
+            }
             guard let history = self.store.history else { return }
             history.recordServerNames(flows.compactMap { flow in
                 guard let name = flow.serverName, let identity = self.identity(of: flow) else { return nil }
@@ -411,6 +488,14 @@ public final class MonitorViewModel: ObservableObject {
             guard online else { return }
             self.pendingFilterDownloads.append(contentsOf: batch.prefix(remaining))
         }
+        // The filter only while something that's on needs it (#1045).
+        filterNeed = Publishers.CombineLatest4(features.$off, metering.$isEnabled, lookups.$state, lookups.$hasResolved)
+            .sink { [weak self] off, saves, state, resolved in
+                self?.filter.setNeeded(FeatureSwitches.needsFilter(
+                    off: off, savesData: saves,
+                    // Until it's known, as if on: never off and on at launch.
+                    encryptsLookups: !resolved || EncryptedLookups.isOn(state)))
+            }
         filter.resume()
         lookups.resume()
         browserExtension.onBlocked = { [weak self] items, browser in self?.recordBrowserBlocks(items, browser: browser) }
@@ -422,8 +507,9 @@ public final class MonitorViewModel: ObservableObject {
         // (#685), and again after the filter is replaced by an update (#702).
         enhancedProxyState = firewall.$enhancedBlocking
             .map { $0.isOn || EnhancedBlockingProxy.isOnForTesting }
-            .removeDuplicates()
-            .sink { [weak self] isOn in self?.enhancedProxy.apply(isOn: isOn) }
+            .combineLatest(features.$off.map { $0.contains(.ads) })
+            .removeDuplicates { $0 == $1 }
+            .sink { [weak self] isOn, isPaused in self?.enhancedProxy.apply(isOn: isOn, isPaused: isPaused) }
         // Apps that refuse its certificate are kept, left alone for good.
         filter.onAppsLeftAlone = { [weak self] apps in
             guard let self, !apps.isSubset(of: self.firewall.enhancedBlocking.pinnedApps) else { return }
@@ -431,7 +517,8 @@ public final class MonitorViewModel: ObservableObject {
         }
         filter.onReplaced = { [weak self] in
             guard let self else { return }
-            self.enhancedProxy.apply(isOn: self.firewall.enhancedBlocking.isOn || EnhancedBlockingProxy.isOnForTesting)
+            self.enhancedProxy.apply(isOn: self.firewall.enhancedBlocking.isOn || EnhancedBlockingProxy.isOnForTesting,
+                                     isPaused: !self.features.isOn(.ads))
         }
         // The rules, whether this is a hotspot for the ones that say "on
         // hotspots", and whether Hotspot mode pauses updates here (#98). The
@@ -446,14 +533,17 @@ public final class MonitorViewModel: ObservableObject {
                                                                 firewall.$listsPausedNetworks),
                                       $isExpensiveNetwork, metering.$isEnabled),
             listLibrary.$ready, lookups.$resolverID, firewall.$enhancedBlocking)
-            .sink { [weak self] state, downloaded, resolver, enhanced in
+            .combineLatest(features.$off)
+            .sink { [weak self] inputs, off in
+                let (state, downloaded, resolver, enhanced) = inputs
                 let (rulesAndLists, modeAndNetwork, onHotspot, pausing) = state
                 let (mode, network, adRules, pausedNetworks) = modeAndNetwork
+                let blocksAds = !off.contains(.ads)
                 // None while ad blocking is paused (#251), and on a network
                 // where it's off (#253).
                 let lists = FirewallRules.activeLists(rulesAndLists.1, pausedUntil: rulesAndLists.3,
                                                       network: network, pausedNetworks: Set(pausedNetworks.keys))
-                self?.filter.apply(FirewallPolicy(mode: mode, rules: rulesAndLists.0, onHotspot: onHotspot,
+                let policy = FirewallPolicy(mode: mode, rules: rulesAndLists.0, onHotspot: onHotspot,
                                                   pausesUpdates: pausing && onHotspot, lists: lists,
                                                   blocksEverything: rulesAndLists.2,
                                                   network: network.isEmpty ? nil : network, adRules: adRules,
@@ -465,9 +555,10 @@ public final class MonitorViewModel: ObservableObject {
                                                     enhanced, adRules: adRules,
                                                     onForTesting: EnhancedBlockingProxy.isOnForTesting),
                                                   // By hand only, for #754 (#786).
-                                                  measuresFlowBytes: UserDefaults.standard.bool(forKey: "flowBytesProbe")))
+                                                  measuresFlowBytes: UserDefaults.standard.bool(forKey: "flowBytesProbe"))
+                self?.filter.apply(policy.without(off))
                 // Switched on with stale lists: fetch newer ones soon.
-                if !rulesAndLists.1.isEmpty {
+                if blocksAds, !rulesAndLists.1.isEmpty {
                     self?.blocklists.checkSoon()
                     self?.listLibrary.checkIfDue()
                 }
@@ -475,11 +566,17 @@ public final class MonitorViewModel: ObservableObject {
 
         // Never on a hotspot, a metered connection or in Low Data Mode, as the
         // app judges them, and never offline (#121).
-        geoData.mayDownload = { [weak self] in
+        let mayDownload = { [weak self] () -> Bool in
             guard let self else { return false }
             let network = self.store.currentNetwork
             return network.id != NetworkFingerprint.offline.id && !network.isConstrained
                 && !self.metering.verdict.isMetered
+        }
+        // Named by Connections, and by Network for the internet address:
+        // with both off, nothing is fetched for them (#1045).
+        geoData.mayDownload = { [weak self] in
+            guard let self, self.features.isOn(.connections) || self.features.isOn(.network) else { return false }
+            return mayDownload()
         }
         geoData.onUpdate = { [weak self] directory, month in
             self?.filter.applyGeoData(at: directory, month: month)
@@ -493,8 +590,8 @@ public final class MonitorViewModel: ObservableObject {
         // The lists (#176): the newest copy to the filter now, and newer ones
         // as they come. Fetched only while they're switched on, and like the
         // country data, never on a hotspot.
-        blocklists.isWanted = { [weak self] in !(self?.firewall.lists.isEmpty ?? true) }
-        blocklists.mayDownload = geoData.mayDownload
+        blocklists.isWanted = { [weak self] in self?.wantsLists ?? false }
+        blocklists.mayDownload = mayDownload
         blocklists.onUpdate = { [weak self] directory, version in self?.filter.applyBlocklists(at: directory, version: version) }
         if let newest = BlocklistUpdater.newest() {
             filter.applyBlocklists(at: newest.directory, version: newest.lists.version)
@@ -502,7 +599,7 @@ public final class MonitorViewModel: ObservableObject {
         blocklists.start()
         // Lists downloaded on the Mac (#254), on the same terms.
         listLibrary.isWanted = blocklists.isWanted
-        listLibrary.mayDownload = geoData.mayDownload
+        listLibrary.mayDownload = mayDownload
         listLibrary.onChange = { [weak self] file, version in self?.filter.applyDownloadedLists(at: file, version: version) }
         if let bundle = listLibrary.currentBundle { filter.applyDownloadedLists(at: bundle, version: "kept") }
         listLibrary.start()
@@ -809,6 +906,7 @@ public final class MonitorViewModel: ObservableObject {
         let blocks = items.map { item -> (time: Date, list: String, name: String) in
             (Date(timeIntervalSince1970: item.time / 1000), Self.browserList(item.list), item.host)
         }
+        guard features.isOn(.ads) else { return }
         listBlocks.add(blocks.count)
         adsLog.append(blocks.map { block in
             (block.time, identity?.key, identity?.displayName ?? L("Browser extension"), identity?.bundlePath,
@@ -934,7 +1032,7 @@ public final class MonitorViewModel: ObservableObject {
             }
             self.lastSeenPIDs = summary.pids
             self.identityResolver.retainOnly(pids: summary.pids)
-            if !summary.incoming.isEmpty { self.incoming.saw(summary.incoming, on: bucket) }
+            if !summary.incoming.isEmpty, self.features.isOn(.connections) { self.incoming.saw(summary.incoming, on: bucket) }
             self.store.recordAppSample(entries, servers: summary.servers, incoming: summary.incoming,
                                        localBytesIn: summary.localIn, localBytesOut: summary.localOut,
                                        sampledOn: network,
@@ -1240,10 +1338,10 @@ public final class MonitorViewModel: ObservableObject {
         }
         return SpeedReadout(down: MenuBarTitle.downLine(downBytesPerSecond, unit: unit),
                             up: MenuBarTitle.upLine(upBytesPerSecond, unit: unit),
-                            tints: firewall.blocksEverything ? .blockingEverything : menuBarColors.live,
+                            tints: isBlockingEverything ? .blockingEverything : menuBarColors.live,
                             uploadFirst: menuBarColors.uploadFirst,
                             // Block Everything's red stays red: it must stand out (#198).
-                            followsBar: menuBarColors.followsBar && !firewall.blocksEverything)
+                            followsBar: menuBarColors.followsBar && !isBlockingEverything)
     }
 
     /// The menu bar item's icon with **Menu bar: Icon** (#904): in the
@@ -1251,7 +1349,7 @@ public final class MonitorViewModel: ObservableObject {
     /// Everything is on, as the speeds would be, and otherwise in one color.
     public var menuBarIcon: MenuBarIcon {
         if speedTest.menuBarReading != nil { return .tinted(menuBarColors.test) }
-        return firewall.blocksEverything ? .tinted(.blockingEverything) : .plain
+        return isBlockingEverything ? .tinted(.blockingEverything) : .plain
     }
 
     /// The rates in words, in the order shown in the menu bar and on the

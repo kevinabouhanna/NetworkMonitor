@@ -21,11 +21,15 @@ public final class EnhancedBlockingProxy {
         case nothing
         /// Save (or keep) one configuration, enabled, and start it.
         case configure
+        /// Stop it, its configuration kept: Ads and Trackers is switched off
+        /// (#1045), and coming back shouldn't ask everything again.
+        case pause
         /// Remove every configuration there is.
         case remove
     }
 
-    public static func action(isOn: Bool, configured: Int) -> Action {
+    public static func action(isOn: Bool, configured: Int, isPaused: Bool = false) -> Action {
+        if isOn, isPaused { return configured > 0 ? .pause : .nothing }
         if isOn { return .configure }
         return configured > 0 ? .remove : .nothing
     }
@@ -46,8 +50,9 @@ public final class EnhancedBlockingProxy {
             .map { ($0 as? String).map { ["yes", "true", "1"].contains($0.lowercased()) } ?? false } ?? false
     }
 
-    /// Configures it, or removes it, as `isOn` says.
-    public func apply(isOn: Bool) {
+    /// Configures it, or removes it, as `isOn` says; stopped but kept while
+    /// `isPaused`.
+    public func apply(isOn: Bool, isPaused: Bool = false) {
         guard FilterController.isBundled else { return }
         NETransparentProxyManager.loadAllFromPreferences { managers, error in
             if let error {
@@ -55,9 +60,17 @@ public final class EnhancedBlockingProxy {
                 return
             }
             let managers = managers ?? []
-            switch Self.action(isOn: isOn, configured: managers.count) {
+            switch Self.action(isOn: isOn, configured: managers.count, isPaused: isPaused) {
             case .nothing:
                 break
+            case .pause:
+                for manager in managers where manager.isEnabled {
+                    manager.isEnabled = false
+                    manager.isOnDemandEnabled = false
+                    manager.saveToPreferences { error in
+                        Self.log.notice("proxy paused\(error.map { ": \($0.localizedDescription)" } ?? "", privacy: .public)")
+                    }
+                }
             case .remove:
                 for manager in managers {
                     manager.removeFromPreferences { error in

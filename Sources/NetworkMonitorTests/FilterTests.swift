@@ -3,7 +3,7 @@ import FirewallPolicy
 import Foundation
 import Network
 import NetworkExtension
-import NetworkMonitorCore
+@testable import NetworkMonitorCore
 import ServerDirectory
 import SQLite3
 import SwiftUI
@@ -674,48 +674,48 @@ func runSetupTests() {
             Check.expectFalse(Welcome.shouldShow(shown: true), "never twice")
         }
 
-        Check.test("setting up: the parts picked, where it shows, then permissions (#940, #956)") {
+        Check.test("setting up: what to use, where it shows, its permissions, then what's ready (#940, #1045)") {
             let defaults = Check.defaults("onboarding")
-            let placement = AppPlacementSetting(defaults: defaults)
-            let state = OnboardingState(placement: placement)
+            let features = FeatureSwitches(defaults: defaults)
+            features.set(.ads, false)
+            let placement = AppPlacementSetting(defaults: defaults, features: features)
+            let state = OnboardingState(placement: placement, features: features)
             Check.expectEqual(state.steps, OnboardingStep.allCases)
-            Check.expectEqual(state.picked, [.live], "what's on to begin with")
-            state.toggle(.live)
-            Check.expectEqual(placement.parts, [.live], "none picked is Live speed alone")
-            state.toggle(.data)
-            Check.expectEqual(placement.dockShows, .data, "the Dock shows the first picked")
-            state.toggle(.live)
-            Check.expectEqual(state.picked, [.live, .data], "in the cards' order, not the clicks'")
-            Check.expectEqual(placement.parts, [.data, .live])
-            Check.expectEqual(placement.dockShows, .live)
-            state.toggle(.data)
-            Check.expectEqual(placement.parts, [.live], "taken out again")
-            state.toggle(.data)
+            Check.expectEqual(state.position, L("Step %@ of %@", "1", "3"), "the end isn't a step")
+            state.toggle(.ads)
+            Check.expectTrue(features.isOn(.ads))
+            Check.expectEqual(placement.partsShown, [.live, .ads], "its shield comes to the menu bar")
+            state.toggle(.ads)
+            Check.expectEqual(placement.partsShown, [.live], "and goes with it")
+            state.toggle(.connections)
+            Check.expectEqual(features.off, [.ads, .connections])
+            Check.expectEqual(placement.parts, [.live], "the rest leave the menu bar alone")
             state.next()
             Check.expectEqual(state.step, .placement)
             state.choose(.dock)
             Check.expectEqual(placement.placement, .dock)
-            Check.expectTrue(placement.drawsOnDock && placement.dockShows == .live, "the Dock shows the first pick")
+            Check.expectTrue(placement.drawsOnDock && placement.dockShown == .live)
             state.choose(.both)
-            Check.expectEqual(placement.dockIcon, .speeds, "Both's Dock icon shows the first pick too")
+            Check.expectEqual(placement.dockIcon, .speeds, "Both's Dock icon shows the speeds too")
+            Check.expectFalse(state.askedPermissions)
             state.next()
-            Check.expectEqual(state.step, .look, "Make it yours after where it shows (#974)")
+            Check.expectTrue(state.step == .permissions && state.askedPermissions && !state.isLast)
             state.next()
-            Check.expectTrue(state.isLast && state.step == .permissions)
+            Check.expectTrue(state.isLast && state.step == .finish)
+            Check.expectNil(state.position)
+            Check.expectTrue(state.title(waiting: true) != state.title(), "ad blocking not allowed yet isn't all set")
             Check.expectTrue(state.showsTour, "Settings' tour after setup, unless it's turned off (#974)")
             state.back()
-            Check.expectEqual(state.step, .look)
+            Check.expectEqual(state.step, .permissions)
             state.back()
-            Check.expectEqual(state.step, .placement)
             state.back()
+            Check.expectEqual(state.step, .features)
             state.skip()
             Check.expectEqual(state.step, .permissions, "Skip Setup goes to what's left")
-            let nothingToAllow = OnboardingState(placement: placement, offersPermissions: false)
-            Check.expectEqual(nothingToAllow.steps, [.parts, .placement, .look])
-            Check.expectFalse(nothingToAllow.steps.contains(.permissions), "no Skip Setup with nothing to allow")
-            nothingToAllow.next()
-            nothingToAllow.next()
-            Check.expectTrue(nothingToAllow.isLast, "Done on Make it yours, with nothing to allow")
+            let nothingToAllow = OnboardingState(placement: placement, features: features, offersPermissions: false)
+            Check.expectEqual(nothingToAllow.steps, [.features, .placement, .finish])
+            nothingToAllow.skip()
+            Check.expectTrue(nothingToAllow.isLast, "Done at once, with nothing to allow")
         }
 
         Check.test("Settings' tour takes clicks only where it dims: what it points at still answers (#992)") {

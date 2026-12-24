@@ -64,7 +64,8 @@ struct GeneralSettingsPane: View {
             // Finish setting up (#870): what the welcome window offers that's
             // still off, for anyone who said "not now" (#134). Gone once
             // everything's on.
-            FinishSettingUpSection(filter: model.filter, wifiNames: wifiNames, metering: model.metering)
+            FinishSettingUpSection(features: model.features, filter: model.filter, wifiNames: wifiNames,
+                                   metering: model.metering)
 
             // Popover totals moved to the popover's Data, in Appearance (#946).
 
@@ -75,27 +76,10 @@ struct GeneralSettingsPane: View {
                 }
             }
 
-            // Each section's own settings (#436): the same pages its gear
-            // shows, one home each, reached from here too.
-            Section {
-                ForEach(MainSection.features) { section in
-                    Button { onOpenSection(section) } label: {
-                        HStack {
-                            Label(section.title, systemImage: section.symbol)
-                            Spacer()
-                            Image(systemName: "chevron.right").foregroundStyle(.tertiary)
-                                .accessibilityHidden(true)
-                        }
-                        .contentShape(Rectangle())
-                    }
-                    .wholeRow()
-                    .help(L("Open the settings for %@", section.title))
-                }
-            } header: {
-                Text(L("Sections"))
-            } footer: {
-                SettingsFootnote(L("Also behind the gear in each section."))
-            }
+            // Each feature's switch (#1045), and its own settings (#436): the
+            // same pages its gear shows, reached from here too.
+            FeaturesSection(features: model.features, setFeature: { model.setFeature($0, $1) },
+                            onOpenSection: onOpenSection)
 
             Section {
                 LabeledContent(L("Remove NetworkMonitor and everything it set up")) {
@@ -1247,14 +1231,17 @@ final class SettingsPaneState: ObservableObject {
 /// Settings › General's Finish setting up (#870), shown only while something
 /// the welcome window offers is still off.
 struct FinishSettingUpSection: View {
+    /// Only what a feature that's on can use (#1045).
+    @ObservedObject var features: FeatureSwitches
     @ObservedObject var filter: FilterController
     @ObservedObject var wifiNames: WiFiNames
     @ObservedObject var metering: MeteringController
 
     var body: some View {
-        if SetupChecklist.hasAny(filter: filter.state, wifi: wifiNames.access, helper: metering.helperForSetup) {
+        if SetupChecklist.hasAny(filter: filter.state, wifi: wifiNames.access, helper: metering.helperForSetup,
+                                 off: features.off) {
             Section {
-                FinishSettingUpRows(filter: filter, wifiNames: wifiNames, metering: metering)
+                FinishSettingUpRows(features: features, filter: filter, wifiNames: wifiNames, metering: metering)
             } header: {
                 Text(L("Finish setting up"))
             } footer: {

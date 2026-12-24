@@ -64,11 +64,17 @@ public final class WelcomeWindowController {
                                            helper: metering?.helperForSetup)
             || (LoginItem.isInApplications && !LoginItem.isEnabled)
             || (updates.isAvailable && updates.checksAutomatically && !updates.installsAutomatically)
-        onboarding = OnboardingState(offersPermissions: offers, filterCanRun: filterCanRun)
+        onboarding = OnboardingState(features: model?.features ?? .shared, offersPermissions: offers,
+                                     filterCanRun: filterCanRun,
+                                     // Its permission is asked for in the third step.
+                                     setFeature: model.map { model in
+                                         { [weak model] in model?.setFeature($0, $1, asks: false) }
+                                     })
         weak var welcome: WelcomeWindowController?
         let onboarding = onboarding
         let host = NSHostingController(rootView: WelcomeView(filter: filter, wifiNames: wifiNames, updates: updates,
                                                              metering: metering, model: model, onboarding: onboarding,
+                                                             features: onboarding.features,
                                                              login: login) {
             [weak window] in
             window?.performClose(nil)
@@ -133,9 +139,10 @@ struct WelcomeView: View {
     @ObservedObject var wifiNames: WiFiNames
     @ObservedObject var updates: UpdateController
     var metering: MeteringController?
-    /// For setup's picture and Make it yours (#974).
+    /// For setup's picture (#974).
     var model: MonitorViewModel?
     @ObservedObject var onboarding: OnboardingState
+    @ObservedObject var features: FeatureSwitches
     @ObservedObject var login: LoginItemSwitch
     let onDone: () -> Void
     private static let topPadding: CGFloat = 28
@@ -148,30 +155,34 @@ struct WelcomeView: View {
             VStack(spacing: 6) {
                 Image(nsImage: NSApp.applicationIconImage)
                     .resizable()
-                    .frame(width: onboarding.step == .parts ? 72 : 48,
-                           height: onboarding.step == .parts ? 72 : 48)
+                    .frame(width: onboarding.step == .features ? 64 : 48,
+                           height: onboarding.step == .features ? 64 : 48)
                     .accessibilityHidden(true)
-                if onboarding.step == .parts {
+                if onboarding.step == .features {
                     Text(L("Welcome to NetworkMonitor"))
                         .font(.system(size: 20, weight: .semibold))
                 }
-                Text(onboarding.position.uppercased())
-                    .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(.secondary)
-                    .padding(.top, 4)
-                Text(onboarding.title)
-                    .font(.system(size: onboarding.step == .parts ? 15 : 20, weight: .semibold))
+                if let position = onboarding.position {
+                    Text(position.uppercased())
+                        .font(.system(size: 10, weight: .semibold))
+                        .foregroundStyle(.secondary)
+                        .padding(.top, 4)
+                }
+                Text(onboarding.title(waiting: features.isOn(.ads) && filter.state != .on))
+                    .font(.system(size: onboarding.step == .features ? 15 : 20, weight: .semibold))
                     .accessibilityAddTraits(.isHeader)
-                Text(onboarding.about)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
+                if let about = onboarding.about {
+                    Text(about)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             .padding(.horizontal, 40)
 
             ScrollView { VStack(spacing: 0) {
-            if onboarding.step == .parts, !onboarding.filterCanRun { NotInApplicationsNote() }
-            if let model, onboarding.step != .permissions {
+            if onboarding.step == .features, !onboarding.filterCanRun { NotInApplicationsNote() }
+            if let model, onboarding.step == .placement {
                 OnboardingPreview(model: model, placement: onboarding.placement)
                     .padding(.horizontal, 24)
                     .padding(.top, 16)
@@ -179,15 +190,20 @@ struct WelcomeView: View {
 
             Group {
                 switch onboarding.step {
-                case .parts:       PartCards(state: onboarding)
-                case .placement:   PlacementCards(state: onboarding, placement: onboarding.placement)
-                case .look:
-                    if let model { LookStep(model: model, placement: onboarding.placement).padding(.horizontal, -20) }
+                case .features:
+                    FeatureCards(state: onboarding, features: features, colors: model?.menuBarColors)
+                case .placement:
+                    VStack(alignment: .leading, spacing: 0) {
+                        PlacementCards(state: onboarding, placement: onboarding.placement)
+                        MenuBarPartChecks(placement: onboarding.placement)
+                    }
                 case .permissions: permissions
+                case .finish:
+                    group { SetupSummary(features: features, filter: filter, colors: model?.menuBarColors) }
                 }
             }
             .padding(.horizontal, 24)
-            .padding(.top, onboarding.step == .look ? 4 : 20)
+            .padding(.top, 16)
 
             if onboarding.isLast {
                 Toggle(L("Show me around Settings afterwards"), isOn: $onboarding.showsTour)
@@ -203,16 +219,16 @@ struct WelcomeView: View {
             .id(onboarding.step)
 
             HStack(spacing: 12) {
-                if onboarding.step == .parts, onboarding.steps.contains(.permissions) {
+                if onboarding.step == .features {
                     Button(L("Skip Setup")) { onboarding.skip() }
-                } else if onboarding.step == .permissions {
+                } else if onboarding.isLast, leftSomething {
                     Text(SetupCopy.later)
                         .font(.system(size: 11))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
-                if onboarding.step != .parts {
+                if onboarding.step != .features {
                     // "Back" alone is how VoiceOver names the chevron.backward
                     // symbol: said in full, so it's never taken for one.
                     Button(L("Back")) { onboarding.back() }
@@ -234,32 +250,66 @@ struct WelcomeView: View {
             .padding(.bottom, 20)
         }
         .padding(.top, Self.topPadding)
-        // Room for Make it yours' seven colour cards (#974).
-        .frame(width: 680)
+        .frame(width: 620)
         .fixedSize(horizontal: false, vertical: true)
     }
 
-    /// What the welcome window always offered (#134): each optional.
+    /// Whether anything offered was passed over.
+    private var leftSomething: Bool {
+        SetupChecklist.hasAny(filter: filter.state, wifi: wifiNames.access, helper: metering?.helperForSetup,
+                              off: features.off)
+    }
+
+    /// What the picks can use (#1045), each optional, then the two that are
+    /// the app's own.
     private var permissions: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            if filter.state != .unavailable {
-                WebsiteNamesRow(filter: filter)
-                Divider()
+        let off = features.off
+        let filterShows = filter.state != .unavailable && SetupChecklist.usesFilter(off: off)
+        let wifiShows = SetupChecklist.usesWiFiNames(off: off)
+        let helperShows = metering?.helperForSetup != nil && SetupChecklist.usesHelper(off: off)
+        // Only from Applications, as at first launch (#871).
+        let loginShows = LoginItem.isInApplications
+        // Nothing to offer without the daily check it needs.
+        let updatesShow = updates.isAvailable && updates.checksAutomatically
+        return VStack(spacing: 12) {
+            if filterShows || wifiShows || helperShows {
+                group {
+                    if filterShows {
+                        WebsiteNamesRow(filter: filter, title: SetupCopy.filterTitle(off: off),
+                                        summary: SetupCopy.filterSummary(off: off), isNeeded: features.isOn(.ads))
+                    }
+                    if wifiShows {
+                        if filterShows { Divider() }
+                        WiFiNamesRow(wifiNames: wifiNames)
+                    }
+                    if helperShows, let metering {
+                        BackgroundHelperRow(metering: metering, title: SetupCopy.helperTitle(off: off),
+                                            summary: SetupCopy.helperSummary(off: off),
+                                            dividerAbove: filterShows || wifiShows)
+                    }
+                }
             }
-            WiFiNamesRow(wifiNames: wifiNames)
-            // Only from Applications, as at first launch (#871).
-            if LoginItem.isInApplications {
-                Divider()
-                StartAtLoginRow(login: login)
+            if loginShows || updatesShow {
+                group {
+                    if loginShows { StartAtLoginRow(login: login) }
+                    if updatesShow {
+                        if loginShows { Divider() }
+                        InstallUpdatesRow(updates: updates)
+                    }
+                }
             }
-            if let metering { BackgroundHelperRow(metering: metering, dividerAbove: true) }
-            // Nothing to offer without the daily check it needs.
-            if updates.isAvailable, updates.checksAutomatically {
-                Divider()
-                InstallUpdatesRow(updates: updates)
+            if !(filterShows || wifiShows || helperShows || loginShows || updatesShow) {
+                Text(L("Nothing to allow for what you picked."))
+                    .foregroundStyle(.secondary)
+                    .padding(.vertical, 30)
             }
         }
-        .padding(16)
+    }
+
+    private func group<Content: View>(@ViewBuilder _ content: () -> Content) -> some View {
+        VStack(alignment: .leading, spacing: 12, content: content)
+        .padding(14)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
             .strokeBorder(Color.primary.opacity(0.08)))

@@ -132,6 +132,12 @@ public final class DataLimitWatch: ObservableObject {
     /// Notification Center, given by the app; nil anywhere else.
     public var notifier: IncomingNotifier?
 
+    /// Whether it may watch (#1045): only while Network is on, and Usage
+    /// History, which it counts with. The limit is kept either way.
+    public var isAllowed = true {
+        didSet { if isAllowed != oldValue { networkDidChange() } }
+    }
+
     private let store: UsageStore
     private let calendar: Calendar
     private var timer: Timer?
@@ -154,7 +160,7 @@ public final class DataLimitWatch: ObservableObject {
     public func networkDidChange() {
         generation += 1
         isQuiet = false
-        let next = isOffline ? nil : store.dataLimit(for: networkID)
+        let next = isOffline || !isAllowed ? nil : store.dataLimit(for: networkID)
         if next != limit { limit = next }
         if usage != nil { usage = nil }
         // It was for the network just left.
@@ -217,7 +223,7 @@ public final class DataLimitWatch: ObservableObject {
     public func setStartDay(_ day: Int) { change { $0.startDay = min(max(day, 1), 31) } }
 
     private func change(isShown: Bool = true, _ edit: (inout DataLimit) -> Void) {
-        guard !isOffline else { return }
+        guard !isOffline, isAllowed else { return }
         var next = limit ?? DataLimit(isOn: false)
         let before = next
         edit(&next)

@@ -1,16 +1,15 @@
 import AppKit
 import SwiftUI
 
-// Setting up on first launch (#940, #956): what to see, where the app shows,
-// then the permissions the welcome window always offered. Kevin, 21 Dec
-// 2026: "make it easy for new users to have the app set up seamlessly and
-// onboarded with their preferences." Each choice is applied as it's made,
-// so the menu bar changes behind the window, and all of it is in Settings ›
-// Appearance afterwards.
+// Setting up on first launch (#940, #956, #1045): what to use, where it
+// shows, then the permissions those picks can use, and what's ready. Kevin,
+// 24 Dec 2026: "I don't want to overcomplicate the onboarding, I want it to
+// be seamless." Each choice is applied as it's made, and all of it is in
+// Settings afterwards.
 
-/// The welcome window's steps.
+/// The welcome window's steps, and the screen that ends them.
 public enum OnboardingStep: Int, CaseIterable {
-    case parts, placement, look, permissions
+    case features, placement, permissions, finish
 }
 
 /// Where the welcome window is, and what's been picked. Not `@State`; see
@@ -19,13 +18,15 @@ public final class OnboardingState: ObservableObject {
     @Published public var step: OnboardingStep {
         didSet { if step == .permissions { askedPermissions = true } }
     }
-    /// Whether the last step was ever on screen: a setup closed before it
-    /// never asked about starting at login (#1038).
+    /// Whether the permissions were ever on screen: a setup closed before
+    /// them never asked about starting at login (#1038).
     public private(set) var askedPermissions = false
-    /// The parts picked, in the cards' order.
-    @Published public private(set) var picked: [MenuBarPart]
     let placement: AppPlacementSetting
-    /// Whether the last step has anything to offer.
+    let features: FeatureSwitches
+    /// A feature picked, or not any more: the model's, which starts and
+    /// stops what it does.
+    private let setFeature: (Feature, Bool) -> Void
+    /// Whether the third step has anything to offer.
     let offersPermissions: Bool
     /// Settings' tour once setup is done (#974): on unless it's turned off.
     @Published public var showsTour = true
@@ -37,14 +38,15 @@ public final class OnboardingState: ObservableObject {
     /// The window's title bar, which it adds to what's in it.
     var titleBar: CGFloat = 0
 
-    public init(placement: AppPlacementSetting = .shared, offersPermissions: Bool = true,
-                filterCanRun: Bool = true) {
+    public init(placement: AppPlacementSetting = .shared, features: FeatureSwitches = .shared,
+                offersPermissions: Bool = true, filterCanRun: Bool = true,
+                setFeature: ((Feature, Bool) -> Void)? = nil) {
         self.placement = placement
+        self.features = features
         self.filterCanRun = filterCanRun
         self.offersPermissions = offersPermissions
-        // What's on now: Live speed alone, at first.
-        picked = MenuBarPart.allCases.filter { placement.parts.contains($0) }
-        step = .parts
+        self.setFeature = setFeature ?? { features.set($0, $1) }
+        step = .features
     }
 
     /// No taller than the screen, less the menu bar and the Dock.
@@ -57,32 +59,20 @@ public final class OnboardingState: ObservableObject {
 
     /// The steps there are: the permissions only while one is still off.
     public var steps: [OnboardingStep] {
-        offersPermissions ? OnboardingStep.allCases : [.parts, .placement, .look]
+        OnboardingStep.allCases.filter { $0 != .permissions || offersPermissions }
     }
 
     public var isLast: Bool { step == steps.last }
 
-    /// A click on a card: picked, or not any more.
-    public func toggle(_ part: MenuBarPart) {
-        if let index = picked.firstIndex(of: part) {
-            picked.remove(at: index)
-        } else {
-            picked = MenuBarPart.allCases.filter { picked.contains($0) || $0 == part }
-        }
-        apply()
+    /// A click on a card: picked, or not any more. Ad blocking brings its
+    /// shield to the menu bar: whether it's on is what you'd look for there.
+    public func toggle(_ feature: Feature) {
+        let on = !features.isOn(feature)
+        setFeature(feature, on)
+        if feature == .ads { placement.setPart(.ads, shown: on) }
     }
 
-    /// The menu bar's parts, as picked, and the Dock icon the first of them.
-    /// None picked is Live speed alone, as the app starts.
-    func apply() {
-        let shown = picked.isEmpty ? [MenuBarPart.live] : picked
-        for part in MenuBarPart.allCases {
-            placement.setPart(part, shown: shown.contains(part))
-        }
-        placement.dockShows = shown.first.flatMap { DockShows(rawValue: $0.rawValue) } ?? .live
-    }
-
-    /// Menu bar, Dock or Both: with the Dock, its icon shows the first pick.
+    /// Menu bar, Dock or Both: with the Dock, its icon shows something.
     public func choose(_ where: AppPlacement) {
         placement.placement = `where`
         if `where`.showsDock { placement.dockIcon = .speeds }
@@ -99,47 +89,42 @@ public final class OnboardingState: ObservableObject {
     }
 
     /// Skip setup: the choices as they are, straight to what's left.
-    public func skip() { step = steps.last ?? .permissions }
+    public func skip() { step = offersPermissions ? .permissions : .finish }
 
-    /// Which step, in words: "Step 1 of 3".
-    public var position: String {
-        L("Step %@ of %@", String((steps.firstIndex(of: step) ?? 0) + 1), String(steps.count))
+    /// Which step, in words: "Step 1 of 3". The end isn't one.
+    public var position: String? {
+        guard step != .finish else { return nil }
+        return L("Step %@ of %@", String((steps.firstIndex(of: step) ?? 0) + 1), String(steps.count - 1))
     }
 
-    public var title: String {
+    /// `waiting`: ad blocking was picked and macOS hasn't allowed it yet.
+    public func title(waiting: Bool = false) -> String {
         switch step {
-        case .parts:       return L("What would you like to see?")
+        case .features:    return L("What would you like to use?")
         case .placement:   return L("Where should it show?")
-        case .look:        return L("Make it yours")
         case .permissions: return L("A few permissions")
+        case .finish:      return waiting ? L("Almost there") : L("You're all set")
         }
     }
 
-    public var about: String {
+    public var about: String? {
         switch step {
-        case .parts:       return L("Pick any. Each gets its own place in your menu bar.")
-        case .placement:   return L("You can change both in Settings › Appearance whenever you like.")
-        case .look:        return L("How it looks. The preview above changes as you choose.")
+        case .features:    return L("Pick any. You can turn each on or off later in Settings.")
+        case .placement:   return L("Click it there any time to see more.")
         case .permissions: return SetupCopy.welcome
+        case .finish:      return nil
         }
     }
 }
 
-/// What each part is, on its card.
+/// Where it shows, and how each part is drawn.
 enum OnboardingCopy {
-    static func about(_ part: MenuBarPart) -> String {
-        switch part {
-        case .live:        return L("Your speeds, every second.")
-        case .data:        return L("How much you've used today, this month, or on a hotspot.")
-        case .ads:         return L("Whether ad blocking is on, and a click to turn it off.")
-        }
-    }
-
     static func about(_ placement: AppPlacement, first: DockShows) -> String {
         switch placement {
-        case .menuBar: return L("Your picks in the menu bar. A Dock icon only while a window is open.")
-        case .dock:    return L("Nothing in the menu bar: the Dock icon shows %@.", first.title)
-        case .both:    return L("Your picks in the menu bar, and %@ on the Dock icon.", first.title)
+        case .menuBar: return L("At the top of your screen.")
+        case .dock:    return first == .live ? L("As an icon that shows your speed.")
+                                             : L("As an icon that shows %@.", first.title)
+        case .both:    return L("In the two places.")
         }
     }
 
@@ -164,55 +149,6 @@ enum OnboardingCopy {
     }
 }
 
-/// Step one: a card a part, each picked or not, with a check to say so.
-struct PartCards: View {
-    @ObservedObject var state: OnboardingState
-
-    var body: some View {
-        HStack(spacing: 10) {
-            ForEach(MenuBarPart.allCases) { part in card(part) }
-        }
-    }
-
-    private func card(_ part: MenuBarPart) -> some View {
-        let on = state.picked.contains(part)
-        return Button { state.toggle(part) } label: {
-            VStack(alignment: .leading, spacing: 6) {
-                HStack {
-                    Image(systemName: OnboardingCopy.symbol(part))
-                        .font(.system(size: 18))
-                        .foregroundStyle(OnboardingCopy.tint(part))
-                        .accessibilityHidden(true)
-                    Spacer(minLength: 0)
-                    // A check while picked, an empty ring while not: the
-                    // shape says it, as a checkbox does.
-                    Image(systemName: on ? "checkmark.circle.fill" : "circle")
-                        .font(.system(size: 18))
-                        .foregroundStyle(on ? Color.accentColor : Color.secondary)
-                        .accessibilityHidden(true)
-                }
-                Text(part.title).font(.system(size: 13, weight: .semibold))
-                Text(OnboardingCopy.about(part))
-                    .font(.system(size: 11))
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-            }
-            .padding(10)
-            .frame(maxWidth: .infinity, minHeight: 130, alignment: .topLeading)
-            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(0.04)))
-            .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(on ? Color.accentColor : Color.primary.opacity(0.12), lineWidth: on ? 2 : 1))
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(part.title)
-        .accessibilityValue(on ? L("Picked") : L("Not picked"))
-        .accessibilityAddTraits(on ? .isSelected : [])
-        .accessibilityHint(OnboardingCopy.about(part))
-    }
-}
-
 /// Step two: Menu bar, Dock or Both, each saying what it would show.
 struct PlacementCards: View {
     @ObservedObject var state: OnboardingState
@@ -226,7 +162,7 @@ struct PlacementCards: View {
 
     private func card(_ choice: AppPlacement) -> some View {
         let on = placement.placement == choice
-        let first = placement.dockShows
+        let first = placement.dockShown
         return Button { state.choose(choice) } label: {
             VStack(alignment: .leading, spacing: 8) {
                 // A small picture: a bar along the top, a tile for the Dock.
@@ -269,7 +205,7 @@ struct PlacementCards: View {
                 Spacer(minLength: 0)
             }
             .padding(10)
-            .frame(maxWidth: .infinity, minHeight: 170, alignment: .topLeading)
+            .frame(maxWidth: .infinity, minHeight: 140, alignment: .topLeading)
             .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.primary.opacity(0.04)))
             .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
                 .strokeBorder(on ? Color.accentColor : Color.primary.opacity(0.12), lineWidth: on ? 2 : 1))
@@ -343,73 +279,32 @@ struct OnboardingPreview: View {
         let bar = placement.placement.showsMenuBar
             ? ListFormatter.localizedString(byJoining: placement.itemsShown.map(\.title))
             : L("Nothing in the menu bar")
-        return placement.placement.showsDock ? L("%@; Dock icon: %@", bar, placement.dockShows.title) : bar
+        return placement.placement.showsDock ? L("%@; Dock icon: %@", bar, placement.dockShown.title) : bar
     }
 }
 
-/// Step three, Make it yours (#974): the speeds' colours, what Live speed
-/// shows, what the Dock icon shows and which views the popover has, each
-/// only where it shows. The rest is in Settings › Appearance.
-struct LookStep: View {
-    let model: MonitorViewModel
+/// Under them, what goes in the menu bar (#1045): the parts of the features
+/// that are on, when there's more than one to choose from.
+struct MenuBarPartChecks: View {
     @ObservedObject var placement: AppPlacementSetting
-    @ObservedObject var layout: PopoverLayout
-    @ObservedObject var colors: MenuBarColors
-
-    init(model: MonitorViewModel, placement: AppPlacementSetting = .shared) {
-        self.model = model
-        self.placement = placement
-        self.layout = model.popoverLayout
-        self.colors = model.menuBarColors
-    }
 
     var body: some View {
-        Form {
-            if placement.drawsSpeedsInMenuBar || placement.drawsSpeedsOnDock {
-                Section {
-                    SpeedColorPresets(colors: colors, offersMenuBar: placement.drawsSpeedsInMenuBar)
-                } header: {
-                    Text(L("Speed colors"))
+        let parts = placement.partChoices
+        if placement.placement.showsMenuBar, parts.count > 1 {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(L("In the menu bar")).fontWeight(.semibold)
+                    .accessibilityAddTraits(.isHeader)
+                HStack(spacing: 18) {
+                    ForEach(parts) { part in
+                        Toggle(part.title, isOn: Binding(get: { placement.parts.contains(part) },
+                                                         set: { placement.setPart(part, shown: $0) }))
+                            .toggleStyle(.checkbox)
+                            .accessibilityLabel(L("%@ in the menu bar", part.title))
+                    }
+                    Spacer(minLength: 0)
                 }
             }
-            if placement.placement.showsMenuBar && placement.parts.contains(.live) || placement.placement.showsDock {
-                Section {
-                    if placement.placement.showsMenuBar, placement.parts.contains(.live) {
-                        LabeledContent(MenuBarPart.live.title) {
-                            SettingsSwitch(L("%@: %@", MenuBarPart.live.title, L("Show")),
-                                           selection: $placement.menuBarShows, options: MenuBarShows.allCases) { $0.label }
-                        }
-                    }
-                    if placement.placement.showsDock {
-                        LabeledContent(L("Dock icon shows")) {
-                            SettingsSwitch(L("Dock icon shows"), selection: $placement.dockChoice,
-                                           options: DockChoice.allCases) { $0.label }
-                        }
-                    }
-                } header: {
-                    Text(L("Show"))
-                }
-            }
-            if placement.placement.showsMenuBar {
-                Section {
-                    HStack(spacing: 14) {
-                        ForEach(layout.rows) { section in
-                            Toggle(section.title, isOn: Binding(get: { layout.isShown(section) },
-                                                                set: { layout.setShown(section, $0) }))
-                                .toggleStyle(.checkbox)
-                                .disabled(layout.isShown(section) && !layout.canHide(section))
-                                .accessibilityLabel(L("Show %@ in the popover", section.title))
-                        }
-                        Spacer(minLength: 0)
-                    }
-                    // A checkbox and its name together, not spread as a
-                    // form's row.
-                    .labeledContentStyle(.automatic)
-                } header: {
-                    Text(L("In the popover"))
-                }
-            }
+            .padding(.top, 16)
         }
-        .settingsForm()
     }
 }

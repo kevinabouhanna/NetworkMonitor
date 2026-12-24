@@ -332,7 +332,7 @@ struct AppearanceScene: View {
         HStack(spacing: 4) {
             Spacer(minLength: 0)
             if placement.placement.showsMenuBar {
-                ForEach(MenuBarPart.allCases.reversed().filter { !placement.parts.contains($0) }) { part in
+                ForEach(placement.partChoices.reversed().filter { !placement.parts.contains($0) }) { part in
                     ghost(L("+ %@", part.title), name: L("Add %@ to the menu bar", part.title)) {
                         withAnimation(Motion.content) { placement.setPart(part, shown: true) }
                         state.pick = .part(part)
@@ -470,7 +470,7 @@ struct AppearanceScene: View {
     /// The Dock icon as it is, or would be: what it shows, or the app's.
     static func dockImage(model: MonitorViewModel, placement: AppPlacementSetting) -> NSImage {
         guard placement.drawsOnDock else { return NSApp.applicationIconImage }
-        let shows = placement.dockShows
+        let shows = placement.dockShown
         let figures = model.menuBarFigures
         let figure = DockFigure.make(shows, figure: shows.part.flatMap(figures.figure), ads: figures.adsState,
                                      place: figures.place)
@@ -480,7 +480,7 @@ struct AppearanceScene: View {
     private var dockSpoken: String {
         guard placement.placement.showsDock else { return L("Only while a window is open") }
         guard placement.drawsOnDock else { return L("App icon") }
-        let shows = placement.dockShows
+        let shows = placement.dockShown
         let figures = model.menuBarFigures
         return shows == .live ? model.menuBarSpoken
             : DockFigure.spoken(shows, figure: shows.part.flatMap(figures.figure), ads: figures.adsState,
@@ -620,7 +620,7 @@ struct AppearanceInspector: View {
             if placement.placement.showsDock {
                 ExplainedRow(L("Dock icon shows"),
                              L("The whole Dock icon shows what matters most to you: the live speeds, the data you've used, a shield that says whether ad blocking is on, or the network you're on (Wi-Fi, Ethernet or a hotspot). App icon: NetworkMonitor's own icon. Live speed to begin with in Dock, App icon in Both."), docs: .dock) {
-                    SettingsSwitch(L("Dock icon shows"), selection: $placement.dockChoice, options: DockChoice.allCases) { $0.label }
+                    SettingsSwitch(L("Dock icon shows"), selection: $placement.dockChoice, options: placement.dockChoices) { $0.label }
                 }
             }
             // How that icon looks (#807): only while it draws, one choice
@@ -643,7 +643,7 @@ struct AppearanceInspector: View {
     @ViewBuilder
     private var dockShowsSections: some View {
         if placement.drawsOnDock {
-            switch placement.dockShows {
+            switch placement.dockShown {
             case .live:
                 LiveSpeedSections(speedTest: speedTest, speedRefresh: model.speedRefresh, colors: colors,
                                   placement: placement, state: pane)
@@ -668,7 +668,7 @@ struct AppearanceInspector: View {
             return L("Menu bar: the Dock icon shows only while a window is open. Dock or Both keep it there, showing what matters most to you or the app's icon.")
         case .dock, .both:
             return placement.drawsOnDock
-                ? L("The Dock icon shows %@.", placement.dockShows.title)
+                ? L("The Dock icon shows %@.", placement.dockShown.title)
                 : L("The Dock icon is the app's own.")
         }
     }

@@ -26,9 +26,14 @@ public final class PopoverLayout: ObservableObject {
     static let buttonsKey = "popoverButtons"
     static let hiddenKey = "popoverHidden"
     private let defaults: UserDefaults?
+    /// Which features are on (#1045): one that's off has no view here,
+    /// whatever was chosen for it, which is kept for when it's back.
+    private let features: FeatureSwitches
+    private var featuresObserver: AnyCancellable?
 
-    public init(defaults: UserDefaults? = nil) {
+    public init(defaults: UserDefaults? = nil, features: FeatureSwitches = .shared) {
         self.defaults = defaults
+        self.features = features
         // An order saved before #970 is forgotten.
         defaults?.removeObject(forKey: Self.orderKey)
         var hidden = Set((defaults?.stringArray(forKey: Self.hiddenKey) ?? []).compactMap(PopoverSection.init))
@@ -43,7 +48,11 @@ public final class PopoverLayout: ObservableObject {
         // Anything but the other four, once each, is put back as they came.
         self.order = Set(saved) == Set(others) && saved.count == others.count
             ? saved : Self.standardOrder(without: top)
+        featuresObserver = features.$off.dropFirst().sink { [weak self] _ in self?.objectWillChange.send() }
     }
+
+    /// Whether a view's feature is on: Live's always is.
+    public func isAvailable(_ section: PopoverSection) -> Bool { features.isOn(section.feature) }
 
     /// The buttons as they came, with Live first among them when another
     /// view is on top.
@@ -52,19 +61,26 @@ public final class PopoverLayout: ObservableObject {
     }
 
     /// Every view, as Settings lists them: what's on top, then the buttons.
-    public var rows: [PopoverSection] { [top] + order }
+    /// Not a view whose feature is off.
+    public var rows: [PopoverSection] { ([top] + order).filter(isAvailable) }
 
     public var showsLive: Bool { isShown(.live) }
     /// The buttons shown, in order.
     public var buttons: [PopoverSection] { order.filter(isShown) }
 
-    public func isShown(_ section: PopoverSection) -> Bool { !hidden.contains(section) }
+    public func isShown(_ section: PopoverSection) -> Bool {
+        guard isAvailable(section) else { return false }
+        // Live has the speed test when Network, which has it otherwise, is off.
+        if section == .live, !isAvailable(.connection) { return true }
+        return !hidden.contains(section)
+    }
+    private var shownCount: Int { rows.filter(isShown).count }
 
     /// Whether what's on top shows.
     public var showsTop: Bool { isShown(top) }
 
     /// What the popover opens on.
-    public var opening: PopoverSection { showsTop ? top : buttons.first ?? .today }
+    public var opening: PopoverSection { showsTop ? top : buttons.first ?? .live }
 
     // MARK: On top, and the order (#994)
 
@@ -122,7 +138,7 @@ public final class PopoverLayout: ObservableObject {
     /// The last view shown can't be hidden, nor the last of Live and Network,
     /// which hold the speed test.
     public func canHide(_ section: PopoverSection) -> Bool {
-        guard isShown(section), hidden.count < PopoverSection.allCases.count - 1 else { return false }
+        guard isShown(section), shownCount > 1 else { return false }
         switch section {
         case .live:       return isShown(.connection)
         case .connection: return showsLive
@@ -133,7 +149,7 @@ public final class PopoverLayout: ObservableObject {
     /// Why a view can't be hidden, for its tick's tooltip.
     public func whyShown(_ section: PopoverSection) -> String? {
         guard isShown(section), !canHide(section) else { return nil }
-        if hidden.count >= PopoverSection.allCases.count - 1 { return L("One view always shows") }
+        if shownCount <= 1 { return L("One view always shows") }
         return L("The speed test is in Live, or in Network while Live is hidden: one of them always shows")
     }
 

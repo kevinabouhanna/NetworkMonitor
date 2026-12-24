@@ -26,9 +26,28 @@ struct DataLimitBar: View {
 /// left, the amount and the day it starts again.
 struct DataLimitSection: View {
     @ObservedObject var limits: DataLimitWatch
+    /// Usage History counts what's used: without it, no limit (#1045).
+    var countsData = true
+    var onTurnOnHistory: () -> Void = {}
     @FocusState private var isTyping: Bool
 
     var body: some View {
+        if countsData {
+            settings
+        } else {
+            Section {
+                LabeledContent {
+                    Button(L("Turn On Usage History"), action: onTurnOnHistory)
+                } label: {
+                    Text(L("Limits need Usage History on."))
+                }
+            } header: {
+                Text(L("Data limit for this network"))
+            }
+        }
+    }
+
+    private var settings: some View {
         Section {
             Toggle(L("Set a limit"), isOn: Binding(get: { limits.isOn }, set: limits.setOn))
                 .toggleStyle(.switch)

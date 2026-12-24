@@ -653,10 +653,9 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
 
     // The welcome window (#870): every row, the helper's with it, and
     // waiting for System Settings.
-    // Its first two steps (#940) before them, the parts with two
-    // parts clicked.
-    for (name, helper, step) in [("welcome-parts", HelperInstaller.State?.none, OnboardingStep.parts),
-                                 ("welcome-placement", nil, .placement), ("welcome-look", nil, .look),
+    // Its first two steps (#940, #1045) before them, and what it ends on.
+    for (name, helper, step) in [("welcome-features", HelperInstaller.State?.none, OnboardingStep.features),
+                                 ("welcome-placement", nil, .placement), ("welcome-finish", nil, .finish),
                                  ("welcome", nil, .permissions), ("welcome-helper", .missing, .permissions),
                                  ("welcome-helper-waiting", .waitingForApproval, .permissions)]
     where wanted(prefix + name) {

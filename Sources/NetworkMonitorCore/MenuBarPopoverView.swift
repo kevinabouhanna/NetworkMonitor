@@ -67,7 +67,7 @@ public struct MenuBarPopoverView: View {
     /// Only while Ad blocking has no button to say so (#974): beside one, the
     /// line came and went with the switch, and pushed it down (#991).
     private var adsPausedText: String? {
-        if layout.isShown(.blocked) { return nil }
+        if layout.isShown(.blocked) || !layout.isAvailable(.blocked) { return nil }
         if let until = firewall.listsPausedUntil {
             return L("Ad blocking paused until %@", until.formatted(date: .omitted, time: .shortened))
         }
@@ -187,8 +187,9 @@ public struct MenuBarPopoverView: View {
         }
         // A view hidden in Settings while it's shown (#802): to the one the
         // popover opens on.
-        .onChange(of: layout.hidden) { hidden in
-            if hidden.contains(model.popoverSection) { model.popoverSection = layout.opening }
+        // Or its feature switched off (#1045).
+        .onChange(of: layout.isShown(model.popoverSection)) { shown in
+            if !shown { model.popoverSection = layout.opening }
         }
         .frame(width: PopoverMetrics.width, alignment: .leading)
     }
@@ -619,7 +620,9 @@ public struct MenuBarPopoverView: View {
                            drag: drag)
                 .padding(.horizontal, PopoverMetrics.edge)
             VStack(alignment: .leading, spacing: 2) {
-                    IncomingLine(watch: model.incoming, compact: true, onShow: onIncoming)
+                    if layout.isAvailable(.companies) {
+                        IncomingLine(watch: model.incoming, compact: true, onShow: onIncoming)
+                    }
                     if let standby = metering.standbyHotspot {
                         StandbyHotspotLine(message: standby.message,
                                            explanation: standby.explanation(inUse: model.connection))
@@ -635,7 +638,7 @@ public struct MenuBarPopoverView: View {
                         .foregroundStyle(.orange)
                         .help(L("Downloaded over this connection anyway. The Network page lists what NetworkMonitor can't stop."))
                     }
-                    if firewall.blocksEverything {
+                    if model.isBlockingEverything {
                         let notice = PermissionNotice.filter(filter, for: .blockEverything)
                         HStack(spacing: 6) {
                             Image(systemName: "hand.raised.fill")
@@ -660,7 +663,8 @@ public struct MenuBarPopoverView: View {
                         .foregroundStyle(.red)
                         .help(notice?.detail ?? L("Block Everything is on: every app's new connections stop, apart from looking up names, the clock and your own network"))
                     }
-                    if let notice = model.helperNotice {
+                    // About Usage History's total; the helper is Network's.
+                    if let notice = model.helperNotice, layout.isAvailable(.today), layout.isAvailable(.connection) {
                         // UDP traffic with no known peer the helper wasn't
                         // there to place (#848). The same button either way:
                         // registering again while macOS waits opens the switch.
