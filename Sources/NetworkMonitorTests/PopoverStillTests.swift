@@ -310,6 +310,11 @@ private func expectSwitchStill(_ model: MonitorViewModel, title: String) {
     for (state, set) in states {
         set()
         Check.expectEqual(frames(), on, "Ad blocking, \(state): its controls moved")
+        if state == "on, waiting for System Settings" {
+            // The way there (#1038), and the switch as it was left: on.
+            let all = AccessibilityAudit.framesOwnWindow(titled: title).map(\.name)
+            Check.expectTrue(all.contains(L("Allow in System Settings…")), "no way to System Settings: \(all)")
+        }
     }
 }
 

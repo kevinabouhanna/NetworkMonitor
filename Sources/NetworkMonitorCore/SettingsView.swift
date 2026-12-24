@@ -594,7 +594,7 @@ struct HotspotSettingsPane: View {
             LabeledContent {
                 Button(L("Open System Settings")) { HelperService.openSystemSettings() }
             } label: {
-                Label(L("To finish, switch on NetworkMonitor in System Settings, under Allow in the Background."),
+                Label(SetupCopy.helperStep,
                       systemImage: "lock.shield")
             }
             .onAppear { metering.watchForApproval() }

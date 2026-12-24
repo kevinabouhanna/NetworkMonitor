@@ -999,7 +999,7 @@ struct BackgroundHelperPane: View {
                 Text(L("Background helper"))
             } footer: {
                 SettingsFootnote(offer == .waitingForApproval
-                    ? L("To finish, switch on NetworkMonitor in System Settings, under Allow in the Background.")
+                    ? SetupCopy.helperStep
                     : L("Remote desktops and many calls don't say where their traffic went, so it counts as internet. The helper tells what stayed on your own network and leaves it out."))
             }
         }

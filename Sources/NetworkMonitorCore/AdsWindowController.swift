@@ -105,14 +105,14 @@ public final class AdsWindowController: NSObject, NSToolbarDelegate {
         PeriodControl.name(scaleControl)
         nameSearch()
 
-        stepControl.setImage(NSImage(systemSymbolName: "chevron.left", accessibilityDescription: L("Previous")),
+        stepControl.setImage(NSImage(systemSymbolName: "chevron.left", accessibilityDescription: L("Previous Period")),
                              forSegment: 0)
         stepControl.setLabel(L("Today"), forSegment: 1)
-        stepControl.setImage(NSImage(systemSymbolName: "chevron.right", accessibilityDescription: L("Next")),
+        stepControl.setImage(NSImage(systemSymbolName: "chevron.right", accessibilityDescription: L("Next Period")),
                              forSegment: 2)
-        stepControl.setToolTip(L("Previous"), forSegment: 0)
+        stepControl.setToolTip(L("Previous Period"), forSegment: 0)
         stepControl.setToolTip(L("Back to the present"), forSegment: 1)
-        stepControl.setToolTip(L("Next"), forSegment: 2)
+        stepControl.setToolTip(L("Next Period"), forSegment: 2)
 
         for item in toolbar.items {
             if let names = Self.names(for: item.itemIdentifier) {

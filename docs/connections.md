@@ -191,8 +191,8 @@ Servers list shows names, with the address underneath.
 - **Offered when you first open NetworkMonitor**, in the welcome window, and optional. Said
   no? **Turn On…** is in Connections' settings, and above the list in Connections until
   you close it there (#134).
-- **macOS asks twice:** once in System Settings (General › Login Items & Extensions ›
-  Network Extensions ⓘ), then once in a dialog. The row shows each step while it waits.
+- **macOS asks twice:** once in System Settings (General › Login Items & Extensions,
+  ⓘ beside NetworkMonitor or Network Extensions), then once in a dialog. The row shows each step while it waits.
 - **It runs in the background** from then on, with nothing to manage.
 - **It blocks only what you block** (see below).
 - **It fails open:** if the filter stops, nothing is cut off.

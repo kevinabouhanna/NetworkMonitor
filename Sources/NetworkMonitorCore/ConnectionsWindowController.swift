@@ -117,10 +117,10 @@ public final class ConnectionsWindowController: NSObject, NSToolbarDelegate {
 
         PeriodControl.name(scaleControl)
 
-        stepControl.setImage(NSImage(systemSymbolName: "chevron.left", accessibilityDescription: L("Previous")),
+        stepControl.setImage(NSImage(systemSymbolName: "chevron.left", accessibilityDescription: L("Previous Period")),
                              forSegment: 0)
         stepControl.setLabel(L("Today"), forSegment: 1)
-        stepControl.setImage(NSImage(systemSymbolName: "chevron.right", accessibilityDescription: L("Next")),
+        stepControl.setImage(NSImage(systemSymbolName: "chevron.right", accessibilityDescription: L("Next Period")),
                              forSegment: 2)
         stepControl.setToolTip(L("Previous (⌘←)"), forSegment: 0)
         stepControl.setToolTip(L("Back to the present"), forSegment: 1)

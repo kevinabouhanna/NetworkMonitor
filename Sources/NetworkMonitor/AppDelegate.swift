@@ -162,7 +162,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         // Installs predating SMAppService still have a LaunchAgent plist; it
         // has to go before the first-launch check, or both would start a copy.
         LoginItem.migrateLegacyAgentIfNeeded()
-        enableLoginItemOnFirstLaunch()
+        // A first launch asks in setup instead, before macOS says it was added
+        // (#1038).
+        if !setsUpLoginItemInWelcome { enableLoginItemOnFirstLaunch() }
         // Before the model starts asking the helper anything: a daemon that
         // can't start is found and repaired off the main thread, and until
         // then the model's verbs fail fast instead of waiting on it (#243).
@@ -192,13 +194,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private func showWelcomeIfNeeded() {
         welcomeCheck = model.filter.$hasResolved.first { $0 }.sink { [weak self] _ in
             guard let self else { return }
-            let defaults = UserDefaults.standard
-            let shown = defaults.bool(forKey: Welcome.shownKey)
             // The helper as it is now, not as it was before its first read:
             // the welcome's permissions step offers it.
             self.model.metering.refreshHelper()
             // Once, on the first launch: it sets the app up (#940).
-            guard Welcome.shouldShow(shown: shown) else { return }
+            guard Welcome.isDue() else { return }
             // Marked as seen once it's closed (#870), not now: a quit while
             // it's open brings it back.
             self.showWelcome()
@@ -211,7 +211,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
                                                                        wifiNames: model.wifiNames,
                                                                        updates: model.updates,
                                                                        metering: model.metering,
-                                                                       model: model)
+                                                                       model: model,
+                                                                       login: LoginItemSwitch(asksFirst: setsUpLoginItemInWelcome))
         // "Show me around Settings" (#974): Appearance, and its tour.
         controller.onShowAround = { [weak self] in
             guard let self else { return }
@@ -291,10 +292,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         }
     }
 
+    /// Setup is still to come, and the login item with it (#1038).
+    private var setsUpLoginItemInWelcome: Bool {
+        Welcome.isDue()
+            && LoginItem.shouldSetUpAtLaunch(alreadySetUp: UserDefaults.standard.bool(forKey: LoginItem.setUpKey),
+                                             inApplications: LoginItem.isInApplications)
+    }
+
     /// "Start at login" ships on. Applied exactly once, tracked by a flag, so
     /// switching it off in Settings sticks and is never silently re-enabled.
     private func enableLoginItemOnFirstLaunch() {
-        let key = "hasConfiguredLoginItem"
+        let key = LoginItem.setUpKey
         // Only from /Applications (#871): a first launch from Downloads or the
         // disk image would register that copy. Left for the first launch from
         // there, which is checked each time until then.
@@ -468,6 +476,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             model.$networkID.removeDuplicates().dropFirst()
                 .merge(with: model.$connection.map { _ in "" }.dropFirst())
                 .debounce(for: .seconds(1), scheduler: DispatchQueue.main)
+                .sink { _ in figures.refresh() },
+            // The filter allowed, or stopped (#1038).
+            model.filter.$state.removeDuplicates().map { _ in () }
+                .merge(with: model.filter.$hasResolved.removeDuplicates().map { _ in () })
+                .debounce(for: .milliseconds(300), scheduler: DispatchQueue.main)
                 .sink { _ in figures.refresh() },
             // Paused, resumed, turned on or off.
             model.firewall.objectWillChange
@@ -1020,19 +1033,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     /// The Dock icon. In Menu bar mode it's there only while a window is
     /// open, and can be clicked with the app already active, behind the
-    /// popover, and then nothing else brings the window forward. In Dock and
-    /// Both modes it's always there, and with no window open it opens the main
-    /// window, on the section it was last on (#69).
+    /// popover, and then nothing else brings the window forward. With no window
+    /// open it opens the main window, on the section it was last on: from the
+    /// Dock (#69), and from Applications or Spotlight in Menu bar mode too,
+    /// where nothing showing looked like nothing happening (#1038).
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        guard let frontmost = openWindows.first else {
-            guard placement.showsDock else { return true }
-            show(section: main.section)
-            return false
-        }
-        if let mainController, frontmost === mainController.window {
+        // Setup first, never with Settings and its tour over it (#1038).
+        // It's open until it's been seen, even with the app hidden.
+        if let welcome = welcomeController?.window,
+           welcome.isVisible || Welcome.isDue() {
+            if popover.isShown { closePopover() }
+            present(welcome, reposition: false)
+        } else if let mainController, openWindows.first === mainController.window {
             present(mainController.window, reposition: false)
+        } else if showingUpdate || NSApp.windows.contains(where: {
+            ($0.isVisible || $0.isMiniaturized) && $0.styleMask.contains(.titled) }) {
+            // An update's window, or About: macOS brings it forward.
+            return true
         } else {
-            showSettings()
+            if popover.isShown { closePopover() }
+            show(section: main.section)
         }
         return false
     }

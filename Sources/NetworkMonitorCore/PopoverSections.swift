@@ -357,6 +357,11 @@ public struct AdBlockingSwitch: View {
                     Button(L("Turn On the Content Filter")) { filter.turnOn() }
                         .controlSize(.small)
                         .help(line)
+                } else if isOn, filter.state == .waitingForApproval {
+                    // Where it waits, a click away (#1038).
+                    Button(L("Allow in System Settings…")) { WebsiteNamesRow.openSystemSettings() }
+                        .controlSize(.small)
+                        .help(line)
                 } else {
                     Text(line)
                         .font(.system(size: 12))
@@ -376,7 +381,9 @@ public struct AdBlockingSwitch: View {
 
     private var shieldAndSwitch: some View {
         HStack(spacing: 18) {
-            Image(systemName: isOn ? "checkmark.shield.fill" : "shield.slash")
+            // A tick only while it blocks (#1038).
+            Image(systemName: !isOn ? "shield.slash"
+                  : filter.state == .on ? "checkmark.shield.fill" : "exclamationmark.shield.fill")
                 .font(.system(size: 44, weight: .regular))
                 .foregroundStyle(shieldColor)
                 // The two shields aren't the same height.
@@ -393,7 +400,8 @@ public struct AdBlockingSwitch: View {
             .frame(width: 66, height: 40)
             .disabled(!canBlock)
             .accessibilityValue(spokenState)
-            .help(isOn ? L("Ads, trackers and malware sites are blocked in every app. Click to turn it off.")
+            .help(isOn && filter.state != .on ? line
+                       : isOn ? L("Ads, trackers and malware sites are blocked in every app. Click to turn it off.")
                        : L("Click to block ads, trackers and malware sites in every app."))
         }
     }

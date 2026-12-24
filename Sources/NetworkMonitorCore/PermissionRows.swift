@@ -26,17 +26,19 @@ public enum SetupCopy {
     public static var wifiTitle: String { L("Know your Wi-Fi networks by name") }
     public static var wifiSummary: String { L("Usage History calls them Home and Office, not “Wi-Fi · 3f2a”. macOS calls this Location. NetworkMonitor also uses it to find your country for the Connections map, and keeps only the country.") }
 
-    // The steps name what macOS shows, word for word, so they can be followed.
+    // The steps name what macOS shows, so they can be followed, and hold for
+    // every version (#1038): the extensions are listed by app or by kind, and
+    // the background list has had several names.
     public static var websitesSteps: [String] {
         [
-            L("In System Settings, scroll down to Network Extensions, click ⓘ, and switch on NetworkMonitor."),
+            L("In System Settings, scroll down to Extensions, click ⓘ beside NetworkMonitor or Network Extensions, and switch on NetworkMonitor."),
             L("Click Allow when macOS asks."),
         ]
     }
     /// The background helper (#870), offered beside the rest: what you get.
     public static var helperTitle: String { L("Leave your own network out of the total") }
     public static var helperSummary: String { L("Remote desktops and calls stop counting as internet, and macOS's own updates pause too while saving data. A small helper macOS asks you to allow once.") }
-    public static var helperStep: String { L("To finish, switch on NetworkMonitor in System Settings, under Allow in the Background.") }
+    public static var helperStep: String { L("To finish, switch on NetworkMonitor in System Settings, in the list of apps that can run in the background.") }
     public static var loginTitle: String { L("Start at login") }
     public static var loginSummary: String { L("So the numbers keep counting after a restart. Quitting still quits it until your next login.") }
 
@@ -262,24 +264,53 @@ struct StartAtLoginRow: View {
 /// The login item's switch, read again each time it's shown (#870), and
 /// put back if macOS didn't take the change.
 public final class LoginItemSwitch: ObservableObject {
-    @Published public private(set) var isEnabled = LoginItem.isEnabled
+    @Published public private(set) var isEnabled: Bool
     @Published public private(set) var failure: String?
+    /// In setup on a first launch (#1038): on to begin with, and only a
+    /// choice until setup is closed, so macOS doesn't say it was added before
+    /// anyone was asked.
+    public private(set) var asksFirst: Bool
+    private let read: () -> Bool
+    private let change: (Bool) throws -> Void
 
-    public init() {}
+    public init(asksFirst: Bool = false, read: @escaping () -> Bool = { LoginItem.isEnabled },
+                change: @escaping (Bool) throws -> Void = { try $0 ? LoginItem.enable() : LoginItem.disable() }) {
+        self.asksFirst = asksFirst
+        self.read = read
+        self.change = change
+        isEnabled = asksFirst || read()
+    }
+
+    /// Setup closed: the choice, made. Closed before the switch was on screen
+    /// (`asked` false), nobody chose, so nothing is added: it stays in
+    /// Settings' Finish setting up. Whether there was a choice to settle.
+    @discardableResult
+    public func settle(asked: Bool) -> Bool {
+        guard asksFirst else { return false }
+        asksFirst = false
+        guard asked else {
+            isEnabled = read()
+            return true
+        }
+        if isEnabled != read() { set(isEnabled) }
+        return true
+    }
 
     public func refresh() {
-        let now = LoginItem.isEnabled
+        guard !asksFirst else { return }
+        let now = read()
         if now != isEnabled { isEnabled = now }
     }
 
     public func set(_ enabled: Bool) {
+        guard !asksFirst else { return isEnabled = enabled }
         do {
-            if enabled { try LoginItem.enable() } else { try LoginItem.disable() }
+            try change(enabled)
             failure = nil
         } catch {
             failure = error.localizedDescription
         }
-        isEnabled = LoginItem.isEnabled
+        isEnabled = read()
     }
 }
 

@@ -822,6 +822,43 @@ func runAccessibilityTests() {
                 Check.expectEqual(names.contains(L("Start at login")), LoginItem.isInstalledBundle,
                                   "Start at login in \(names)")
             }
+            // On a small screen (#1038): 1280×800, less the menu bar and the
+            // Dock. No step is taller, and its buttons are inside it.
+            Check.test("Every setup step fits a small screen, its buttons in view\(language) (#1038)") {
+                model.metering.previewHelper(.waitingForApproval)
+                let filterWas = model.filter.state
+                model.filter.showForPictures(.waitingForApproval)
+                defer { model.metering.previewHelper(nil); model.filter.showForPictures(filterWas) }
+                let welcome = WelcomeWindowController(filter: model.filter, wifiNames: model.wifiNames,
+                                                      updates: model.updates, metering: model.metering, model: model,
+                                                      filterCanRun: false)
+                welcome.window.placeOutOfSight()
+                defer { welcome.window.orderOut(nil) }
+                for step in OnboardingStep.allCases {
+                    welcome.onboarding.step = step
+                    RunLoop.main.run(until: Date().addingTimeInterval(0.6))
+                    let whole = welcome.window.frame.height
+                    welcome.onboarding.fit(height: 640)
+                    RunLoop.main.run(until: Date().addingTimeInterval(0.6))
+                    let frame = welcome.window.frame
+                    Check.expectTrue(frame.height <= 640.5, "\(step) is \(frame.height) tall")
+                    if whole <= 640 { Check.expectEqual(frame.height, whole, "\(step) shrank though it fits") }
+                    let button = welcome.onboarding.isLast ? L("Done") : L("Next")
+                    let places = AccessibilityAudit.framesOwnWindow(titled: welcome.window.title).filter { $0.name == button }
+                    Check.expectEqual(places.count, 1, "\(step): \(button)")
+                    let all = AccessibilityAudit.framesOwnWindow(titled: welcome.window.title)
+                    // From the top, as Accessibility counts.
+                    let top = (NSScreen.screens.first?.frame.maxY ?? 0) - frame.maxY
+                    for place in places {
+                        Check.expectTrue(place.frame.minY >= top && place.frame.maxY <= top + frame.height,
+                                         "\(step): \(button) at \(place.frame), window \(top)–\(top + frame.height), \(all.count) named")
+                    }
+                    if step == .parts {
+                        Check.expectTrue(all.contains { $0.name == L("Quit") }, "nothing says to move it to Applications")
+                    }
+                    welcome.onboarding.fit(height: 2000)
+                }
+            }
             // With the helper offered (#870): its button, and its steps while
             // macOS waits.
             for helper: HelperInstaller.State in [.missing, .waitingForApproval] {

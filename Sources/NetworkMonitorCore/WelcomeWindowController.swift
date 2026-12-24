@@ -12,23 +12,46 @@ public enum Welcome {
     /// install whose permissions are all given has What matters most to
     /// choose. Its permissions step shows only while one is still off.
     public static func shouldShow(shown: Bool) -> Bool { !shown }
+
+    /// Closed in a copy outside Applications (#1038), where most of it can't
+    /// be set up: not again there, but once more from Applications.
+    public static let shownOutsideKey = "welcomeShownOutsideApplications"
+
+    public static func isDue(_ defaults: UserDefaults = .standard,
+                             inApplications: Bool = LoginItem.isInApplications) -> Bool {
+        shouldShow(shown: defaults.bool(forKey: shownKey) || (!inApplications && defaults.bool(forKey: shownOutsideKey)))
+    }
+
+    public static func markSeen(_ defaults: UserDefaults, inApplications: Bool) {
+        defaults.set(true, forKey: inApplications ? shownKey : shownOutsideKey)
+    }
 }
 
 public final class WelcomeWindowController {
     public let window: NSWindow
     /// Its steps (#940).
     public let onboarding: OnboardingState
+    /// Start at login's switch: on a first launch, only a choice until this
+    /// is closed (#1038).
+    public let login: LoginItemSwitch
     /// Done with "Show me around Settings" on (#974): Settings, and its tour.
     public var onShowAround: (() -> Void)?
+    /// macOS closes the window as the app quits, too: that isn't seeing it
+    /// through, so it's back next time, with nothing added (#1038).
+    public var isQuitting = false
     private var languageObserver: NSObjectProtocol?
     private var closeObserver: NSObjectProtocol?
+    private var frameObservers: [NSObjectProtocol] = []
 
     /// `metering` offers the background helper where it can run (#870).
     /// Marked as seen only once it's closed, with Done or its close button,
     /// so quitting while it's open brings it back at the next launch.
     public init(filter: FilterController, wifiNames: WiFiNames, updates: UpdateController,
                 metering: MeteringController? = nil, model: MonitorViewModel? = nil,
+                login: LoginItemSwitch = LoginItemSwitch(), inApplications: Bool = LoginItem.isInApplications,
+                filterCanRun: Bool = FilterController.isInApplications || !FilterController.isBundled,
                 defaults: UserDefaults = .standard) {
+        self.login = login
         let window = NSWindow(contentRect: .zero, styleMask: [.titled, .closable, .fullSizeContentView],
                               backing: .buffered, defer: true)
         window.titleVisibility = .hidden
@@ -41,11 +64,12 @@ public final class WelcomeWindowController {
                                            helper: metering?.helperForSetup)
             || (LoginItem.isInApplications && !LoginItem.isEnabled)
             || (updates.isAvailable && updates.checksAutomatically && !updates.installsAutomatically)
-        onboarding = OnboardingState(offersPermissions: offers)
+        onboarding = OnboardingState(offersPermissions: offers, filterCanRun: filterCanRun)
         weak var welcome: WelcomeWindowController?
         let onboarding = onboarding
         let host = NSHostingController(rootView: WelcomeView(filter: filter, wifiNames: wifiNames, updates: updates,
-                                                             metering: metering, model: model, onboarding: onboarding) {
+                                                             metering: metering, model: model, onboarding: onboarding,
+                                                             login: login) {
             [weak window] in
             window?.performClose(nil)
             if onboarding.showsTour { welcome?.onShowAround?() } else { AppearanceTour.markSeen(defaults) }
@@ -53,6 +77,8 @@ public final class WelcomeWindowController {
         // Grows when a row shows its steps, and shrinks back.
         host.sizingOptions = [.preferredContentSize]
         window.contentViewController = host
+        onboarding.titleBar = NSWindow.frameRect(forContentRect: .zero, styleMask: [.titled, .closable]).height
+        onboarding.fit(NSScreen.main)
         // Its real size before it's centred.
         window.setContentSize(host.view.fittingSize)
         self.window = window
@@ -63,10 +89,35 @@ public final class WelcomeWindowController {
         ) { [weak self] _ in self?.nameControls() }
         closeObserver = NotificationCenter.default.addObserver(
             forName: NSWindow.willCloseNotification, object: window, queue: .main
-        ) { _ in defaults.set(true, forKey: Welcome.shownKey) }
+        ) { [weak self] _ in
+            guard self?.isQuitting != true else { return }
+            Welcome.markSeen(defaults, inApplications: inApplications)
+            if login.settle(asked: onboarding.askedPermissions) { defaults.set(true, forKey: LoginItem.setUpKey) }
+        }
+        frameObservers.append(NotificationCenter.default.addObserver(
+            forName: NSApplication.willTerminateNotification, object: nil, queue: .main
+        ) { [weak self] _ in self?.isQuitting = true })
+        // A step taller than the last grows it downward: back up, so its
+        // buttons never end under the Dock (#1038).
+        for name in [NSWindow.didResizeNotification, NSWindow.didChangeScreenNotification] {
+            frameObservers.append(NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) {
+                [weak window] _ in
+                guard let window, let screen = window.screen else { return }
+                if name == NSWindow.didChangeScreenNotification { onboarding.fit(screen) }
+                let frame = Self.kept(window.frame, in: screen.visibleFrame)
+                if frame != window.frame { window.setFrameOrigin(frame.origin) }
+            })
+        }
+    }
+
+    /// `frame`, moved up as far as it takes for its bottom to show.
+    public static func kept(_ frame: NSRect, in visible: NSRect) -> NSRect {
+        guard frame.minY < visible.minY else { return frame }
+        return frame.offsetBy(dx: 0, dy: visible.minY - frame.minY)
     }
 
     deinit {
+        frameObservers.forEach(NotificationCenter.default.removeObserver)
         if let languageObserver { NotificationCenter.default.removeObserver(languageObserver) }
         if let closeObserver { NotificationCenter.default.removeObserver(closeObserver) }
     }
@@ -85,12 +136,15 @@ struct WelcomeView: View {
     /// For setup's picture and Make it yours (#974).
     var model: MonitorViewModel?
     @ObservedObject var onboarding: OnboardingState
-    /// Not `@State`; see `SettingsPaneState`.
-    @StateObject private var login = LoginItemSwitch()
+    @ObservedObject var login: LoginItemSwitch
     let onDone: () -> Void
+    private static let topPadding: CGFloat = 28
+    private static let ringRoom: CGFloat = 6
 
     var body: some View {
-        VStack(spacing: 0) {
+        // The header and the buttons always show; what's between them scrolls
+        // when the screen is too small for it (#1038).
+        FittedColumn(maxHeight: onboarding.maxHeight.map { $0 - Self.topPadding }) {
             VStack(spacing: 6) {
                 Image(nsImage: NSApp.applicationIconImage)
                     .resizable()
@@ -115,6 +169,8 @@ struct WelcomeView: View {
             }
             .padding(.horizontal, 40)
 
+            ScrollView { VStack(spacing: 0) {
+            if onboarding.step == .parts, !onboarding.filterCanRun { NotInApplicationsNote() }
             if let model, onboarding.step != .permissions {
                 OnboardingPreview(model: model, placement: onboarding.placement)
                     .padding(.horizontal, 24)
@@ -140,6 +196,11 @@ struct WelcomeView: View {
                     .padding(.horizontal, 24)
                     .padding(.top, 14)
             }
+            }
+            // Room for the focus ring, which a scroll view cuts.
+            .padding(.bottom, Self.ringRoom) }
+            // Each step from its top, not from where the last was scrolled.
+            .id(onboarding.step)
 
             HStack(spacing: 12) {
                 if onboarding.step == .parts, onboarding.steps.contains(.permissions) {
@@ -169,9 +230,10 @@ struct WelcomeView: View {
                 }
             }
             .padding(.horizontal, 24)
-            .padding(.vertical, 20)
+            .padding(.top, 20 - Self.ringRoom)
+            .padding(.bottom, 20)
         }
-        .padding(.top, 28)
+        .padding(.top, Self.topPadding)
         // Room for Make it yours' seven colour cards (#974).
         .frame(width: 680)
         .fixedSize(horizontal: false, vertical: true)
@@ -201,5 +263,59 @@ struct WelcomeView: View {
         .background(Color.primary.opacity(0.04), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous)
             .strokeBorder(Color.primary.opacity(0.08)))
+    }
+}
+
+/// Opened from the disk image or Downloads (#1038): said on the first step,
+/// with what to do, not found out at the last one. Quit is the way on: with
+/// this copy still open, the one in Applications wouldn't start.
+struct NotInApplicationsNote: View {
+    var body: some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: "folder.badge.plus")
+                .font(.system(size: 17))
+                .foregroundStyle(Color.orange)
+                .frame(width: 24, height: 20)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(L("Move NetworkMonitor to Applications first")).fontWeight(.semibold)
+                Text(L("It can't block ads from here. Quit, drag it to the main Applications folder, and open it from there."))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button(L("Quit")) { NSApp.terminate(nil) }
+        }
+        .padding(12)
+        .background(Color.orange.opacity(0.1), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .padding(.horizontal, 24)
+        .padding(.top, 16)
+    }
+}
+
+/// A header, what's between, and the buttons, in a column no taller than
+/// `maxHeight` (#1038): only the middle gives way, and scrolls.
+struct FittedColumn: Layout {
+    var maxHeight: CGFloat?
+
+    private func heights(_ width: CGFloat?, _ subviews: Subviews) -> [CGFloat] {
+        var heights = subviews.map { $0.sizeThatFits(ProposedViewSize(width: width, height: nil)).height }
+        guard let maxHeight, heights.count == 3 else { return heights }
+        heights[1] = max(0, min(heights[1], maxHeight - heights[0] - heights[2]))
+        return heights
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? subviews.map { $0.sizeThatFits(.unspecified).width }.max() ?? 0
+        return CGSize(width: width, height: heights(width, subviews).reduce(0, +))
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        var y = bounds.minY
+        for (subview, height) in zip(subviews, heights(bounds.width, subviews)) {
+            subview.place(at: CGPoint(x: bounds.midX, y: y), anchor: .top,
+                          proposal: ProposedViewSize(width: bounds.width, height: height))
+            y += height
+        }
     }
 }

@@ -7,7 +7,9 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
 
 ## The plans
 
-Now, from Kevin on 1.41.0: **Settings for Live in Appearance doesn't open at first** (#1031).
+Now, from going through 1.41.0 as a new user (24 Dec 2026, #573): **a new user's first five
+minutes** (#1038). Setup's last step was taller than the screen, the shield had its tick before
+anything was blocked, and opening the app again showed nothing. In 1.41.1 beta 2.
 
 Now: **1.41.0 for everyone, and the website** (#1020), after Kevin's yes to beta 12 on 24 Dec 2026.
 
@@ -18,6 +20,11 @@ Later, after the data limit (#1012), from Kevin's choice in the iPhone research 
 
 - **At the data limit, only the apps you allow** (#1013): the step after it, once the limit has
   been used for a while. Its design comes first.
+
+Done on 24 Dec 2026, in 1.41.1 beta 1:
+
+- **A settings row answers a click anywhere on it** (#1031): "the setting here seems buggy, I was
+  clicking it at first in live, I clicked several times it didn't work".
 
 Done on 23 Dec 2026, in 1.41.0 beta 12:
 

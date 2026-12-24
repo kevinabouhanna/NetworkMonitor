@@ -262,6 +262,9 @@ public enum MenuBarFigureText {
         case paused(until: Date)
         case offHere
         case blocking
+        /// Chosen, but nothing blocks yet (#1038): the content filter isn't
+        /// on, or macOS still waits for it to be allowed.
+        case notOn(waiting: Bool)
     }
 
     /// Ad blocking as the menu bar shows it (#956): its state, not a count
@@ -281,6 +284,11 @@ public enum MenuBarFigureText {
         case .blocking:
             return MenuBarFigure(figure: "", label: "", spoken: L("On"),
                                  tooltip: L("Ad blocking is on. Click to turn it off."), shield: .on)
+        case .notOn(let waiting):
+            return MenuBarFigure(figure: "", label: "", spoken: L("Not on"),
+                                 tooltip: waiting ? L("Not blocking yet: waiting for you in System Settings.")
+                                                  : L("Not blocking now: the content filter isn't running."),
+                                 shield: .notOn)
         }
     }
 }
@@ -319,13 +327,15 @@ public enum MenuBarPartImage {
     static let shieldSide: CGFloat = 18
 
     /// The shield's sign for each state (#956): filled while it blocks, struck
-    /// through while it's off or paused. Its shape says it, not a colour, so
+    /// through while it's off or paused, an exclamation mark while it's chosen
+    /// but can't block yet (#1038). Its shape says it, not a colour, so
     /// it reads on any bar and to anyone who can't tell colours apart.
     public static func shieldSymbol(_ state: DockFigure.AdBlocking) -> String {
         switch state {
         case .on:     return "checkmark.shield.fill"
         case .paused: return "shield.slash"
         case .off:    return "shield.slash"
+        case .notOn:  return "exclamationmark.shield"
         }
     }
 
