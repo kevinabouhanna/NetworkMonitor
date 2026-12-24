@@ -68,42 +68,47 @@ open it, and drag <strong>NetworkMonitor</strong> into <strong>Applications</str
 <div class="highlight highlight-source-shell"><pre>brew install --cask kevinabouhanna/tap/networkmonitor</pre></div>
 <p>The ↓ ↑ readout appears in the menu bar. NetworkMonitor has no Dock icon until you
 open its window; everything starts from the readout. To have it in the Dock
-instead, or in both, choose in <strong>Settings › Appearance</strong>: click the Dock, then <strong>Show NetworkMonitor in</strong>. It
-registers itself to start at login, which you can turn off in <strong>Settings</strong>.</p>
-<p>The first time, a welcome window sets it up in four steps, each with <strong>Back</strong> and <strong>Next</strong>
-(<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/940">#940</a>, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/974">#974</a>). Over the steps, a preview of your menu bar and Dock changes as you choose:</p>
+instead, or in both, choose in <strong>Settings › Appearance</strong>: click the Dock, then <strong>Show NetworkMonitor in</strong>.
+Opening NetworkMonitor again, from Applications or Spotlight, opens its window (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/1038">#1038</a>). It
+starts at login once you've been through setup, which you can turn off there or in <strong>Settings</strong>.</p>
+<p>The first time, a welcome window sets it up in three steps, each with <strong>Back</strong> and <strong>Next</strong>
+(<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/940">#940</a>, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/1045">#1045</a>):</p>
 <ol>
 <li>
-<strong>What would you like to see?</strong> Pick any of Live speed, Data used and Ad blocking: each
-shows a check when picked, and the menu bar changes behind the window as you click. Each
-you pick has its own place in the menu bar; the Dock shows the first of them. With none
-picked, it's Live speed alone. <strong>Skip Setup</strong> keeps things as they are and goes to the
-permissions.</li>
+<strong>What would you like to use?</strong> Usage History, Connections, Ads and Trackers and Network,
+each picked or not; Live is always on. Everything but Ads and Trackers is picked to begin
+with, in case you use another ad blocker. What you leave out is
+<a href="../../docs/features/#turning-a-feature-off">off</a> until you turn it on in <strong>Settings › General</strong>.
+<strong>Skip Setup</strong> keeps the picks as they are and goes to the permissions. Opened from the disk
+image or Downloads, it says here to move NetworkMonitor to Applications first; setup comes
+once more from there (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/1038">#1038</a>).</li>
 <li>
-<strong>Where should it show?</strong> Menu bar, Dock or Both, each with a small preview of what it would
-show. With the Dock or Both, the Dock icon shows your first pick.</li>
+<strong>Where should it show?</strong> Menu bar, Dock or Both, with a preview of your menu bar and Dock
+that changes as you choose. Under them, what goes <strong>In the menu bar</strong>: Live speed, Data used
+and Ad blocking, each only while its feature is on.</li>
 <li>
-<strong>Make it yours</strong>: the <strong>Speed colors</strong> (Menu bar, the menu bar's own color, or a pair),
-what Live speed shows, what the Dock icon shows, and which views the popover has, each only
-where it shows (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/974">#974</a>).</li>
-<li>
-<strong>A few permissions</strong>, below, shown only while one is still off.</li>
+<strong>A few permissions</strong>, below: only what your picks can use, and shown only while one is
+still off.</li>
 </ol>
-<p>The last step has <strong>Show me around Settings afterwards</strong>, on to begin with: Done then opens
-<strong>Settings › Appearance</strong> and its tour.</p>
-<p>All of it is in <strong>Settings › Appearance</strong> afterwards. The permissions step lists everything
-NetworkMonitor can do with your OK, all optional (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/134">#134</a>, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/870">#870</a>):</p>
+<p>It ends with what's ready and what still waits for macOS: with Ads and Trackers picked and its
+permission not given yet, it says ads aren't blocked yet, with <strong>Turn On…</strong>. <strong>Show me around
+Settings afterwards</strong>, on to begin with, opens <strong>Settings › Appearance</strong> and its tour when you
+choose Done.</p>
+<p>Colors and the rest of how it looks are in <strong>Settings › Appearance</strong>, what's on in
+<strong>Settings › General</strong>. The permissions step offers these, all optional (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/134">#134</a>, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/870">#870</a>):</p>
 <ul>
 <li>
 <strong>See which websites your apps visit</strong>: a content filter that names the servers in
-<a href="../../docs/connections/#website-names">Connections</a>, and makes blocking possible.</li>
+<a href="../../docs/connections/#website-names">Connections</a>, and makes blocking possible. For Connections
+and for Ads and Trackers, which can't work without it: with that picked, it's called
+<strong>Block ads and trackers</strong> and marked <strong>Needed</strong>.</li>
 <li>
 <strong>Know your Wi-Fi networks by name</strong>: macOS shares the name only with Location
-permission, and it's used for nothing else. Without it, networks are named like
+permission. For Usage History. Without it, networks are named like
 <em>Wi-Fi · 3f2a</em>.</li>
 <li>
 <strong>Start at login</strong>: a switch, on to begin with, so the numbers keep counting after a
-restart.</li>
+restart. Nothing is added to Login Items until you close setup (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/1038">#1038</a>).</li>
 <li>
 <strong>Leave your own network out of the total</strong>: the background helper, only in a copy that can
 run it. It also pauses macOS's own updates on a hotspot. <strong>Allow Helper…</strong> opens System
@@ -114,8 +119,8 @@ Settings, where you switch it on once.</li>
 </ul>
 <p>It's marked as seen only when you close it, with <strong>Done</strong> or its close button: quit while it's
 open, and it's back next time. None is asked for again on its own. Whatever you skip stays in
-<strong>Settings › General</strong>, under <strong>Finish setting up</strong>, which lists what's still off and goes away
-once everything is on; website names also have a <strong>Turn On…</strong> in Connections' settings, and the
+<strong>Settings › General</strong>, under <strong>Finish setting up</strong>, which lists what's still off that a feature you use needs, and goes
+away once everything is on; website names also have a <strong>Turn On…</strong> in Connections' settings, and the
 helper is on the Network page.</p>
 <p>A feature you switch on that needs one of these says so where you use it, until it can work
 (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/868">#868</a>): an orange notice with what isn't happening and the one button that fixes it. Ad
@@ -207,7 +212,7 @@ in the Background</strong>, for you to switch on (<a href="https://github.com/ke
 NetworkMonitor too. See <a href="../../docs/hotspot-mode/#the-helper">Hotspot mode</a> for exactly what it can
 do.</p>
 
-    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/installing.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/1161ea9256d3615dd4e301d71294d81b4a234270"><code>1161ea9</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
+    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/installing.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/4c9643b0c3365c3ec26b30908ba133857bc83bdc"><code>4c9643b</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
   </main>
 </div>
 <script>

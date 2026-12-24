@@ -6,6 +6,8 @@
       "name": "main-history",
       "file": "assets/main/history.png",
       "open": [
+        "-historyLayout",
+        "both",
         "-NSWindow Frame Main",
         "100 100 1300 800 0 0 1600 1000 ",
         "-open",
@@ -26,6 +28,10 @@
       "name": "connections",
       "file": "assets/connections.png",
       "open": [
+        "-connectionsLayout",
+        "both",
+        "-connectionsPane",
+        "map",
         "-NSWindow Frame Main",
         "100 100 1300 800 0 0 1600 1000 ",
         "-open",
@@ -46,6 +52,8 @@
       "name": "main-shield",
       "file": "assets/main/shield.png",
       "open": [
+        "-adsLayout",
+        "both",
         "-NSWindow Frame Main",
         "100 100 1300 800 0 0 1600 1000 ",
         "-open",
@@ -179,6 +187,8 @@
       "name": "main-settings",
       "file": "assets/main/settings.png",
       "open": [
+        "-menuBarParts",
+        "(live, data, ads)",
         "-appearanceTourSeen",
         "YES",
         "-NSWindow Frame Main",
@@ -382,7 +392,8 @@
         "main-shield",
         "main-network"
       ],
-      "made": "1.40.0"
+      "made": "1.40.0",
+      "stale": "#458"
     },
     {
       "file": "assets/film-poster.jpg",
@@ -451,14 +462,14 @@
       "shows": [
         "connections"
       ],
-      "made": "1.41.0"
+      "made": "1.42.0"
     },
     {
       "file": "assets/map-phone.svg",
       "shows": [
         "connections"
       ],
-      "made": "1.41.0"
+      "made": "1.42.0"
     },
     {
       "file": "assets/kevin.jpg",
@@ -489,7 +500,8 @@
         "main-shield",
         "main-network"
       ],
-      "made": "1.40.0"
+      "made": "1.40.0",
+      "stale": "#458"
     },
     {
       "file": "assets/zh-Hans/film-poster.jpg",

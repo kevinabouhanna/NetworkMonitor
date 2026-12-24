@@ -143,7 +143,7 @@ document.addEventListener('click', function (e) {
 <li>
 <strong>在你首次打开 NetworkMonitor 时提供</strong>，在欢迎窗口中，可选。当时选了不要？ <strong>打开…</strong> 在“连接”的设置中，也在“连接”的列表上方，直到你在那里将它关闭（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/134">#134</a>）。</li>
 <li>
-<strong>macOS 会询问两次：</strong> 一次在“系统设置”中（通用 › 登录项与扩展 › 网络扩展 ⓘ），然后在一个对话框中再询问一次。等待期间，该行会显示每一步。</li>
+<strong>macOS 会询问两次：</strong> 一次在“系统设置”中（通用 › 登录项与扩展，NetworkMonitor 或“网络扩展”旁边的 ⓘ），然后在一个对话框中再询问一次。等待期间，该行会显示每一步。</li>
 <li>
 <strong>此后它在后台运行</strong>，无需任何管理。</li>
 <li>
@@ -436,7 +436,7 @@ document.addEventListener('click', function (e) {
 <p>“连接”的设置中“域名查询”下的 <strong>加密域名查询</strong>（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/291">#291</a>），在你打开之前处于关闭状态，会通过 DNS over HTTPS 将 Mac 的 DNS 域名查询加密发送到 <strong>Cloudflare</strong>（1.1.1.1）、<strong>Quad9</strong>（9.9.9.9）或 <strong>Google</strong>（8.8.8.8）。不打开时，它们以未加密的方式发送到网络的 DNS 服务器，因此互联网服务提供商以及同一 Wi-Fi 上的任何人都能读取查询的每一个名称。</p>
 <ul>
 <li>
-<strong>它需要内容过滤器</strong>，由过滤器的系统扩展作为 DNS 代理来实现。macOS 会询问一次是否允许。</li>
+<strong>它需要内容过滤器</strong>，由过滤器的系统扩展作为 DNS 代理来实现。macOS 会询问一次是否允许。即使“连接”和“广告与跟踪器”都已关闭（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/1045">#1045</a>），只要过滤器曾获允许，它也能单独使用：打开它，过滤器就会随之恢复。</li>
 <li>
 <strong>查询结果原样返回</strong>，过滤器仍会读取其中的别名（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/255">#255</a>）。</li>
 <li>
@@ -452,7 +452,7 @@ document.addEventListener('click', function (e) {
 <div class="markdown-heading"><h2 id="占用多少资源" class="heading-element">占用多少资源</h2><a id="占用多少资源" class="anchor" aria-label="Permalink: 占用多少资源" href="#占用多少资源"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <p>几乎察觉不到。记录使用的是 <code>nettop</code> 本来就会报告的行，测得没有额外的 CPU 占用。记录的保留时长与流量历史相同（“流量历史”的设置中的 <strong>历史记录保留</strong>），并会随它一起清除。为服务器命名的数据让下载大小增加约 5.5 MB。</p>
 
-    <p class="page-source">本页来自 <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/zh-Hans/connections.md">GitHub 上的文档</a>，版本 <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/1161ea9256d3615dd4e301d71294d81b4a234270"><code>1161ea9</code></a>。想提出修改，请<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">提交问题</a>。</p>
+    <p class="page-source">本页来自 <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/zh-Hans/connections.md">GitHub 上的文档</a>，版本 <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/4c9643b0c3365c3ec26b30908ba133857bc83bdc"><code>4c9643b</code></a>。想提出修改，请<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">提交问题</a>。</p>
   </main>
 </div>
 <script>

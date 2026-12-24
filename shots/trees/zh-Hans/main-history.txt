@@ -21,10 +21,11 @@ AXWindow (AXStandardWindow) title="流量历史" 1300
         AXRadioButton (AXTabButton) description="Wi-Fi" 12x16
         AXRadioButton (AXTabButton) description="热点" 12x16
       AXStaticText value="今天" h24
-      AXStaticText value="# ‹unit›" h16
-      AXStaticText value="已使用" h16
-      AXStaticText value="·" h16
-      AXStaticText value="↓ 已下载 # ‹unit› · ↑ 已上传 # ‹unit›" h16
+      AXTabGroup description="下载或上传" 320x28
+        AXRadioButton (AXTabButton) description="共 # ‹unit›" h16
+        AXRadioButton (AXTabButton) description="↓ 已下载 # ‹unit›" h16
+        AXRadioButton (AXTabButton) description="↑ 已上传 # ‹unit›" h16
+      AXButton description="关于上传" help="Safari 通过 iCloud 专用代理发送的上传无法全部计入：macOS 不会告诉应用它们有多大。" 12x12
       AXScrollArea description="应用"
         data: AXButton AXOpaqueProviderGroup(AXOpaqueProviderList) AXStaticText
       data: AXButton AXGroup AXStaticText AXUnknown

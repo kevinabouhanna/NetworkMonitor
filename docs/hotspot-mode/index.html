@@ -59,8 +59,8 @@ is off, and only the traffic counting runs. When you switch it on:</p>
 <ol>
 <li>
 <strong>macOS asks you to allow a small helper, once:</strong> switch on NetworkMonitor in System
-Settings › General › Login Items &amp; Extensions, under <strong>Allow in the Background</strong>
-(<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/131">#131</a>). macOS may ask for your password or Touch ID to allow it; NetworkMonitor itself
+Settings › General › Login Items &amp; Extensions, in the list of apps that can run in the
+background (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/131">#131</a>). macOS may ask for your password or Touch ID to allow it; NetworkMonitor itself
 never does. It's optional; see <a href="#what-it-pauses">what it pauses</a> for what it adds.</li>
 <li>
 <strong>NetworkMonitor looks inside the apps</strong> in <code>/Applications</code> and <code>~/Applications</code> to see
@@ -99,6 +99,9 @@ The popover's Network button says what's left too, such as <em>4.3 GB left</em>,
 allow notifications the first time you set a limit.</li>
 <li>
 <strong>Nothing is stopped.</strong> The limit warns; turn on <strong>Save data on this network</strong> to use less.</li>
+<li>
+<strong>It needs Usage History on</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/1045">#1045</a>), which does the counting; with that
+<a href="../../docs/features/#turning-a-feature-off">turned off</a>, the page says so in the limit's place.</li>
 <li>
 <strong>It counts what this Mac used here</strong>, from the start day's midnight, the same as
 <a href="../../docs/usage-history/">Usage History</a> for that network, so what was used before you set the
@@ -594,7 +597,7 @@ NetworkMonitor's file, and keep updating.</li>
 may use a subnet nobody can guess. Turn on <strong>Save data on this network</strong> for it, once.</li>
 </ul>
 
-    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/hotspot-mode.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/1161ea9256d3615dd4e301d71294d81b4a234270"><code>1161ea9</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
+    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/hotspot-mode.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/4c9643b0c3365c3ec26b30908ba133857bc83bdc"><code>4c9643b</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
   </main>
 </div>
 <script>

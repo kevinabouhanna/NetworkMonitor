@@ -11,11 +11,6 @@ AXWindow (AXStandardWindow) title="连接" 1300
       AXButton description="设置" help="设置（⌘,）" 172x32
     AXSplitter value="#" h748
     AXGroup (AXHostingView)
-      AXStaticText value="分组方式" h16
-      AXTabGroup description="分组方式" 176x24
-        AXRadioButton (AXTabButton) description="公司" 12x16
-        AXRadioButton (AXTabButton) description="应用" 12x16
-        AXRadioButton (AXTabButton) description="国家或地区" 12x16
       AXStaticText value="显示" h16
       AXTabGroup description="显示" 168x24
         AXRadioButton (AXTabButton) description="流量" 12x16
@@ -26,10 +21,18 @@ AXWindow (AXStandardWindow) title="连接" 1300
         AXRadioButton (AXTabButton) description="Wi-Fi" 12x16
         AXRadioButton (AXTabButton) description="热点" 12x16
       AXStaticText value="今天" h24
-      AXStaticText value="# ‹unit›" h16
-      AXStaticText value="与服务器往来" h16
-      AXStaticText value="·" h16
-      AXStaticText value="# 个公司 · # 个国家或地区 · # 个应用 · # 个服务器" h16
+      AXStaticText value="发起方" h16
+      AXTabGroup description="发起方" 220x24
+        AXRadioButton (AXTabButton) description="任何设备" 12x16
+        AXRadioButton (AXTabButton) description="这台 Mac" 12x16
+        AXRadioButton (AXTabButton) description="其他设备（#）" h16
+      AXTabGroup description="下载或上传" 312x28
+        AXRadioButton (AXTabButton) description="共 # ‹unit›" h16
+        AXRadioButton (AXTabButton) description="↓ 已下载 # ‹unit›" h16
+        AXRadioButton (AXTabButton) description="↑ 已上传 # ‹unit›" h16
+      AXButton description="关于上传" help="Safari 通过 iCloud 专用代理发送的上传无法全部计入：macOS 不会告诉应用它们有多大。" 12x12
+      AXStaticText value="# 个公司 · # 台连入 · # 个国家或地区 · # 个应用 · # 个服务器" help="# 个公司 · # 台连入 · # 个国家或地区 · # 个应用 · # 个服务器" h16
+      AXStaticText value="# ‹unit› 在你自己的网络上，不计入此总量。" h16
       AXScrollArea description="公司"
         data: AXButton AXOpaqueProviderGroup(AXOpaqueProviderList) AXStaticText
       AXTabGroup description="地图或图表" 100x24
@@ -39,8 +42,9 @@ AXWindow (AXStandardWindow) title="连接" 1300
       AXButton description="放大" help="放大" 12x12
       AXButton description="显示整个世界" help="显示整个世界" 12x12
       data: AXUnknown
-      AXStaticText value="Fastly 和 Cloudflare：# ‹unit› 由附近的数据中心响应，因此未在地图上标出。" help="这些网络会从离你最近的数据中心响应每个地址，因此无法确定流量去了哪个国家或地区。" h40
-      data: AXUnknown
+      AXScrollArea description="地图上的国家或地区"
+        data: AXButton AXOpaqueProviderGroup(AXOpaqueProviderGrid)
+      AXStaticText value="Fastly 和 Cloudflare：# ‹unit› 由附近的数据中心响应，因此未在地图上标出。" help="这些网络会从离你最近的数据中心应答每个地址，因此无法说数据去了哪一个国家或地区。" h12
       AXLink description="IP 地理位置数据由 DB-IP 提供" 136x12
       AXStaticText value="·" h16
       AXStaticText value="所有名称都在这台 Mac 上识别，不会在线查询。" h12

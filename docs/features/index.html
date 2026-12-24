@@ -91,13 +91,13 @@ arrows, in one color that follows the menu bar like the icons beside it, the spe
 colors while a test shows, and red while <strong>Block Everything</strong> is on. Hold the pointer over
 the icon for the speeds; VoiceOver reads them as above. Click it for the popover on Live.</li>
 <li>
-<strong>Data used</strong>: how much data you've used, with what it counts under it. <strong>Count</strong>:
+<strong>Data used</strong>: how much data you've used, on one line near the clock's size (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/1049">#1049</a>). <strong>Count</strong>:
 <strong>Today</strong> (since midnight, the popover's Today), <strong>This connection</strong> (this visit to this
 network, the newest row in Usage History's Sessions: it starts over on another network or
 after 30 minutes with no traffic, not at midnight), <strong>This month</strong> (since the 1st) or <strong>All
 time</strong> on this network, as far back as Usage History keeps it. <strong>Networks</strong>: <strong>All</strong>, or
-<strong>Hotspots only</strong>, which says <em>Hotspot</em> under the figure in the hotspot orange. Click it
-for the popover on Data; hold the pointer over it for today, this connection and this month.</li>
+<strong>Hotspots only</strong>. Click it for the popover on Data; hold the pointer over it for what it
+counts, then today, this connection and this month.</li>
 <li>
 <strong>Ad blocking</strong>: not a count, a shield that says whether ad blocking is working (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/956">#956</a>):
 whole, with a check, while it's on; struck through while it's off or paused. Hold the pointer
@@ -107,8 +107,8 @@ on Ad blocking, with its switch.</li>
 <p>Every part is drawn in the menu bar's own color, as macOS draws its icons, unless you pick
 one: Live speed's <strong>Speed colors</strong>, and <strong>Data used's color</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/1009">#1009</a>): <strong>Menu bar</strong>, one of six
 ready-made colors, or Custom… for your own, drawn darker on a light menu bar so it reads. Data used has the
-sidebar's sign beside it and keeps one width, so nothing beside it shifts as its figure grows. Counting this connection, it keeps
-its last figure, greyed, with <em>Offline</em> under it while the Mac isn't connected. VoiceOver
+sidebar's sign right beside it, and its digits are all as wide, so nothing shifts while they change. Counting this connection, it keeps
+its last figure, greyed, while the Mac isn't connected; hold the pointer over it and it says <em>Offline</em>. VoiceOver
 reads each part's name, then its figure and what it counts: <em>Data used, Today, 1.8 GB, on
 every network</em>.</p>
 <ul>
@@ -450,10 +450,48 @@ it shows (Live speed's, or Data used's)</li>
 </li>
 <li>
 <strong>Finish setting up</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/870">#870</a>): website names, Wi-Fi names and the background helper, each
-while it's still off; gone once everything is on</li>
+while it's still off and a feature that's on can use it; gone once everything is on</li>
 <li>
-<strong>Sections</strong>: a row to each section's settings, the same pages its gear shows</li>
+<strong>Features</strong> (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/1045">#1045</a>): a switch for each, and the row or its arrow to its own settings, the
+same page its gear shows</li>
 </ul>
+<div class="markdown-heading"><h3 id="turning-a-feature-off" class="heading-element">Turning a feature off</h3><a id="turning-a-feature-off" class="anchor" aria-label="Permalink: Turning a feature off" href="#turning-a-feature-off"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>Usage History, Connections, Ads and Trackers and Network each have a switch, in <strong>Features</strong>
+in Settings › General and in setup (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/1045">#1045</a>). Live is always on. A feature that's off leaves the
+popover, the menu bar, the Dock icon and the right-click menu. In the sidebar it stays, in gray
+and marked <strong>Off</strong>; its page has <strong>Turn On</strong>, and its settings are still behind the gear.</p>
+<p>Off means it stops working, not only that it's hidden. What it saved is kept: turned on again,
+its history, rules, lists and settings are as they were.</p>
+<table>
+<thead>
+<tr>
+<th>Off</th>
+<th>What stops</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Usage History</strong></td>
+<td>Recording how much each app and network used. <a href="../../docs/hotspot-mode/#a-data-limit">Data limits</a> wait too, as they count from it</td>
+</tr>
+<tr>
+<td><strong>Connections</strong></td>
+<td>Recording which servers your apps talk to and what comes in. Your blocking rules, Ask Me and Block Everything pause</td>
+</tr>
+<tr>
+<td><strong>Ads and Trackers</strong></td>
+<td>Blocking ads and trackers, Enhanced ad blocking included, and downloading lists</td>
+</tr>
+<tr>
+<td><strong>Network</strong></td>
+<td>Saving data on hotspots, put back as when you leave one, and data limits</td>
+</tr>
+</tbody>
+</table>
+<p>The content filter runs only while something that's on needs it: Ads and Trackers, Connections,
+encrypted lookups, or Network with Save data on. Otherwise NetworkMonitor switches it off, and
+back on when it's needed again, without asking you. To delete what a feature saved, use its own
+settings: Clear History… in Usage History's.</p>
 <p><strong>About NetworkMonitor</strong>, in the right-click menu and the app menu, is the standard About
 window: the version, links to the website, what's new and the source code, and the licence.</p>
 <p>While the main window is open, NetworkMonitor has a Dock icon and a menu, so ⌘W, ⌘,, ⌘Y,
@@ -466,7 +504,7 @@ popover, and the window stays behind. ⌘-Tab or the Dock icon shows the window 
 <li>No Dock icon, no app switcher entry, no window to manage. Just the menu bar, unless you
 choose the Dock or both.</li>
 <li>
-<strong>Starts at login</strong> by default, once. Turn it off in Settings and it stays off.</li>
+<strong>Starts at login</strong> by default, once, from the end of setup (<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/1038">#1038</a>). Turn it off in Settings and it stays off.</li>
 <li>
 <strong>Quit stays quit.</strong> Quitting ends it for the session without turning off Start at
 login, and turning that off doesn't quit the running app.</li>
@@ -475,7 +513,7 @@ shown, as it does for macOS's own menus such as Wi-Fi and Sound, and it hides ag
 popover closes. The main window stays in front.</li>
 </ul>
 
-    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/features.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/1161ea9256d3615dd4e301d71294d81b4a234270"><code>1161ea9</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
+    <p class="page-source">This page is <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/features.md">docs on GitHub</a>, as of <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/4c9643b0c3365c3ec26b30908ba133857bc83bdc"><code>4c9643b</code></a>. To suggest a change, <a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">open an issue</a>.</p>
   </main>
 </div>
 <script>

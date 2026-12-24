@@ -56,11 +56,11 @@ document.addEventListener('click', function (e) {
 <li>
 <strong>实时网速</strong>：上面的读数。<strong>显示</strong> 可选 <strong>两种速度</strong>、只显示 <strong>下载</strong> 或 <strong>上传</strong>（一行，字稍大），或 <strong>图标</strong>（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/904">#904</a>）：NetworkMonitor 的两个箭头，使用一种颜色，像旁边的图标一样跟随菜单栏；显示网速测试时为测试的颜色，<strong>全部阻止</strong> 打开时为红色。将指针悬停在图标上可查看网速；VoiceOver 照常读出网速。点按它可在弹出窗口中打开“实时”。</li>
 <li>
-<strong>已用流量</strong>：你已用了多少流量，下方注明统计的范围。<strong>统计</strong>：<strong>今天</strong>（从午夜起，与弹出窗口的“今天”相同）、<strong>本次连接</strong>（这次连接此网络，即流量历史“连接时段”中最新的一行：换到另一个网络，或 30 分钟没有流量后重新开始，午夜不会重新开始）、<strong>本月</strong>（从 1 日起）或此网络的 <strong>全部记录</strong>，以流量历史保留的记录为限。<strong>网络</strong>：<strong>全部</strong>，或 <strong>仅热点</strong>，此时数字下方以热点的橙色显示 <em>热点</em>。点按它可在弹出窗口中打开“数据”；将指针悬停在它上面可查看今天、本次连接和本月的用量。</li>
+<strong>已用流量</strong>：你已用了多少流量，单独一行，大小接近时钟（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/1049">#1049</a>）。<strong>统计</strong>：<strong>今天</strong>（从午夜起，与弹出窗口的“今天”相同）、<strong>本次连接</strong>（这次连接此网络，即流量历史“连接时段”中最新的一行：换到另一个网络，或 30 分钟没有流量后重新开始，午夜不会重新开始）、<strong>本月</strong>（从 1 日起）或此网络的 <strong>全部记录</strong>，以流量历史保留的记录为限。<strong>网络</strong>：<strong>全部</strong>，或 <strong>仅热点</strong>。点按它可在弹出窗口中打开“数据”；将指针悬停在它上面，先显示它统计的范围，然后是今天、本次连接和本月的用量。</li>
 <li>
 <strong>广告拦截</strong>：不是次数，而是一个盾牌，表示广告拦截是否在工作（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/956">#956</a>）：开启时是完整的盾牌，带对勾；关闭或暂停时带斜线。将指针悬停在它上面，或通过 VoiceOver，可了解它的状态以及暂停到什么时候。点按它可在弹出窗口中打开“广告拦截”及其开关。</li>
 </ul>
-<p>每一项都使用菜单栏自己的颜色，与 macOS 绘制图标一样，除非你另选一种：实时网速的 <strong>网速颜色</strong>，以及 <strong>已用流量的颜色</strong>（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/1009">#1009</a>）：<strong>菜单栏</strong>、六种现成的颜色之一，或用“自定义…”自选，在浅色菜单栏上会加深以便看清。已用流量旁边有侧边栏中的标志，宽度固定，所以数字变大时，旁边的项目不会移动。统计本次连接时，它在 Mac 未连接网络时保留上一个数字并变灰，下方显示 <em>离线</em>。VoiceOver 先读出每一项的名称，再读出数字和统计的范围：<em>已用流量，今天、1.8 GB、所有网络</em>。</p>
+<p>每一项都使用菜单栏自己的颜色，与 macOS 绘制图标一样，除非你另选一种：实时网速的 <strong>网速颜色</strong>，以及 <strong>已用流量的颜色</strong>（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/1009">#1009</a>）：<strong>菜单栏</strong>、六种现成的颜色之一，或用“自定义…”自选，在浅色菜单栏上会加深以便看清。已用流量紧挨着侧边栏中的标志，每个数字宽度相同，所以数字变化时，旁边的项目不会移动。统计本次连接时，它在 Mac 未连接网络时保留上一个数字并变灰；将指针悬停在它上面会显示 <em>离线</em>。VoiceOver 先读出每一项的名称，再读出数字和统计的范围：<em>已用流量，今天、1.8 GB、所有网络</em>。</p>
 <ul>
 <li>
 <strong>点按</strong>某一项，可在弹出窗口中打开它的视图。</li>
@@ -227,10 +227,40 @@ document.addEventListener('click', function (e) {
 <strong>更新</strong>（<a href="../../../zh/docs/installing/#%E6%9B%B4%E6%96%B0">如何更新</a>）：你的版本、上次检查的时间和 立即检查，<strong>自动检查更新</strong>、<strong>自动安装更新</strong> 和 <strong>获取测试版</strong>
 </li>
 <li>
-<strong>完成设置</strong>（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/870">#870</a>）：网站名称、Wi-Fi 名称和后台辅助程序，各自在打开之前显示；全部打开后就会消失</li>
+<strong>完成设置</strong>（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/870">#870</a>）：网站名称、Wi-Fi 名称和后台辅助程序，各自在打开之前、且有打开的功能用得到它时显示；全部打开后就会消失</li>
 <li>
-<strong>各部分</strong>：每个部分的设置各有一行，与它的齿轮图标打开的页面相同</li>
+<strong>功能</strong>（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/1045">#1045</a>）：每个功能都有一个开关，点按该行或它的箭头可打开该功能自己的设置，与它的齿轮图标打开的页面相同</li>
 </ul>
+<div class="markdown-heading"><h3 id="关闭某个功能" class="heading-element">关闭某个功能</h3><a id="关闭某个功能" class="anchor" aria-label="Permalink: 关闭某个功能" href="#关闭某个功能"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
+<p>流量历史、连接、广告与跟踪器和网络各有一个开关，在“设置 › 通用”的 <strong>功能</strong> 中，设置过程中也有（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/1045">#1045</a>）。“实时”始终打开。关闭的功能会从弹出窗口、菜单栏、程序坞图标和右键菜单中消失。在边栏中它仍然保留，显示为灰色并标有 <strong>已关闭</strong>；它的页面上有 <strong>打开</strong>，它的设置仍在齿轮图标中。</p>
+<p>关闭意味着它停止工作，而不只是隐藏起来。它保存的内容会保留：再次打开时，它的历史、规则、列表和设置都和之前一样。</p>
+<table>
+<thead>
+<tr>
+<th>关闭</th>
+<th>停止什么</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>流量历史</strong></td>
+<td>记录每个应用和网络使用了多少流量。<a href="../../../zh/docs/hotspot-mode/#%E6%B5%81%E9%87%8F%E4%B8%8A%E9%99%90">流量上限</a>也会暂停，因为它依靠这些记录计算</td>
+</tr>
+<tr>
+<td><strong>连接</strong></td>
+<td>记录你的应用连接了哪些服务器，以及有哪些传入连接。你的阻止规则、“询问我”和“全部阻止”会暂停</td>
+</tr>
+<tr>
+<td><strong>广告与跟踪器</strong></td>
+<td>拦截广告和跟踪器（包括增强型广告拦截），以及下载列表</td>
+</tr>
+<tr>
+<td><strong>网络</strong></td>
+<td>在热点上节省流量（像离开热点时一样恢复原状），以及流量上限</td>
+</tr>
+</tbody>
+</table>
+<p>内容过滤器只在打开的功能需要它时运行：广告与跟踪器、连接、加密域名查询，或打开了节省流量的“网络”。其他时候 NetworkMonitor 会关闭它，需要时再打开，不会询问你。要删除某个功能保存的内容，请使用它自己的设置，例如“流量历史”设置中的“清除历史记录…”。</p>
 <p><strong>关于 NetworkMonitor</strong> 位于右键菜单和应用菜单中，是标准的“关于”窗口：版本、网站链接、新功能、源代码，以及许可证。</p>
 <p>主窗口打开时，NetworkMonitor 会有程序坞图标和菜单，所以 ⌘W、⌘,、⌘Y、⌘K、⌘B 和 ⌘F 都能使用，⌘-Tab 也能找到它。关闭主窗口后，它又会回到只在菜单栏中运行的状态，除非你设置为显示在程序坞中或两者都显示。</p>
 <p>如果主窗口在另一个应用后面打开着，点按菜单栏项目只会显示弹出窗口，主窗口仍留在后面。用 ⌘-Tab 或程序坞图标可以单独显示主窗口。</p>
@@ -238,13 +268,13 @@ document.addEventListener('click', function (e) {
 <ul>
 <li>没有程序坞图标，不出现在应用切换器中，没有需要管理的窗口。只在菜单栏中，除非你选择程序坞或两者。</li>
 <li>
-<strong>默认在登录时启动</strong>，只设置一次。在“设置”中关闭后，它就会保持关闭。</li>
+<strong>默认在登录时启动</strong>，在设置结束时设定，只设置一次（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/1038">#1038</a>）。在“设置”中关闭后，它就会保持关闭。</li>
 <li>
 <strong>退出后就保持退出。</strong>退出只会在本次登录期间结束它，不会关闭“登录时启动”；而关闭“登录时启动”也不会退出正在运行的应用。</li>
 <li>支持自动隐藏菜单栏：弹出窗口打开时菜单栏保持显示，就像 macOS 自带的菜单（如无线局域网和声音）一样，弹出窗口关闭后再自动隐藏。主窗口仍保持在最前面。</li>
 </ul>
 
-    <p class="page-source">本页来自 <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/zh-Hans/features.md">GitHub 上的文档</a>，版本 <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/1161ea9256d3615dd4e301d71294d81b4a234270"><code>1161ea9</code></a>。想提出修改，请<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">提交问题</a>。</p>
+    <p class="page-source">本页来自 <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/zh-Hans/features.md">GitHub 上的文档</a>，版本 <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/4c9643b0c3365c3ec26b30908ba133857bc83bdc"><code>4c9643b</code></a>。想提出修改，请<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">提交问题</a>。</p>
   </main>
 </div>
 <script>
