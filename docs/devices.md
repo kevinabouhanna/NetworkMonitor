@@ -46,10 +46,12 @@ It reads the server every 10 seconds while the page is on screen, and not at all
 Every Device**. It covers the site and everything under it, and the line below its name then says
 that you chose it, and where.
 
-- **It asks the server whether the change holds** before saying so. If one of the server's own rules
-  is stronger, or its filtering is off, the page says so and puts things back as they were.
+- **It asks the server whether the change holds** before saying so. If another rule is stronger, or
+  its filtering is off, the page says so and puts things back as they were. An AdGuard Home older
+  than 0.107.58 can't be asked about one device, so there the change is made without asking.
 - **A device may go on opening a site for a few minutes**: it remembers the last answer.
-- **A device's own choice comes before every device's.** Choosing **On Every Device** replaces the
+- **A device's own choice comes before every device's**, and a site or a wider one (`example.com` over
+  `www.example.com`) that's allowed opens, whatever else is blocked. Choosing **On Every Device** replaces the
   choices made for that site on each one.
 - **Block Services…** blocks YouTube, Roblox or any of the services AdGuard Home knows, whole, in
   the same way. The server keeps a device's services with its name, so a device without one is

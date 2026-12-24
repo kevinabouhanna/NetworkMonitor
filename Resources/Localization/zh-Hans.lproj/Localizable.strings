@@ -1638,7 +1638,6 @@
 "OK" = "好";
 "On Every Device" = "在所有设备上";
 "On “%@”" = "在“%@”上";
-"One of the server's own rules is stronger, or its filtering is off. It was put back as it was." = "服务器自己的某条规则优先级更高，或者它的过滤功能已关闭。已恢复原样。";
 "Pause for 10 Minutes" = "暂停 10 分钟";
 "Reading the services…" = "正在读取服务…";
 "Resume Blocking" = "恢复阻止";
@@ -1649,3 +1648,4 @@
 "The home server refused the change" = "家庭服务器拒绝了更改";
 "Living room TV" = "客厅电视";
 "Back to the device's day" = "返回设备的一天";
+"Another rule is stronger, or the server's filtering is off for this device. It was put back as it was." = "另一条规则优先级更高，或者服务器对此设备的过滤功能已关闭。已恢复原样。";

@@ -34,6 +34,14 @@ public struct HomeStatus: Equatable {
         self.isBlocking = isBlocking
         self.pausedUntil = pausedUntil
     }
+
+    /// Whether it can be asked what it does for one device: since 0.107.58.
+    /// A version that isn't a number, a build of someone's own, is taken as new.
+    public var answersForDevices: Bool {
+        let parts = (version.drop { $0 == "v" }.split(separator: "-").first ?? "").split(separator: ".").map { Int($0) }
+        guard parts.count == 3, let major = parts[0], let minor = parts[1], let patch = parts[2] else { return true }
+        return (major, minor, patch) >= (0, 107, 58)
+    }
 }
 
 /// One question a device asked: where is this site?

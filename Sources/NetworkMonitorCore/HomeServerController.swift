@@ -85,7 +85,10 @@ public final class HomeServerController: ObservableObject {
     /// The server writes nothing down, so there's nothing to show.
     @Published public private(set) var logIsOff = false
     /// The device whose details are beside the list.
-    @Published public var chosen: String?
+    @Published public var chosen: String? {
+        // A name being typed is for the device it was begun on.
+        didSet { if chosen != oldValue, panel == .naming { panel = .day } }
+    }
     /// What was blocked and allowed from here (#1063); nil until it's read, or
     /// when this server can't be told anything.
     @Published public private(set) var rules: HomeRules?
@@ -96,7 +99,7 @@ public final class HomeServerController: ObservableObject {
     @Published public private(set) var changeError: HomeError?
     /// What the right side shows for the chosen device.
     @Published public var panel = Panel.day {
-        didSet { if panel == .services, services == nil { readServices() } }
+        didSet { if panel == .services, oldValue != .services { readServices() } }
     }
     @Published public var typedName = ""
     @Published public var serviceSearch = ""
@@ -234,6 +237,9 @@ public final class HomeServerController: ObservableObject {
         changeError = nil
         panel = .day
         said = [:]
+        expected = nil
+        changeWork?.cancel()
+        changeWork = nil
         showsWayBack = false
         state = .notConnected
     }
@@ -330,15 +336,18 @@ public final class HomeServerController: ObservableObject {
             let keepsLog = try await connection.blocker.keepsLog()
             let report = try await connection.reader.read()
             var rules: HomeRules?
-            if let control = connection.blocker as? HomeControl { rules = HomeRules(try await control.rules()) }
+            if let control = connection.blocker as? HomeControl {
+                // One whose rules can't be read still has its day to show.
+                do { rules = HomeRules(try await control.rules()) } catch HomeError.unreadable {}
+            }
             try Task.checkCancellation()
             misses = 0
             if rules != self.rules { self.rules = rules }
             if status != self.status { self.status = status }
             if logIsOff == keepsLog { logIsOff = !keepsLog }
             if report != self.report { self.report = report }
-            if let expected, report.devices.contains(where: { $0.id == expected }) {
-                chosen = expected
+            if let expected, report.devices.contains(where: { $0.id == expected.new }) {
+                if chosen == expected.old { chosen = expected.new }
                 self.expected = nil
             }
             if chosen == nil || !report.devices.contains(where: { $0.id == chosen }) { chosen = report.devices.first?.id }
@@ -370,11 +379,11 @@ public final class HomeServerController: ObservableObject {
     }
 
     public func choose(_ choice: HomeChoice, _ site: String, for who: HomeWho, on device: HomeDevice) {
-        let isBlocking = status?.isBlocking != false
+        let canCheck = status?.answersForDevices ?? true
         change(.site(site)) { home, control in
-            try await HomeEditor(blocker: control).choose(choice, site, for: who, at: device.address, isBlocking: isBlocking)
+            try await HomeEditor(blocker: control).choose(choice, site, for: who, on: device.id, at: device.address, canCheck: canCheck)
             let rules = HomeRules(try await control.rules())
-            await MainActor.run {
+            try await home.show {
                 home.rules = rules
                 home.said[(who == .everyDevice ? "" : device.id) + "\n" + site] = (choice == .block, Date())
             }
@@ -385,7 +394,7 @@ public final class HomeServerController: ObservableObject {
         change(.pause) { home, control in
             if paused { try await control.pause(for: Self.pauseLength) } else { try await control.resume() }
             let status = try await control.status()
-            await MainActor.run { home.status = status }
+            try await home.show { home.status = status }
         }
     }
 
@@ -398,11 +407,11 @@ public final class HomeServerController: ObservableObject {
             if who != .everyDevice, !isNamed {
                 let name = try await Self.name(device, as: device.name, with: editor)
                 who = .device(name)
-                await MainActor.run { home.follow(device, to: name) }
+                try await home.show { home.follow(device, to: name) }
             }
-            try await editor.setService(service.id, blocked: blocked, for: who)
+            try await control.setService(service.id, blocked: blocked, for: who)
             let services = try await control.services()
-            await MainActor.run { home.services = services }
+            try await home.show { home.services = services }
         }
     }
 
@@ -429,34 +438,43 @@ public final class HomeServerController: ObservableObject {
         guard name != device.id else { panel = .day; return }
         change(.name) { home, control in
             try await HomeEditor(blocker: control).setName(name, of: device.id, at: device.address)
-            await MainActor.run {
+            try await home.show {
                 home.follow(device, to: name)
-                home.panel = .day
+                if home.panel == .naming { home.panel = .day }
             }
         }
     }
 
     /// Named, it's under another id from the next reading on.
     private func follow(_ device: HomeDevice, to name: String) {
-        if chosen == device.id { expected = name }
+        expected = (device.id, name)
         rules?.rename(device.id, to: name)
-        services = nil
     }
-    private var expected: String?
+    private var expected: (old: String, new: String)?
+    private var changeWork: Task<Void, Never>?
 
     private func readServices() {
         guard let address, let control = connection?.blocker as? HomeControl else { return }
         Task { @MainActor [weak self] in
-            guard let self, await self.mayAsk(address) else { return }
+            guard let self else { return }
             do {
+                guard await self.mayAsk(address) else { throw HomeError.noAnswer }
                 let services = try await control.services()
                 guard self.address == address else { return }
                 self.services = services
-            } catch let error as HomeError {
-                self.changeError = error
-                self.panel = .day
-            } catch {}
+            } catch {
+                guard self.address == address, self.panel == .services else { return }
+                // Never "reading" for good.
+                self.changeError = self.changeError ?? (error as? HomeError ?? .noAnswer)
+                if self.services == nil { self.panel = .day }
+            }
         }
+    }
+
+    /// Shows what a change did, unless Disconnect came first.
+    @MainActor private func show(_ body: () -> Void) throws {
+        try Task.checkCancellation()
+        body()
     }
 
     public func dismissChangeError() { changeError = nil }
@@ -465,19 +483,21 @@ public final class HomeServerController: ObservableObject {
         guard canChange, let address, let control = connection?.blocker as? HomeControl else { return }
         changing = what
         changeError = nil
-        Task { @MainActor [weak self] in
+        changeWork = Task { @MainActor [weak self] in
             guard let self else { return }
             do {
                 // The password goes with a change as with a reading.
                 guard await self.mayAsk(address) else { throw HomeError.noAnswer }
                 try await body(self, control)
             } catch {
-                guard self.address == address else { return }
+                guard !Task.isCancelled else { return }
                 let error = error as? HomeError ?? .noAnswer
                 Self.log.notice("home server: a change didn't happen, \(String(describing: error), privacy: .public)")
                 self.changeError = error
+                // What it did get to is on the server: read, not guessed.
+                if case .service = what { self.readServices() }
             }
-            guard self.address == address else { return }
+            guard !Task.isCancelled else { return }
             self.changing = nil
             self.follow()
         }

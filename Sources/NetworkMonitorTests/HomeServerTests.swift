@@ -146,7 +146,7 @@ private func ruleTests() {
     }
     Check.test("choices are read back as they were written, whatever a device is called") {
         var rules = HomeRules()
-        for name in ["Kid's TV, \"big\" | one", "192.168.1.40", "2001:db8::1", "厨房电视", "back\\slash", "~tilde"] {
+        for name in ["Kid's TV, \"big\" | one", "Kid$ TV", "192.168.1.40", "2001:db8::1", "厨房电视", "back\\slash", "~tilde"] {
             rules.set(.block, "a.example", for: .device(name))
             rules.set(.allow, "b.example", for: .device(name))
         }
@@ -162,6 +162,11 @@ private func ruleTests() {
         rules.set(.block, "video.example", for: .everyDevice)
         rules.set(.allow, "video.example", for: .device("TV"))
         Check.expectTrue(rules.choice("www.video.example", on: "TV")?.choice == .allow)
+        // The server lets a wider allow win over a narrower block, so the page says so too.
+        var wide = HomeRules()
+        wide.set(.block, "www.video.example", for: .device("Tablet"))
+        wide.set(.allow, "video.example", for: .everyDevice)
+        Check.expectTrue(wide.choice("www.video.example", on: "Tablet")?.choice == .allow)
         Check.expectTrue(rules.choice("www.video.example", on: "Tablet")?.who == .everyDevice)
         Check.expectTrue(rules.choice("othervideo.example", on: "TV") == nil)
         rules.rename("TV", to: "Kitchen TV")
@@ -186,34 +191,67 @@ private func changeTests() {
         let server = StandIn()
         server.change { $0.rules = theirs }
         let client = server.client(), editor = HomeEditor(blocker: client, pause: 0.01)
-        _ = result { try await editor.choose(.block, "a.example", for: .device("Kitchen TV"), at: tv, isBlocking: true) }
+        _ = result { try await editor.choose(.block, "a.example", for: .device("Kitchen TV"), on: "Kitchen TV", at: tv, canCheck: true) }
         Check.expectEqual(result { try await client.isBlocked("a.example", for: tv) }, .success(true))
         Check.expectEqual(result { try await client.isBlocked("a.example", for: tablet) }, .success(false))
-        _ = result { try await editor.choose(.allow, "a.example", for: .device("Kitchen TV"), at: tv, isBlocking: true) }
+        _ = result { try await editor.choose(.allow, "a.example", for: .device("Kitchen TV"), on: "Kitchen TV", at: tv, canCheck: true) }
         Check.expectEqual(result { try await client.isBlocked("a.example", for: tv) }, .success(false))
         Check.expectEqual(result { try await client.rules() }, .success(theirs))
         // On one of the server's lists, taking ours back isn't enough.
         server.change { $0.rules = theirs + ["||b.example^"] }
-        _ = result { try await editor.choose(.allow, "b.example", for: .everyDevice, at: tv, isBlocking: true) }
+        _ = result { try await editor.choose(.allow, "b.example", for: .everyDevice, on: "Kitchen TV", at: tv, canCheck: true) }
         Check.expectEqual(result { try await client.isBlocked("b.example", for: tablet) }, .success(false))
     }
     Check.test("a change that makes no difference is said to, and put back") {
         let server = StandIn()
         server.change { $0.rules = theirs; $0.filters = false }
         let client = server.client(), editor = HomeEditor(blocker: client, pause: 0.01, tries: 3)
-        let answer = result { try await editor.choose(.block, "a.example", for: .everyDevice, at: tv, isBlocking: true); return true }
+        let answer = result { try await editor.choose(.block, "a.example", for: .everyDevice, on: "Kitchen TV", at: tv, canCheck: true); return true }
         Check.expectEqual(answer, .failure(.noEffect))
         Check.expectEqual(result { try await client.rules() }, .success(theirs))
-        // Paused, there's nothing to ask it: the choice stands for later.
-        _ = result { try await editor.choose(.block, "a.example", for: .everyDevice, at: tv, isBlocking: false) }
+        // An older one can't be asked about a device: the choice is made all the same.
+        server.change { $0.filters = true; $0.isDeaf = true }
+        _ = result { try await editor.choose(.block, "a.example", for: .device("Kitchen TV"), on: "Kitchen TV", at: tv, canCheck: false) }
         Check.expectEqual(result { HomeRules(try await client.rules()).sites.count }, .success(1))
+        for (version, answers) in [("v0.107.57", false), ("v0.107.58", true), ("v0.108.0-b.70", true), ("v1.0.3", true), ("dev", true)] {
+            Check.expectEqual(HomeStatus(version: version, isBlocking: true).answersForDevices, answers, version)
+        }
+    }
+    Check.test("while it's paused a change is still checked; every device's is made though this one has it already") {
+        let server = StandIn()
+        server.change { $0.rules = ["@@||bank.example^$important"]; $0.isBlocking = false }
+        let client = server.client(), editor = HomeEditor(blocker: client, pause: 0.01, tries: 3)
+        Check.expectEqual(result { try await editor.choose(.block, "bank.example", for: .everyDevice, on: tablet, at: tablet, canCheck: true); return true },
+                          .failure(.noEffect))
+        // Allowed everywhere from here, and refused to the TV by a rule of the server's own.
+        server.change { $0.rules = ["||a.example^$important,client='Kitchen TV'"] }
+        _ = result { try await editor.choose(.block, "a.example", for: .everyDevice, on: "Kitchen TV", at: tv, canCheck: true) }
+        Check.expectEqual(result { try await client.isBlocked("a.example", for: tablet) }, .success(true))
+    }
+    Check.test("a change cut off halfway leaves things as they were") {
+        let server = StandIn()
+        let client = server.client(), editor = HomeEditor(blocker: client, pause: 0.01, tries: 3)
+        var own = HomeRules(theirs)
+        own.set(.block, "a.example", for: .device("Kitchen TV"))
+        server.change { $0.rules = own.lines; $0.missing = ["/control/filtering/check_host"] }
+        Check.expectEqual(result { try await editor.choose(.allow, "a.example", for: .device("Kitchen TV"), on: "Kitchen TV", at: tv, canCheck: true); return true },
+                          .failure(.unreadable))
+        Check.expectEqual(result { try await client.rules() }, .success(own.lines))
+        // A rename that's refused keeps the device's choices under its name.
+        server.change { $0.missing = ["/control/clients/update"] }
+        Check.expectEqual(result { try await editor.setName("TV", of: "Kitchen TV", at: tv); return true }, .failure(.unreadable))
+        Check.expectEqual(result { try await client.rules() }, .success(own.lines))
+        // A service for every device: all of the home, or none of it.
+        server.change { $0.clients[0]["use_global_blocked_services"] = false }
+        Check.expectEqual(result { try await client.setService("video", blocked: true, for: .everyDevice); return true }, .failure(.unreadable))
+        Check.expectEqual(result { try await client.services().everywhere }, .success([]))
     }
     Check.test("rules that can't be read are never written over") {
         let server = StandIn()
         for body in ["{\"enabled\":true}", "{\"user_rules\":[1]}", "<html>"] {
             server.change { $0.status = body }
             let client = server.client()
-            let answer = result { try await HomeEditor(blocker: client).choose(.block, "a.example", for: .everyDevice, at: tv, isBlocking: true); return true }
+            let answer = result { try await HomeEditor(blocker: client).choose(.block, "a.example", for: .everyDevice, on: "Kitchen TV", at: tv, canCheck: true); return true }
             Check.expectEqual(answer, .failure(.unreadable), body)
         }
         Check.expectFalse(server.asked.contains("/control/filtering/set_rules"))
@@ -240,7 +278,7 @@ private func changeTests() {
     Check.test("a device named keeps what was chosen for it; a name that's taken is refused") {
         let server = StandIn()
         let client = server.client(), editor = HomeEditor(blocker: client, pause: 0.01)
-        _ = result { try await editor.choose(.block, "a.example", for: .device(tablet), at: tablet, isBlocking: true) }
+        _ = result { try await editor.choose(.block, "a.example", for: .device(tablet), on: tablet, at: tablet, canCheck: true) }
         _ = result { try await editor.setName("Tablet", of: tablet, at: tablet) }
         Check.expectEqual(result { try await client.namedDevices()["Tablet"] }, .success([tablet]))
         Check.expectTrue((try? result { HomeRules(try await client.rules()).choice("a.example", on: "Tablet") != nil }.get()) == true)
@@ -276,13 +314,28 @@ private func changeTests() {
         settle { home.changing == nil && home.canChange }
         Check.expectFalse(home.isBlocked(site, on: device))
         Check.expectTrue(home.rules?.sites.isEmpty == true)
+        home.beginNaming(device)
+        Check.expectEqual(home.panel, .naming)
+        home.chosen = "another"
+        Check.expectEqual(home.panel, .day, "a name typed for one device never goes to another")
+        settle { home.canChange }
         home.setPaused(true)
         settle { home.changing == nil }
         Check.expectEqual(home.status?.isBlocking, false)
         Check.expectTrue(home.changeError == nil)
-        home.setShown(false)
+        // Rules that can't be read take the buttons away, never the day.
+        server.change { $0.status = "{}" }
+        settle { home.rules == nil }
+        Check.expectTrue(home.rules == nil && home.state == .connected && home.report != nil)
+        server.change { $0.status = nil }
+        settle { home.canChange }
+        // Disconnected in the middle of a change, nothing of it comes back.
+        home.panel = .services
+        home.setService(HomeService(id: "video", name: "Video"), blocked: true, for: .everyDevice, on: device)
         home.disconnect()
-        Check.expectTrue(home.rules == nil)
+        settle(0.5) { false }
+        Check.expectTrue(home.rules == nil && home.services == nil && home.changing == nil && home.changeError == nil)
+        home.setShown(false)
     }
 }
 
@@ -627,6 +680,8 @@ private final class StandIn {
         /// What it says its filtering is, instead of what it is.
         var status: String?
         var pause = 0
+        /// Too old to be asked about one device: it leaves it out of its answer.
+        var isDeaf = false
         var services: [String] = []
         var clients: [[String: Any]] = [["name": "Kitchen TV", "ids": ["192.168.1.40", "aa:bb:cc:dd:ee:ff"],
                                         "use_global_blocked_services": true, "something_new": "kept"]]
@@ -714,7 +769,7 @@ private final class StandIn {
             return all[0].hasPrefix("~") ? !all.contains("~" + name) && !all.contains("~" + address) : all.contains(name) || all.contains(address)
         }
         let rules = behaviour.rules.filter(applies)
-        return behaviour.filters && behaviour.isBlocking && !rules.isEmpty && !rules.contains { $0.hasPrefix("@@") }
+        return !rules.isEmpty && !rules.contains { $0.hasPrefix("@@") }
     }
 
     private func answer(_ path: String, _ request: String) -> Reply {
@@ -727,10 +782,12 @@ private final class StandIn {
         } ?? [:]
         let query = URLComponents(string: path)?.queryItems ?? []
         switch page {
-        case "/control/filtering/status": return behaviour.status.map { Reply(200, $0) } ?? json(["user_rules": behaviour.rules])
+        case "/control/filtering/status": return behaviour.status.map { Reply(200, $0) } ?? json(["user_rules": behaviour.rules, "enabled": behaviour.filters])
         case "/control/filtering/set_rules": behaviour.rules = sent["rules"] as? [String] ?? []; return Reply(200)
         case "/control/filtering/check_host":
-            let isRefused = refuses(query.first { $0.name == "name" }?.value ?? "", query.first { $0.name == "client" }?.value ?? "")
+            // Seen on a real one: a pause, or its filtering off, isn't in this answer.
+            let isRefused = refuses(query.first { $0.name == "name" }?.value ?? "",
+                                    behaviour.isDeaf ? "" : query.first { $0.name == "client" }?.value ?? "")
             return json(["reason": isRefused ? "FilteredBlackList" : "NotFilteredNotFound"])
         case "/control/protection":
             behaviour.isBlocking = sent["enabled"] as? Bool ?? true

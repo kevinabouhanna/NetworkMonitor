@@ -123,6 +123,14 @@ public final class AdGuardHome: HomeControl {
 
     public func setRules(_ rules: [String]) async throws { try await send("filtering/set_rules", ["rules": rules]) }
 
+    public func isFiltering(_ device: String) async throws -> Bool {
+        if let client = try await clients().first(where: { $0["name"] as? String == device }),
+           client["use_global_settings"] as? Bool == false {
+            return client["filtering_enabled"] as? Bool ?? true
+        }
+        return try object(await read("filtering/status"))["enabled"] as? Bool ?? true
+    }
+
     public func isBlocked(_ site: String, for address: String) async throws -> Bool {
         struct Answer: Decodable { let reason: String }
         let query = [URLQueryItem(name: "name", value: site), URLQueryItem(name: "client", value: address)]
@@ -157,12 +165,26 @@ public final class AdGuardHome: HomeControl {
         func changed(_ ids: [String]) -> [String] { ids.filter { $0 != id } + (blocked ? [id] : []) }
         switch who {
         case .everyDevice:
-            home["ids"] = changed(everywhere)
-            try await send("blocked_services/update", home, method: "PUT")
             // The home's list doesn't reach a device with one of its own.
-            for var client in try await clients() where client["use_global_blocked_services"] as? Bool == false {
-                client["blocked_services"] = changed(client["blocked_services"] as? [String] ?? [])
-                try await update(client, named: client["name"] as? String ?? "")
+            let own = try await clients().filter { $0["use_global_blocked_services"] as? Bool == false }
+            let before = home
+            home["ids"] = changed(everywhere)
+            var done: [[String: Any]] = []
+            do {
+                try await send("blocked_services/update", home, method: "PUT")
+                for var client in own {
+                    done.append(client)
+                    client["blocked_services"] = changed(client["blocked_services"] as? [String] ?? [])
+                    try await update(client, named: client["name"] as? String ?? "")
+                }
+            } catch {
+                // All of the home or none of it.
+                let undo = done
+                await Task.detached {
+                    try? await self.send("blocked_services/update", before, method: "PUT")
+                    for client in undo { try? await self.update(client, named: client["name"] as? String ?? "") }
+                }.value
+                throw error
             }
         case .device(let name):
             guard var client = try await clients().first(where: { $0["name"] as? String == name }) else { throw HomeError.refused }

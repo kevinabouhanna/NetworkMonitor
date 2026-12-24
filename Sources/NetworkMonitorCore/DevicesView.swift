@@ -703,7 +703,7 @@ enum HomeCopy {
         case .refused:
             return L("Another device may have that name already.")
         case .noEffect:
-            return L("One of the server's own rules is stronger, or its filtering is off. It was put back as it was.")
+            return L("Another rule is stronger, or the server's filtering is off for this device. It was put back as it was.")
         case .passwordNotRead:
             return L("It's in this Mac's keychain. Unlock the keychain or allow NetworkMonitor to use it, then try again.")
         }
