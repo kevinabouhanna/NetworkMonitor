@@ -3,8 +3,8 @@ import ServerDirectory
 
 // The menu bar, in parts (#923): Live speed, Data used, Ads blocked and
 // Connections, each its own menu bar item, any of them on or off. Live speed is
-// the item the app always had; the others are a figure with what it counts
-// under it. Settings › Menu bar and each part's right-click menu set them, in
+// the item the app always had; Data used is its sign and its figure on one
+// line. Settings › Menu bar and each part's right-click menu set them, in
 // `AppPlacementSetting`.
 
 /// One part of the menu bar.
@@ -50,16 +50,6 @@ public enum MenuBarPart: String, CaseIterable, Identifiable {
         case .live:        return nil
         case .data:        return MainSection.history.symbol
         case .ads:         return MainSection.ads.symbol
-        }
-    }
-
-    /// Its width in characters of the readout's fixed-width font, so nothing
-    /// beside it shifts as its figure grows (#26): "1023.9 MB", "12,345".
-    public var characters: Int {
-        switch self {
-        case .live:        return 12
-        case .data:        return 9
-        case .ads:         return 0
         }
     }
 
@@ -242,14 +232,19 @@ public enum MenuBarFigureText {
         }
         let spoken = [what, amount, hotspots ? L("on hotspots only") : L("on every network")]
             .joined(separator: L(", "))
-        var tip = [L("Today: %@", ByteFormat.bytes(amounts.today))]
-        if let connection = amounts.connection { tip.append(L("This connection: %@", ByteFormat.bytes(connection))) }
-        tip.append(L("This month: %@", ByteFormat.bytes(amounts.month)))
-        if count == .allTime, let all = amounts.allTime {
-            tip.append(L("All time on this network: %@", ByteFormat.bytes(all)))
+        // The one the menu bar shows first: its name isn't in the bar (#1049).
+        var tip: [(MenuBarDataCount, String)] = [(.today, L("Today: %@", ByteFormat.bytes(amounts.today)))]
+        if amounts.connection != nil || count == .connection {
+            tip.append((.connection, L("This connection: %@", ByteFormat.bytes(amounts.connection ?? 0))))
         }
-        let tooltip = (hotspots ? L("Hotspots only") + L(": ") : "") + tip.joined(separator: " · ")
+        tip.append((.month, L("This month: %@", ByteFormat.bytes(amounts.month))))
+        if count == .allTime {
+            tip.append((.allTime, L("All time on this network: %@", ByteFormat.bytes(amounts.allTime ?? 0))))
+        }
+        let ordered = tip.filter { $0.0 == count } + tip.filter { $0.0 != count }
         let offline = place.isOffline && (count == .connection || count == .allTime)
+        let tooltip = (offline ? L("Offline") + " · " : "") + (hotspots ? L("Hotspots only") + L(": ") : "")
+            + ordered.map(\.1).joined(separator: " · ")
         return MenuBarFigure(figure: amount, label: offline ? L("Offline") : label,
                              onHotspot: onHotspot && !offline, dimmed: offline,
                              spoken: offline ? [spoken, L("Offline")].joined(separator: L(", ")) : spoken,
@@ -295,32 +290,30 @@ public enum MenuBarFigureText {
 
 // MARK: - Drawing
 
-/// A figure part as the menu bar shows it: its sign, then the figure over
-/// what it counts, right-aligned in a fixed width, in the readout's font.
+/// A figure part as the menu bar shows it: its sign, then its figure on one
+/// line, near the clock's size, so it's easy to read and can't be taken for
+/// one of Live speed's two small lines (#1049). What it counts is on hover,
+/// and VoiceOver says it.
 public enum MenuBarPartImage {
 
     /// The sign's size, and the gap between it and the figure.
-    static let symbolSize: CGFloat = 13
-    static let gap: CGFloat = 4
+    static let symbolSize: CGFloat = 14
+    static let gap: CGFloat = 3
 
-    /// The width of `characters` of the readout's font.
-    static func textWidth(_ characters: Int) -> CGFloat {
-        let advance = NSAttributedString(string: "0", attributes: [.font: MenuBarTitle.font]).size().width
-        return ceil(advance * CGFloat(characters))
-    }
+    /// The clock is 13 pt: a little smaller, and heavier to read as well. Its
+    /// digits are all as wide, so nothing beside it shifts while they change.
+    static let figureFont = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
 
-    /// The text's width: the part's, or more for a figure that won't fit.
-    static func textWidth(_ figure: MenuBarFigure, characters: Int) -> CGFloat {
-        let measured = [figure.figure, figure.label].map {
-            ceil(NSAttributedString(string: $0, attributes: [.font: MenuBarTitle.font]).size().width)
-        }.max() ?? 0
-        return max(textWidth(characters), measured)
+    /// The figure's own width, with no room kept for a longer one: that left
+    /// the sign far from its figure, as if it were another item (#1049).
+    static func textWidth(_ figure: MenuBarFigure) -> CGFloat {
+        ceil(NSAttributedString(string: figure.figure, attributes: [.font: figureFont]).size().width)
     }
 
     /// The whole picture's width.
-    public static func width(_ figure: MenuBarFigure, part: MenuBarPart) -> CGFloat {
+    public static func width(_ figure: MenuBarFigure) -> CGFloat {
         if figure.shield != nil { return shieldSide }
-        return symbolSize + gap + textWidth(figure, characters: part.characters)
+        return symbolSize + gap + textWidth(figure)
     }
 
     /// Ad blocking's shield, as wide as macOS's own icons.
@@ -354,52 +347,37 @@ public enum MenuBarPartImage {
         return image
     }
 
-    /// The figure and its sign in the bar's own colour, the line under it a
-    /// little lighter (#956): drawn black into a template, which macOS
+    /// The figure and its sign in the bar's own colour, a little lighter while
+    /// they're the last ones, kept offline (#956): drawn black into a template, which macOS
     /// colours as it does its own icons, so they read on any bar, light or
-    /// dark, whatever the Mac's appearance says. The lighter line keeps
+    /// dark, whatever the Mac's appearance says. The lighter one keeps
     /// 0.72 of the colour: on macOS's lightest bar that's still over 4.5:1.
     public static let figureColor = NSColor.black
     public static let labelColor = NSColor(white: 0, alpha: 0.72)
 
     /// The picture, drawn when shown, in the bar's appearance then, as the
     /// readout is (#672). In `color` when one's picked (#1009): as picked on
-    /// a dark bar, darker on a light one, as the speeds are; the line under
-    /// the figure a little lighter, as in the bar's own color.
+    /// a dark bar, darker on a light one, as the speeds are; a little
+    /// lighter while offline, as in the bar's own color.
     public static func image(_ figure: MenuBarFigure, part: MenuBarPart, color: NSColor? = nil) -> NSImage {
         if let shield = figure.shield { return self.shield(shield) }
-        let textWidth = textWidth(figure, characters: part.characters)
-        let size = NSSize(width: symbolSize + gap + textWidth, height: MenuBarTitle.menuBarHeight)
+        let size = NSSize(width: width(figure), height: MenuBarTitle.menuBarHeight)
         let symbol = part.symbol
         let image = NSImage(size: size, flipped: false) { rect in
             let (strong, light) = colors(color, dark: MenuBarTitle.isDark(NSAppearance.currentDrawing()))
             let figureColor = figure.dimmed ? light : strong
-            let labelColor = light
             if let symbol, let sign = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)?
-                .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 11, weight: .regular)
+                .withSymbolConfiguration(NSImage.SymbolConfiguration(pointSize: 12, weight: .medium)
                     .applying(NSImage.SymbolConfiguration(paletteColors: [figureColor]))) {
                 let scale = min(symbolSize / sign.size.width, symbolSize / sign.size.height, 1)
                 let drawn = NSSize(width: sign.size.width * scale, height: sign.size.height * scale)
                 sign.draw(in: NSRect(x: (symbolSize - drawn.width) / 2, y: (rect.height - drawn.height) / 2,
                                      width: drawn.width, height: drawn.height))
             }
-            let paragraph = NSMutableParagraphStyle()
-            paragraph.alignment = .right
-            func line(_ text: String, _ color: NSColor) -> NSAttributedString {
-                NSAttributedString(string: text, attributes: [.font: MenuBarTitle.font, .foregroundColor: color,
-                                                              .paragraphStyle: paragraph])
-            }
-            let top = line(figure.figure, figureColor)
-            let bottom = line(figure.label, labelColor)
-            let lineHeight = ceil(top.size().height)
-            let block = figure.label.isEmpty ? lineHeight : lineHeight * 2
-            let x = symbolSize + gap
-            var y = (rect.height - block) / 2
-            if !figure.label.isEmpty {
-                bottom.draw(in: NSRect(x: x, y: y, width: textWidth, height: lineHeight))
-                y += lineHeight
-            }
-            top.draw(in: NSRect(x: x, y: y, width: textWidth, height: lineHeight))
+            // Its digits' middle on the bar's, as the sign's is.
+            let baseline = (rect.height - figureFont.capHeight) / 2
+            NSAttributedString(string: figure.figure, attributes: [.font: figureFont, .foregroundColor: figureColor])
+                .draw(at: NSPoint(x: symbolSize + gap, y: baseline + figureFont.descender))
             return true
         }
         image.cacheMode = .never
@@ -407,7 +385,7 @@ public enum MenuBarPartImage {
         return image
     }
 
-    /// The figure's color and its line's: the bar's own (black, in a
+    /// The figure's color, and the lighter one: the bar's own (black, in a
     /// template), or the color picked, made to read on the bar (#1009).
     static func colors(_ color: NSColor?, dark: Bool) -> (figure: NSColor, label: NSColor) {
         guard let color else { return (figureColor, labelColor) }

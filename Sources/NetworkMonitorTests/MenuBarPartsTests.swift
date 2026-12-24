@@ -90,6 +90,8 @@ func runMenuBarPartsTests() {
             let month = MenuBarFigureText.data(amounts, count: .month, networks: .all, place: place,
                                                now: december, locale: english)
             Check.expectEqual(month.label, "Dec")
+            Check.expectTrue(month.tooltip.hasPrefix("This month: "), "what the bar shows, first: " + month.tooltip)
+            Check.expectTrue(today.tooltip.hasPrefix("Today: 1.8 GB"), today.tooltip)
 
             let hotspots = MenuBarFigureText.data(amounts, count: .today, networks: .hotspots, place: place,
                                                   locale: english)
@@ -101,6 +103,14 @@ func runMenuBarPartsTests() {
             Check.expectEqual(away.figure, "412.6 MB", "the last figure, kept")
             Check.expectEqual(away.label, "Offline")
             Check.expectTrue(away.dimmed)
+            Check.expectTrue(away.tooltip.hasPrefix("Offline · This connection: 412.6 MB"), away.tooltip)
+
+            // Nothing to count yet: the bar says 0, and the tooltip says of what (#1049).
+            let none = MenuBarFigureText.DataAmounts(today: 1_000_000, connection: nil, month: 1_000_000, allTime: nil)
+            for (count, name) in [(MenuBarDataCount.connection, "This connection: "), (.allTime, "All time on this network: ")] {
+                let empty = MenuBarFigureText.data(none, count: count, networks: .all, place: place, locale: english)
+                Check.expectTrue(empty.tooltip.hasPrefix(name + empty.figure), empty.tooltip)
+            }
         }
 
         // #956: ad blocking's state, not a count, as a shield's shape.
@@ -151,14 +161,20 @@ func runMenuBarPartsTests() {
             Check.expectEqual(MenuBarPart.live.hideTitle, "从菜单栏隐藏“实时网速”")
         }
 
-        // Done when 3: nothing beside a part shifts as its figure grows.
-        Check.test("each part keeps one width as its figure grows") {
+        Check.test("Data used is one line, larger, its sign beside its figure (#1049)") {
             func figure(_ text: String, _ label: String) -> MenuBarFigure {
                 MenuBarFigure(figure: text, label: label, spoken: "", tooltip: "")
             }
-            let small = MenuBarPartImage.width(figure("0 B", "Today"), part: .data)
-            let wide = MenuBarPartImage.width(figure("1023.9 MB", "Ethernet"), part: .data)
-            Check.expectEqual(Double(small), Double(wide))
+            // No room kept for a longer figure: that's what set the sign apart.
+            let short = MenuBarPartImage.width(figure("0 B", "Today"))
+            let wide = MenuBarPartImage.width(figure("1023.9 MB", "Ethernet"))
+            Check.expectTrue(short < wide, "\(short) and \(wide)")
+            Check.expectEqual(Double(MenuBarPartImage.width(figure("111.1 MB", "Today"))),
+                              Double(MenuBarPartImage.width(figure("888.8 MB", "Today"))), "nothing shifts as digits change")
+            Check.expectEqual(Double(MenuBarPartImage.width(figure("1.8 GB", "Today"))),
+                              Double(MenuBarPartImage.width(figure("1.8 GB", "This connection"))), "the figure alone")
+            Check.expectTrue(MenuBarPartImage.figureFont.pointSize > MenuBarPartImage.oneLineFont.pointSize)
+            Check.expectTrue(MenuBarPartImage.figureFont.pointSize < NSFont.menuBarFont(ofSize: 0).pointSize)
             let image = MenuBarPartImage.image(figure("1.8 GB", "Today"), part: .data)
             Check.expectEqual(Double(image.size.height), Double(MenuBarTitle.menuBarHeight),
                               "as tall as the readout")
