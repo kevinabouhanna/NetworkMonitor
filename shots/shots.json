@@ -400,8 +400,7 @@
       "shows": [
         "popover-subprocesses"
       ],
-      "made": "1.40.0",
-      "stale": "#458"
+      "made": "1.40.0"
     },
     {
       "file": "assets/live.mp4",
@@ -509,8 +508,7 @@
       "shows": [
         "popover-subprocesses"
       ],
-      "made": "1.40.0",
-      "stale": "#458"
+      "made": "1.40.0"
     }
   ],
   "languages": [
