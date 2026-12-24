@@ -47,6 +47,8 @@ phone's plan or a home line with so many gigabytes a month:
 - **A notification comes at 80% and at the limit**, each once a month. macOS asks you to
   allow notifications the first time you set a limit.
 - **Nothing is stopped.** The limit warns; turn on **Save data on this network** to use less.
+- **It needs Usage History on** (#1045), which does the counting; with that
+  [turned off](features.md#turning-a-feature-off), the page says so in the limit's place.
 - **It counts what this Mac used here**, from the start day's midnight, the same as
   [Usage History](usage-history.md) for that network, so what was used before you set the
   limit is in it. What the phone itself and other devices use isn't: a Mac can't see it. Leave

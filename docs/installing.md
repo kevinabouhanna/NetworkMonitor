@@ -36,32 +36,36 @@ instead, or in both, choose in **Settings › Appearance**: click the Dock, then
 Opening NetworkMonitor again, from Applications or Spotlight, opens its window (#1038). It
 starts at login once you've been through setup, which you can turn off there or in **Settings**.
 
-The first time, a welcome window sets it up in four steps, each with **Back** and **Next**
-(#940, #974). Over the steps, a preview of your menu bar and Dock changes as you choose:
+The first time, a welcome window sets it up in three steps, each with **Back** and **Next**
+(#940, #1045):
 
-1. **What would you like to see?** Pick any of Live speed, Data used and Ad blocking: each
-   shows a check when picked, and the menu bar changes behind the window as you click. Each
-   you pick has its own place in the menu bar; the Dock shows the first of them. With none
-   picked, it's Live speed alone. **Skip Setup** keeps things as they are and goes to the
-   permissions. Opened from the disk image or Downloads, it says here to move NetworkMonitor to
-   Applications first; setup comes once more from there (#1038).
-2. **Where should it show?** Menu bar, Dock or Both, each with a small preview of what it would
-   show. With the Dock or Both, the Dock icon shows your first pick.
-3. **Make it yours**: the **Speed colors** (Menu bar, the menu bar's own color, or a pair),
-   what Live speed shows, what the Dock icon shows, and which views the popover has, each only
-   where it shows (#974).
-4. **A few permissions**, below, shown only while one is still off.
+1. **What would you like to use?** Usage History, Connections, Ads and Trackers and Network,
+   each picked or not; Live is always on. Everything but Ads and Trackers is picked to begin
+   with, in case you use another ad blocker. What you leave out is
+   [off](features.md#turning-a-feature-off) until you turn it on in **Settings › General**.
+   **Skip Setup** keeps the picks as they are and goes to the permissions. Opened from the disk
+   image or Downloads, it says here to move NetworkMonitor to Applications first; setup comes
+   once more from there (#1038).
+2. **Where should it show?** Menu bar, Dock or Both, with a preview of your menu bar and Dock
+   that changes as you choose. Under them, what goes **In the menu bar**: Live speed, Data used
+   and Ad blocking, each only while its feature is on.
+3. **A few permissions**, below: only what your picks can use, and shown only while one is
+   still off.
 
-The last step has **Show me around Settings afterwards**, on to begin with: Done then opens
-**Settings › Appearance** and its tour.
+It ends with what's ready and what still waits for macOS: with Ads and Trackers picked and its
+permission not given yet, it says ads aren't blocked yet, with **Turn On…**. **Show me around
+Settings afterwards**, on to begin with, opens **Settings › Appearance** and its tour when you
+choose Done.
 
-All of it is in **Settings › Appearance** afterwards. The permissions step lists everything
-NetworkMonitor can do with your OK, all optional (#134, #870):
+Colors and the rest of how it looks are in **Settings › Appearance**, what's on in
+**Settings › General**. The permissions step offers these, all optional (#134, #870):
 
 - **See which websites your apps visit**: a content filter that names the servers in
-  [Connections](connections.md#website-names), and makes blocking possible.
+  [Connections](connections.md#website-names), and makes blocking possible. For Connections
+  and for Ads and Trackers, which can't work without it: with that picked, it's called
+  **Block ads and trackers** and marked **Needed**.
 - **Know your Wi-Fi networks by name**: macOS shares the name only with Location
-  permission, and it's used for nothing else. Without it, networks are named like
+  permission. For Usage History. Without it, networks are named like
   *Wi-Fi · 3f2a*.
 - **Start at login**: a switch, on to begin with, so the numbers keep counting after a
   restart. Nothing is added to Login Items until you close setup (#1038).
@@ -73,8 +77,8 @@ NetworkMonitor can do with your OK, all optional (#134, #870):
 
 It's marked as seen only when you close it, with **Done** or its close button: quit while it's
 open, and it's back next time. None is asked for again on its own. Whatever you skip stays in
-**Settings › General**, under **Finish setting up**, which lists what's still off and goes away
-once everything is on; website names also have a **Turn On…** in Connections' settings, and the
+**Settings › General**, under **Finish setting up**, which lists what's still off that a feature you use needs, and goes
+away once everything is on; website names also have a **Turn On…** in Connections' settings, and the
 helper is on the Network page.
 
 A feature you switch on that needs one of these says so where you use it, until it can work

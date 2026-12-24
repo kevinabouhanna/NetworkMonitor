@@ -582,6 +582,10 @@ to recognise local traffic, and since #111 the internet ones are kept too:
    welcome window (`WelcomeWindowController`) on first launch, and by `WebsiteNamesRow`
    in Connections' settings and above Connections' list (#134). `FilterController`
    follows `NEFilterConfigurationDidChange`, so turning it off in System Settings shows.
+   With features switched off (`FeatureSwitches`, #1045), `MonitorViewModel` takes their rules
+   and lists out of the policy (`FirewallPolicy.without`), and tells `FilterController`
+   whether anything on still needs the filter (`setNeeded`): when nothing does, it's switched
+   off, marked as resting, and switched back on unasked once something does.
    At each launch with the filter on, it asks macOS to activate the extension in its own
    bundle: macOS keeps running the one it last activated, so without this an update never
    reached the filter (#136). It connects only once that request is through. Even so, a
@@ -803,6 +807,9 @@ Preferences (`com.kevinabouhanna.NetworkMonitor`):
   `geoDataUpdates`, `geoDataLastChecked`.
 - **Hotspot mode:** `meteringEnabled`, `meteringExcludedItems`, `meteringUpdateSightings`,
   `meteringUpdatesInHistory`, `helperOfferedForBuild`.
+- **Features** (#1045): `featuresOff`, the ones switched off (absent until someone chooses),
+  `featureAdsWereIdle` when Ads and Trackers was switched off with its blocking already off, and
+  `filterRestingUnneeded` while the content filter is off because nothing on needs it.
 - **Start at login:** `hasConfiguredLoginItem`.
 - **Menu bar, Dock or both:** `showIn` (`menuBar` when absent; `-showIn dock` as a
   launch argument tries it for one run), and what the Dock icon shows in each mode:
