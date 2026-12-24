@@ -113,7 +113,7 @@ public struct PermissionNotice: Equatable {
             return nil
         case .waitingForApproval:
             return PermissionNotice(title: title,
-                                    detail: L("To finish, switch on NetworkMonitor in System Settings, under Allow in the Background."),
+                                    detail: SetupCopy.helperStep,
                                     button: L("Open System Settings"), action: .openHelperSettings)
         case .missing, .outdated:
             return PermissionNotice(title: title,

@@ -802,6 +802,62 @@ func runSetupTests() {
             Check.expectTrue(defaults.bool(forKey: Welcome.shownKey), "not seen after Done or its close button")
         }
 
+        Check.test("the shield ticks only while the filter blocks (#1038)") {
+            let url = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("shield-\(UUID().uuidString).json")
+            defer { try? FileManager.default.removeItem(at: url) }
+            let model = MonitorViewModel(store: UsageStore(storeURL: url))
+            let lists = model.firewall.lists
+            defer { model.firewall.lists = lists }
+            model.firewall.lists = [.ads]
+            let figures = model.menuBarFigures
+            model.filter.showForPictures(.waitingForApproval)
+            Check.expectEqual(figures.adsState, .notOn(waiting: true))
+            for state: FilterController.State in [.off, .confirming, .refused, .failed("x")] {
+                model.filter.showForPictures(state)
+                Check.expectEqual(figures.adsState, .notOn(waiting: false), "\(state)")
+            }
+            model.filter.showForPictures(.unavailable)
+            Check.expectEqual(figures.adsState, .off)
+            model.filter.showForPictures(.on)
+            Check.expectEqual(figures.adsState, .blocking)
+            model.firewall.lists = []
+            model.filter.showForPictures(.waitingForApproval)
+            Check.expectEqual(figures.adsState, .off)
+        }
+
+        Check.test("Start at login is only a choice until setup is closed (#1038)") {
+            for keeps in [true, false] {
+                var added = false, changes = 0
+                let login = LoginItemSwitch(asksFirst: true, read: { added }, change: { added = $0; changes += 1 })
+                Check.expectTrue(login.isEnabled, "on to begin with")
+                login.set(false)
+                login.set(keeps)
+                login.refresh()
+                Check.expectEqual(login.isEnabled, keeps)
+                Check.expectEqual(changes, 0, "asked macOS before setup was closed")
+                let defaults = Check.defaults("welcome-login-\(keeps)")
+                let url = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("login-\(UUID().uuidString).json")
+                defer { try? FileManager.default.removeItem(at: url) }
+                let model = MonitorViewModel(store: UsageStore(storeURL: url))
+                let welcome = WelcomeWindowController(filter: model.filter, wifiNames: model.wifiNames,
+                                                      updates: model.updates, login: login, defaults: defaults)
+                Check.expectFalse(defaults.bool(forKey: LoginItem.setUpKey))
+                welcome.window.close()
+                Check.expectEqual(added, keeps)
+                Check.expectEqual(changes, keeps ? 1 : 0)
+                Check.expectTrue(defaults.bool(forKey: LoginItem.setUpKey), "set up again at the next launch")
+                login.set(!keeps)
+                Check.expectEqual(added, !keeps, "a switch like any other afterwards")
+            }
+        }
+
+        Check.test("a setup window that grew past the bottom moves up, and only then (#1038)") {
+            let visible = NSRect(x: 0, y: 80, width: 1280, height: 690)
+            Check.expectEqual(WelcomeWindowController.kept(NSRect(x: 300, y: -20, width: 680, height: 600), in: visible).minY, 80)
+            let fits = NSRect(x: 300, y: 100, width: 680, height: 600)
+            Check.expectEqual(WelcomeWindowController.kept(fits, in: visible), fits)
+        }
+
         Check.test("Finish setting up lists only what's still off, and goes once all is on (#870)") {
             Check.expectTrue(SetupChecklist.hasAny(filter: .off, wifi: .allowed, helper: nil))
             Check.expectTrue(SetupChecklist.hasAny(filter: .on, wifi: .denied, helper: nil))

@@ -232,10 +232,10 @@ public struct ConnectionsView: View {
     /// the same with the pointer.
     private var periodShortcuts: some View {
         ZStack {
-            Button(L("Previous")) { model.step(-1) }
+            Button(L("Previous Period")) { model.step(-1) }
                 .keyboardShortcut(.leftArrow, modifiers: [.command])
                 .disabled(!model.canStepBack)
-            Button(L("Next")) { model.step(1) }
+            Button(L("Next Period")) { model.step(1) }
                 .keyboardShortcut(.rightArrow, modifiers: [.command])
                 .disabled(!model.canStepForward)
         }

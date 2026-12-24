@@ -74,7 +74,7 @@
 没有额外帮助时，服务器只是一个地址，云服务网络上的一切都会显示为 *托管于 Amazon*。打开 <strong>查看你的应用访问了哪些网站</strong> 后，内容过滤器（macOS 中专为这类应用设计的部分）会告诉 NetworkMonitor 每个应用连接时使用的名称。这样，Amazon 网络上的 `wss-primary.slack.com` 会显示为 <strong>Slack</strong>，“服务器”列表也会显示名称，地址显示在名称下方。
 
 - <strong>在你首次打开 NetworkMonitor 时提供</strong>，在欢迎窗口中，可选。当时选了不要？ <strong>打开…</strong> 在“连接”的设置中，也在“连接”的列表上方，直到你在那里将它关闭（#134）。
-- <strong>macOS 会询问两次：</strong> 一次在“系统设置”中（通用 › 登录项与扩展 › 网络扩展 ⓘ），然后在一个对话框中再询问一次。等待期间，该行会显示每一步。
+- <strong>macOS 会询问两次：</strong> 一次在“系统设置”中（通用 › 登录项与扩展，NetworkMonitor 或“网络扩展”旁边的 ⓘ），然后在一个对话框中再询问一次。等待期间，该行会显示每一步。
 - <strong>此后它在后台运行</strong>，无需任何管理。
 - <strong>它只阻止你要阻止的内容</strong>（见下文）。
 - <strong>出错时放行：</strong> 如果过滤器停止运行，不会切断任何连接。

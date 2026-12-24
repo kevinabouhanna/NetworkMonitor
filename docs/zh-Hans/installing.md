@@ -21,11 +21,11 @@ NetworkMonitor 使用 Kevin Abou Hanna 的 Apple <strong>Developer ID</strong>�
 brew install --cask kevinabouhanna/tap/networkmonitor
 ```
 
-菜单栏中会出现 ↓ ↑ 读数。在你打开它的窗口之前，NetworkMonitor 没有程序坞图标；一切都从这个读数开始。如果想让它改为显示在程序坞中，或两者都显示，可以在 <strong>设置 › 外观</strong> 中点按程序坞，再在 <strong>NetworkMonitor 显示在</strong> 中选择。它会把自己设为登录时启动，你可以在 <strong>设置</strong> 中关闭。
+菜单栏中会出现 ↓ ↑ 读数。在你打开它的窗口之前，NetworkMonitor 没有程序坞图标；一切都从这个读数开始。如果想让它改为显示在程序坞中，或两者都显示，可以在 <strong>设置 › 外观</strong> 中点按程序坞，再在 <strong>NetworkMonitor 显示在</strong> 中选择。再次从“应用程序”或“聚焦”打开 NetworkMonitor，会打开它的窗口（#1038）。完成设置后，它会在登录时启动，你可以在设置过程中或在 <strong>设置</strong> 中关闭。
 
 第一次打开时，欢迎窗口会分四步完成设置，每一步都有 <strong>返回</strong> 和 <strong>下一个</strong>（#940、#974）。各步上方有你的菜单栏和程序坞的预览，会随你的选择而变化：
 
-1. <strong>你想看到什么？</strong> 在实时网速、已用流量和广告拦截中任选几项：选中的项会显示一个对勾，你点按时，窗口后面的菜单栏也会随之变化。选中的每一项在菜单栏中都有自己的位置；程序坞显示其中的第一项。一项都没选时，只显示实时网速。<strong>跳过设置</strong> 保持现状，直接进入权限。
+1. <strong>你想看到什么？</strong> 在实时网速、已用流量和广告拦截中任选几项：选中的项会显示一个对勾，你点按时，窗口后面的菜单栏也会随之变化。选中的每一项在菜单栏中都有自己的位置；程序坞显示其中的第一项。一项都没选时，只显示实时网速。<strong>跳过设置</strong> 保持现状，直接进入权限。如果是从磁盘映像或“下载”中打开的，这里会提示你先将 NetworkMonitor 移到“应用程序”（#1038）。
 2. <strong>它应该显示在哪里？</strong> 菜单栏、程序坞或两者，每一项都有一个小预览，显示它会是什么样子。选择程序坞或两者时，程序坞图标显示你的第一项。
 3. <strong>按你的喜好设置</strong>：<strong>网速颜色</strong>（菜单栏自身的颜色，或一组配色）、实时网速显示什么、程序坞图标显示什么，以及弹出窗口有哪些视图，每一项只在相应位置显示时出现（#974）。
 4. <strong>几项权限</strong>，见下文，只在还有权限没打开时显示。
@@ -36,7 +36,7 @@ brew install --cask kevinabouhanna/tap/networkmonitor
 
 - <strong>查看你的应用访问了哪些网站</strong>：一个内容过滤器，用于在[连接](connections.md#网站名称)中显示服务器的名称，并让阻止功能成为可能。
 - <strong>按名称识别你的 Wi-Fi 网络</strong>：只有在获得定位服务权限后，macOS 才会提供网络名称，而它只用于这一个用途。没有这项权限时，网络会显示为类似 *Wi-Fi · 3f2a* 的名称。
-- <strong>登录时启动</strong>：一个开关，默认打开，这样重新启动后也会继续计数。
+- <strong>登录时启动</strong>：一个开关，默认打开，这样重新启动后也会继续计数。在你关闭设置窗口之前，不会向登录项添加任何内容（#1038）。
 - <strong>总量中不含你自己网络中的流量</strong>：后台辅助程序，只在能运行它的副本中提供。使用热点时，它还会暂停 macOS 自己的更新。<strong>允许辅助程序…</strong> 会打开“系统设置”，你在那里打开它一次即可。
 - <strong>自动安装更新</strong>：新版本会自动安装（见[下文](#更新)）。关闭时，每个新版本都会提示你（#710）。
 
@@ -96,4 +96,4 @@ brew install --cask kevinabouhanna/tap/networkmonitor
 
 ## macOS 如何显示辅助程序
 
-如果你打开热点模式，或在“网络”页面上选择 <strong>允许辅助程序…</strong>（#848），应用会注册一个小型辅助程序，macOS 会在 <strong>系统设置 › 通用 › 登录项与扩展</strong> 的 <strong>允许在后台</strong> 下、NetworkMonitor 名下列出它，等你打开（#131）。它每小时运行的自我修复任务也列在 NetworkMonitor 名下。它具体能做什么，请参阅[热点模式](hotspot-mode.md#辅助程序)。
+如果你打开热点模式，或在“网络”页面上选择 <strong>允许辅助程序…</strong>（#848），应用会注册一个小型辅助程序，macOS 会在 <strong>系统设置 › 通用 › 登录项与扩展</strong> 中可在后台运行的应用列表里、NetworkMonitor 名下列出它，等你打开（#131）。它每小时运行的自我修复任务也列在 NetworkMonitor 名下。它具体能做什么，请参阅[热点模式](hotspot-mode.md#辅助程序)。

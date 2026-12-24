@@ -468,7 +468,9 @@ Two stacked lines, `↓` download in green (`#51FF70`) over `↑` upload in ligh
 - **Start at login** uses `SMAppService.mainApp`, which works with an ad-hoc signature.
   It replaced a hand-written LaunchAgent, which Login Items showed as a generic "exec"
   tile because macOS ignores `AssociatedBundleIdentifiers` without a Team ID. It's on by
-  default, set exactly once, so turning it off is never undone. There's no `KeepAlive`:
+  default, set exactly once, so turning it off is never undone: on a first launch by the
+  welcome window as it closes (`LoginItemSwitch.settle`, #1038), so macOS's "Login Item
+  Added" never comes before the question. There's no `KeepAlive`:
   **Quit** stays quit until the next login.
 - **While a window is open** (the main window, or the welcome window), the app becomes a
   regular app with a Dock icon, a main menu (⌘W, ⌘,, ⌘Y, ⌘K, ⌘B, ⌘F, and View › Hide

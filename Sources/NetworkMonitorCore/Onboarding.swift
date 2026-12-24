@@ -24,13 +24,26 @@ public final class OnboardingState: ObservableObject {
     let offersPermissions: Bool
     /// Settings' tour once setup is done (#974): on unless it's turned off.
     @Published public var showsTour = true
+    /// Whether this copy runs from Applications, as most of it needs (#1038).
+    let inApplications: Bool
+    /// The tallest the window can be on its screen (#1038).
+    @Published public private(set) var maxHeight: CGFloat?
 
-    public init(placement: AppPlacementSetting = .shared, offersPermissions: Bool = true) {
+    public init(placement: AppPlacementSetting = .shared, offersPermissions: Bool = true,
+                inApplications: Bool = true) {
         self.placement = placement
+        self.inApplications = inApplications
         self.offersPermissions = offersPermissions
         // What's on now: Live speed alone, at first.
         picked = MenuBarPart.allCases.filter { placement.parts.contains($0) }
         step = .parts
+    }
+
+    /// No taller than the screen, less the menu bar and the Dock.
+    func fit(_ screen: NSScreen?) { fit(height: screen?.visibleFrame.height) }
+
+    public func fit(height: CGFloat?) {
+        if height != maxHeight { maxHeight = height }
     }
 
     /// The steps there are: the permissions only while one is still off.

@@ -51,6 +51,9 @@ public enum LoginItem {
         Bundle.main.bundleIdentifier ?? "com.kevinabouhanna.NetworkMonitor"
     }
 
+    /// Set once it's been set up, so turning it off is never undone.
+    public static let setUpKey = "hasConfiguredLoginItem"
+
     // MARK: State
 
     /// Whether `status` means the app will be started at the next login.

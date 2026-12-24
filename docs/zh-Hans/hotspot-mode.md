@@ -8,7 +8,7 @@
 
 安装 NetworkMonitor 不会查看你的其他应用，也不会更改任何东西。热点模式默认关闭，只运行流量统计。打开它时：
 
-1. <strong>macOS 会请你允许一个小型辅助程序，只需一次：</strong> 在“系统设置 › 通用 › 登录项与扩展”中，在 <strong>允许在后台</strong> 下打开 NetworkMonitor（#131）。macOS 可能会要求你输入密码或使用触控 ID 来允许它；NetworkMonitor 本身从不要求。这一步是可选的；它增加了哪些功能，请参阅[它会暂停什么](#它会暂停什么)。
+1. <strong>macOS 会请你允许一个小型辅助程序，只需一次：</strong> 在“系统设置 › 通用 › 登录项与扩展”中，在可在后台运行的应用列表里打开 NetworkMonitor（#131）。macOS 可能会要求你输入密码或使用触控 ID 来允许它；NetworkMonitor 本身从不要求。这一步是可选的；它增加了哪些功能，请参阅[它会暂停什么](#它会暂停什么)。
 2. <strong>NetworkMonitor 会查看</strong> `/Applications` 和 `~/Applications` 中的应用内部，了解每个应用如何更新。它读取的是你 Mac 上的应用文件，不会从任何地方下载列表。
 3. <strong>“网络”页面会显示两个列表：</strong>
    - <strong>节省流量时暂停：</strong> 它能暂停的每个应用，每个一行，并有一个开关，可以让它不去管这个应用。如何暂停写在名称旁的 ⓘ 后面。

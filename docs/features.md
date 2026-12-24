@@ -375,7 +375,7 @@ popover, and the window stays behind. ⌘-Tab or the Dock icon shows the window 
 
 - No Dock icon, no app switcher entry, no window to manage. Just the menu bar, unless you
   choose the Dock or both.
-- **Starts at login** by default, once. Turn it off in Settings and it stays off.
+- **Starts at login** by default, once, from the end of setup (#1038). Turn it off in Settings and it stays off.
 - **Quit stays quit.** Quitting ends it for the session without turning off Start at
   login, and turning that off doesn't quit the running app.
 - Works with the menu bar set to hide automatically: while the popover is open the bar stays

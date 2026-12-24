@@ -89,7 +89,7 @@ public struct MenuBarPopoverView: View {
     /// VoiceOver (#848).
     static func helperNoticeHelp(_ notice: HelperOffer) -> String {
         notice == .waitingForApproval
-            ? L("To finish, switch on NetworkMonitor in System Settings, under Allow in the Background.")
+            ? SetupCopy.helperStep
             : L("Some apps' traffic, such as remote desktops and calls, doesn't say where it went, so it counts as internet. NetworkMonitor's background helper can tell what stayed on your own network and leave it out. Allowing it opens System Settings, to switch it on.")
     }
 

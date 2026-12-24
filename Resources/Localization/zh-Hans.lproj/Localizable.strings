@@ -203,9 +203,10 @@
 "Not downloaded yet" = "尚未下载";
 
 /* AdsWindowController.swift */
-"Previous" = "上一个";
+"Previous Period" = "上一个";
 "Today" = "今天";
-"Next" = "下一个";
+"Next" = "下一步";
+"Next Period" = "下一个";
 "Back to the present" = "回到当前";
 "Period" = "统计周期";
 "A day, week, month or year at a time" = "每次显示一天、一周、一个月或一年";
@@ -593,7 +594,10 @@
 "Any app's updater is stopped while data is being saved, including ones listed as can't be paused when they update with a program of their own. Choose Blocked in Connections to see them." = "节省流量时，任何应用的更新程序都会被停止，包括那些用自己的程序更新、被列为“不能暂停”的应用。在“连接”中选择“已阻止”即可查看。";
 "Know your Wi-Fi networks by name" = "按名称识别你的 Wi-Fi 网络";
 "Usage History calls them Home and Office, not “Wi-Fi · 3f2a”. macOS calls this Location. NetworkMonitor also uses it to find your country for the Connections map, and keeps only the country." = "“流量历史”会显示“家”和“办公室”这样的名称，而不是“Wi-Fi · 3f2a”。macOS 把这项权限称为“定位服务”。NetworkMonitor 还会用它为“连接”地图确定你所在的国家或地区，并且只保留国家或地区。";
-"In System Settings, scroll down to Network Extensions, click ⓘ, and switch on NetworkMonitor." = "在“系统设置”中，向下滚动到“网络扩展”，点按 ⓘ，然后打开 NetworkMonitor。";
+"In System Settings, scroll down to Extensions, click ⓘ beside NetworkMonitor or Network Extensions, and switch on NetworkMonitor." = "在“系统设置”中，向下滚动到“扩展”，点按 NetworkMonitor 或“网络扩展”旁边的 ⓘ，然后打开 NetworkMonitor。";
+"Allow in System Settings…" = "在系统设置中允许…";
+"Move NetworkMonitor to Applications first" = "请先将 NetworkMonitor 移到“应用程序”";
+"From here it can't block ads or start at login. Quit, drag it to your Applications folder, and open it from there." = "从这里运行时，它无法拦截广告，也无法在登录时启动。请退出，将它拖到“应用程序”文件夹，然后从那里打开。";
 "Click Allow when macOS asks." = "macOS 询问时，点按“允许”。";
 "In System Settings, switch on Location Services for NetworkMonitor." = "在“系统设置”中，为 NetworkMonitor 打开“定位服务”。";
 "Move NetworkMonitor to your Applications folder, open it from there, and try again." = "将 NetworkMonitor 移到“应用程序”文件夹，从那里打开它，然后再试一次。";
@@ -694,7 +698,7 @@
 "Low Data Mode is on — macOS confirms it" = "低数据模式已打开 — macOS 已确认";
 "Low Data Mode is on" = "低数据模式已打开";
 "This connection was already in Low Data Mode" = "此连接之前已处于低数据模式";
-"To finish, switch on NetworkMonitor in System Settings, under Allow in the Background." = "要完成设置，请在“系统设置”的“允许在后台”下打开 NetworkMonitor。";
+"To finish, switch on NetworkMonitor in System Settings, in the list of apps that can run in the background." = "要完成设置，请在“系统设置”中可在后台运行的应用列表里打开 NetworkMonitor。";
 "Allow…" = "允许…";
 "macOS updates, Chrome, Claude, Slack and Low Data Mode need a quick update to NetworkMonitor's helper." = "macOS 更新、Chrome、Claude、Slack 和低数据模式需要先快速更新 NetworkMonitor 的辅助程序。";
 "macOS updates, Chrome, Claude, Slack and Low Data Mode need your permission once." = "macOS 更新、Chrome、Claude、Slack 和低数据模式需要你授权一次。";

@@ -18,6 +18,8 @@ public enum DockFigure: Equatable {
 
     public enum AdBlocking: Equatable {
         case on, paused, off
+        /// Chosen, but nothing blocks yet (#1038).
+        case notOn
 
         /// Under the shield, and for VoiceOver in the Dock's menu.
         public var word: String {
@@ -25,6 +27,7 @@ public enum DockFigure: Equatable {
             case .on:     return L("On")
             case .paused: return L("Paused")
             case .off:    return L("Off")
+            case .notOn:  return L("Not on")
             }
         }
 
@@ -33,6 +36,7 @@ public enum DockFigure: Equatable {
             case .blocking:           self = .on
             case .paused, .offHere:   self = .paused
             case .off:                self = .off
+            case .notOn:              self = .notOn
             }
         }
     }
@@ -199,13 +203,14 @@ public enum DockFigure: Equatable {
     }
 
     /// A shield, the ad blocker's sign (#956): green with a check while on,
-    /// orange with a pause while paused, a grey outline crossed out while
+    /// orange with a pause while paused and an exclamation mark while it
+    /// can't block yet (#1038), a grey outline crossed out while
     /// off. The shape says it as well as the colour, for anyone who can't
     /// tell them apart, and its state is in a word under it.
     static func drawShield(_ state: AdBlocking, in box: NSRect, dark: Bool, context: CGContext) {
         let word = NSAttributedString(string: state.word.uppercased(), attributes: [
             .font: DockSpeedView.font(ofSize: box.height * 0.13, weight: .semibold), .kern: 0.4,
-            .foregroundColor: state == .paused ? hotspotColor(dark: dark) : captionColor(dark: dark),
+            .foregroundColor: state == .paused || state == .notOn ? hotspotColor(dark: dark) : captionColor(dark: dark),
         ])
         let wordSize = word.size()
         let gap = box.height * 0.05
@@ -230,7 +235,7 @@ public enum DockFigure: Equatable {
         case .on:
             context.setFillColor(onColor(dark: dark).cgColor)
             context.fillPath()
-        case .paused:
+        case .paused, .notOn:
             context.setFillColor(hotspotColor(dark: dark).cgColor)
             context.fillPath()
         case .off:
@@ -249,6 +254,11 @@ public enum DockFigure: Equatable {
             mark.addLine(to: point(6.5, 10.5))
             mark.move(to: point(9.5, 5.5))
             mark.addLine(to: point(9.5, 10.5))
+        case .notOn:
+            mark.move(to: point(8, 4.8))
+            mark.addLine(to: point(8, 8.4))
+            mark.move(to: point(8, 11.4))
+            mark.addLine(to: point(8, 11.5))
         case .off:
             mark.move(to: point(1, 1.5))
             mark.addLine(to: point(15, 15.5))

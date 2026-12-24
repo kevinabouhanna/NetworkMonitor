@@ -75,6 +75,11 @@ public final class MenuBarFigures {
         switch model.firewall.listsState(on: model.currentNetwork) {
         case .paused(let until): return .paused(until: until)
         case .offHere:           return .offHere
+        // The lists are chosen, but only the filter blocks (#1038). Until it
+        // has said whether it was left on, at launch, it's taken as on.
+        case .blocking where model.filter.hasResolved && model.filter.state != .on:
+            return model.filter.state == .unavailable ? .off
+                : .notOn(waiting: model.filter.state == .waitingForApproval)
         case .blocking:          return .blocking
         }
     }

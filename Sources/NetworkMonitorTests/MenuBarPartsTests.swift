@@ -118,6 +118,17 @@ func runMenuBarPartsTests() {
             Check.expectEqual(MenuBarFigureText.ads(state: .offHere, place: place).shield, .paused)
             Check.expectTrue(MenuBarPartImage.shieldSymbol(.on) != MenuBarPartImage.shieldSymbol(.off),
                              "on and off differ in shape, not only colour")
+            // Chosen but not allowed yet (#1038): never the tick.
+            for waiting in [true, false] {
+                let notOn = MenuBarFigureText.ads(state: .notOn(waiting: waiting), place: place, locale: english)
+                Check.expectEqual(notOn.shield, .notOn)
+                Check.expectEqual(notOn.spoken, L("Not on"))
+            }
+            let signs = [DockFigure.AdBlocking.on, .off, .notOn].map(MenuBarPartImage.shieldSymbol)
+            Check.expectEqual(Set(signs).count, 3, "\(signs)")
+            for sign in signs {
+                Check.expectTrue(NSImage(systemSymbolName: sign, accessibilityDescription: nil) != nil, "no symbol \(sign)")
+            }
             let image = MenuBarPartImage.image(on, part: .ads)
             Check.expectTrue(image.isTemplate, "drawn in the menu bar's own colour")
             Check.expectEqual(Double(image.size.height), Double(MenuBarTitle.menuBarHeight))

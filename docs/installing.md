@@ -32,8 +32,9 @@ brew install --cask kevinabouhanna/tap/networkmonitor
 
 The ↓ ↑ readout appears in the menu bar. NetworkMonitor has no Dock icon until you
 open its window; everything starts from the readout. To have it in the Dock
-instead, or in both, choose in **Settings › Appearance**: click the Dock, then **Show NetworkMonitor in**. It
-registers itself to start at login, which you can turn off in **Settings**.
+instead, or in both, choose in **Settings › Appearance**: click the Dock, then **Show NetworkMonitor in**.
+Opening NetworkMonitor again, from Applications or Spotlight, opens its window (#1038). It
+starts at login once you've been through setup, which you can turn off there or in **Settings**.
 
 The first time, a welcome window sets it up in four steps, each with **Back** and **Next**
 (#940, #974). Over the steps, a preview of your menu bar and Dock changes as you choose:
@@ -42,7 +43,8 @@ The first time, a welcome window sets it up in four steps, each with **Back** an
    shows a check when picked, and the menu bar changes behind the window as you click. Each
    you pick has its own place in the menu bar; the Dock shows the first of them. With none
    picked, it's Live speed alone. **Skip Setup** keeps things as they are and goes to the
-   permissions.
+   permissions. Opened from the disk image or Downloads, it says here to move NetworkMonitor to
+   Applications first (#1038).
 2. **Where should it show?** Menu bar, Dock or Both, each with a small preview of what it would
    show. With the Dock or Both, the Dock icon shows your first pick.
 3. **Make it yours**: the **Speed colors** (Menu bar, the menu bar's own color, or a pair),
@@ -62,7 +64,7 @@ NetworkMonitor can do with your OK, all optional (#134, #870):
   permission, and it's used for nothing else. Without it, networks are named like
   *Wi-Fi · 3f2a*.
 - **Start at login**: a switch, on to begin with, so the numbers keep counting after a
-  restart.
+  restart. Nothing is added to Login Items until you close setup (#1038).
 - **Leave your own network out of the total**: the background helper, only in a copy that can
   run it. It also pauses macOS's own updates on a hotspot. **Allow Helper…** opens System
   Settings, where you switch it on once.
