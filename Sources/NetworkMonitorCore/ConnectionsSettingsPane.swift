@@ -32,7 +32,9 @@ struct ConnectionsSettingsPane: View {
             // Where anyone who said "not now" in the welcome window finds it
             // again (#134). Once on, it runs with nothing to manage (#181).
             if filter.state != .unavailable {
-                if filter.state.isOffered {
+                // Not while nothing on needs it (#1057): it would be switched
+                // off again at once.
+                if filter.state.isOffered, filter.isNeeded {
                     Section {
                         WebsiteNamesRow(filter: filter)
                     }
@@ -84,7 +86,7 @@ struct ConnectionsSettingsPane: View {
                 Toggle(L("Encrypt lookups"), isOn: Binding(get: { lookups.isOn }, set: { lookups.setOn($0) }))
                     .toggleStyle(.switch)
                     .labelsHidden()
-                    .disabled(filter.state != .on || lookups.state == .starting)
+                    .disabled(!EncryptedLookups.canSwitch(lookups.state, filterCanCarry: filter.canCarryLookups))
             }
             LabeledContent(L("Sent to")) {
                 Picker(L("Sent to"), selection: $lookups.resolverID) {
@@ -98,7 +100,7 @@ struct ConnectionsSettingsPane: View {
             if lookups.state == .refused {
                 LabeledContent {
                     Button(L("Try Again")) { lookups.setOn(true) }
-                        .disabled(filter.state != .on)
+                        .disabled(!filter.canCarryLookups)
                 } label: {
                     Text(SetupCopy.refused).foregroundStyle(.orange)
                 }
@@ -118,9 +120,12 @@ struct ConnectionsSettingsPane: View {
         case .on:                 return L("On. %@", Self.about(lookups.resolver))
         // Refused says so in its row above, with Try Again (#869).
         case .off, .refused:
-            return filter.state == .on
-                ? L("Off: lookups go to your network's DNS server unencrypted, as on any Mac.")
-                : L("Needs the content filter on, which comes with it.")
+            if filter.canCarryLookups {
+                return L("Off: lookups go to your network's DNS server unencrypted, as on any Mac.")
+            }
+            return filter.isNeeded
+                ? L("Needs the content filter on, which comes with it.")
+                : L("Switch on Connections or Ads and Trackers first, then allow the content filter, which this needs.")
         }
     }
 

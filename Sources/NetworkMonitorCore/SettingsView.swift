@@ -64,8 +64,8 @@ struct GeneralSettingsPane: View {
             // Finish setting up (#870): what the welcome window offers that's
             // still off, for anyone who said "not now" (#134). Gone once
             // everything's on.
-            FinishSettingUpSection(features: model.features, filter: model.filter, wifiNames: wifiNames,
-                                   metering: model.metering)
+            FinishSettingUpSection(features: model.features, firewall: model.firewall, filter: model.filter,
+                                   wifiNames: wifiNames, metering: model.metering)
 
             // Popover totals moved to the popover's Data, in Appearance (#946).
 
@@ -514,7 +514,9 @@ struct HotspotSettingsPane: View {
                 } footer: {
                     SettingsFootnote(SetupCopy.hotspotUpdatesOn)
                 }
-            } else if filter.state.isOffered {
+            } else if filter.state.isOffered, filter.isNeeded {
+                // Not while nothing on needs it, as before saving is switched
+                // on (#1057): the button would do nothing.
                 Section {
                     WebsiteNamesRow(filter: filter, symbol: "arrow.down.circle",
                                     title: SetupCopy.hotspotUpdatesTitle,
@@ -1233,15 +1235,17 @@ final class SettingsPaneState: ObservableObject {
 struct FinishSettingUpSection: View {
     /// Only what a feature that's on can use (#1045).
     @ObservedObject var features: FeatureSwitches
+    @ObservedObject var firewall: FirewallRules
     @ObservedObject var filter: FilterController
     @ObservedObject var wifiNames: WiFiNames
     @ObservedObject var metering: MeteringController
 
     var body: some View {
+        let off = SetupChecklist.off(features.off, blocksAds: !firewall.lists.isEmpty)
         if SetupChecklist.hasAny(filter: filter.state, wifi: wifiNames.access, helper: metering.helperForSetup,
-                                 off: features.off) {
+                                 off: off) {
             Section {
-                FinishSettingUpRows(features: features, filter: filter, wifiNames: wifiNames, metering: metering)
+                FinishSettingUpRows(off: off, filter: filter, wifiNames: wifiNames, metering: metering)
             } header: {
                 Text(L("Finish setting up"))
             } footer: {
@@ -1260,7 +1264,7 @@ extension MenuBarPart {
         case .live:
             return L("The live speeds, as always: both, download or upload alone, or the app's icon with the speeds when you hold the pointer over it. Click it for the popover on Live.")
         case .data:
-            return L("How much data you've used, with what it counts under it: today, this connection, this month or all time on this network, on every network or only on hotspots. This connection is the visit Usage History lists under Sessions: it starts over on another network or after 30 minutes with no traffic, not at midnight. Click it for the popover on Data.")
+            return L("How much data you've used: today, this connection, this month or all time on this network, on every network or only on hotspots. This connection is the visit Usage History lists under Sessions: it starts over on another network or after 30 minutes with no traffic, not at midnight. Click it for the popover on Data.")
         case .ads:
             return L("A shield: whole while ad blocking is on, struck through while it's off or paused. Click it to turn ad blocking on or off in the popover.")
         }

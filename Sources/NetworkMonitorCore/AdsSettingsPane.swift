@@ -24,9 +24,12 @@ struct AdsSettingsPane: View {
     var body: some View {
         VStack(spacing: 0) {
             Form {
-                Section {
-                    SettingsStatusLine(title: status, detail: statusDetail,
-                                       action: L("Open Ads and Trackers…"), help: L("Also ⌘B"), onAction: onOpenAds)
+                // Off, the notice above says so, once (#1057).
+                if !isOff {
+                    Section {
+                        SettingsStatusLine(title: status, detail: statusDetail,
+                                           action: L("Open Ads and Trackers…"), help: L("Also ⌘B"), onAction: onOpenAds)
+                    }
                 }
                 // Switched on, the filter not running (#868).
                 if !firewall.lists.isEmpty, PermissionNotice.filter(filter, for: .adBlocking) != nil {
@@ -46,8 +49,8 @@ struct AdsSettingsPane: View {
                     Section {
                         ExplainedRow(L("Block ads and trackers"), Self.listsExplanation, docs: .adsAndTrackers) {
                             Toggle(L("Block ads and trackers"), isOn: Binding(
-                                get: { !firewall.lists.isEmpty },
-                                set: { connections.setLists($0 ? Set(BlocklistTopic.allCases) : []) }))
+                                get: { !firewall.lists.isEmpty && !isOff },
+                                set: { connections.setBlocksAds($0) }))
                                 .toggleStyle(.switch)
                                 .labelsHidden()
                         }
@@ -63,7 +66,7 @@ struct AdsSettingsPane: View {
                     // Not while Ads and Trackers is off (#1045): its proxy, which
                     // makes the certificate macOS asks about, isn't running.
                     EnhancedBlockingSection(enhanced: enhanced, firewall: firewall)
-                        .disabled(filter.featuresOff.contains(.ads))
+                        .disabled(isOff)
                     // Inside pages in Chrome, with the app's rules (#298).
                     BrowserExtensionSection(bridge: browserExtension)
                     // Bringing rules over from uBlock Origin or AdGuard, and
@@ -123,6 +126,9 @@ struct AdsSettingsPane: View {
         guard hidden > 0 else { return count }
         return L("%@, %@ made with Block Ad Manually", count, String(hidden))
     }
+
+    /// Switched off whole (#1045), nothing is blocked, whatever is chosen here.
+    private var isOff: Bool { filter.featuresOff.contains(.ads) }
 
     private var status: String {
         guard !firewall.lists.isEmpty else { return L("Ad blocking is off") }

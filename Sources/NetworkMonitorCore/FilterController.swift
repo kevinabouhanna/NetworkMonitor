@@ -222,30 +222,69 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
     /// off, and macOS passes it no traffic; needed again, it's switched on as it
     /// was, which macOS doesn't ask about. One the person never turned on, or
     /// turned off in System Settings, stays off.
-    public private(set) var isNeeded = true
+    @Published public private(set) var isNeeded = true
+    /// False at launch while it's only assumed: enough to leave a running
+    /// filter alone, not to switch one on (#1057).
+    private var needIsKnown = true
+    /// The extension was allowed once nothing needed it any more (#1057): the
+    /// filter itself is asked for when something does.
+    private var allowedWhileUnneeded = false
 
     /// The features switched off: what they'd say about the filter isn't
     /// said, and an open question of Connections' goes.
     @Published public private(set) var featuresOff: Set<Feature> = []
 
-    public func setNeeded(_ needed: Bool, off: Set<Feature>) {
+    public func setNeeded(_ needed: Bool, isKnown: Bool = true, off: Set<Feature>) {
         if off != featuresOff { featuresOff = off }
-        guard needed != isNeeded else { return }
-        isNeeded = needed
+        guard needed != isNeeded || isKnown != needIsKnown else { return }
+        needIsKnown = isKnown
+        if needed != isNeeded { isNeeded = needed }
         settleNeed()
     }
 
     /// Whether it's off only because nothing needs it.
     var isResting: Bool { UserDefaults.standard.bool(forKey: Self.restingKey) }
 
+    /// Whether Encrypt lookups, which comes with the filter, can be switched:
+    /// while it runs, or while it's off only because nothing needs it, as
+    /// lookups then switch it back on (#1057).
+    var canCarryLookups: Bool { Self.canCarryLookups(state: state, isNeeded: isNeeded, isResting: isResting) }
+    static func canCarryLookups(state: State, isNeeded: Bool, isResting: Bool) -> Bool {
+        state == .on || (!isNeeded && isResting && state.canTurnOn)
+    }
+
+    /// What brings the filter to what's needed, from where it is.
+    enum Settling: Equatable { case nothing, stopAsking, switchOff, switchOn, finishTurningOn }
+    static func settling(state: State, isNeeded: Bool, isKnown: Bool, isResting: Bool,
+                         allowedWhileUnneeded: Bool = false) -> Settling {
+        if !isNeeded {
+            switch state {
+            case .waitingForApproval: return .stopAsking
+            case .on:                 return .switchOff
+            default:                  return .nothing
+            }
+        }
+        guard isKnown, state.canTurnOn else { return .nothing }
+        return isResting ? .switchOn : allowedWhileUnneeded ? .finishTurningOn : .nothing
+    }
+
     /// Brings the filter to what's needed. While it's being switched, replaced
     /// or turned on, nothing: each of those ends by calling this.
     private func settleNeed() {
         guard Self.isBundled, hasResolved, !restarting, swap == nil, !removing else { return }
         let defaults = UserDefaults.standard
-        if !isNeeded {
-            if state == .waitingForApproval { cancelWaiting() }
-            guard state == .on else { return }
+        switch Self.settling(state: state, isNeeded: isNeeded, isKnown: needIsKnown, isResting: isResting,
+                              allowedWhileUnneeded: allowedWhileUnneeded) {
+        case .nothing:
+            return
+        case .stopAsking:
+            cancelWaiting()
+        case .finishTurningOn:
+            Self.log.notice("the filter is needed again, and already allowed; turning it on")
+            allowedWhileUnneeded = false
+            state = .starting
+            enableFilter()
+        case .switchOff:
             Self.log.notice("nothing on needs the filter; switching it off")
             defaults.set(true, forKey: Self.restingKey)
             restarting = true
@@ -266,7 +305,7 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
                 self.state = Self.offState
                 self.settleNeed()
             }
-        } else if isResting, state.canTurnOn {
+        case .switchOn:
             Self.log.notice("the filter is needed again; switching it on")
             restarting = true
             state = .starting
@@ -354,6 +393,7 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
     public func turnOn() {
         guard Self.isBundled, Self.isInApplications, isNeeded else { return }
         cancelledRequest = nil
+        allowedWhileUnneeded = false
         UserDefaults.standard.removeObject(forKey: Self.restingKey)
         state = .starting
         removing = false
@@ -464,6 +504,8 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
     public func requestNeedsUserApproval(_ request: OSSystemExtensionRequest) {
         guard request === activeRequest else { return }
         state = .waitingForApproval
+        // What it was for may have been switched off while it started (#1057).
+        settleNeed()
     }
 
     public func request(_ request: OSSystemExtensionRequest,
@@ -472,7 +514,9 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
         if request === cancelledRequest, activeRequest == nil, state.canTurnOn {
             Self.log.notice("switched on in System Settings after Cancel; taking it up")
             cancelledRequest = nil
-            enableFilter()
+            // Nothing on needs it any more: the filter itself isn't asked
+            // for until something does (#1057).
+            if isNeeded { enableFilter() } else { allowedWhileUnneeded = true }
             return
         }
         guard request === activeRequest else { return }
@@ -488,8 +532,11 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
             // reconnects by itself; one that was asked to approve is back.
             state = .on
             connect()
-        } else {
+        } else if isNeeded {
             enableFilter()
+        } else {
+            allowedWhileUnneeded = true
+            state = Self.offState
         }
     }
 

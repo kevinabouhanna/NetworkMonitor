@@ -402,6 +402,13 @@ public enum SetupChecklist {
             || (helper != nil && helper != .on && usesHelper(off: off))
     }
 
+    /// The features off for what the filter is offered for in General: Ads
+    /// and Trackers too while its blocking is off (#1057), as turning the
+    /// filter on wouldn't block an ad.
+    static func off(_ off: Set<Feature>, blocksAds: Bool) -> Set<Feature> {
+        blocksAds ? off : off.union([.ads])
+    }
+
     static func usesFilter(off: Set<Feature>) -> Bool { !off.contains(.ads) || !off.contains(.connections) }
     /// Usage History names your networks by it.
     static func usesWiFiNames(off: Set<Feature>) -> Bool { !off.contains(.history) }
@@ -413,16 +420,15 @@ public enum SetupChecklist {
 /// › General as Finish setting up, so a skipped row is found again in one
 /// place. Starting at login has its own switch in General, so it isn't here.
 struct FinishSettingUpRows: View {
-    @ObservedObject var features: FeatureSwitches
+    let off: Set<Feature>
     @ObservedObject var filter: FilterController
     @ObservedObject var wifiNames: WiFiNames
     @ObservedObject var metering: MeteringController
 
     var body: some View {
-        let off = features.off
         if filter.state.isOffered, SetupChecklist.usesFilter(off: off) {
             WebsiteNamesRow(filter: filter, title: SetupCopy.filterTitle(off: off),
-                            summary: SetupCopy.filterSummary(off: off), isNeeded: features.isOn(.ads))
+                            summary: SetupCopy.filterSummary(off: off), isNeeded: !off.contains(.ads))
         }
         if wifiNames.access != .allowed, SetupChecklist.usesWiFiNames(off: off) { WiFiNamesRow(wifiNames: wifiNames) }
         if let helper = metering.helperForSetup, helper != .on, SetupChecklist.usesHelper(off: off) {

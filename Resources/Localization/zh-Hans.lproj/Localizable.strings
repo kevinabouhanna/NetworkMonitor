@@ -346,6 +346,7 @@
 "Checking names still resolve…" = "正在检查域名是否仍能解析…";
 "On. %@" = "已开启。%@";
 "Off: lookups go to your network's DNS server unencrypted, as on any Mac." = "已关闭：域名查询会以未加密的方式发送到你所在网络的 DNS 服务器，和其他 Mac 一样。";
+"Switch on Connections or Ads and Trackers first, then allow the content filter, which this needs." = "请先打开“连接”或“广告与跟踪器”，然后允许此功能所需的内容过滤器。";
 "Needs the content filter on, which comes with it." = "需要开启内容过滤器，此功能随它一起提供。";
 "Before an app connects to a site, your Mac looks its name up. Those lookups normally travel unencrypted, so your internet provider and anyone on the Wi-Fi can read every name. Switched on, NetworkMonitor sends each lookup encrypted to the resolver you pick, over DNS over HTTPS, and gives the answer back unchanged. Names only your network knows, like the router's, still go to it. If the resolver doesn't answer, lookups go to your network as before, so names keep working. Apps that encrypt their own lookups, like Chrome with Secure DNS, aren't affected." = "应用连接到某个网站之前，你的 Mac 会先查询它的域名。这些域名查询通常不加密，因此你的互联网服务提供商以及同一 Wi-Fi 上的任何人都能看到每个域名。开启后，NetworkMonitor 会通过 DNS over HTTPS 将每次域名查询加密发送到你选择的解析服务器，并原样返回结果。只有你的网络才知道的名称（例如路由器的名称）仍会发送到你的网络。如果解析服务器没有响应，域名查询会像以前一样发送到你的网络，因此域名仍能正常解析。自行加密域名查询的应用（例如开启了安全 DNS 的 Chrome）不受影响。";
 "1.1.1.1. Keeps no record of your address, and deletes its logs within a day." = "1.1.1.1。不记录你的地址，并在一天内删除日志。";
@@ -1282,7 +1283,7 @@
 "Hide Live Speed from the Menu Bar" = "从菜单栏隐藏“实时网速”";
 "Hotspots Only" = "仅热点";
 "Hotspots only" = "仅热点";
-"How much data you've used, with what it counts under it: today, this connection, this month or all time on this network, on every network or only on hotspots. This connection is the visit Usage History lists under Sessions: it starts over on another network or after 30 minutes with no traffic, not at midnight. Click it for the popover on Data." = "你已用了多少流量，下方注明统计的范围：今天、本次连接、本月或此网络的全部记录，可统计所有网络或仅热点。本次连接即流量历史中“连接时段”列出的那一段：换到另一个网络，或 30 分钟没有流量后重新开始，午夜不会重新开始。点按它即可在弹出窗口中打开“数据”。";
+"How much data you've used: today, this connection, this month or all time on this network, on every network or only on hotspots. This connection is the visit Usage History lists under Sessions: it starts over on another network or after 30 minutes with no traffic, not at midnight. Click it for the popover on Data." = "你已用了多少流量：今天、本次连接、本月或此网络的全部记录，可统计所有网络或仅热点。本次连接即流量历史中“连接时段”列出的那一段：换到另一个网络，或 30 分钟没有流量后重新开始，午夜不会重新开始。点按它即可在弹出窗口中打开“数据”。";
 "Live speed" = "实时网速";
 "Paused on this network" = "已在此网络上暂停";
 "Speed on Top" = "上方的速度";

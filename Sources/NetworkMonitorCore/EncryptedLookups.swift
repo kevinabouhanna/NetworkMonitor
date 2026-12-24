@@ -47,6 +47,12 @@ public final class EncryptedLookups: ObservableObject {
     public var isOn: Bool { Self.isOn(state) }
     static func isOn(_ state: State) -> Bool { state == .on || state == .checking || state == .starting }
 
+    /// Whether the switch answers: on, always, so it can be switched off even
+    /// when the filter it comes with isn't running (#1057).
+    static func canSwitch(_ state: State, filterCanCarry: Bool) -> Bool {
+        state != .starting && (isOn(state) || filterCanCarry)
+    }
+
     /// Whether it's known if it was left on: false until macOS has said, at
     /// launch, in a build that can have it.
     @Published public private(set) var hasResolved = !FilterController.isBundled

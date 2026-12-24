@@ -230,7 +230,7 @@ NetworkMonitor 为 Chrome 及基于它的浏览器（Edge、Brave、Arc、Vivald
 
 “连接”的设置中“域名查询”下的 <strong>加密域名查询</strong>（#291），在你打开之前处于关闭状态，会通过 DNS over HTTPS 将 Mac 的 DNS 域名查询加密发送到 <strong>Cloudflare</strong>（1.1.1.1）、<strong>Quad9</strong>（9.9.9.9）或 <strong>Google</strong>（8.8.8.8）。不打开时，它们以未加密的方式发送到网络的 DNS 服务器，因此互联网服务提供商以及同一 Wi-Fi 上的任何人都能读取查询的每一个名称。
 
-- <strong>它需要内容过滤器</strong>，由过滤器的系统扩展作为 DNS 代理来实现。macOS 会询问一次是否允许。
+- <strong>它需要内容过滤器</strong>，由过滤器的系统扩展作为 DNS 代理来实现。macOS 会询问一次是否允许。即使“连接”和“广告与跟踪器”都已关闭（#1045），只要过滤器曾获允许，它也能单独使用：打开它，过滤器就会随之恢复。
 - <strong>查询结果原样返回</strong>，过滤器仍会读取其中的别名（#255）。
 - <strong>只有本地网络知道的名称留在本地网络：</strong> 单个名称（例如 `router`）、`.local`、`.lan`、`.home`、`.home.arpa`、 `.internal`、`.corp`，以及本地地址的反向查询。
 - <strong>出错时保证能用。</strong> 解析服务器在 2.5 秒内没有应答的查询会像以前一样发送到网络的 DNS 服务器；连续三次后，一分钟内所有查询都会这样发送。通过 TCP 的查询很少见，会原样发送到网络的服务器。

@@ -162,4 +162,14 @@ public final class FeatureSwitches: ObservableObject {
         !off.contains(.ads) || !off.contains(.connections) || encryptsLookups
             || (!off.contains(.network) && savesData)
     }
+
+    /// The same while it may not be known yet whether lookups are encrypted
+    /// (nil), at launch: needed as if they were, so a running filter isn't
+    /// switched off and on, but not known, so one that's off isn't switched on
+    /// and off (#1057).
+    static func filterNeed(off: Set<Feature>, savesData: Bool,
+                           encryptsLookups: Bool?) -> (needed: Bool, isKnown: Bool) {
+        let needed = needsFilter(off: off, savesData: savesData, encryptsLookups: encryptsLookups ?? false)
+        return (needed || encryptsLookups == nil, needed || encryptsLookups != nil)
+    }
 }
