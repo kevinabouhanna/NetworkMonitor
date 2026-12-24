@@ -16,7 +16,12 @@ public enum OnboardingStep: Int, CaseIterable {
 /// Where the welcome window is, and what's been picked. Not `@State`; see
 /// `SettingsPaneState`.
 public final class OnboardingState: ObservableObject {
-    @Published public var step: OnboardingStep
+    @Published public var step: OnboardingStep {
+        didSet { if step == .permissions { askedPermissions = true } }
+    }
+    /// Whether the last step was ever on screen: a setup closed before it
+    /// never asked about starting at login (#1038).
+    public private(set) var askedPermissions = false
     /// The parts picked, in the cards' order.
     @Published public private(set) var picked: [MenuBarPart]
     let placement: AppPlacementSetting
@@ -24,15 +29,18 @@ public final class OnboardingState: ObservableObject {
     let offersPermissions: Bool
     /// Settings' tour once setup is done (#974): on unless it's turned off.
     @Published public var showsTour = true
-    /// Whether this copy runs from Applications, as most of it needs (#1038).
-    let inApplications: Bool
+    /// Whether this copy is in /Applications, the only place the content
+    /// filter runs from (#1038).
+    let filterCanRun: Bool
     /// The tallest the window can be on its screen (#1038).
     @Published public private(set) var maxHeight: CGFloat?
+    /// The window's title bar, which it adds to what's in it.
+    var titleBar: CGFloat = 0
 
     public init(placement: AppPlacementSetting = .shared, offersPermissions: Bool = true,
-                inApplications: Bool = true) {
+                filterCanRun: Bool = true) {
         self.placement = placement
-        self.inApplications = inApplications
+        self.filterCanRun = filterCanRun
         self.offersPermissions = offersPermissions
         // What's on now: Live speed alone, at first.
         picked = MenuBarPart.allCases.filter { placement.parts.contains($0) }
@@ -43,6 +51,7 @@ public final class OnboardingState: ObservableObject {
     func fit(_ screen: NSScreen?) { fit(height: screen?.visibleFrame.height) }
 
     public func fit(height: CGFloat?) {
+        let height = height.map { $0 - titleBar }
         if height != maxHeight { maxHeight = height }
     }
 

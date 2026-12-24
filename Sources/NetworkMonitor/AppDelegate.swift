@@ -194,13 +194,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
     private func showWelcomeIfNeeded() {
         welcomeCheck = model.filter.$hasResolved.first { $0 }.sink { [weak self] _ in
             guard let self else { return }
-            let defaults = UserDefaults.standard
-            let shown = defaults.bool(forKey: Welcome.shownKey)
             // The helper as it is now, not as it was before its first read:
             // the welcome's permissions step offers it.
             self.model.metering.refreshHelper()
             // Once, on the first launch: it sets the app up (#940).
-            guard Welcome.shouldShow(shown: shown) else { return }
+            guard Welcome.isDue() else { return }
             // Marked as seen once it's closed (#870), not now: a quit while
             // it's open brings it back.
             self.showWelcome()
@@ -296,7 +294,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
 
     /// Setup is still to come, and the login item with it (#1038).
     private var setsUpLoginItemInWelcome: Bool {
-        Welcome.shouldShow(shown: UserDefaults.standard.bool(forKey: Welcome.shownKey))
+        Welcome.isDue()
             && LoginItem.shouldSetUpAtLaunch(alreadySetUp: UserDefaults.standard.bool(forKey: LoginItem.setUpKey),
                                              inApplications: LoginItem.isInApplications)
     }
@@ -1043,11 +1041,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         // Setup first, never with Settings and its tour over it (#1038).
         // It's open until it's been seen, even with the app hidden.
         if let welcome = welcomeController?.window,
-           welcome.isVisible || Welcome.shouldShow(shown: UserDefaults.standard.bool(forKey: Welcome.shownKey)) {
+           welcome.isVisible || Welcome.isDue() {
             if popover.isShown { closePopover() }
             present(welcome, reposition: false)
         } else if let mainController, openWindows.first === mainController.window {
             present(mainController.window, reposition: false)
+        } else if showingUpdate || NSApp.windows.contains(where: {
+            ($0.isVisible || $0.isMiniaturized) && $0.styleMask.contains(.titled) }) {
+            // An update's window, or About: macOS brings it forward.
+            return true
         } else {
             if popover.isShown { closePopover() }
             show(section: main.section)

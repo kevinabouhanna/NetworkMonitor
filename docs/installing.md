@@ -44,7 +44,7 @@ The first time, a welcome window sets it up in four steps, each with **Back** an
    you pick has its own place in the menu bar; the Dock shows the first of them. With none
    picked, it's Live speed alone. **Skip Setup** keeps things as they are and goes to the
    permissions. Opened from the disk image or Downloads, it says here to move NetworkMonitor to
-   Applications first (#1038).
+   Applications first; setup comes once more from there (#1038).
 2. **Where should it show?** Menu bar, Dock or Both, each with a small preview of what it would
    show. With the Dock or Both, the Dock icon shows your first pick.
 3. **Make it yours**: the **Speed colors** (Menu bar, the menu bar's own color, or a pair),

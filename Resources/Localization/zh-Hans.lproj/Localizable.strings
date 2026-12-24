@@ -597,7 +597,7 @@
 "In System Settings, scroll down to Extensions, click ⓘ beside NetworkMonitor or Network Extensions, and switch on NetworkMonitor." = "在“系统设置”中，向下滚动到“扩展”，点按 NetworkMonitor 或“网络扩展”旁边的 ⓘ，然后打开 NetworkMonitor。";
 "Allow in System Settings…" = "在系统设置中允许…";
 "Move NetworkMonitor to Applications first" = "请先将 NetworkMonitor 移到“应用程序”";
-"From here it can't block ads or start at login. Quit, drag it to your Applications folder, and open it from there." = "从这里运行时，它无法拦截广告，也无法在登录时启动。请退出，将它拖到“应用程序”文件夹，然后从那里打开。";
+"It can't block ads from here. Quit, drag it to the main Applications folder, and open it from there." = "从这里运行时，它无法拦截广告。请退出，将它拖到系统的“应用程序”文件夹，然后从那里打开。";
 "Click Allow when macOS asks." = "macOS 询问时，点按“允许”。";
 "In System Settings, switch on Location Services for NetworkMonitor." = "在“系统设置”中，为 NetworkMonitor 打开“定位服务”。";
 "Move NetworkMonitor to your Applications folder, open it from there, and try again." = "将 NetworkMonitor 移到“应用程序”文件夹，从那里打开它，然后再试一次。";

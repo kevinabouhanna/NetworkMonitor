@@ -12,6 +12,19 @@ public enum Welcome {
     /// install whose permissions are all given has What matters most to
     /// choose. Its permissions step shows only while one is still off.
     public static func shouldShow(shown: Bool) -> Bool { !shown }
+
+    /// Closed in a copy outside Applications (#1038), where most of it can't
+    /// be set up: not again there, but once more from Applications.
+    public static let shownOutsideKey = "welcomeShownOutsideApplications"
+
+    public static func isDue(_ defaults: UserDefaults = .standard,
+                             inApplications: Bool = LoginItem.isInApplications) -> Bool {
+        shouldShow(shown: defaults.bool(forKey: shownKey) || (!inApplications && defaults.bool(forKey: shownOutsideKey)))
+    }
+
+    public static func markSeen(_ defaults: UserDefaults, inApplications: Bool) {
+        defaults.set(true, forKey: inApplications ? shownKey : shownOutsideKey)
+    }
 }
 
 public final class WelcomeWindowController {
@@ -33,6 +46,7 @@ public final class WelcomeWindowController {
     public init(filter: FilterController, wifiNames: WiFiNames, updates: UpdateController,
                 metering: MeteringController? = nil, model: MonitorViewModel? = nil,
                 login: LoginItemSwitch = LoginItemSwitch(), inApplications: Bool = LoginItem.isInApplications,
+                filterCanRun: Bool = FilterController.isInApplications || !FilterController.isBundled,
                 defaults: UserDefaults = .standard) {
         self.login = login
         let window = NSWindow(contentRect: .zero, styleMask: [.titled, .closable, .fullSizeContentView],
@@ -47,8 +61,7 @@ public final class WelcomeWindowController {
                                            helper: metering?.helperForSetup)
             || (LoginItem.isInApplications && !LoginItem.isEnabled)
             || (updates.isAvailable && updates.checksAutomatically && !updates.installsAutomatically)
-        onboarding = OnboardingState(offersPermissions: offers, inApplications: inApplications)
-        onboarding.fit(NSScreen.main)
+        onboarding = OnboardingState(offersPermissions: offers, filterCanRun: filterCanRun)
         weak var welcome: WelcomeWindowController?
         let onboarding = onboarding
         let host = NSHostingController(rootView: WelcomeView(filter: filter, wifiNames: wifiNames, updates: updates,
@@ -61,6 +74,8 @@ public final class WelcomeWindowController {
         // Grows when a row shows its steps, and shrinks back.
         host.sizingOptions = [.preferredContentSize]
         window.contentViewController = host
+        onboarding.titleBar = NSWindow.frameRect(forContentRect: .zero, styleMask: [.titled, .closable]).height
+        onboarding.fit(NSScreen.main)
         // Its real size before it's centred.
         window.setContentSize(host.view.fittingSize)
         self.window = window
@@ -72,8 +87,8 @@ public final class WelcomeWindowController {
         closeObserver = NotificationCenter.default.addObserver(
             forName: NSWindow.willCloseNotification, object: window, queue: .main
         ) { _ in
-            defaults.set(true, forKey: Welcome.shownKey)
-            if login.settle() { defaults.set(true, forKey: LoginItem.setUpKey) }
+            Welcome.markSeen(defaults, inApplications: inApplications)
+            if login.settle(asked: onboarding.askedPermissions) { defaults.set(true, forKey: LoginItem.setUpKey) }
         }
         // A step taller than the last grows it downward: back up, so its
         // buttons never end under the Dock (#1038).
@@ -81,7 +96,7 @@ public final class WelcomeWindowController {
             frameObservers.append(NotificationCenter.default.addObserver(forName: name, object: window, queue: .main) {
                 [weak window] _ in
                 guard let window, let screen = window.screen else { return }
-                onboarding.fit(screen)
+                if name == NSWindow.didChangeScreenNotification { onboarding.fit(screen) }
                 let frame = Self.kept(window.frame, in: screen.visibleFrame)
                 if frame != window.frame { window.setFrameOrigin(frame.origin) }
             })
@@ -147,7 +162,7 @@ struct WelcomeView: View {
             .padding(.horizontal, 40)
 
             ScrollView { VStack(spacing: 0) {
-            if onboarding.step == .parts, !onboarding.inApplications { NotInApplicationsNote() }
+            if onboarding.step == .parts, !onboarding.filterCanRun { NotInApplicationsNote() }
             if let model, onboarding.step != .permissions {
                 OnboardingPreview(model: model, placement: onboarding.placement)
                     .padding(.horizontal, 24)
@@ -174,6 +189,8 @@ struct WelcomeView: View {
                     .padding(.top, 14)
             }
             } }
+            // Each step from its top, not from where the last was scrolled.
+            .id(onboarding.step)
 
             HStack(spacing: 12) {
                 if onboarding.step == .parts, onboarding.steps.contains(.permissions) {
@@ -251,7 +268,7 @@ struct NotInApplicationsNote: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 3) {
                 Text(L("Move NetworkMonitor to Applications first")).fontWeight(.semibold)
-                Text(L("From here it can't block ads or start at login. Quit, drag it to your Applications folder, and open it from there."))
+                Text(L("It can't block ads from here. Quit, drag it to the main Applications folder, and open it from there."))
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }

@@ -831,7 +831,7 @@ func runAccessibilityTests() {
                 defer { model.metering.previewHelper(nil); model.filter.showForPictures(filterWas) }
                 let welcome = WelcomeWindowController(filter: model.filter, wifiNames: model.wifiNames,
                                                       updates: model.updates, metering: model.metering, model: model,
-                                                      inApplications: false)
+                                                      filterCanRun: false)
                 welcome.window.placeOutOfSight()
                 defer { welcome.window.orderOut(nil) }
                 for step in OnboardingStep.allCases {

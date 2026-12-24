@@ -796,7 +796,7 @@ Preferences (`com.kevinabouhanna.NetworkMonitor`):
 
 - **The menu bar and speed test:** `speedTestUnit`, `speedTestStyle`,
   `menuBarDownloadColor`, `menuBarUploadColor`.
-- **Windows and the popover:** `connectionsLayout`, `welcomeShown`,
+- **Windows and the popover:** `connectionsLayout`, `welcomeShown`, `welcomeShownOutsideApplications`,
   `websiteNamesOfferClosed`, and the popover's period and groupings (`popoverPeriod`,
   `popoverDataGrouping`, `popoverConnectionsGrouping`, `popoverAdsGrouping`).
 - **History and Connections:** `historyRetention`, `firewallMode`, `firewallRules`,

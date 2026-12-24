@@ -281,11 +281,17 @@ public final class LoginItemSwitch: ObservableObject {
         isEnabled = asksFirst || read()
     }
 
-    /// Setup closed: the choice, made. Whether there was one to make.
+    /// Setup closed: the choice, made. Closed before the switch was on screen
+    /// (`asked` false), nobody chose, so nothing is added: it stays in
+    /// Settings' Finish setting up. Whether there was a choice to settle.
     @discardableResult
-    public func settle() -> Bool {
+    public func settle(asked: Bool) -> Bool {
         guard asksFirst else { return false }
         asksFirst = false
+        guard asked else {
+            isEnabled = read()
+            return true
+        }
         if isEnabled != read() { set(isEnabled) }
         return true
     }

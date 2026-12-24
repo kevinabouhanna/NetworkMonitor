@@ -796,7 +796,7 @@ func runSetupTests() {
             defer { try? FileManager.default.removeItem(at: url) }
             let model = MonitorViewModel(store: UsageStore(storeURL: url))
             let welcome = WelcomeWindowController(filter: model.filter, wifiNames: model.wifiNames,
-                                                  updates: model.updates, defaults: defaults)
+                                                  updates: model.updates, inApplications: true, defaults: defaults)
             Check.expectFalse(defaults.bool(forKey: Welcome.shownKey), "seen before it's been closed")
             welcome.window.close()
             Check.expectTrue(defaults.bool(forKey: Welcome.shownKey), "not seen after Done or its close button")
@@ -826,7 +826,7 @@ func runSetupTests() {
         }
 
         Check.test("Start at login is only a choice until setup is closed (#1038)") {
-            for keeps in [true, false] {
+            for (keeps, asked) in [(true, true), (false, true), (true, false)] {
                 var added = false, changes = 0
                 let login = LoginItemSwitch(asksFirst: true, read: { added }, change: { added = $0; changes += 1 })
                 Check.expectTrue(login.isEnabled, "on to begin with")
@@ -835,20 +835,34 @@ func runSetupTests() {
                 login.refresh()
                 Check.expectEqual(login.isEnabled, keeps)
                 Check.expectEqual(changes, 0, "asked macOS before setup was closed")
-                let defaults = Check.defaults("welcome-login-\(keeps)")
+                let defaults = Check.defaults("welcome-login-\(keeps)-\(asked)")
                 let url = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("login-\(UUID().uuidString).json")
                 defer { try? FileManager.default.removeItem(at: url) }
                 let model = MonitorViewModel(store: UsageStore(storeURL: url))
                 let welcome = WelcomeWindowController(filter: model.filter, wifiNames: model.wifiNames,
-                                                      updates: model.updates, login: login, defaults: defaults)
+                                                      updates: model.updates, login: login, inApplications: true,
+                                                      defaults: defaults)
+                if asked { welcome.onboarding.skip() }
                 Check.expectFalse(defaults.bool(forKey: LoginItem.setUpKey))
                 welcome.window.close()
-                Check.expectEqual(added, keeps)
-                Check.expectEqual(changes, keeps ? 1 : 0)
+                Check.expectEqual(added, keeps && asked, "added without asking, or not as chosen")
+                Check.expectEqual(changes, keeps && asked ? 1 : 0)
+                Check.expectEqual(login.isEnabled, added)
                 Check.expectTrue(defaults.bool(forKey: LoginItem.setUpKey), "set up again at the next launch")
                 login.set(!keeps)
                 Check.expectEqual(added, !keeps, "a switch like any other afterwards")
             }
+        }
+
+        Check.test("setup closed outside Applications comes once more from there (#1038)") {
+            let defaults = Check.defaults("welcome-outside")
+            Check.expectTrue(Welcome.isDue(defaults, inApplications: false))
+            Welcome.markSeen(defaults, inApplications: false)
+            Check.expectFalse(Welcome.isDue(defaults, inApplications: false), "again at each launch")
+            Check.expectTrue(Welcome.isDue(defaults, inApplications: true), "never asked about starting at login")
+            Welcome.markSeen(defaults, inApplications: true)
+            Check.expectFalse(Welcome.isDue(defaults, inApplications: true))
+            Check.expectFalse(Welcome.isDue(defaults, inApplications: false))
         }
 
         Check.test("a setup window that grew past the bottom moves up, and only then (#1038)") {
