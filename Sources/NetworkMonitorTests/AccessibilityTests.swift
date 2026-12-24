@@ -543,6 +543,74 @@ func runAccessibilityTests() {
                     }
                 }
             } }
+            // Anywhere on the row, which lights up whole (#1031): only the
+            // 16 points of its words answered, of the row's 36.
+            if code == Localization.source { Check.test("a settings row answers a click anywhere on it, for every view (#1031)") {
+                let size = window.frame.size
+                defer {
+                    window.setContentSize(size)
+                    main.appearance.page = .appearance
+                    main.show(.settings)
+                    main.appearance.pick = .part(.live)
+                }
+                func frame(_ name: String) -> CGRect? {
+                    AccessibilityAudit.framesOwnWindow(titled: window.title)
+                        .filter { $0.name == name }.max { $0.frame.width < $1.frame.width }?.frame
+                }
+                /// Where the row named `name` comes to rest: it slides there as
+                /// the view changes, for longer on a busy Mac, and a click where
+                /// it was a moment ago lands beside it.
+                func restingFrame(_ name: String) -> CGRect? {
+                    var last = frame(name), still = 0
+                    let deadline = Date().addingTimeInterval(10)
+                    while still < 4, Date() < deadline {
+                        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+                        let now = frame(name)
+                        still = now != nil && now == last ? still + 1 : 0
+                        last = now
+                    }
+                    return still < 4 ? nil : last
+                }
+                /// A real click on the row named `name`, `dy` points under its middle.
+                func click(_ name: String, dy: CGFloat, dx: CGFloat) {
+                    guard let frame = restingFrame(name), let screen = NSScreen.screens.first else {
+                        return Check.expectTrue(false, "no \(name) to click")
+                    }
+                    let point = window.convertPoint(fromScreen: NSPoint(x: frame.minX + frame.width * dx,
+                                                                        y: screen.frame.maxY - frame.midY - dy))
+                    for type in [NSEvent.EventType.leftMouseDown, .leftMouseUp] {
+                        guard let event = NSEvent.mouseEvent(with: type, location: point, modifierFlags: [],
+                                                             timestamp: ProcessInfo.processInfo.systemUptime,
+                                                             windowNumber: window.windowNumber, context: nil,
+                                                             eventNumber: 0, clickCount: 1, pressure: 1) else { continue }
+                        window.sendEvent(event)
+                        RunLoop.main.run(until: Date().addingTimeInterval(0.05))
+                    }
+                    RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+                }
+                // Its top edge, its middle and its bottom edge.
+                let places: [(dy: CGFloat, dx: CGFloat)] = [(-16, 0.2), (0, 0.5), (16, 0.9)]
+                window.setContentSize(NSSize(width: 1300, height: 800))
+                for section in PopoverSection.allCases {
+                    let target: MainSection = [.live: .live, .today: .history, .companies: .connections,
+                                               .blocked: .ads, .connection: .network][section]!
+                    for (dy, dx) in places {
+                        main.show(.settings)
+                        main.appearance.pickPopover(section, in: model)
+                        RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                        click(L("Settings for %@", target.title), dy: dy, dx: dx)
+                        Check.expectEqual(main.section, target, "Settings for \(target.title) didn't answer a click \(Int(dy)) points from its middle")
+                    }
+                }
+                // General's rows are the same.
+                main.appearance.page = .general
+                for (dy, dx) in places {
+                    main.show(.settings)
+                    RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                    click(MainSection.history.title, dy: dy, dx: dx)
+                    Check.expectEqual(main.section, .history, "General's Usage History didn't answer a click \(Int(dy)) points from its middle")
+                }
+            } }
             // Appearance and General in the toolbar, as every section's
             // switch is: over the page, a click on General did nothing (#946).
             if code == Localization.source { Check.test("Settings' toolbar switch shows General, then Appearance") {

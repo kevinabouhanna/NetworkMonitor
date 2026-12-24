@@ -765,7 +765,7 @@ struct PopoverViewSections: View {
                     }
                     .contentShape(Rectangle())
                 }
-                .buttonStyle(.plain)
+                .wholeRow()
                 .help(L("Open the settings for %@", target.title))
             }
         }

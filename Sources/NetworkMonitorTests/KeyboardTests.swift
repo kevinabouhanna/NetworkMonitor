@@ -538,9 +538,16 @@ func runKeyboardTests() {
         Check.test("⌘F opens search, Escape clears it then closes it, and focus goes back where it was") {
             main.show(.history)
             settle(0.8)
-            window.makeFirstResponder(nil)
-            for _ in 0..<3 { KeyboardTour.press(.tab, in: window, settle: 0.05) }
-            let before = KeyboardTour.focused(in: window)
+            // On a busy Mac the window can take longer to be ready for Tab (#1031).
+            var before = KeyboardTour.focused(in: window)
+            for _ in 0..<5 {
+                window.makeFirstResponder(nil)
+                for _ in 0..<3 { KeyboardTour.press(.tab, in: window, settle: 0.05) }
+                before = KeyboardTour.focused(in: window)
+                if before != nil { break }
+                settle(0.5)
+            }
+            Check.expectTrue(before != nil, "Tab reached nothing in Usage History")
             main.beginSearch()
             settle(0.8)
             let search = main.history.search
