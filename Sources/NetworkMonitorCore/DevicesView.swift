@@ -72,25 +72,16 @@ struct DevicesView: View {
 
     private func split(_ report: HomeReport) -> some View {
         let most = max(1, report.devices.map(\.blocked).max() ?? 1)
-        return HStack(spacing: 0) {
-            ScrollView(.vertical) {
-                LazyVStack(spacing: 2) {
-                    ForEach(report.devices) { device in
-                        DeviceRow(device: device, most: most, isChosen: device.id == home.chosen) { home.chosen = device.id }
-                    }
-                }
-                .padding(10)
-            }
-            .frame(minWidth: DevicesMetrics.listWidth, maxWidth: DevicesMetrics.listMaxWidth)
-            .accessibilityElement(children: .contain)
-            .accessibilityLabel(L("Devices"))
+        return GeometryReader { space in HStack(spacing: 0) {
+            DeviceList(home: home, devices: report.devices, most: most)
+                .frame(width: DevicesMetrics.list(of: space.size.width))
             Divider()
             if let device = report.devices.first(where: { $0.id == home.chosen }) ?? report.devices.first {
                 DeviceDay(device: device)
                     .id(device.id)
-                    .frame(minWidth: DevicesMetrics.dayWidth, maxWidth: .infinity)
+                    .frame(maxWidth: .infinity)
             }
-        }
+        } }
     }
 }
 
@@ -99,6 +90,8 @@ enum DevicesMetrics {
     static let listMaxWidth: CGFloat = 420
     static let dayWidth: CGFloat = 330
     static let minWidth: CGFloat = listWidth + dayWidth
+    /// The list's share of the page; the day has the rest.
+    static func list(of width: CGFloat) -> CGFloat { min(listMaxWidth, max(listWidth, width * 0.38)) }
     /// The longest a device's list of sites is drawn.
     static let mostSites = 300
 }
@@ -128,10 +121,49 @@ enum DevicesText {
     }
 }
 
+/// The devices, one stop for Tab (#546): ↑ and ↓ choose, as in the sidebar.
+private struct DeviceList: View {
+    @ObservedObject var home: HomeServerController
+    let devices: [HomeDevice]
+    let most: Int
+    /// A property wrapper, not a macro like `@State`.
+    @FocusState private var isFocused: Bool
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.vertical) {
+                LazyVStack(spacing: 2) {
+                    ForEach(devices) { device in
+                        DeviceRow(device: device, most: most, isChosen: device.id == home.chosen,
+                                  isMarked: isFocused && device.id == home.chosen) { home.chosen = device.id }
+                    }
+                }
+                .padding(10)
+            }
+            .focusable()
+            .focused($isFocused)
+            .modifier(NoFocusRing())
+            .onMoveCommand { direction in
+                let index = devices.firstIndex { $0.id == home.chosen } ?? 0
+                switch direction {
+                case .down: home.chosen = devices[min(index + 1, devices.count - 1)].id
+                case .up:   home.chosen = devices[max(index - 1, 0)].id
+                default:    return
+                }
+                if let chosen = home.chosen { proxy.scrollTo(chosen) }
+            }
+            .accessibilityLabel(L("Devices"))
+            .accessibilityValue(devices.first { $0.id == home.chosen }?.name ?? "")
+        }
+    }
+}
+
 private struct DeviceRow: View {
     let device: HomeDevice
     let most: Int
     let isChosen: Bool
+    /// The keyboard is on the list, and this is its row.
+    let isMarked: Bool
     let onChoose: () -> Void
 
     var body: some View {
@@ -153,16 +185,21 @@ private struct DeviceRow: View {
                     }
                     .frame(height: 4)
                 }
+                // One width, so every bar is drawn to the same scale.
                 Text(device.blocked.formatted())
                     .font(.system(size: 13, weight: .semibold))
                     .monospacedDigit()
+                    .lineLimit(1)
+                    .frame(width: 52, alignment: .trailing)
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 7)
             .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(isChosen ? 0.08 : 0)))
+            .modifier(CursorMark(isOn: isMarked))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .focusable(false)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(device.name)
         .accessibilityValue(L("%@ blocked of %@ lookups", device.blocked.formatted(), device.lookups.formatted()))
@@ -367,6 +404,13 @@ final class DevicesForm: ObservableObject {
     var isFilled: Bool { ![address, user, password].contains { $0.trimmingCharacters(in: .whitespaces).isEmpty } }
 }
 
+/// The three fields, one width, read from the left.
+private struct ConnectField: ViewModifier {
+    func body(content: Content) -> some View {
+        content.multilineTextAlignment(.leading).frame(width: 300)
+    }
+}
+
 /// The first time: what it's for, and connecting to a server that's running.
 private struct DevicesConnectPage: View {
     @ObservedObject var home: HomeServerController
@@ -387,10 +431,25 @@ private struct DevicesConnectPage: View {
                 .padding(.horizontal, 20)
                 Form {
                     Section {
-                        TextField(L("Address"), text: $form.address, prompt: Text(verbatim: "192.168.1.20:3000"))
-                        TextField(L("User name"), text: $form.user)
-                        SecureField(L("Password"), text: $form.password)
-                            .onSubmit(connect)
+                        LabeledContent(L("Address")) {
+                            TextField(L("Address"), text: $form.address, prompt: Text(verbatim: "192.168.1.20:3000"))
+                                .labelsHidden()
+                                .accessibilityLabel(L("Address"))
+                                .modifier(ConnectField())
+                        }
+                        LabeledContent(L("User name")) {
+                            TextField(L("User name"), text: $form.user, prompt: Text(verbatim: ""))
+                                .labelsHidden()
+                                .accessibilityLabel(L("User name"))
+                                .modifier(ConnectField())
+                        }
+                        LabeledContent(L("Password")) {
+                            SecureField(L("Password"), text: $form.password, prompt: Text(verbatim: ""))
+                                .labelsHidden()
+                                .accessibilityLabel(L("Password"))
+                                .modifier(ConnectField())
+                                .onSubmit(connect)
+                        }
                     } header: {
                         Text(L("Connect to AdGuard Home"))
                     } footer: {

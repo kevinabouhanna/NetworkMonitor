@@ -10,7 +10,7 @@ func runFeatureTests() {
     func remove(_ url: URL) {
         for suffix in ["", "-wal", "-shm"] { try? FileManager.default.removeItem(atPath: url.path + suffix) }
     }
-    /// Every mix of the four, as the ones that are off.
+    /// Every mix of them, as the ones that are off.
     let mixes: [Set<Feature>] = (0..<(1 << Feature.allCases.count)).map { bits in
         Set(Feature.allCases.enumerated().filter { bits & (1 << $0.offset) != 0 }.map(\.element))
     }

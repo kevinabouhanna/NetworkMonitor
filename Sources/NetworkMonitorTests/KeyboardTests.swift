@@ -173,6 +173,17 @@ func runKeyboardTests() {
             }
         }
 
+        // Devices, connected and not (#1062): the list one stop.
+        for (name, show) in homePreviews() {
+            Check.test("the main window › Devices, \(name): each stop named, once, every control reached (#1062)") {
+                main.show(.devices)
+                show(model.homeServer)
+                defer { model.homeServer.showForPictures(.notConnected) }
+                settle(0.8)
+                expectNoProblems(window, "Devices, \(name)")
+            }
+        }
+
         Check.test("a feature switched off: its page, its settings and General, every control reached (#1045)") {
             model.setFeature(.connections, false)
             defer { model.setFeature(.connections, true) }

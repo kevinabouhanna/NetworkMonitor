@@ -101,7 +101,8 @@
           "plist_keys": [
             "NSLocationUsageDescription",
             "NSLocationWhenInUseUsageDescription",
-            "NSLocationAlwaysAndWhenInUseUsageDescription"
+            "NSLocationAlwaysAndWhenInUseUsageDescription",
+            "NSLocalNetworkUsageDescription"
           ]
         }
       }

@@ -276,8 +276,8 @@ and what's left, and tells you at 80% and at the limit (#1012). See
 
 ## The main window
 
-One window with a sidebar: **Live**, **Usage History**, **Connections**, **Ads and Trackers**
-and **Network**, in the popover's order, with **Settings** pinned at the bottom. Hide the sidebar
+One window with a sidebar: **Live**, **Usage History**, **Connections**, **Ads and Trackers**,
+**Devices** and **Network**, in the popover's order, with **Settings** pinned at the bottom. Hide the sidebar
 with its button or **View › Hide Sidebar** (⌃⌘S). When a new version is out, a card above
 **Settings** offers it, or says it's about to install, or that it did
 ([Update](installing.md#update)).
@@ -303,6 +303,7 @@ each row from edge to edge, its control at the right.
 | **Usage History** | The period's use by network type, then its apps, networks or sessions · Export CSV… | Keep history for · Clear History… |
 | **Connections** | Who your apps talked to, on a list and a map, or what was blocked · Rules: every rule you've made, with what each did | Website names, Turn On… while they're off · Let apps connect · Your rules: Show Rules…, Import… and Export… · Encrypt lookups · Opens with List, Both or Map · Where the names come from, and Update them monthly |
 | **Ads and Trackers** | Overview: the period, a chart, sites or apps · Log: each connection as the filter decides it · Rules: your own, with what each did | Block ads and trackers · Update the lists weekly · Your rules: Show Rules…, Import… and Export… · Lists |
+| **[Devices](devices.md)** | Every device at home, what it looks up and what was blocked, once you've connected a home server (#1062) | The home server's address, user name and version · Disconnect |
 | **Network** | The connection you're on · Save data on this network, and what it's detected as Right now · Data limit for this network: what's used and left, the limit and the day it starts again · Traffic through a proxy or VPN, counted for each app ([how](accuracy-and-battery.md#through-a-proxy-or-a-vpn)) · While saving data: what's paused and what can't be paused | Look up the internet address |
 
 ## Settings
@@ -364,8 +365,8 @@ on every step (#1003).
 
 ### Turning a feature off
 
-Usage History, Connections, Ads and Trackers and Network each have a switch, in **Features**
-in Settings › General and in setup (#1045). Live is always on. A feature that's off leaves the
+Usage History, Connections, Ads and Trackers, Devices and Network each have a switch, in
+**Features** in Settings › General (#1045), and all but Devices in setup. Live is always on. A feature that's off leaves the
 popover, the menu bar, the Dock icon and the right-click menu. In the sidebar it stays, in gray
 and marked **Off**; its page has **Turn On**, and its settings are still behind the gear.
 
@@ -377,6 +378,7 @@ its history, rules, lists and settings are as they were.
 | **Usage History** | Recording how much each app and network used. [Data limits](hotspot-mode.md#a-data-limit) wait too, as they count from it |
 | **Connections** | Recording which servers your apps talk to and what comes in. Your blocking rules, Ask Me and Block Everything pause |
 | **Ads and Trackers** | Blocking ads and trackers, Enhanced ad blocking included, and downloading lists |
+| **Devices** | Asking your home server. The server goes on blocking for your home |
 | **Network** | Saving data on hotspots, put back as when you leave one, and data limits |
 
 The content filter runs only while something that's on needs it: Ads and Trackers, Connections,

@@ -86,9 +86,12 @@ public final class HomeServerController: ObservableObject {
     private let make: MakeBlocker
     private let interval: TimeInterval
     /// The network the Mac is on, by its router's identity; nil offline.
-    var network: () -> String? = { nil }
+    public var network: () -> String? = { nil }
     private var connection: (blocker: HomeBlocker, reader: HomeReader)?
     private var work: Task<Void, Never>?
+    /// Readings with no answer in a row. One alone is a moment's trouble, on
+    /// the Mac's side as often as the server's, and not worth an alarm.
+    private var misses = 0
     private var isShown = false
     private var isOn = true
 
@@ -208,9 +211,17 @@ public final class HomeServerController: ObservableObject {
             while !Task.isCancelled {
                 guard let pause = self?.interval else { return }
                 await self?.read()
+                // A wrong password asked again and again locks the sign-in for
+                // everyone, the server's own page included.
+                if self?.waitsForTryAgain != false { return }
                 try? await Task.sleep(nanoseconds: UInt64(pause * 1e9))
             }
         }
+    }
+
+    private var waitsForTryAgain: Bool {
+        if case .failing(let error, _) = state { return error == .wrongPassword || error == .tooManyTries }
+        return false
     }
 
     /// Whether the password may go to that address from here. Over http it's
@@ -243,6 +254,7 @@ public final class HomeServerController: ObservableObject {
             let keepsLog = try await connection.blocker.keepsLog()
             let report = try await connection.reader.read()
             try Task.checkCancellation()
+            misses = 0
             if status != self.status { self.status = status }
             if logIsOff == keepsLog { logIsOff = !keepsLog }
             if report != self.report { self.report = report }
@@ -252,7 +264,10 @@ public final class HomeServerController: ObservableObject {
                 showsWayBack = false
             }
         } catch let error as HomeError {
-            if !Task.isCancelled { fail(error) }
+            guard !Task.isCancelled else { return }
+            misses += 1
+            if error == .noAnswer, state == .connected, misses < 2 { return }
+            fail(error)
         } catch {}
     }
 

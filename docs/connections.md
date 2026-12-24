@@ -92,7 +92,7 @@ which names it.
   say. **Notify me when a new device reaches this Mac**, in Connections' settings, turns the
   notification off; the line stays.
 - **A device goes by its address.** Asking it for its name needs macOS's Local Network
-  permission, which NetworkMonitor never asks for. A device can show at two addresses, one
+  permission, which NetworkMonitor asks for only for a [home server](devices.md). A device can show at two addresses, one
   of them IPv6. Most IPv6 addresses change every day, so a device at one of those is said to
   be new once for each app, not once for each device.
 - **What it can't tell.** Who started a connection is recorded from the version that brought

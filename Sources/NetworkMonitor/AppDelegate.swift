@@ -253,6 +253,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             }
         case "live":        showLive()
         case "history":     showHistory()
+        case "devices":     show(section: .devices)
         case "network":     showNetwork()
         case "about":       showAbout()
         case "welcome":     showWelcome()
