@@ -3,8 +3,8 @@
 **Milestone:** Phase 8: Your data outside the app · **Status:** Later
 
 **Goal:** NetworkMonitor's numbers where people already are: on the desktop, in Terminal, or
-asked in plain words, or for the whole network from the router. The widget is done, data used
-in the menu bar is done, the iPhone app has a phase of its own (Phase 9), and the other three are
+asked in plain words. The widget is done, data used
+in the menu bar is done, the iPhone app has a phase of its own (Phase 9), so does the whole home (Phase 10), and the other two are
 ideas, each starting by deciding who it's for and what it should do.
 
 ## The plans
@@ -24,10 +24,9 @@ ideas, each starting by deciding who it's for and what it should do.
   whether it only reads or can block too.
 - **Ask an AI about what the network is doing** (#308): for Kevin with his own agent (an MCP
   server, the cheapest), or for every user (on-device, or a key of their own).
-- **NetworkMonitor on the router** (#820), research: Kevin's idea of the app's data and ad
-  blocking for every device on the network, Pi-hole-style. First what it could run on, what it
-  could see, what exists already and what it would cost; if it goes ahead, it becomes a phase
-  of its own.
+- **NetworkMonitor on the router** (#820), research, done on 24 Dec 2026: a free blocker on a computer
+  at home, or on a router with OpenWrt, with the Mac app as its screen. It goes ahead as
+  [Phase 10](10-whole-home.md).
 - **A NetworkMonitor app for iPhone, starting with the hotspot** (#958), research, done on 23 Dec
   2026. Apple gives apps no tool to see, count or limit the hotspot; an unofficial counter might
   add the data of the phone and of other devices, untested on a real iPhone. Kevin chose the Mac
