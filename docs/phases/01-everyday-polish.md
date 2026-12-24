@@ -7,6 +7,12 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
 
 ## The plans
 
+Next, waiting for Kevin's choices in its mockup: **turn off the features you don't use** (#1045), Kevin on
+24 Dec 2026: "maybe some users don't want ad blocking because they already have an ad blocking
+application … I don't want to feel really intrusive." One switch each for Usage History, Connections,
+Ads and Trackers and Network; off stops the work behind it and keeps what it saved. Setup asks the
+same question first, with no extra step, and then only for the permissions those picks can use.
+
 Next, from going through 1.41.0 as a new user: **a clearer third step, menu bar spacing and site
 names** (#1041): each needs a check or Kevin's choice first.
 

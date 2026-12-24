@@ -19,6 +19,7 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 | Order | Plan | Phase |
 |---|---|---|
 | 2 | #1041 After the first five minutes: a clearer third step, menu bar spacing and site names | [Phase 1: Everyday polish](01-everyday-polish.md) |
+| 2.5 | #1045 Turn off the features you don't use, in Settings and in setup | [Phase 1: Everyday polish](01-everyday-polish.md) |
 
 ## Later
 
