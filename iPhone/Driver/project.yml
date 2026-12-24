@@ -1,0 +1,31 @@
+# Drives a real iPhone over its cable for the counting test (#1036): it downloads a known amount over
+# mobile data, then reads the phone's counters and what its Settings say. Only Settings and Data Test
+# are ever opened. Scripts/iphone-drive.sh makes the Xcode project from this file and runs it.
+name: PhoneDriver
+options:
+  deploymentTarget:
+    iOS: 18.0
+settings:
+  base:
+    DEVELOPMENT_TEAM: GRQKG7M8CL
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: Apple Development
+    PROVISIONING_PROFILE_SPECIFIER: NetworkMonitor Phone Driver Development
+    SWIFT_VERSION: "5.0"
+targets:
+  PhoneDriver:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Tests, ../../Sources/MobileData]
+    settings:
+      base:
+        TARGETED_DEVICE_FAMILY: "1"
+        PRODUCT_BUNDLE_IDENTIFIER: com.kevinabouhanna.NetworkMonitor.PhoneDriver.UITests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  PhoneDriver:
+    build:
+      targets:
+        PhoneDriver: [test]
+    test:
+      targets: [PhoneDriver]
