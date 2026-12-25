@@ -1701,3 +1701,4 @@
 "Waiting for a device to ask…" = "正在等待设备发出查询…";
 "What was downloaded isn't what AdGuard Home's makers published, so it wasn't installed. Try again, on another network if you can." = "下载到的文件与 AdGuard Home 开发者发布的不一致，因此没有安装。请重试，如果可以，请换一个网络。";
 "“%@” is using it: %@ lookups today" = "“%@”正在使用它：今天查询了 %@ 次";
+"Back to the choices" = "返回选择";

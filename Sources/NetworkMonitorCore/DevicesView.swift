@@ -35,6 +35,9 @@ struct DevicesView: View {
                 if report.devices.isEmpty {
                     DevicesMessage(symbol: "house", title: L("No device has asked it yet today"),
                                    text: L("Devices show here once your router, or the device itself, uses the home server for DNS."))
+                        .overlay(alignment: .bottom) {
+                            if home.isOwn { Button(L("Show the Steps")) { home.showGuide(true) }.padding(.bottom, 40) }
+                        }
                 } else {
                     split(report)
                 }
@@ -634,6 +637,7 @@ struct DevicesConnectPage: View {
                 }
                 HStack(spacing: 10) {
                     Button(L("Back")) { home.first = .choice }.disabled(isConnecting)
+                        .accessibilityLabel(L("Back to the choices"))
                     Spacer(minLength: 0)
                     if isConnecting {
                         ProgressView().controlSize(.small).accessibilityLabel(L("Connecting"))
@@ -771,7 +775,7 @@ struct DevicesSettingsPane: View {
                     }
                 } else {
                     LabeledContent(L("Not connected")) {
-                        Button(L("Connect…"), action: onOpen)
+                        Button(L("Set Up…"), action: onOpen)
                     }
                 }
             } header: {

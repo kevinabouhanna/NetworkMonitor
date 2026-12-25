@@ -138,6 +138,7 @@ struct HomeSetupPage: View {
                     Button(L("Done")) { home.showGuide(false) }.buttonStyle(.borderedProminent)
                 } else {
                     Button(L("Back")) { home.first = .choice }.disabled(setup.isBusy)
+                        .accessibilityLabel(L("Back to the choices"))
                 }
             }
         }
@@ -163,10 +164,18 @@ struct HomeSetupPage: View {
                 Button(L("Open System Settings")) { HelperService.openSystemSettings() }
             }
             .font(.system(size: 12))
-        case .downloading: ProgressView(L("Downloading AdGuard Home…")).controlSize(.small)
-        case .installing:  ProgressView(L("Installing and starting it…")).controlSize(.small)
+        case .downloading: working(L("Downloading AdGuard Home…"))
+        case .installing:  working(L("Installing and starting it…"))
         case .failed(let failure): HomeSetupTrouble(failure: failure)
         }
+    }
+
+    private func working(_ text: String) -> some View {
+        HStack(spacing: 8) {
+            ProgressView().controlSize(.small).accessibilityHidden(true)
+            Text(text).font(.system(size: 12))
+        }
+        .padding(.leading, 54)
     }
 
     private var trying: some View {
