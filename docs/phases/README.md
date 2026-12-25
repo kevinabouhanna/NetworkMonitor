@@ -10,14 +10,13 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 | Order | Plan | Phase |
 |---|---|---|
 | 3 | #606 Keep the tooling and the plan in order | [Phase 5: Releases people check first](05-releases.md) |
-| 5.3 | #1064 Set up home blocking on a Mac that stays on | [Phase 10: The whole home](10-whole-home.md) |
+| 5.4 | #1065 Set up home blocking on a Linux PC | [Phase 10: The whole home](10-whole-home.md) |
 | 9 | #539 Short videos of features on their docs pages | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
 
 ## Later
 
 | Order | Plan | Phase |
 |---|---|---|
-| 5.4 | #1065 Set up home blocking on a Linux PC | [Phase 10: The whole home](10-whole-home.md) |
 | 5.45 | #1066 Kevin's whole home uses the server | [Phase 10: The whole home](10-whole-home.md) |
 | 5.5 | #1067 Pi-hole in the Devices section | [Phase 10: The whole home](10-whole-home.md) |
 | 5.6 | #1068 Routers with OpenWrt: home blocking, and data used by each device | [Phase 10: The whole home](10-whole-home.md) |
