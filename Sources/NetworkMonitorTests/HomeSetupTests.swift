@@ -45,6 +45,7 @@ private final class PretendMac {
         HomeProgram(root: root, system: .init(
             run: { [unowned self] program, arguments, input in
                 guard program == "/bin/launchctl" else { return Self.run(program, arguments, input) }
+                if arguments[0] == "print" { return (113, "") }
                 launchd.append(arguments)
                 return (arguments[0] == "bootstrap" && !starts ? 5 : 0, "")
             },

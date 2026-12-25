@@ -168,7 +168,12 @@ public struct HomeProgram {
         throw Problem.failed("launchd didn't start it")
     }
 
-    private func stop() { _ = launchctl("bootout", "system/\(Self.label)") }
+    /// Until it's gone: launchd says so before the program has ended, and it
+    /// still holds the port then.
+    private func stop() {
+        _ = launchctl("bootout", "system/\(Self.label)")
+        for _ in 0..<20 where launchctl("print", "system/\(Self.label)") == 0 { system.wait(0.5) }
+    }
 
     private func launchctl(_ arguments: String...) -> Int32 { system.run("/bin/launchctl", arguments, Data()).status }
 
@@ -301,7 +306,9 @@ public struct HomeProgram {
 public extension HomeProgram.System {
     static func real(run: @escaping (String, [String], Data) -> (status: Int32, output: String)) -> Self {
         Self(run: run,
-             isLookupPortFree: { [AF_INET, AF_INET6].allSatisfy { HomePort.isFree(53, family: $0, kind: SOCK_DGRAM) } },
+             isLookupPortFree: {
+                 [AF_INET, AF_INET6].allSatisfy { family in [SOCK_DGRAM, SOCK_STREAM].allSatisfy { HomePort.isFree(53, family: family, kind: $0) } }
+             },
              freePagePort: { (47053..<47073).first { HomePort.isFree($0, family: AF_INET, kind: SOCK_STREAM) } },
              give: { path in
                  guard let nobody = getpwnam(HomeProgram.account) else { return false }
@@ -318,6 +325,9 @@ enum HomePort {
         let socket = Darwin.socket(family, kind, 0)
         guard socket >= 0 else { return true }
         defer { close(socket) }
+        // Connections that ended a moment ago don't count; one that listens does.
+        var ended: Int32 = 1
+        if kind == SOCK_STREAM { setsockopt(socket, SOL_SOCKET, SO_REUSEADDR, &ended, socklen_t(MemoryLayout<Int32>.size)) }
         if family == AF_INET6 {
             var only: Int32 = 1
             setsockopt(socket, IPPROTO_IPV6, IPV6_V6ONLY, &only, socklen_t(MemoryLayout<Int32>.size))
