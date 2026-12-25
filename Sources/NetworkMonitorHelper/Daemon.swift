@@ -1,4 +1,5 @@
 import Foundation
+import HomeServer
 import LowDataMode
 
 /// The helper as a launch daemon the app registers with `SMAppService` (#131),
@@ -53,6 +54,16 @@ final class Daemon: NSObject, NSXPCListenerDelegate, HelperXPCInterface {
         }
     }
 
+    func installHome(_ archive: Data, reply: @escaping (Int32, String) -> Void) {
+        guard archive.count <= HomeRelease.mostBytes else { return reply(HomeProgram.Problem.wrongDownload.status, "too big") }
+        queue.async {
+            self.idleExit?.cancel()
+            let (status, output) = Self.runVerb("home-install", input: archive)
+            reply(status, output)
+            self.scheduleIdleExit()
+        }
+    }
+
     /// Asked every second while there's traffic to place, so it only puts off
     /// quitting while this is still the program in the app: after an update the
     /// new one has to get its turn.
@@ -97,7 +108,7 @@ final class Daemon: NSObject, NSXPCListenerDelegate, HelperXPCInterface {
     }
 
     /// This binary, with the one verb, as `sudo` used to run it.
-    static func runVerb(_ verb: String) -> (Int32, String) {
+    static func runVerb(_ verb: String, input: Data? = nil) -> (Int32, String) {
         guard let executable = Bundle.main.executableURL else { return (70, "no executable") }
         let task = Process()
         task.executableURL = executable
@@ -105,7 +116,10 @@ final class Daemon: NSObject, NSXPCListenerDelegate, HelperXPCInterface {
         let output = Pipe(), errors = Pipe()
         task.standardOutput = output
         task.standardError = errors
+        let source = Pipe()
+        if input != nil { task.standardInput = source }
         do { try task.run() } catch { return (70, error.localizedDescription) }
+        if let input { source.fill(with: input) }
         let printed = output.fileHandleForReading.readDataToEndOfFile()
         let complaint = errors.fileHandleForReading.readDataToEndOfFile()
         task.waitUntilExit()

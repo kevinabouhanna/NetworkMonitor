@@ -184,8 +184,11 @@ sequenceDiagram
 | `constrain` / `unconstrain` | 在承载流量的网络接口上打开或关闭低数据模式，接口由它自己选择 | NetworkMonitor，通过 XPC |
 | `self-heal` | 如果 `/Applications/NetworkMonitor.app` 不在了，就撤销所有更改并删除自己 | launchd，以 root 身份 |
 | `uninstall` | 撤销所有更改并删除自己 | NetworkMonitor 的卸载功能，通过 XPC |
+| `home-remove` | 停止并删除这台 Mac 上的[家庭服务器](devices.md#在这台-mac-上设置)（#1064） | NetworkMonitor，通过 XPC |
 
 守护进程还会回答一个不属于指令、也不改变任何东西的问题：`udpUsage`，即每个 UDP 套接字在你自己的网络中传输了多少字节（#753）。它同样不带参数。在应用询问期间，它运行 `/usr/sbin/tcpdump`，使用编译在程序中的过滤条件，只匹配两个私有地址之间的 UDP，并按套接字累加大小；地址和内容不会离开它，互联网流量不会到达它。它在最后一次询问的两分钟后停止，并且会在守护进程退出之前停止。
+
+它还接收一样东西：`installHome`，即 AdGuard Home 的下载文件（#1064）。它会用编译在程序中的校验和检查文件，拒绝其他任何文件，所以无法通过它安装别的东西。安装位置、运行方式和设置也都编译在程序中。
 
 <strong>不打开热点模式时</strong>（#848）。这项统计本身就值得拥有，能让总量更准确，所以在热点模式关闭时，“网络”页面有一个 <strong>后台辅助程序</strong> 部分：辅助程序未打开时显示 <strong>允许辅助程序…</strong>，macOS 等你打开它时显示 <strong>打开系统设置</strong>，打开后显示 <strong>已打开</strong>。它和热点模式的 <strong>允许…</strong> 是同一次注册、同一次批准，之后再打开热点模式也不会再询问。只有守护进程会统计这类流量，所以这个部分，以及弹出窗口中“总量可能包含你自己网络中的流量”的提示（[统计准确性与耗电量](accuracy-and-battery.md#统计的是互联网流量不是你自己的网络)），只出现在能运行它的副本中：放在“应用程序”文件夹中的正式版本。
 

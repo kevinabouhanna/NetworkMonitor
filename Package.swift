@@ -76,7 +76,7 @@ let package = Package(
         ),
         .executableTarget(
             name: "NetworkMonitorHelper",
-            dependencies: ["HostsFile", "LowDataMode", "PacketUsage"],
+            dependencies: ["HostsFile", "LowDataMode", "PacketUsage", "HomeServer"],
             path: "Sources/NetworkMonitorHelper"
         ),
         // Where a server is and whose network it belongs to, from DB-IP's data
@@ -93,8 +93,9 @@ let package = Package(
             path: "Sources/FilterProtocol"
         ),
         // The blocker that answers for the whole home (#1062): its address, what
-        // it's asked, and its log added up into each device's day. Pure
-        // Foundation.
+        // it's asked, its log added up into each device's day, and putting it on
+        // this Mac, which the root helper does (#1064). Foundation and the
+        // system's crypto.
         .target(
             name: "HomeServer",
             path: "Sources/HomeServer"

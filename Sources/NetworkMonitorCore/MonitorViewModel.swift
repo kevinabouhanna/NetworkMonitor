@@ -3,6 +3,7 @@ import BrowserBridge
 import Combine
 import FilterProtocol
 import FirewallPolicy
+import HomeServer
 import ServerDirectory
 import Foundation
 import SwiftUI
@@ -1280,6 +1281,8 @@ public final class MonitorViewModel: ObservableObject {
     ///
     /// The caller quits afterwards.
     public func uninstall() -> HelperInstaller.Outcome {
+        // The home server while the helper is still here to take it away (#1064).
+        if HomeProgram.isInstalled, !homeServer.setup.tools.remove() { return .failed(HomeCopy.setup(.notRemoved)) }
         let helper = HelperInstaller.uninstall()
         guard helper == .done else { return helper }
 

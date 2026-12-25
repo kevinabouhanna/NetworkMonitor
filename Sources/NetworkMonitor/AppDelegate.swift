@@ -1394,6 +1394,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         confirm.alertStyle = .warning
         confirm.messageText = L("Uninstall NetworkMonitor?")
         confirm.informativeText = L("Every setting it changed is put back, its helper is removed, your usage history is deleted, and the app is moved to the Trash.")
+        if model.homeServer.isOwn {
+            confirm.informativeText += "\n\n" + L("The home server on this Mac goes too. Set your router back first, or websites stop opening on the devices that use it.")
+        }
         confirm.addButton(withTitle: L("Uninstall"))
         confirm.addButton(withTitle: L("Cancel"))
         guard confirm.runModal() == .alertFirstButtonReturn else { return }

@@ -38,6 +38,8 @@ NetworkMonitor 只测量传输了多少数据，从不查看数据的内容。�
 
 - <strong>你的家庭服务器，只在你连接之后</strong>（#1062）：[设备](devices.md)显示在屏幕上时，应用会用你的用户名和密码，向你输入地址的那台 AdGuard Home 询问它的状态、已命名的设备和今天的查询。只询问这一个地址；没有 https 时，只在家中、在你连接它时所在的网络上询问。答案只保存在内存中。当你在那里阻止、允许、命名或暂停时（#1063），它会把这项更改发送给服务器。
 
+- <strong>这台 Mac 上的家庭服务器，只在你设置之后</strong>（#1064）：<strong>安装</strong> 和 <strong>更新</strong> 会从 GitHub 下载 [AdGuard Home](devices.md#在这台-mac-上设置)，应用会像上面那样向它询问你家的状态。AdGuard Home 是一个独立的程序。它将你的设备查询的内容发送给 Cloudflare（以加密方式；如果没有应答，则以不加密方式发送到 1.1.1.1），并从 AdGuard 获取列表。它不会向任何人询问更新，移除它后这一切都会停止。
+
 没有分析，没有遥测，没有崩溃报告，也不需要账户。
 
 我们也考虑过其他网速测试服务，但都没有采用。其中一个会把每次测试结果连同测试者的 IP 地址作为开放数据公开发布。
@@ -55,7 +57,9 @@ NetworkMonitor 只测量传输了多少数据，从不查看数据的内容。�
 | “今天的流量”小组件使用的今天的数据，以及今天用得最多的应用的图标，仅在放出小组件时（#108） | `~/Library/Application Support/NetworkMonitor/Widgets/` |
 | 内容过滤器保存的你的规则和上述数据的副本 | 它自己的容器，macOS 移除内容过滤器时会一并移除 |
 | 辅助程序自己的撤销记录（仅在使用辅助程序时） | `/Library/Application Support/NetworkMonitor/` |
-| 你的设置 | 应用的偏好设置（`com.kevinabouhanna.NetworkMonitor`） |
+| 你的设置，以及家庭服务器的地址和用户名 | 应用的偏好设置（`com.kevinabouhanna.NetworkMonitor`） |
+| 家庭服务器的密码（#1062） | 你的登录钥匙串，名称为 *NetworkMonitor home server* |
+| AdGuard Home、它的设置，以及你的设备七天的查询记录，仅在你在这台 Mac 上设置它时（#1064） | `/Library/Application Support/NetworkMonitor/Home/` |
 
 网速测试在一个临时文件夹中进行，读取结果后会立即删除该文件夹。上一次的结果只保存在内存中，切换网络后就会丢弃。
 

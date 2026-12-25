@@ -47,9 +47,10 @@ public enum HelperDaemon {
 
     /// What may be asked over XPC: the verbs the sudoers rule granted, and
     /// `uninstall`, which the app's own Uninstall used to run with a password.
-    /// `self-heal` stays the hourly job's.
+    /// `self-heal` stays the hourly job's. `home-remove` takes the home server
+    /// away (#1064); putting it there has a method of its own, `installHome`.
     public static let verbs: Set<String> = ["status", "suppress", "restore", "constrain", "unconstrain",
-                                            "uninstall"]
+                                            "uninstall", "home-remove"]
 }
 
 /// What the daemon offers: one verb at a time, with no arguments, answered
@@ -61,4 +62,9 @@ public enum HelperDaemon {
     /// is looked at is compiled in. Only bytes per socket, never an address or
     /// a packet's contents.
     func udpUsage(reply: @escaping (Data) -> Void)
+    /// Puts AdGuard Home on this Mac, from this download, or renews the one
+    /// that's here (#1064). The only thing the helper is ever handed, and it's
+    /// used only if it's the published one, whose checksum is compiled in.
+    /// Answers as a verb does; what's printed is a `HomeProgram.Key`.
+    func installHome(_ archive: Data, reply: @escaping (Int32, String) -> Void)
 }

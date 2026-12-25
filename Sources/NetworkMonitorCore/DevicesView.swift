@@ -10,7 +10,7 @@ struct DevicesView: View {
 
     var body: some View {
         Group {
-            if home.isSetUp { day } else { DevicesConnectPage(home: home) }
+            if home.isSetUp { day } else { DevicesFirstPage(home: home) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -20,7 +20,10 @@ struct DevicesView: View {
             if case .failing(let error, let since) = home.state {
                 DevicesTrouble(home: home, error: error, since: since)
             }
-            if home.state == .away, home.report == nil {
+            if let now = home.movedTo { HomeMoved(home: home, now: now) }
+            if home.showsGuide {
+                HomeSetupPage(home: home, setup: home.setup)
+            } else if home.state == .away, home.report == nil {
                 DevicesMessage(symbol: "house", title: L("Your home server is on another network"),
                                text: L("Its devices show here when this Mac is back on the network you connected it on."))
             } else if home.logIsOff {
@@ -579,7 +582,7 @@ private struct ConnectField: ViewModifier {
 }
 
 /// The first time: what it's for, and connecting to a server that's running.
-private struct DevicesConnectPage: View {
+struct DevicesConnectPage: View {
     @ObservedObject var home: HomeServerController
     @StateObject private var form = DevicesForm()
 
@@ -588,10 +591,10 @@ private struct DevicesConnectPage: View {
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: 14) {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(L("See every device at home"))
+                    Text(L("Connect to AdGuard Home"))
                         .font(.system(size: 20, weight: .semibold))
                         .accessibilityAddTraits(.isHeader)
-                    Text(L("See what your phones, TVs and consoles look up, and what was blocked. It needs AdGuard Home, a free blocker, running on a computer at home that stays on."))
+                    Text(L("The one already running on a computer at home."))
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
@@ -617,8 +620,6 @@ private struct DevicesConnectPage: View {
                                 .modifier(ConnectField())
                                 .onSubmit(connect)
                         }
-                    } header: {
-                        Text(L("Connect to AdGuard Home"))
                     } footer: {
                         SettingsFootnote(L("The address and sign-in of its own page. The password is kept in this Mac's keychain. Without https, it crosses your home network unencrypted, so it's only ever sent on this network."))
                     }
@@ -632,7 +633,7 @@ private struct DevicesConnectPage: View {
                         .padding(.horizontal, 20)
                 }
                 HStack(spacing: 10) {
-                    Link(L("Get AdGuard Home"), destination: HomeCopy.adGuardHome)
+                    Button(L("Back")) { home.first = .choice }.disabled(isConnecting)
                     Spacer(minLength: 0)
                     if isConnecting {
                         ProgressView().controlSize(.small).accessibilityLabel(L("Connecting"))
@@ -659,7 +660,28 @@ private struct DevicesConnectPage: View {
 
 /// What went wrong, in plain words.
 enum HomeCopy {
-    static let adGuardHome = URL(string: "https://github.com/AdguardTeam/AdGuardHome#getting-started")!
+    /// What to change on the router, for this Mac's address.
+    static func routerSteps(_ address: String) -> [String] {
+        [L("Open your router's page and sign in."),
+         L("In its network or DHCP settings, reserve %@ for this Mac, so it always has it.", address),
+         L("Find DNS there, and write down what it says now."),
+         L("Put only %@. A second address lets devices go around it.", address),
+         L("Turn Wi-Fi off and on again on each device.")]
+    }
+
+    static func setup(_ failure: HomeSetup.Failure) -> String {
+        switch failure {
+        case .notThisCopy:         return L("Only NetworkMonitor as downloaded, in your Applications folder, can install it.")
+        case .helper(let message): return L("NetworkMonitor's helper couldn't be allowed: %@", message)
+        case .noDownload:          return L("AdGuard Home couldn't be downloaded. Check your connection, then try again.")
+        case .wrongDownload:       return L("What was downloaded isn't what AdGuard Home's makers published, so it wasn't installed. Try again, on another network if you can.")
+        case .portTaken:           return L("Something else on this Mac already answers lookups: Internet Sharing, or another blocker. Turn it off, then try again.")
+        case .notInstalled:        return L("AdGuard Home couldn't be installed. Try again in a few minutes.")
+        case .noAnswer:            return L("AdGuard Home was installed but doesn't answer. Try again.")
+        case .keychain:            return L("Its password couldn't be saved in this Mac's keychain. Unlock the keychain, then try again.")
+        case .notRemoved:          return L("It couldn't be removed. NetworkMonitor's helper has to be on, in System Settings › General › Login Items & Extensions.")
+        }
+    }
 
     /// How to set the router back, for whoever has no other way online.
     static var wayBack: [String] {
@@ -737,7 +759,7 @@ struct DevicesSettingsPane: View {
 
     var body: some View {
         Form {
-            Section {
+            if home.isOwn { OwnServerSection(home: home, setup: home.setup, onOpen: onOpen) } else { Section {
                 if let address = home.address {
                     LabeledContent(L("Address")) { Text(verbatim: address.shown).textSelection(.enabled) }
                     LabeledContent(L("User name")) { Text(verbatim: home.user) }
@@ -756,7 +778,7 @@ struct DevicesSettingsPane: View {
                 Text(L("Home server"))
             } footer: {
                 SettingsFootnote(L("Disconnecting changes nothing on the server: it goes on blocking for your home."))
-            }
+            } }
         }
         .settingsForm()
     }

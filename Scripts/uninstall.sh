@@ -84,6 +84,18 @@ if [ -e "$HELPER" ] || [ -e /etc/sudoers.d/networkmonitor ]; then
   fi
 fi
 
+# The home server the app put on this Mac (#1064): said first, as every device
+# at home that asks it stops finding names once it's gone.
+HOME_JOB="/Library/LaunchDaemons/com.kevinabouhanna.NetworkMonitor.home.plist"
+if [ -e "$HOME_JOB" ]; then
+  echo "==> Removing the home server (needs your password). Set your router's DNS back,"
+  echo "    or websites stop opening on the devices that use this Mac"
+  sudo launchctl bootout system/com.kevinabouhanna.NetworkMonitor.home 2>/dev/null || true
+  sudo rm -f "$HOME_JOB"
+  sudo rm -rf "/Library/Application Support/NetworkMonitor/Home"
+  sudo rmdir "/Library/Application Support/NetworkMonitor" 2>/dev/null || true
+fi
+
 echo "==> Removing the login item"
 # Only the app can withdraw its own SMAppService registration, and it must do
 # so while the bundle still exists — hence before the delete below.

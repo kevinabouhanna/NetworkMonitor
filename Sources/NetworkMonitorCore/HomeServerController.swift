@@ -103,6 +103,20 @@ public final class HomeServerController: ObservableObject {
     }
     @Published public var typedName = ""
     @Published public var serviceSearch = ""
+    /// What's shown before there's a server: which kind, then its own page.
+    public enum First: Equatable { case choice, connect, setUp }
+    @Published public var first = First.choice {
+        didSet { if first != oldValue { refusal = nil; setup.dismissFailure() } }
+    }
+    /// The steps after installing it on this Mac (#1064): one device, then the router.
+    @Published public private(set) var showsGuide = false
+    /// Where the home's devices were told to ask, on this Mac.
+    @Published public private(set) var toldAddress: String?
+    /// This Mac's address now, once it's no longer the one they were told.
+    @Published public private(set) var movedTo: String?
+    /// Whether Remove from This Mac… was pressed, and waits for a yes.
+    @Published public var asksToRemove = false
+    public let setup: HomeSetup
     /// Whether the steps to do without the server are open.
     @Published public var showsWayBack = false
 
@@ -110,6 +124,7 @@ public final class HomeServerController: ObservableObject {
     @Published public private(set) var user = ""
 
     static let addressKey = "homeServerAddress", userKey = "homeServerUser", networkKey = "homeServerNetwork"
+    static let toldKey = "homeServerToldAddress", toldNetworkKey = "homeServerToldNetwork", guideKey = "homeServerGuide"
     static let log = Logger(subsystem: "com.kevinabouhanna.NetworkMonitor", category: "home")
 
     public typealias MakeBlocker = (HomeAddress, _ user: String, _ password: String) -> HomeBlocker
@@ -123,6 +138,8 @@ public final class HomeServerController: ObservableObject {
     /// the main thread: what the app last settled on lags a change by seconds,
     /// and without that address two networks can look the same.
     public var network: () -> String? = { GatewayProbe.macAddress().map { "gw:\($0)" } }
+    /// This Mac's addresses at home, the likeliest first.
+    public var lan: () -> [String] = { HomeLAN.addresses() }
     private var connection: (blocker: HomeBlocker, reader: HomeReader)?
     private var work: Task<Void, Never>?
     /// Readings with no answer in a row. One alone is a moment's trouble, on
@@ -135,11 +152,14 @@ public final class HomeServerController: ObservableObject {
     private var isOn = true
 
     public init(defaults: UserDefaults = .standard, passwords: HomePasswordStore = HomeKeychain(), interval: TimeInterval = 10,
-                make: @escaping MakeBlocker = { AdGuardHome(address: $0, user: $1, password: $2) }) {
+                setup: HomeSetup = HomeSetup(), make: @escaping MakeBlocker = { AdGuardHome(address: $0, user: $1, password: $2) }) {
         self.defaults = defaults
         self.passwords = passwords
         self.interval = interval
+        self.setup = setup
         self.make = make
+        toldAddress = defaults.string(forKey: Self.toldKey)
+        showsGuide = defaults.bool(forKey: Self.guideKey)
         if let saved = defaults.string(forKey: Self.addressKey), case .success(let address) = HomeAddress.read(saved) {
             self.address = address
             user = defaults.string(forKey: Self.userKey) ?? ""
@@ -147,9 +167,79 @@ public final class HomeServerController: ObservableObject {
         } else {
             state = .notConnected
         }
+        setup.connect = { [weak self] in await self?.adopt($0) }
+        setup.forget = { [weak self] in self?.disconnect() }
     }
 
     public var isSetUp: Bool { address != nil }
+
+    // MARK: On this Mac (#1064)
+
+    /// Whether the server is the one the helper put on this Mac.
+    public var isOwn: Bool { address?.isThisMac == true && toldAddress != nil }
+
+    /// Another version than this NetworkMonitor comes with is on this Mac.
+    public var canUpdate: Bool {
+        guard isOwn, let version = status?.version else { return false }
+        return version.drop { $0 == "v" } != HomeRelease.version
+    }
+
+    /// The devices that asked it today, but for this Mac.
+    public var others: [HomeDevice] {
+        let own = Set(lan() + ["::1", toldAddress ?? ""])
+        return (report?.devices ?? []).filter { !own.contains($0.address) && !$0.address.hasPrefix("127.") }
+    }
+
+    /// Signs in to the server just installed, once it answers.
+    @MainActor private func adopt(_ key: HomeProgram.Key) async -> HomeSetup.Failure? {
+        guard case .success(let address) = HomeAddress.read(key.address) else { return .notInstalled }
+        let blocker = make(address, key.user, key.password)
+        let isNew = !isOwn
+        for _ in 0..<30 {
+            if let status = try? await blocker.status() {
+                let network = self.network, lan = self.lan
+                let here = await Task.detached { (network(), lan().first) }.value
+                work?.cancel()
+                connected(to: address, user: key.user, password: key.password, on: nil, blocker: blocker, status: status)
+                if refusal == .keychain { refusal = nil; return .keychain }
+                if isNew {
+                    tell(here.1, on: here.0)
+                    showGuide(true)
+                }
+                return nil
+            }
+            try? await Task.sleep(nanoseconds: UInt64(min(interval, 1) * 1e9))
+        }
+        return .noAnswer
+    }
+
+    /// The address the home's devices are told, and the network it's on.
+    private func tell(_ address: String?, on network: String?) {
+        toldAddress = address ?? ""
+        movedTo = nil
+        defaults.set(toldAddress, forKey: Self.toldKey)
+        defaults.set(network, forKey: Self.toldNetworkKey)
+    }
+
+    public func showGuide(_ shown: Bool) {
+        showsGuide = shown
+        defaults.set(shown, forKey: Self.guideKey)
+        // The steps name the address this Mac has now.
+        if shown, let movedTo { tell(movedTo, on: defaults.string(forKey: Self.toldNetworkKey)) }
+    }
+
+    /// A router can give this Mac another address, and every device at home
+    /// goes on asking the old one. Only on the network they were told it on.
+    @MainActor private func checkAddress() async {
+        guard isOwn, let toldAddress else { return }
+        let network = self.network, lan = self.lan
+        let here = await Task.detached { (network(), lan()) }.value
+        guard !Task.isCancelled else { return }
+        if toldAddress.isEmpty { return tell(here.1.first, on: here.0) }
+        guard let now = here.1.first, here.0 != nil, here.0 == defaults.string(forKey: Self.toldNetworkKey) else { return }
+        let moved = here.1.contains(toldAddress) ? nil : now
+        if moved != movedTo { movedTo = moved }
+    }
 
     // MARK: Connecting
 
@@ -222,9 +312,14 @@ public final class HomeServerController: ObservableObject {
         work?.cancel()
         work = nil
         if let address { passwords.remove(address.url.absoluteString) }
-        for key in [Self.addressKey, Self.userKey, Self.networkKey] { defaults.removeObject(forKey: key) }
+        for key in [Self.addressKey, Self.userKey, Self.networkKey, Self.toldKey, Self.toldNetworkKey, Self.guideKey] { defaults.removeObject(forKey: key) }
         address = nil
         user = ""
+        first = .choice
+        showsGuide = false
+        toldAddress = nil
+        movedTo = nil
+        asksToRemove = false
         connection = nil
         report = nil
         status = nil
@@ -318,6 +413,8 @@ public final class HomeServerController: ObservableObject {
             return
         }
         if state == .away { state = .reading }
+        await checkAddress()
+        guard !Task.isCancelled else { return }
         if connection == nil {
             // Off the main thread: macOS may stop to ask whether it may.
             let passwords = self.passwords
@@ -516,8 +613,15 @@ public final class HomeServerController: ObservableObject {
     /// Shows a state without a server.
     public func showForPictures(_ state: State, report: HomeReport? = nil, address: HomeAddress? = nil, refusal: Refusal? = nil,
                                 rules: HomeRules? = nil, services: HomeServices? = nil, panel: Panel = .day, status: HomeStatus? = nil,
-                                changeError: HomeError? = nil) {
+                                changeError: HomeError? = nil, first: First = .choice, setup: HomeSetup.State = .ready,
+                                told: String? = nil, guide: Bool = false, movedTo: String? = nil) {
         work?.cancel()
+        self.first = first
+        self.setup.showForPictures(setup)
+        toldAddress = told
+        showsGuide = guide
+        self.movedTo = movedTo
+        asksToRemove = false
         self.rules = rules
         self.services = services
         self.panel = panel

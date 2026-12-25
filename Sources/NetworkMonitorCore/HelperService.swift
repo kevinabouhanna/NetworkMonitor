@@ -158,6 +158,21 @@ public enum HelperService {
     /// One verb's exit status and what it printed, or nil when nothing
     /// answered: not allowed yet, refused, or not started in time.
     static func call(_ verb: String, timeout: TimeInterval) -> (status: Int32, text: String)? {
+        let answer = ask(timeout: timeout) { $0.run(verb, reply: $1) }
+        noteAnswer(answer != nil)
+        return answer
+    }
+
+    /// Hands the daemon AdGuard Home's download, to put on this Mac (#1064).
+    /// Off the main thread: it takes seconds. Nothing answers from a daemon
+    /// from before an update, which quits within two minutes.
+    static func installHome(_ archive: Data, timeout: TimeInterval = 120) -> (status: Int32, text: String)? {
+        guard status == .enabled else { return nil }
+        return ask(timeout: timeout) { $0.installHome(archive, reply: $1) }
+    }
+
+    private static func ask(timeout: TimeInterval, _ question: (HelperXPCInterface, @escaping (Int32, String) -> Void) -> Void)
+        -> (status: Int32, text: String)? {
         let connection = NSXPCConnection(machServiceName: HelperDaemon.machServiceName, options: .privileged)
         connection.setCodeSigningRequirement(HelperDaemon.helperRequirement)
         connection.remoteObjectInterface = NSXPCInterface(with: HelperXPCInterface.self)
@@ -167,22 +182,17 @@ public enum HelperService {
         let answered = DispatchSemaphore(value: 0)
         let lock = NSLock()
         var reply: (status: Int32, text: String)?
-        let proxy = connection.remoteObjectProxyWithErrorHandler { _ in answered.signal() } as? HelperXPCInterface
-        proxy?.run(verb) { status, text in
+        guard let proxy = connection.remoteObjectProxyWithErrorHandler({ _ in answered.signal() }) as? HelperXPCInterface else { return nil }
+        question(proxy) { status, text in
             lock.lock()
             reply = (status, text)
             lock.unlock()
             answered.signal()
         }
-        guard proxy != nil, answered.wait(timeout: .now() + timeout) == .success else {
-            noteAnswer(false)
-            return nil
-        }
+        guard answered.wait(timeout: .now() + timeout) == .success else { return nil }
         lock.lock()
-        let answer = reply
-        lock.unlock()
-        noteAnswer(answer != nil)
-        return answer
+        defer { lock.unlock() }
+        return reply
     }
 
     private static func noteAnswer(_ answered: Bool) {
