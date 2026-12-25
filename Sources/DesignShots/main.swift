@@ -975,6 +975,22 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
     // Devices (#1062): before it's connected, connected, and with the server off.
     main.show(.devices)
     shoot("devices-first")
+    // On this Mac (#1064): before, while the helper waits, after, and its settings.
+    if case .success(let own) = HomeAddress.read("http://127.0.0.1:47053") {
+        let server = HomeStatus(version: "v0.9.0", isBlocking: true)
+        world.model.homeServer.showForPictures(.notConnected, first: .setUp, setup: .waitingForHelper)
+        shoot("devices-setup")
+        world.model.homeServer.showForPictures(.connected, report: homeDay(), address: own, status: server, told: "192.168.1.5", guide: true)
+        shoot("devices-steps")
+        world.model.homeServer.showForPictures(.connected, report: homeDay(), address: own, rules: homeRules, status: server,
+                                              told: "192.168.1.5", movedTo: "192.168.1.77")
+        shoot("devices-moved")
+        world.model.homeServer.asksToRemove = true
+        main.showSettings()
+        shoot("devices-own-settings")
+        main.show(.devices)
+        world.model.homeServer.showForPictures(.notConnected)
+    }
     for (name, state) in [("connected", HomeServerController.State.connected),
                           ("stopped", .failing(.noAnswer, since: Date().addingTimeInterval(-720)))] {
         guard case .success(let address) = HomeAddress.read("192.168.1.20:3000") else { break }

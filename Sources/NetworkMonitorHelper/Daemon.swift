@@ -1,4 +1,5 @@
 import Foundation
+import HomeServer
 import LowDataMode
 
 /// The helper as a launch daemon the app registers with `SMAppService` (#131),
@@ -17,6 +18,11 @@ final class Daemon: NSObject, NSXPCListenerDelegate, HelperXPCInterface {
     static let idleTimeout: TimeInterval = 120
 
     private let queue = DispatchQueue(label: HelperDaemon.label)
+    /// The home server's verbs, which take seconds (#1064): behind them, a verb
+    /// the app has given up on would still run, unrecorded.
+    private let homeQueue = DispatchQueue(label: HelperDaemon.label + ".home")
+    /// How many of those run or wait. On `queue`.
+    private var homeWork = 0
     private var idleExit: DispatchWorkItem?
     private let udpMonitor = UDPUsageMonitor()
     private let program = Daemon.programOnDisk()
@@ -45,11 +51,32 @@ final class Daemon: NSObject, NSXPCListenerDelegate, HelperXPCInterface {
             reply(64, "unknown verb")
             return
         }
+        if verb.hasPrefix("home-") { return runHome(verb, input: nil, reply: reply) }
         queue.async {
             self.idleExit?.cancel()
             let (status, output) = Self.runVerb(verb)
             reply(status, output)
             self.scheduleIdleExit()
+        }
+    }
+
+    func installHome(_ archive: Data, reply: @escaping (Int32, String) -> Void) {
+        guard archive.count <= HomeRelease.mostBytes else { return reply(HomeProgram.Problem.wrongDownload.status, "too big") }
+        runHome("home-install", input: archive, reply: reply)
+    }
+
+    private func runHome(_ verb: String, input: Data?, reply: @escaping (Int32, String) -> Void) {
+        queue.async {
+            self.homeWork += 1
+            self.homeQueue.async {
+                let (status, output) = Self.runVerb(verb, input: input)
+                reply(status, output)
+                self.queue.async {
+                    self.homeWork -= 1
+                    self.idleExit?.cancel()
+                    self.scheduleIdleExit()
+                }
+            }
         }
     }
 
@@ -88,7 +115,8 @@ final class Daemon: NSObject, NSXPCListenerDelegate, HelperXPCInterface {
 
     /// On `queue`.
     private func scheduleIdleExit() {
-        let work = DispatchWorkItem { [udpMonitor] in
+        let work = DispatchWorkItem { [self] in
+            if homeWork > 0 { return scheduleIdleExit() }
             udpMonitor.stop()
             exit(0)
         }
@@ -97,7 +125,7 @@ final class Daemon: NSObject, NSXPCListenerDelegate, HelperXPCInterface {
     }
 
     /// This binary, with the one verb, as `sudo` used to run it.
-    static func runVerb(_ verb: String) -> (Int32, String) {
+    static func runVerb(_ verb: String, input: Data? = nil) -> (Int32, String) {
         guard let executable = Bundle.main.executableURL else { return (70, "no executable") }
         let task = Process()
         task.executableURL = executable
@@ -105,7 +133,10 @@ final class Daemon: NSObject, NSXPCListenerDelegate, HelperXPCInterface {
         let output = Pipe(), errors = Pipe()
         task.standardOutput = output
         task.standardError = errors
+        let source = Pipe()
+        if input != nil { task.standardInput = source }
         do { try task.run() } catch { return (70, error.localizedDescription) }
+        if let input { source.fill(with: input) }
         let printed = output.fileHandleForReading.readDataToEndOfFile()
         let complaint = errors.fileHandleForReading.readDataToEndOfFile()
         task.waitUntilExit()

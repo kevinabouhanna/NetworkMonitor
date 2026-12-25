@@ -1394,6 +1394,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
         confirm.alertStyle = .warning
         confirm.messageText = L("Uninstall NetworkMonitor?")
         confirm.informativeText = L("Every setting it changed is put back, its helper is removed, your usage history is deleted, and the app is moved to the Trash.")
+        if model.homeServer.isInstalledHere {
+            confirm.informativeText += "\n\n" + L("The home server on this Mac goes too. Set your router back first, or websites stop opening on the devices that use it.")
+        }
         confirm.addButton(withTitle: L("Uninstall"))
         confirm.addButton(withTitle: L("Cancel"))
         guard confirm.runModal() == .alertFirstButtonReturn else { return }
@@ -1418,7 +1421,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
             let failure = NSAlert()
             failure.alertStyle = .critical
             failure.messageText = L("NetworkMonitor couldn't finish uninstalling")
-            failure.informativeText = L("%@\n\nNothing was removed, so every setting it changed can still be put back. Try again later.", message)
+            failure.informativeText = model.homeServerIsGone
+                ? L("%@\n\nThe home server on this Mac was removed, and nothing else was. Devices that used it need your router set back. Try again later.", message)
+                : L("%@\n\nNothing was removed, so every setting it changed can still be put back. Try again later.", message)
             failure.runModal()
         }
     }

@@ -1,4 +1,5 @@
 import Foundation
+import HomeServer
 import HostsFile
 import LowDataMode
 
@@ -812,11 +813,24 @@ func uninstallSelf() throws {
     // until this process exits, and with the sudoers rule and binary gone no
     // other verb can start. `rmdir` only removes the folder if it is empty.
     try? FileManager.default.removeItem(atPath: lockPath)
+    try? FileManager.default.removeItem(atPath: homeLockPath)
     rmdir(stateDirectory)
     print("uninstalled")
 }
 
+/// Puts AdGuard Home on this Mac from the download on standard input, and
+/// prints how to sign in to it (#1064).
+func installHome() throws {
+    let archive = try FileHandle.standardInput.read(upToCount: HomeRelease.mostBytes + 1) ?? Data()
+    let key = try HomeProgram(system: .real(run: feed)).install(archive)
+    print(String(data: try JSONEncoder().encode(key), encoding: .utf8) ?? "")
+}
+
 /// The drag-to-Trash safety net.
+///
+/// It leaves the home server, if there's one (#1064): every device at home may
+/// be asking it for names, and taking it away unannounced would stop the web
+/// for all of them. It goes when someone asks, in the app.
 ///
 /// Most people uninstall a Mac app by dragging it to the Trash, and no script
 /// runs when they do. This is invoked at boot and hourly by the LaunchDaemon: if
@@ -841,6 +855,35 @@ func run(_ path: String, _ arguments: [String]) -> Int32 {
     do { try task.run() } catch { return -1 }
     task.waitUntilExit()
     return task.terminationStatus
+}
+
+/// As `run`, with this on its input, and its output with its status.
+func feed(_ path: String, _ arguments: [String], _ input: Data) -> (status: Int32, output: String) {
+    let task = Process()
+    task.executableURL = URL(fileURLWithPath: path)
+    task.arguments = arguments
+    let output = Pipe(), source = Pipe()
+    task.standardOutput = output
+    task.standardInput = source
+    task.standardError = FileHandle.nullDevice
+    do { try task.run() } catch { return (-1, "") }
+    source.fill(with: input)
+    let printed = output.fileHandleForReading.readDataToEndOfFile()
+    task.waitUntilExit()
+    return (task.terminationStatus, String(data: printed, encoding: .utf8) ?? "")
+}
+
+extension Pipe {
+    /// Writes it all and closes, away from this thread; a reader that went away
+    /// ends the writing, not this process.
+    func fill(with input: Data) {
+        let handle = fileHandleForWriting
+        _ = fcntl(handle.fileDescriptor, F_SETNOSIGPIPE, 1)
+        DispatchQueue.global().async {
+            try? handle.write(contentsOf: input)
+            try? handle.close()
+        }
+    }
 }
 
 /// As `run`, keeping stdout. Nil unless the tool exited 0, so a failed read is
@@ -868,6 +911,9 @@ func fail(_ message: String) -> Never {
 // MARK: - Mutual exclusion
 
 let lockPath = "\(stateDirectory)/.helper.lock"
+/// The home server's verbs take seconds and touch nothing of the others', so
+/// they never keep one of those from running.
+let homeLockPath = "\(stateDirectory)/.home.lock"
 
 /// Serialises verbs against each other.
 ///
@@ -880,7 +926,7 @@ let lockPath = "\(stateDirectory)/.helper.lock"
 /// the main thread, so a blocking `flock` behind a wedged holder would freeze the
 /// menu bar. Declining immediately costs nothing: the app reports the tier as
 /// failed and re-asserts on its next evaluation.
-func acquireLock() throws -> Int32 {
+func acquireLock(_ lockPath: String) throws -> Int32 {
     try? FileManager.default.createDirectory(
         atPath: stateDirectory, withIntermediateDirectories: true,
         attributes: [.posixPermissions: 0o755])
@@ -906,13 +952,13 @@ if CommandLine.arguments.count > 1, CommandLine.arguments[1] == "serve" {
 }
 
 let verbs = ["status", "suppress", "restore", "constrain", "unconstrain",
-             "self-heal", "uninstall"]
+             "self-heal", "uninstall", "home-install", "home-remove"]
 let verb = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "status"
 
 do {
     // Held for the life of the process; the kernel releases it on exit, including
     // on a crash, so there is no stale-lock case to clean up.
-    let lock = try acquireLock()
+    let lock = try acquireLock(verb.hasPrefix("home-") ? homeLockPath : lockPath)
     defer { close(lock) }
 
     switch verb {
@@ -923,8 +969,16 @@ do {
     case "unconstrain": try unconstrain()
     case "self-heal":   try selfHeal()
     case "uninstall":   try uninstallSelf()
+    case "home-install": try installHome()
+    case "home-remove":
+        try HomeProgram(system: .real(run: feed)).remove()
+        try? FileManager.default.removeItem(atPath: homeLockPath)
     default:            fail("unknown verb '\(verb)' — expected \(verbs.joined(separator: "|"))")
     }
+} catch let problem as HomeProgram.Problem {
+    // Which one it is crosses to the app as the exit status.
+    FileHandle.standardError.write(Data("networkmonitor-helper: \(verb): \(problem)\n".utf8))
+    exit(problem.status)
 } catch {
     fail("\(verb) failed: \(error.localizedDescription)")
 }

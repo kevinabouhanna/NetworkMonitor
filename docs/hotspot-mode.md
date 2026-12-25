@@ -325,6 +325,7 @@ ask for anything else; adding a capability means shipping a new helper.
 | `constrain` / `unconstrain` | raises or lowers Low Data Mode on the interface carrying traffic, which it picks itself | NetworkMonitor, over XPC |
 | `self-heal` | if `/Applications/NetworkMonitor.app` is gone, undoes everything and removes itself | launchd, as root |
 | `uninstall` | undoes everything and removes itself | NetworkMonitor's Uninstall, over XPC |
+| `home-remove` | stops and deletes the [home server](devices.md#set-up-on-this-mac) on this Mac (#1064) | NetworkMonitor, over XPC |
 
 The daemon also answers one question that isn't a verb and changes nothing: `udpUsage`,
 how many bytes each UDP socket moved on your own network (#753). It has no arguments either.
@@ -332,6 +333,10 @@ While the app asks, it runs `/usr/sbin/tcpdump` with a compiled-in filter for UD
 private addresses, and adds up the sizes per socket; addresses, contents and internet traffic
 never leave it or reach it. It stops two minutes after the last question, and before the
 daemon quits. [Architecture](architecture.md#udp-sockets-with-no-peer-address) has how it's used.
+
+And it takes one thing: `installHome`, AdGuard Home's download (#1064). It checks the file against the
+checksum compiled in and refuses any other, so nothing else can be installed through it. Where
+it goes, how it runs and its settings are compiled in too.
 
 **Without Hotspot mode** (#848). That count is worth having on its own, for an accurate
 total, so with Hotspot mode off the Network page has a **Background helper** section: **Allow

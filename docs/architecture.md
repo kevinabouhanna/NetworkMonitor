@@ -756,6 +756,22 @@ Changes (#1063) go through `HomeControl`, which `AdGuardHome` answers:
   rules it can be 443 lines. A device's settings go back whole, with what the app doesn't know in them.
 - **A pause** is timed by the server.
 
+On a Mac that stays on (#1064), the app installs AdGuard Home itself:
+
+- **`HomeSetup`**, in the app, has the helper allowed, downloads the version compiled into
+  `HomeRelease`, checks it, and hands it to the helper, which checks it again: root never takes the
+  app's word.
+- **`HomeProgram`**, in the helper, unpacks it to `/Library/Application Support/NetworkMonitor/Home`, writes
+  its first settings, and starts it as a launch daemon that runs as `nobody`, under `caffeinate -s`. It
+  answers lookups on port 53 and has its page on 127.0.0.1 only. A new version keeps its settings and
+  gets a new password. One that doesn't start is taken away again, or replaced by the one before.
+  Only root and `nobody` may run the program, so no app can borrow what the filter lets through.
+- **Its password** is made by the helper, stored hashed there, and passed to the app once for the keychain.
+- **Its verbs have a queue and a lock of their own** in the helper: they take seconds, and Hotspot mode's must not wait.
+- **The content filter** lets that one program through before every other rule (`AllowReason.homeServer`):
+  held back, it can't answer the home, whatever this Mac's own settings are.
+- **`self-heal` leaves it in place** when the app is trashed: taking it away would stop every device that uses it.
+
 ## The Data Today widget
 
 The widget (#108) is a WidgetKit extension, `Contents/PlugIns/NetworkMonitorWidgets.appex`,

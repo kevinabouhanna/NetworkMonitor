@@ -17,6 +17,17 @@ public enum PowerSource {
         return (type as String) == kIOPSACPowerValue
     }
 
+    /// A Mac with a battery of its own: one that gets closed and carried off.
+    /// A desktop's UPS isn't one.
+    public static var isLaptop: Bool {
+        guard let snapshot = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
+              let sources = IOPSCopyPowerSourcesList(snapshot)?.takeRetainedValue() as? [CFTypeRef] else { return false }
+        return sources.contains {
+            let source = IOPSGetPowerSourceDescription(snapshot, $0)?.takeUnretainedValue() as? [String: Any]
+            return source?[kIOPSTypeKey] as? String == kIOPSInternalBatteryType
+        }
+    }
+
     /// Calls `handler` on the main run loop whenever the power source changes.
     /// Returns a token that must be retained; releasing it stops the watch.
     public static func observe(_ handler: @escaping () -> Void) -> Any? {

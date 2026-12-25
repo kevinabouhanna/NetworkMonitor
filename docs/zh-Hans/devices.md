@@ -6,9 +6,33 @@
 
 它需要一台<strong>家庭服务器</strong>：家中一台一直开着的电脑，运行免费的拦截程序 [AdGuard Home](https://github.com/AdguardTeam/AdGuardHome)。你的路由器让每台设备向它询问每个网站的地址，而它会拒绝列表中的网站。路由器保留自己的软件。NetworkMonitor 读取 AdGuard Home 看到的内容并显示出来。
 
+<strong>设备</strong> 一开始有两个选择：<strong>使用这台 Mac</strong>，或 <strong>我已经有 AdGuard Home</strong>。
+
+## 在这台 Mac 上设置
+
+适合一直在家且不睡眠的 Mac（#1064）。它关机或睡眠时，使用它的设备将无法打开网站，所以笔记本电脑只适合用一台设备试试。<strong>开始设置…</strong> 有三个步骤：
+
+1. <strong>安装 AdGuard Home。</strong>NetworkMonitor 从其开发者处下载它（12 MB），只有与他们发布的文件完全一致时才会安装。由 NetworkMonitor 的辅助程序负责安装，所以 macOS 可能会先要求你打开辅助程序。
+2. <strong>先用一台设备试试。</strong>在手机的 Wi-Fi 设置中，将 DNS 设为手动，只填写显示的地址。有设备使用它后，页面会告诉你。家里的其他设备不受影响。
+3. <strong>告诉路由器。</strong>在路由器中为这台 Mac 保留地址，记下 DNS 现在的内容，然后换成这台 Mac 的地址。页面中也有改回来的方法。
+
+需要了解的内容：
+
+- <strong>它独立运行</strong>，NetworkMonitor 关闭时也不例外，并随这台 Mac 一起启动，不需要有人登录。它无权访问这台 Mac 的文件或设置。
+- <strong>它运行期间，这台 Mac 接通电源时不会自动睡眠。</strong>合上笔记本电脑或选择“睡眠”仍会让它睡眠。
+- <strong>它自己的页面只能从这台 Mac 打开</strong>，密码由 NetworkMonitor 生成并保存在钥匙串中。
+- <strong>它一开始使用 AdGuard 自己的列表</strong>，并以加密方式将查询发送给 Cloudflare；如果没有应答，则以不加密方式发送。它在这台 Mac 上保留七天的查询记录。
+- <strong>NetworkMonitor 自己的设置不会拦住它</strong>：打开 *全部阻止*，或只允许你许可的连接时，它仍会为你家应答。
+- <strong>这台 Mac 不在列表中</strong>，除非你也把它自己的 DNS 设为该地址。打开 *加密域名查询* 时，这台 Mac 的查询完全不经过家庭服务器。
+- <strong>如果这台 Mac 的地址变了</strong>，页面会说明，并显示旧地址和新地址。
+- <strong>它只为网络内部的地址应答</strong>，从不为互联网应答。在别的网络（例如咖啡馆）中，那里的人也可能向它查询：这也是使用一直在家的 Mac 的理由。
+- <strong>更换路由器后</strong>，请在家中选择 <strong>显示步骤</strong>，然后选择 <strong>使用这个网络</strong>。
+
+齿轮图标中有它的版本、<strong>更新</strong>（当 NetworkMonitor 附带更新的版本时）、<strong>显示步骤</strong>，以及 <strong>从这台 Mac 移除…</strong>，它会移除 AdGuard Home、它的设置和记录。请先将路由器改回原样。卸载 NetworkMonitor 也会移除它；把应用拖到废纸篓则不会，以免你家在毫无提示的情况下无法打开网站。如果更新后的版本无法启动，之前的版本会继续运行。如果 NetworkMonitor 丢失了它的密码，会出现 <strong>重新设置</strong>：它会生成新密码，并保留其他所有内容。
+
 ## 连接到服务器
 
-如果家中已经在运行 AdGuard Home，请打开 <strong>设备</strong> 并输入：
+如果家中已经在运行 AdGuard Home，请在 <strong>设备</strong> 中选择 <strong>连接…</strong> 并输入：
 
 - <strong>地址</strong>：它自己页面的地址，例如 `192.168.1.20:3000` 或 `https://dns.example.com`。
 - <strong>用户名</strong> 和 <strong>密码</strong>：登录该页面时使用的用户名和密码。
@@ -49,8 +73,8 @@
 
 ## 服务器停止时
 
-如果家庭服务器关闭了，使用它的设备可能无法打开网站。连续两次没有应答后，页面会说明它从什么时候开始没有应答，<strong>不使用它…</strong> 中有把路由器改回去的步骤。当天已经读取的内容仍显示在下方。
+如果家庭服务器关闭了，使用它的设备可能无法打开网站。连续两次没有应答后，页面会说明它从什么时候开始没有应答，<strong>不使用它…</strong> 中有把路由器改回去的步骤。当天已经读取的内容仍显示在下方。只有在 <strong>设备</strong> 打开时才会显示这些：没有通知。
 
 ## 断开连接
 
-齿轮图标中有服务器的地址、用户名和版本，以及 <strong>断开连接</strong>，它会忘记服务器，并从钥匙串中删除密码。服务器本身不会改变：它会继续为你的家拦截。
+对于你自己连接的服务器，齿轮图标中有服务器的地址、用户名和版本，以及 <strong>断开连接</strong>，它会忘记服务器，并从钥匙串中删除密码。服务器本身不会改变：它会继续为你的家拦截。

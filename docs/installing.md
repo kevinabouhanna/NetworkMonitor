@@ -157,19 +157,22 @@ Right-click the menu bar readout and choose **Uninstall NetworkMonitor…**, or 
 1. removes the content filter, if you turned on website names: its settings, and those of
    **Encrypt lookups** and **Enhanced ad blocking** (#871), at once, and the extension itself,
    which macOS may finish at the next restart;
-2. removes the helper, if it was installed, which first puts back what it changed (a
+2. removes the [home server](devices.md#set-up-on-this-mac), if you set one up on this Mac (#1064): set your
+   router back first, or websites stop opening on the devices that use it;
+3. removes the helper, if it was installed, which first puts back what it changed (a
    helper from a build without a Developer ID asks for your password). If that fails or
    you cancel, nothing else is touched;
-3. puts back the settings Hotspot mode changed without the helper;
-4. removes the login item, your usage history and your settings;
-5. moves the app to the Trash.
+4. puts back the settings Hotspot mode changed without the helper;
+5. removes the login item, your usage history and your settings;
+6. moves the app to the Trash.
 
 **Dragging the app to the Trash is not the same.** The helper notices within an
 hour that the app is gone, puts back the changes it made (system update settings,
 managed policies, Low Data Mode) and removes itself. But the update settings that
 needed no password stay switched off, because the record of how to undo them
 belongs to the app, and nothing is left running to read it. If you've already
-trashed it, drag it back, open it, and uninstall from the menu.
+trashed it, drag it back, open it, and uninstall from the menu. A home server on this Mac also
+stays, so that your home's websites go on opening.
 
 Installed with Homebrew, uninstall from the menu first, then run
 `brew uninstall --cask networkmonitor`, which only removes what's left.

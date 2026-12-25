@@ -235,6 +235,8 @@ public enum AllowReason: Equatable {
     case apple
     /// Its own monthly data, which the modes don't hold back: a rule still can.
     case networkMonitor
+    /// The home server on this Mac (#1064).
+    case homeServer
     case mode
 }
 
@@ -337,8 +339,15 @@ public struct FirewallPolicy: Codable, Equatable {
     /// through (#197). Within sites, the longer name wins.
     public static let precedence: [RuleSubject] = [.server, .site, .app, .company, .country]
 
+    /// Where the helper puts the home server's program, `HomeProgram.program`.
+    public static let homeServerPath = "/Library/Application Support/NetworkMonitor/Home/AdGuardHome"
+
     public func decide(_ flow: FlowFacts) -> Verdict {
         if Self.isEssential(address: flow.address, port: flow.port) { return .allow(.essential) }
+        // The home server on this Mac asks for every device at home, not for
+        // this Mac (#1064): Ask Me or a rule here would stop the web for them
+        // all. Only root can put a program at that path.
+        if flow.executablePaths.contains(Self.homeServerPath) { return .allow(.homeServer) }
         // Block Everything is a way out, so it comes before every rule: only
         // what's needed to switch it off again goes through (#198).
         if blocksEverything { return flow.isNetworkMonitor ? .allow(.networkMonitor) : .block(.everything) }

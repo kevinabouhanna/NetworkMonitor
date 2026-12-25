@@ -10,9 +10,51 @@ It needs a **home server**: a computer at home that stays on and runs
 every device to ask it where each website is, and it refuses the ones on its lists. Your
 router keeps its own software. NetworkMonitor reads what AdGuard Home saw and shows it.
 
+**Devices** starts with a choice: **Use this Mac**, or **I already have AdGuard Home**.
+
+## Set up on this Mac
+
+For a Mac that stays home and awake (#1064). When it's off or asleep, websites stop opening on the
+devices that use it, so a laptop only suits trying it with one device. **Set Up…** has three steps:
+
+1. **Install AdGuard Home.** NetworkMonitor downloads it from its makers (12 MB) and installs it only if it's
+   exactly the file they published. NetworkMonitor's helper puts it in place, so macOS may ask you to
+   switch the helper on first.
+2. **Try it with one device.** In a phone's Wi-Fi settings, set DNS to manual with only the
+   address shown. The page says once a device is using it. Nothing else at home changes.
+3. **Tell your router.** Reserve this Mac's address in the router, write down what its DNS says now,
+   and put this Mac's address there instead. The page also has how to put it back.
+
+What to know about it:
+
+- **It runs on its own**, also when NetworkMonitor is closed, and starts with this Mac, before anyone
+  signs in. It has no rights over this Mac's files or settings.
+- **This Mac doesn't go to sleep by itself when plugged in** while it runs. Closing a laptop's lid or choosing
+  Sleep still does it.
+- **Its own page is reachable from this Mac only**, with a password NetworkMonitor made and keeps
+  in the keychain.
+- **It starts with AdGuard's own list**, and sends lookups on to Cloudflare, encrypted, or
+  unencrypted when that doesn't answer. It keeps seven days of lookups on this Mac.
+- **NetworkMonitor's own settings don't hold it back**: with *Block Everything*, or when
+  only what you allow may connect, it still answers your home.
+- **This Mac isn't in the list** unless you set its own DNS to that address too. With *Encrypt
+  lookups* on, this Mac's lookups don't go through the home server at all.
+- **If this Mac's address changes**, the page says so, with the old and the new one.
+
+- **It answers only addresses inside a network**, never the internet. On another network, such as a
+  café's, someone there could ask it too: one more reason to use a Mac that stays home.
+- **With a new router**, choose **Show the Steps** at home, then **Use This Network**.
+
+The gear has its version, **Update** when NetworkMonitor comes with a newer one, **Show the Steps**, and
+**Remove from This Mac…**, which removes AdGuard Home, its settings and its record. Set your router
+back first. Uninstalling NetworkMonitor removes it too; dragging the app to the Trash doesn't, so
+that your home doesn't lose its websites without a word. If an update can't start, the version
+before goes on. **Set Up Again** appears if NetworkMonitor ever loses its password: it makes a new one and
+keeps everything else.
+
 ## Connect
 
-If AdGuard Home already runs at home, open **Devices** and type:
+If AdGuard Home already runs at home, choose **Connect…** in **Devices** and type:
 
 - **Address**: the one of its own page, such as `192.168.1.20:3000` or `https://dns.example.com`.
 - **User name** and **Password**: the ones you sign in to that page with.
@@ -81,10 +123,10 @@ NetworkMonitor. It writes only there: every other rule stays as it was. Disconne
 
 If the home server is off, the devices that use it may not open websites. The page says since when
 it hasn't answered (after two tries in a row), and **Do Without It…** has the steps to set your router back. What it had read
-of the day stays below.
+of the day stays below. It says so while **Devices** is open: there's no notification.
 
 ## Disconnect
 
-The gear has the server's address, the user name and its version, and **Disconnect**, which forgets
+For a server you connected to yourself, the gear has the server's address, the user name and its version, and **Disconnect**, which forgets
 the server and deletes the password from the keychain. The server itself isn't changed: it goes on
 blocking for your home.

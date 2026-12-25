@@ -104,6 +104,12 @@ Six things, and nothing else:
   at home, on the network you connected it on. The answers are kept in memory only. When you
   block, allow, name or pause something there (#1063), it sends the server that change.
 
+- **A home server on this Mac, only if you set one up** (#1064): **Install** and **Update** download
+  [AdGuard Home](devices.md#set-up-on-this-mac) from GitHub, and the app asks it for the state of your home as above.
+  AdGuard Home is a program of its own. It sends what your devices look up to Cloudflare
+  (encrypted; unencrypted to 1.1.1.1 when that doesn't answer), and gets its list from AdGuard. It
+  asks nobody about updates, and removing it stops all of it.
+
 There is no analytics, no telemetry, no crash reporting and no account.
 
 Other speed test services were considered and turned down. One of them publishes
@@ -124,6 +130,7 @@ Everything stays on your Mac:
 | The helper's own undo records (only with the helper) | `/Library/Application Support/NetworkMonitor/` |
 | Your settings, with your home server's address and user name | the app's preferences (`com.kevinabouhanna.NetworkMonitor`) |
 | Your home server's password (#1062) | your login keychain, as *NetworkMonitor home server* |
+| AdGuard Home, its settings and seven days of your devices' lookups, only if you set it up on this Mac (#1064) | `/Library/Application Support/NetworkMonitor/Home/` |
 
 The speed test works in a temporary folder that is deleted as soon as the result is
 read. The last result is kept in memory only, and dropped when you change network.
