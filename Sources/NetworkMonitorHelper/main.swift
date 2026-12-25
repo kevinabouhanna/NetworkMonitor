@@ -813,6 +813,7 @@ func uninstallSelf() throws {
     // until this process exits, and with the sudoers rule and binary gone no
     // other verb can start. `rmdir` only removes the folder if it is empty.
     try? FileManager.default.removeItem(atPath: lockPath)
+    try? FileManager.default.removeItem(atPath: homeLockPath)
     rmdir(stateDirectory)
     print("uninstalled")
 }
@@ -910,6 +911,9 @@ func fail(_ message: String) -> Never {
 // MARK: - Mutual exclusion
 
 let lockPath = "\(stateDirectory)/.helper.lock"
+/// The home server's verbs take seconds and touch nothing of the others', so
+/// they never keep one of those from running.
+let homeLockPath = "\(stateDirectory)/.home.lock"
 
 /// Serialises verbs against each other.
 ///
@@ -922,7 +926,7 @@ let lockPath = "\(stateDirectory)/.helper.lock"
 /// the main thread, so a blocking `flock` behind a wedged holder would freeze the
 /// menu bar. Declining immediately costs nothing: the app reports the tier as
 /// failed and re-asserts on its next evaluation.
-func acquireLock() throws -> Int32 {
+func acquireLock(_ lockPath: String) throws -> Int32 {
     try? FileManager.default.createDirectory(
         atPath: stateDirectory, withIntermediateDirectories: true,
         attributes: [.posixPermissions: 0o755])
@@ -954,7 +958,7 @@ let verb = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "status"
 do {
     // Held for the life of the process; the kernel releases it on exit, including
     // on a crash, so there is no stale-lock case to clean up.
-    let lock = try acquireLock()
+    let lock = try acquireLock(verb.hasPrefix("home-") ? homeLockPath : lockPath)
     defer { close(lock) }
 
     switch verb {
@@ -966,7 +970,9 @@ do {
     case "self-heal":   try selfHeal()
     case "uninstall":   try uninstallSelf()
     case "home-install": try installHome()
-    case "home-remove": try HomeProgram(system: .real(run: feed)).remove()
+    case "home-remove":
+        try HomeProgram(system: .real(run: feed)).remove()
+        try? FileManager.default.removeItem(atPath: homeLockPath)
     default:            fail("unknown verb '\(verb)' — expected \(verbs.joined(separator: "|"))")
     }
 } catch let problem as HomeProgram.Problem {

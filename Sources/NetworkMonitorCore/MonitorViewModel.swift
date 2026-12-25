@@ -1264,11 +1264,16 @@ public final class MonitorViewModel: ObservableObject {
         rebuildRows(now: Date())
     }
 
+    /// Whether an uninstall that then failed had taken the home server away.
+    public private(set) var homeServerIsGone = false
+
     /// Removes NetworkMonitor completely, from the app itself.
     ///
     /// What `Scripts/uninstall.sh` does, for people who never open Terminal —
     /// which, for an app installed from a disk image, is everyone. In order:
     ///
+    /// 0. **The home server** on this Mac, if there's one (#1064): only the
+    ///    helper can take it away.
     /// 1. **The helper**, first, because it is the one step that asks for a
     ///    password and so the one that can be cancelled. Cancelled, nothing has
     ///    changed yet. Done, the helper has put back the system update settings,
@@ -1282,7 +1287,11 @@ public final class MonitorViewModel: ObservableObject {
     /// The caller quits afterwards.
     public func uninstall() -> HelperInstaller.Outcome {
         // The home server while the helper is still here to take it away (#1064).
-        if HomeProgram.isInstalled, !homeServer.setup.tools.remove() { return .failed(HomeCopy.setup(.notRemoved)) }
+        if homeServer.isInstalledHere {
+            guard homeServer.setup.tools.remove() else { return .failed(HomeCopy.setup(.notRemoved)) }
+            homeServerIsGone = true
+            if homeServer.isOwn { homeServer.disconnect() }
+        }
         let helper = HelperInstaller.uninstall()
         guard helper == .done else { return helper }
 

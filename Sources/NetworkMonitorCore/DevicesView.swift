@@ -543,10 +543,10 @@ private struct DevicesTrouble: View {
             Label(HomeCopy.title(error), systemImage: "exclamationmark.triangle.fill")
                 .font(.system(size: 13, weight: .semibold))
                 .foregroundStyle(AppPalette.hotspot)
-            Text(error == .noAnswer
+            if home.canSetUpAgain { SetUpAgain(setup: home.setup) } else { Text(error == .noAnswer
                  ? L("Since %@. Devices that use it may not open websites.", DevicesText.time(since))
                  : HomeCopy.explanation(error))
-                .fixedSize(horizontal: false, vertical: true)
+                .fixedSize(horizontal: false, vertical: true) }
             if home.showsWayBack {
                 Text(verbatim: HomeCopy.wayBack.enumerated().map { "\($0.offset + 1). \($0.element)" }.joined(separator: "\n"))
                     .fixedSize(horizontal: false, vertical: true)
@@ -763,7 +763,8 @@ struct DevicesSettingsPane: View {
 
     var body: some View {
         Form {
-            if home.isOwn { OwnServerSection(home: home, setup: home.setup, onOpen: onOpen) } else { Section {
+            if home.isOwn || home.isInstalledHere { OwnServerSection(home: home, setup: home.setup, onOpen: onOpen) }
+            if !home.isOwn { Section {
                 if let address = home.address {
                     LabeledContent(L("Address")) { Text(verbatim: address.shown).textSelection(.enabled) }
                     LabeledContent(L("User name")) { Text(verbatim: home.user) }

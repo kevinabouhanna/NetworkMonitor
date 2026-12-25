@@ -11,6 +11,7 @@ func runHomeSetupTests() {
         programTests()
         setupTests()
         ownServerTests()
+        lostPasswordTests()
         filterTests()
     }
 }
@@ -24,6 +25,9 @@ private final class PretendMac {
     var starts = true
     var isPortFree = true
     var given: [String] = []
+    var lent: [String] = []
+    /// How many starts in a row fail.
+    var failingStarts = 0
     let archive: Data
 
     init() {
@@ -47,11 +51,13 @@ private final class PretendMac {
                 guard program == "/bin/launchctl" else { return Self.run(program, arguments, input) }
                 if arguments[0] == "print" { return (113, "") }
                 launchd.append(arguments)
+                if arguments[0] == "bootstrap", failingStarts > 0 { failingStarts -= 1; return (5, "") }
                 return (arguments[0] == "bootstrap" && !starts ? 5 : 0, "")
             },
             isLookupPortFree: { [unowned self] in isPortFree },
             freePagePort: { 47053 },
             give: { [unowned self] in given.append($0); return true },
+            lend: { [unowned self] in lent.append($0); return true },
             isPublished: { [unowned self] in $0 == archive },
             wait: { _ in }))
     }
@@ -115,10 +121,14 @@ private func programTests() {
         Check.expectTrue(settings.contains("password: $2"))
         Check.expectFalse(settings.contains(key.password), "the password itself is in its settings")
         // What its own defaults get wrong for a home.
-        Check.expectTrue(settings.contains("  ratelimit: 0\n") && settings.contains("  safe_search:\n    enabled: false\n"))
+        Check.expectTrue(settings.contains("  ratelimit_subnet_len_ipv4: 32\n") && settings.contains("    - 192.168.0.0/16\n") && settings.contains("  safe_search:\n    enabled: false\n"))
         // Its folder is its own; the program isn't, so it can't change itself.
         Check.expectTrue(mac.given.contains { $0.hasSuffix("/Home/Data") })
         Check.expectFalse(mac.given.contains { $0.hasSuffix("/AdGuardHome") })
+        Check.expectTrue(mac.lent.contains { $0.hasSuffix("/AdGuardHome") })
+        // And no app here can start it: the filter lets it through.
+        let mode = (try? FileManager.default.attributesOfItem(atPath: mac.root + HomeProgram.program))?[.posixPermissions] as? Int
+        Check.expectEqual(mode, 0o750)
         Check.expectFalse(mac.left.contains { $0.contains("Home.new") }, "\(mac.left)")
     }
     Check.test("installed again, it keeps what it knows and gets a new password") {
@@ -135,6 +145,18 @@ private func programTests() {
         Check.expectEqual(changed.count, 1)
         Check.expectTrue(changed.first.map { $0.1.hasPrefix("    password: $2") } ?? false, "\(changed)")
         Check.expectTrue(after.hasSuffix("||bank.example^'\n"))
+    }
+    Check.test("an update that doesn't start puts the one before back, settings and all, and starts it") {
+        let mac = PretendMac()
+        _ = try? mac.program.install(mac.archive)
+        let before = mac.text(settingsPath)
+        try? Data("the one before".utf8).write(to: URL(fileURLWithPath: mac.root + HomeProgram.program))
+        mac.failingStarts = 20
+        Check.expectTrue(problem { _ = try mac.program.install(mac.archive) } != nil)
+        Check.expectEqual(mac.text(HomeProgram.program), "the one before")
+        Check.expectEqual(mac.text(settingsPath), before)
+        Check.expectEqual(mac.launchd.last?.first, "bootstrap")
+        Check.expectFalse(mac.left.contains { $0.contains("Home.new") })
     }
     Check.test("a link where its settings were is never read or written through") {
         let mac = PretendMac()
@@ -177,6 +199,7 @@ private final class Steps {
     var archive: Data? = Data("good".utf8)
     var answer: (status: Int32, text: String)? = (0, #"{"address":"http://127.0.0.1:47053","user":"networkmonitor","password":"made here"}"#)
     var installs = 0
+    var isInstalled = false
     var removes = true
 
     var tools: HomeSetup.Tools {
@@ -184,13 +207,17 @@ private final class Steps {
               download: { guard let archive = self.archive else { throw URLError(.notConnectedToInternet) }; return archive },
               isPublished: { $0 == Data("good".utf8) },
               install: { _ in self.installs += 1; return self.answer },
-              remove: { self.removes }, isInstalled: { false }, isLaptop: { false })
+              remove: { self.removes }, isInstalled: { self.isInstalled }, isLaptop: { false })
     }
 }
 
 private final class QuietServer: HomeBlocker {
     var version = "v" + HomeRelease.version
-    func status() async throws -> HomeStatus { HomeStatus(version: version, isBlocking: true) }
+    var error: HomeError?
+    func status() async throws -> HomeStatus {
+        if let error { throw error }
+        return HomeStatus(version: version, isBlocking: true)
+    }
     func namedDevices() async throws -> [String: [String]] { [:] }
     func keepsLog() async throws -> Bool { true }
     func log(olderThan: String?, limit: Int) async throws -> HomeLogPage { HomeLogPage(lookups: [], older: nil) }
@@ -198,8 +225,13 @@ private final class QuietServer: HomeBlocker {
 
 private final class Kept: HomePasswordStore {
     var passwords: [String: String] = [:]
+    var isLocked = false
     func password(for account: String) -> String? { passwords[account] }
-    func set(_ password: String, for account: String) -> Bool { passwords[account] = password; return true }
+    func set(_ password: String, for account: String) -> Bool {
+        if isLocked { return false }
+        passwords[account] = password
+        return true
+    }
     func remove(_ account: String) { passwords[account] = nil }
 }
 
@@ -297,6 +329,79 @@ private func ownServerTests() {
         Check.expectFalse(home.isSetUp)
         Check.expectEqual(passwords.passwords, [:])
         Check.expectTrue(defaults.dictionaryRepresentation().keys.allSatisfy { !$0.hasPrefix("homeServer") })
+        home.setShown(false)
+    }
+}
+
+private func lostPasswordTests() {
+    func make(_ name: String, _ steps: Steps, _ passwords: Kept, _ server: QuietServer) -> (HomeServerController, HomeSetup) {
+        let setup = HomeSetup(tools: steps.tools, pause: 0.02)
+        let home = HomeServerController(defaults: Check.defaults(name), passwords: passwords, interval: 0.02, setup: setup, make: { _, _, _ in server })
+        home.lan = { ["192.168.1.5"] }
+        home.network = { "gw:home" }
+        return (home, setup)
+    }
+    Check.test("one that's slow to answer keeps its new password, and stays this Mac's own") {
+        let steps = Steps(), passwords = Kept(), server = QuietServer()
+        let (home, setup) = make("home-slow", steps, passwords, server)
+        server.error = .noAnswer
+        setup.install()
+        settle { if case .failed = setup.state { return true } else { return false } }
+        Check.expectEqual(setup.state, .failed(.noAnswer))
+        Check.expectEqual(passwords.passwords, ["http://127.0.0.1:47053": "made here"])
+        Check.expectTrue(home.isOwn && home.showsGuide)
+        // Its password refused later: it can be made again, here.
+        server.error = .wrongPassword
+        home.setShown(true)
+        settle { home.canSetUpAgain }
+        Check.expectTrue(home.canSetUpAgain)
+        server.error = nil
+        setup.install()
+        settle { !setup.isBusy && !home.canSetUpAgain }
+        Check.expectEqual(setup.state, .ready)
+        Check.expectFalse(home.canSetUpAgain)
+        home.setShown(false)
+    }
+    Check.test("a locked keychain is said, and it can still be removed") {
+        let steps = Steps(), passwords = Kept()
+        passwords.isLocked = true
+        let (home, setup) = make("home-locked", steps, passwords, QuietServer())
+        setup.install()
+        settle { if case .failed = setup.state { return true } else { return false } }
+        Check.expectEqual(setup.state, .failed(.keychain))
+        Check.expectTrue(home.isOwn)
+        setup.remove()
+        settle { !home.isSetUp }
+        Check.expectFalse(home.isSetUp)
+    }
+    Check.test("on this Mac but not connected to: it can be set up again or removed, and another server stays connected") {
+        let steps = Steps()
+        steps.isInstalled = true
+        let (home, setup) = make("home-found", steps, Kept(), QuietServer())
+        Check.expectTrue(home.isInstalledHere && home.canSetUpAgain && !home.isOwn)
+        home.connect(to: "https://dns.example.com", user: "me", password: "mine")
+        settle { home.isSetUp }
+        Check.expectFalse(home.canSetUpAgain)
+        setup.remove()
+        settle { !setup.isBusy }
+        Check.expectTrue(home.isSetUp, "removing this Mac's own forgot the other one")
+    }
+    Check.test("a new router: the steps offer this network, and take it only when told") {
+        let steps = Steps()
+        let (home, setup) = make("home-router", steps, Kept(), QuietServer())
+        setup.install()
+        settle { home.isSetUp && !setup.isBusy }
+        home.lan = { ["192.168.0.12"] }
+        home.network = { "gw:new" }
+        home.setShown(true)
+        settle { home.elsewhere != nil }
+        Check.expectEqual(home.elsewhere?.address, "192.168.0.12")
+        Check.expectTrue(home.movedTo == nil)
+        Check.expectEqual(home.toldAddress, "192.168.1.5")
+        home.useThisNetwork()
+        Check.expectEqual(home.toldAddress, "192.168.0.12")
+        settle(0.2) { false }
+        Check.expectTrue(home.elsewhere == nil && home.movedTo == nil)
         home.setShown(false)
     }
 }

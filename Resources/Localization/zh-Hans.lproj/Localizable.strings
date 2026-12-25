@@ -1702,3 +1702,10 @@
 "What was downloaded isn't what AdGuard Home's makers published, so it wasn't installed. Try again, on another network if you can." = "下载到的文件与 AdGuard Home 开发者发布的不一致，因此没有安装。请重试，如果可以，请换一个网络。";
 "“%@” is using it: %@ lookups today" = "“%@”正在使用它：今天查询了 %@ 次";
 "Back to the choices" = "返回选择";
+"%@\n\nThe home server on this Mac was removed, and nothing else was. Devices that used it need your router set back. Try again later." = "%@\n\n这台 Mac 上的家庭服务器已移除，其他内容都没有移除。使用过它的设备需要你将路由器改回原样。请稍后重试。";
+"AdGuard Home is on this Mac, but NetworkMonitor doesn't have its password. Setting it up again makes a new one, and keeps its settings and record." = "AdGuard Home 在这台 Mac 上，但 NetworkMonitor 没有它的密码。重新设置会生成新密码，并保留它的设置和记录。";
+"For when you've changed your router: the steps then have the address here" = "适用于更换了路由器的情况：之后步骤中会使用这里的地址";
+"Removing it…" = "正在移除…";
+"Set Up Again" = "重新设置";
+"This Mac is on another network than the one it was set up on. Its address here is %@." = "这台 Mac 所在的网络与设置时不同。它在这里的地址是 %@。";
+"Use This Network" = "使用这个网络";

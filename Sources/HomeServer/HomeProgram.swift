@@ -56,16 +56,20 @@ public struct HomeProgram {
         public var freePagePort: () -> Int?
         /// Gives a file or folder to `nobody`.
         public var give: (_ path: String) -> Bool
+        /// Keeps a file root's, for `nobody`'s group to run.
+        public var lend: (_ path: String) -> Bool
         public var isPublished: (Data) -> Bool
         public var wait: (TimeInterval) -> Void
 
         public init(run: @escaping (String, [String], Data) -> (status: Int32, output: String), isLookupPortFree: @escaping () -> Bool,
-                    freePagePort: @escaping () -> Int?, give: @escaping (String) -> Bool, isPublished: @escaping (Data) -> Bool,
+                    freePagePort: @escaping () -> Int?, give: @escaping (String) -> Bool,
+                    lend: @escaping (String) -> Bool, isPublished: @escaping (Data) -> Bool,
                     wait: @escaping (TimeInterval) -> Void) {
             self.run = run
             self.isLookupPortFree = isLookupPortFree
             self.freePagePort = freePagePort
             self.give = give
+            self.lend = lend
             self.isPublished = isPublished
             self.wait = wait
         }
@@ -105,9 +109,16 @@ public struct HomeProgram {
             guard let port = kept.flatMap(Self.pagePort) ?? system.freePagePort() else { throw Problem.failed("no port for its page") }
             let hash = try hash(password)
             let text = kept.flatMap { Self.settings($0, withHash: hash) } ?? Self.settings(port: port, hash: hash)
+            try prepare(text)
             stop()
-            try place(text)
-            try start()
+            do {
+                try swap()
+                try start()
+            } catch {
+                // The home goes on with the one it had.
+                if !isNew { putBack() }
+                throw error
+            }
             return Key(address: "http://127.0.0.1:\(port)", user: Self.user, password: password)
         } catch {
             if isNew { try? remove() }
@@ -124,26 +135,49 @@ public struct HomeProgram {
               isRegularFile(staging + "/AdGuardHome/AdGuardHome") else { throw Problem.failed("couldn't unpack it") }
     }
 
-    private func place(_ text: String) throws {
+    /// What goes where: the new file, its place, and where the old one waits.
+    private var moves: [(new: String, place: String, old: String)] {
+        [(staging + "/AdGuardHome/AdGuardHome", program, staging + "/old-program"),
+         (staging + "/AdGuardHome/LICENSE.txt", folder + "/LICENSE.txt", staging + "/old-license"),
+         (staging + "/settings", settings, staging + "/old-settings")]
+    }
+
+    /// Everything that's written, while the one before still runs: a full
+    /// disk is found out here.
+    private func prepare(_ text: String) throws {
+        // Only `nobody`'s programs may start it: the content filter lets it
+        // through, and that isn't for any app here to borrow.
+        try files.setAttributes([.posixPermissions: 0o750], ofItemAtPath: moves[0].new)
+        guard system.lend(moves[0].new) else { throw Problem.failed("couldn't lend it to its account") }
+        if files.fileExists(atPath: moves[1].new) { try files.setAttributes([.posixPermissions: 0o644], ofItemAtPath: moves[1].new) }
+        // Written beside, then moved over: `Data` belongs to the program, so
+        // what's in it is never written through.
+        try Data(text.utf8).write(to: URL(fileURLWithPath: moves[2].new))
+        try files.setAttributes([.posixPermissions: 0o600], ofItemAtPath: moves[2].new)
+        guard system.give(moves[2].new) else { throw Problem.failed("couldn't give it its settings") }
         try files.createDirectory(atPath: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o755])
-        for name in ["AdGuardHome", "LICENSE.txt"] where files.fileExists(atPath: staging + "/AdGuardHome/" + name) {
-            let from = staging + "/AdGuardHome/" + name
-            try files.setAttributes([.posixPermissions: name == "AdGuardHome" ? 0o755 : 0o644], ofItemAtPath: from)
-            guard rename(from, folder + "/" + name) == 0 else { throw Problem.failed("couldn't put it in place") }
-        }
         if !files.fileExists(atPath: data) {
             try files.createDirectory(atPath: data, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
             guard system.give(data) else { throw Problem.failed("couldn't give it its folder") }
         }
-        // Written beside, then moved over: `Data` belongs to the program, so
-        // what's in it is never written through.
-        let new = staging + "/settings"
-        try Data(text.utf8).write(to: URL(fileURLWithPath: new))
-        try files.setAttributes([.posixPermissions: 0o600], ofItemAtPath: new)
-        guard system.give(new), rename(new, settings) == 0 else { throw Problem.failed("couldn't write its settings") }
-        try PropertyListSerialization.data(fromPropertyList: Self.jobSettings, format: .xml, options: 0)
-            .write(to: URL(fileURLWithPath: job), options: .atomic)
-        try files.setAttributes([.posixPermissions: 0o644], ofItemAtPath: job)
+        let plist = try PropertyListSerialization.data(fromPropertyList: Self.jobSettings, format: .xml, options: 0)
+        if files.contents(atPath: job) != plist {
+            try plist.write(to: URL(fileURLWithPath: job), options: .atomic)
+            try files.setAttributes([.posixPermissions: 0o644], ofItemAtPath: job)
+        }
+    }
+
+    private func swap() throws {
+        for move in moves where files.fileExists(atPath: move.new) {
+            _ = rename(move.place, move.old)
+            guard rename(move.new, move.place) == 0 else { throw Problem.failed("couldn't put it in place") }
+        }
+    }
+
+    private func putBack() {
+        stop()
+        for move in moves { _ = rename(move.old, move.place) }
+        try? start()
     }
 
     /// Kept running, and started with the Mac, before anyone signs in. While
@@ -236,8 +270,9 @@ public struct HomeProgram {
     }
 
     /// The first settings: what the installer of AdGuard Home would ask,
-    /// answered, and what its defaults get wrong for a home. Every device
-    /// counts against one limit there (`ratelimit`), and safe search is on.
+    /// answered, and what its defaults get wrong for a home: 20 lookups a
+    /// second for all devices together, and safe search on. It answers private
+    /// addresses only: a Mac with a public one would answer the whole internet.
     static func settings(port: Int, hash: String) -> String {
         """
         http:
@@ -249,7 +284,18 @@ public struct HomeProgram {
           bind_hosts:
             - 0.0.0.0
           port: 53
-          ratelimit: 0
+          ratelimit: 300
+          ratelimit_subnet_len_ipv4: 32
+          ratelimit_subnet_len_ipv6: 128
+          allowed_clients:
+            - 127.0.0.0/8
+            - 10.0.0.0/8
+            - 172.16.0.0/12
+            - 192.168.0.0/16
+            - 169.254.0.0/16
+            - ::1/128
+            - fc00::/7
+            - fe80::/10
           upstream_dns:
             - https://cloudflare-dns.com/dns-query
           bootstrap_dns:
@@ -313,6 +359,10 @@ public extension HomeProgram.System {
              give: { path in
                  guard let nobody = getpwnam(HomeProgram.account) else { return false }
                  return lchown(path, nobody.pointee.pw_uid, nobody.pointee.pw_gid) == 0
+             },
+             lend: { path in
+                 guard let nobody = getpwnam(HomeProgram.account) else { return false }
+                 return lchown(path, 0, nobody.pointee.pw_gid) == 0
              },
              isPublished: { HomeRelease.isPublished($0) },
              wait: { Thread.sleep(forTimeInterval: $0) })

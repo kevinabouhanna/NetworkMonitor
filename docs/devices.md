@@ -41,10 +41,16 @@ What to know about it:
   lookups* on, this Mac's lookups don't go through the home server at all.
 - **If this Mac's address changes**, the page says so, with the old and the new one.
 
+- **It answers only addresses inside a network**, never the internet. On another network, such as a
+  café's, someone there could ask it too: one more reason to use a Mac that stays home.
+- **With a new router**, choose **Show the Steps** at home, then **Use This Network**.
+
 The gear has its version, **Update** when NetworkMonitor comes with a newer one, **Show the Steps**, and
 **Remove from This Mac…**, which removes AdGuard Home, its settings and its record. Set your router
 back first. Uninstalling NetworkMonitor removes it too; dragging the app to the Trash doesn't, so
-that your home doesn't lose its websites without a word.
+that your home doesn't lose its websites without a word. If an update can't start, the version
+before goes on. **Set Up Again** appears if NetworkMonitor ever loses its password: it makes a new one and
+keeps everything else.
 
 ## Connect
 

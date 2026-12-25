@@ -119,12 +119,23 @@ struct HomeSetupPage: View {
                      isDone: isInstalled) {
                 if !isInstalled { install }
             }
-            if !isInstalled { progress }
+            if !isInstalled { HomeSetupProgress(setup: setup).padding(.leading, 54) }
             HomeCard(symbol: "iphone", title: L("2. Try it with one device"),
                      text: isInstalled ? L("On a phone, open its Wi-Fi settings, then your network's. Set DNS to manual and leave only the address below, then open a few websites.")
                          : L("Nothing else at home changes yet."),
                      isDone: isInstalled && !home.others.isEmpty) { EmptyView() }
             if isInstalled { trying }
+            if isInstalled, let here = home.elsewhere {
+                HStack(alignment: .firstTextBaseline, spacing: 10) {
+                    Text(L("This Mac is on another network than the one it was set up on. Its address here is %@.", here.address))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    Button(L("Use This Network")) { home.useThisNetwork() }
+                        .help(L("For when you've changed your router: the steps then have the address here"))
+                }
+                .font(.system(size: 12))
+                .padding(.leading, 54)
+            }
             HomeCard(symbol: "wifi.router", title: L("3. Tell your router"),
                      text: isInstalled ? L("Once that works, every device at home can use it.") : L("One setting, and how to put it back.")) { EmptyView() }
             if isInstalled {
@@ -145,37 +156,11 @@ struct HomeSetupPage: View {
     }
 
     @ViewBuilder private var install: some View {
-        if setup.isBusy {
-            if setup.canCancel { Button(L("Cancel")) { setup.cancel() } }
-        } else {
+        if !setup.isBusy {
             Button(L("Install")) { setup.install() }
                 .buttonStyle(.borderedProminent)
                 .accessibilityLabel(L("Install AdGuard Home"))
         }
-    }
-
-    @ViewBuilder private var progress: some View {
-        switch setup.state {
-        case .ready, .removing: EmptyView()
-        case .waitingForHelper:
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                Text(SetupCopy.helperStep).fixedSize(horizontal: false, vertical: true)
-                Spacer(minLength: 0)
-                Button(L("Open System Settings")) { HelperService.openSystemSettings() }
-            }
-            .font(.system(size: 12))
-        case .downloading: working(L("Downloading AdGuard Home…"))
-        case .installing:  working(L("Installing and starting it…"))
-        case .failed(let failure): HomeSetupTrouble(failure: failure)
-        }
-    }
-
-    private func working(_ text: String) -> some View {
-        HStack(spacing: 8) {
-            ProgressView().controlSize(.small).accessibilityHidden(true)
-            Text(text).font(.system(size: 12))
-        }
-        .padding(.leading, 54)
     }
 
     private var trying: some View {
@@ -209,6 +194,55 @@ struct HomeSetupPage: View {
             .fixedSize(horizontal: false, vertical: true)
             .textSelection(.enabled)
             .padding(.leading, 54)
+    }
+}
+
+/// Where the installing is, with what it waits for.
+struct HomeSetupProgress: View {
+    @ObservedObject var setup: HomeSetup
+
+    var body: some View {
+        switch setup.state {
+        case .ready:             EmptyView()
+        case .removing:          working(L("Removing it…"))
+        case .downloading:       working(L("Downloading AdGuard Home…"))
+        case .installing:        working(L("Installing and starting it…"))
+        case .failed(let failure): HomeSetupTrouble(failure: failure)
+        case .waitingForHelper:
+            HStack(alignment: .firstTextBaseline, spacing: 10) {
+                Text(SetupCopy.helperStep).fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Button(L("Open System Settings")) { HelperService.openSystemSettings() }
+                cancel
+            }
+            .font(.system(size: 12))
+        }
+    }
+
+    private func working(_ text: String) -> some View {
+        HStack(spacing: 8) {
+            ProgressView().controlSize(.small).accessibilityHidden(true)
+            Text(text)
+            if setup.canCancel { cancel }
+        }
+        .font(.system(size: 12))
+    }
+
+    private var cancel: some View { Button(L("Cancel")) { setup.cancel() } }
+}
+
+/// For a home server on this Mac whose password was lost.
+struct SetUpAgain: View {
+    @ObservedObject var setup: HomeSetup
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(L("AdGuard Home is on this Mac, but NetworkMonitor doesn't have its password. Setting it up again makes a new one, and keeps its settings and record."))
+                .fixedSize(horizontal: false, vertical: true)
+            if !setup.isBusy { Button(L("Set Up Again")) { setup.install() } }
+            HomeSetupProgress(setup: setup)
+        }
+        .font(.system(size: 12))
     }
 }
 
@@ -253,8 +287,11 @@ struct OwnServerSection: View {
 
     var body: some View {
         Section {
-            LabeledContent(L("Address for your devices")) { Text(verbatim: home.movedTo ?? home.toldAddress ?? "").textSelection(.enabled) }
-            if let status = home.status {
+            if home.isOwn {
+                LabeledContent(L("Address for your devices")) { Text(verbatim: home.movedTo ?? home.toldAddress ?? "").textSelection(.enabled) }
+            }
+            if home.canSetUpAgain { SetUpAgain(setup: setup) }
+            if home.isOwn, let status = home.status {
                 LabeledContent(L("Version")) {
                     HStack(spacing: 8) {
                         Text(verbatim: "AdGuard Home \(status.version)")
@@ -266,15 +303,13 @@ struct OwnServerSection: View {
                     }
                 }
             }
-            LabeledContent(L("Try a device, or tell your router")) {
-                Button(L("Show the Steps")) { home.showGuide(true); onOpen() }
+            if home.isOwn {
+                LabeledContent(L("Try a device, or tell your router")) {
+                    Button(L("Show the Steps")) { home.showGuide(true); onOpen() }
+                }
             }
             LabeledContent(L("Remove AdGuard Home and its record")) {
-                if setup.isBusy {
-                    ProgressView().controlSize(.small).accessibilityLabel(L("Changing"))
-                } else {
-                    Button(L("Remove from This Mac…")) { home.asksToRemove = true }.disabled(home.asksToRemove)
-                }
+                Button(L("Remove from This Mac…")) { home.asksToRemove = true }.disabled(home.asksToRemove || setup.isBusy)
             }
             if home.asksToRemove, !setup.isBusy {
                 VStack(alignment: .leading, spacing: 8) {
@@ -289,7 +324,7 @@ struct OwnServerSection: View {
                 .font(.system(size: 12))
                 .fixedSize(horizontal: false, vertical: true)
             }
-            if case .failed(let failure) = setup.state { HomeSetupTrouble(failure: failure) }
+            if !home.canSetUpAgain, setup.state != .ready { HomeSetupProgress(setup: setup) }
         } header: {
             Text(L("Home server on this Mac"))
         } footer: {

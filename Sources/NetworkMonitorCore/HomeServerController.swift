@@ -114,6 +114,7 @@ public final class HomeServerController: ObservableObject {
     @Published public private(set) var toldAddress: String?
     /// This Mac's address now, once it's no longer the one they were told.
     @Published public private(set) var movedTo: String?
+    @Published public private(set) var elsewhere: Elsewhere?
     /// Whether Remove from This Mac… was pressed, and waits for a yes.
     @Published public var asksToRemove = false
     public let setup: HomeSetup
@@ -168,7 +169,12 @@ public final class HomeServerController: ObservableObject {
             state = .notConnected
         }
         setup.connect = { [weak self] in await self?.adopt($0) }
-        setup.forget = { [weak self] in self?.disconnect() }
+        setup.forget = { [weak self] in
+            guard let self else { return }
+            // Another server may be the one that's connected.
+            if self.isOwn { self.disconnect() }
+            self.asksToRemove = false
+        }
     }
 
     public var isSetUp: Bool { address != nil }
@@ -177,6 +183,17 @@ public final class HomeServerController: ObservableObject {
 
     /// Whether the server is the one the helper put on this Mac.
     public var isOwn: Bool { address?.isThisMac == true && toldAddress != nil }
+
+    /// Whether it's on this Mac, connected to or not: a setup that ended early,
+    /// or another person's account.
+    public var isInstalledHere: Bool { setup.tools.isInstalled() }
+
+    /// It's on this Mac, and its password isn't known here: installing it again
+    /// makes another, and keeps its settings.
+    public var canSetUpAgain: Bool {
+        if case .failing(let error, _) = state, isOwn { return error == .wrongPassword || error == .passwordNotRead }
+        return !isSetUp && isInstalledHere
+    }
 
     /// Another version than this NetworkMonitor comes with is on this Mac.
     public var canUpdate: Bool {
@@ -195,28 +212,45 @@ public final class HomeServerController: ObservableObject {
         guard case .success(let address) = HomeAddress.read(key.address) else { return .notInstalled }
         let blocker = make(address, key.user, key.password)
         let isNew = !isOwn
+        let network = self.network, lan = self.lan
+        let here = await Task.detached { (network(), lan().first) }.value
+        work?.cancel()
+        // Kept before it answers: this password is the only one now, and
+        // nobody else knows it. One the keychain won't take works until the
+        // app quits.
+        let isKept = passwords.set(key.password, for: address.url.absoluteString)
+        take(address, user: key.user, on: nil, blocker: blocker, status: nil)
+        if isNew {
+            tell(here.1, on: here.0)
+            showGuide(true)
+        }
         for _ in 0..<30 {
             if let status = try? await blocker.status() {
-                let network = self.network, lan = self.lan
-                let here = await Task.detached { (network(), lan().first) }.value
-                work?.cancel()
-                connected(to: address, user: key.user, password: key.password, on: nil, blocker: blocker, status: status)
-                if refusal == .keychain { refusal = nil; return .keychain }
-                if isNew {
-                    tell(here.1, on: here.0)
-                    showGuide(true)
-                }
-                return nil
+                self.status = status
+                follow()
+                return isKept ? nil : .keychain
             }
             try? await Task.sleep(nanoseconds: UInt64(min(interval, 1) * 1e9))
         }
         return .noAnswer
     }
 
+    /// Where this Mac is when that isn't the network its address was told on.
+    public struct Elsewhere: Equatable {
+        public let address: String
+        let network: String
+    }
+
+    /// The home has a new router: the steps are for this network from now on.
+    public func useThisNetwork() {
+        if let elsewhere { tell(elsewhere.address, on: elsewhere.network) }
+    }
+
     /// The address the home's devices are told, and the network it's on.
     private func tell(_ address: String?, on network: String?) {
         toldAddress = address ?? ""
         movedTo = nil
+        elsewhere = nil
         defaults.set(toldAddress, forKey: Self.toldKey)
         defaults.set(network, forKey: Self.toldNetworkKey)
     }
@@ -236,7 +270,15 @@ public final class HomeServerController: ObservableObject {
         let here = await Task.detached { (network(), lan()) }.value
         guard !Task.isCancelled else { return }
         if toldAddress.isEmpty { return tell(here.1.first, on: here.0) }
-        guard let now = here.1.first, here.0 != nil, here.0 == defaults.string(forKey: Self.toldNetworkKey) else { return }
+        guard let now = here.1.first, let current = here.0 else { return }
+        guard current == defaults.string(forKey: Self.toldNetworkKey) else {
+            // It couldn't be told then, and nothing has changed since.
+            if defaults.string(forKey: Self.toldNetworkKey) == nil, here.1.contains(toldAddress) { return tell(toldAddress, on: current) }
+            let found = Elsewhere(address: now, network: current)
+            if elsewhere != found { elsewhere = found }
+            return
+        }
+        if elsewhere != nil { elsewhere = nil }
         let moved = here.1.contains(toldAddress) ? nil : now
         if moved != movedTo { movedTo = moved }
     }
@@ -295,6 +337,11 @@ public final class HomeServerController: ObservableObject {
             state = .notConnected
             return
         }
+        take(address, user: user, on: network, blocker: blocker, status: status)
+        Self.log.notice("home server: connected, version \(status.version, privacy: .public)")
+    }
+
+    private func take(_ address: HomeAddress, user: String, on network: String?, blocker: HomeBlocker, status: HomeStatus?) {
         defaults.set(address.url.absoluteString, forKey: Self.addressKey)
         defaults.set(user, forKey: Self.userKey)
         defaults.set(network, forKey: Self.networkKey)
@@ -303,7 +350,6 @@ public final class HomeServerController: ObservableObject {
         self.status = status
         connection = (blocker, HomeReader(blocker: blocker))
         state = .reading
-        Self.log.notice("home server: connected, version \(status.version, privacy: .public)")
         follow()
     }
 
@@ -319,6 +365,7 @@ public final class HomeServerController: ObservableObject {
         showsGuide = false
         toldAddress = nil
         movedTo = nil
+        elsewhere = nil
         asksToRemove = false
         connection = nil
         report = nil
@@ -614,13 +661,15 @@ public final class HomeServerController: ObservableObject {
     public func showForPictures(_ state: State, report: HomeReport? = nil, address: HomeAddress? = nil, refusal: Refusal? = nil,
                                 rules: HomeRules? = nil, services: HomeServices? = nil, panel: Panel = .day, status: HomeStatus? = nil,
                                 changeError: HomeError? = nil, first: First = .choice, setup: HomeSetup.State = .ready,
-                                told: String? = nil, guide: Bool = false, movedTo: String? = nil) {
+                                told: String? = nil, guide: Bool = false, movedTo: String? = nil,
+                                elsewhere: String? = nil) {
         work?.cancel()
         self.first = first
         self.setup.showForPictures(setup)
         toldAddress = told
         showsGuide = guide
         self.movedTo = movedTo
+        self.elsewhere = elsewhere.map { Elsewhere(address: $0, network: "") }
         asksToRemove = false
         self.rules = rules
         self.services = services

@@ -25,8 +25,10 @@
 - <strong>NetworkMonitor 自己的设置不会拦住它</strong>：打开 *全部阻止*，或只允许你许可的连接时，它仍会为你家应答。
 - <strong>这台 Mac 不在列表中</strong>，除非你也把它自己的 DNS 设为该地址。打开 *加密域名查询* 时，这台 Mac 的查询完全不经过家庭服务器。
 - <strong>如果这台 Mac 的地址变了</strong>，页面会说明，并显示旧地址和新地址。
+- <strong>它只为网络内部的地址应答</strong>，从不为互联网应答。在别的网络（例如咖啡馆）中，那里的人也可能向它查询：这也是使用一直在家的 Mac 的理由。
+- <strong>更换路由器后</strong>，请在家中选择 <strong>显示步骤</strong>，然后选择 <strong>使用这个网络</strong>。
 
-齿轮图标中有它的版本、<strong>更新</strong>（当 NetworkMonitor 附带更新的版本时）、<strong>显示步骤</strong>，以及 <strong>从这台 Mac 移除…</strong>，它会移除 AdGuard Home、它的设置和记录。请先将路由器改回原样。卸载 NetworkMonitor 也会移除它；把应用拖到废纸篓则不会，以免你家在毫无提示的情况下无法打开网站。
+齿轮图标中有它的版本、<strong>更新</strong>（当 NetworkMonitor 附带更新的版本时）、<strong>显示步骤</strong>，以及 <strong>从这台 Mac 移除…</strong>，它会移除 AdGuard Home、它的设置和记录。请先将路由器改回原样。卸载 NetworkMonitor 也会移除它；把应用拖到废纸篓则不会，以免你家在毫无提示的情况下无法打开网站。如果更新后的版本无法启动，之前的版本会继续运行。如果 NetworkMonitor 丢失了它的密码，会出现 <strong>重新设置</strong>：它会生成新密码，并保留其他所有内容。
 
 ## 连接到服务器
 

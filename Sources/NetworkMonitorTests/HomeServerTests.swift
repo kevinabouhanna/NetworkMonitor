@@ -867,6 +867,8 @@ func homePreviews() -> [(name: String, show: (HomeServerController) -> Void)] {
         ("waiting for the helper", { $0.showForPictures(.notConnected, first: .setUp, setup: .waitingForHelper) }),
         ("not set up", { $0.showForPictures(.notConnected, first: .setUp, setup: .failed(.portTaken)) }),
         ("its steps", { $0.showForPictures(.connected, report: report, address: own, told: "192.168.1.5", guide: true) }),
+        ("another network", { $0.showForPictures(.connected, report: report, address: own, told: "192.168.1.5", guide: true, elsewhere: "192.168.0.12") }),
+        ("its password lost", { $0.showForPictures(.failing(.wrongPassword, since: Date()), report: report, address: own, told: "192.168.1.5") }),
         ("moved", { $0.showForPictures(.connected, report: report, address: own, rules: rules, told: "192.168.1.5", movedTo: "192.168.1.77") }),
     ]
 }
