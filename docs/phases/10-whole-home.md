@@ -25,9 +25,10 @@ Kevin approved this plan on 24 Dec 2026. The research and the decision are on #8
    lookups and what was blocked, with the password in the Keychain.
 3. **Block sites and services** (#1063), done on 24 Dec 2026: for one device or the whole home, name a
    device, and pause. Sites are rules between two marker lines on the server; nothing else there changes.
-4. **Set up on a Mac that stays on** (#1064). The app downloads AdGuard Home, checks it and has the
+4. **Set up on a Mac that stays on** (#1064), done on 25 Dec 2026. The app downloads AdGuard Home, checks it and has the
    helper run it. The app's own filter and AdGuard Home work on one Mac, once the filter lets
-   AdGuard Home's own lookups through (checked in a VM). Steps 1 to 4 are the first beta.
+   AdGuard Home's own lookups through (checked in a VM). Steps 1 to 4 are ready for the first beta,
+   when Kevin says so.
 5. **Set up on a Linux PC** (#1065), with one command and a code.
 6. **Kevin's whole home on it** (#1066), once his server is ready and he says yes.
 7. **Pi-hole** (#1067) in the same section.
