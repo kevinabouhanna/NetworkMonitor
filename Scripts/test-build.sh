@@ -8,8 +8,8 @@
 # installed copy is offered it.
 #
 #   Scripts/test-build.sh <branch>     (pushed first: GitHub builds what it has)
-#   Scripts/test-build.sh --to-install <branch>
-#       numbered below the next release, for `install-release.sh --test-build`:
+#   Scripts/test-build.sh --to-install main
+#       only what's on main, numbered below the next release, for `install-release.sh --test-build`:
 #       the copy it goes on is offered that release as usual (#1080)
 #
 # Prints the disk image's path last. Waits up to 30 minutes for a runner, then

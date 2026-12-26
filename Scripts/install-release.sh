@@ -7,7 +7,7 @@
 #   Scripts/install-release.sh [--force] --test-build <NetworkMonitor.dmg>
 #
 # --test-build takes a signed test build that nobody else gets, made with
-# `Scripts/test-build.sh --to-install <branch>`, for Kevin to try first (#1080).
+# `Scripts/test-build.sh --to-install main`, for Kevin to try first (#1080).
 #
 # With no tag, the newest release or beta (vX.Y.Z or vX.Y.Z-beta.N). An older
 # build than the installed one is refused unless --force.

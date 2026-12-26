@@ -61,7 +61,10 @@ jobs:
           echo "commit=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
           # For the installed copy: as beta 0 of this commit would be (#1080).
           build=999999
+          # Only from main, where each commit has a number of its own: a branch
+          # counts higher than main does once it's squashed into it.
           if [ "${{ inputs.for_kevins_mac }}" = true ]; then
+            git merge-base --is-ancestor HEAD origin/main || { echo "a build to install comes from main" >&2; exit 1; }
             build=$(Scripts/build-number.sh "${latest#v}-beta.0" "$(git rev-list --count HEAD)")
           fi
           echo "build=$build" >> "$GITHUB_OUTPUT"
