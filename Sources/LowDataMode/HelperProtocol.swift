@@ -49,8 +49,10 @@ public enum HelperDaemon {
     /// `uninstall`, which the app's own Uninstall used to run with a password.
     /// `self-heal` stays the hourly job's. `home-remove` takes the home server
     /// away (#1064); putting it there has a method of its own, `installHome`.
+    /// `home-neighbors` reads which hardware address is behind each one on the
+    /// home's network (#1089), which macOS shows root and hides from apps.
     public static let verbs: Set<String> = ["status", "suppress", "restore", "constrain", "unconstrain",
-                                            "uninstall", "home-remove"]
+                                            "uninstall", "home-remove", "home-neighbors"]
 }
 
 /// What the daemon offers: one verb at a time, with no arguments, answered

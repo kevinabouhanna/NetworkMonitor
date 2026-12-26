@@ -185,6 +185,7 @@ sequenceDiagram
 | `self-heal` | 如果 `/Applications/NetworkMonitor.app` 不在了，就撤销所有更改并删除自己 | launchd，以 root 身份 |
 | `uninstall` | 撤销所有更改并删除自己 | NetworkMonitor 的卸载功能，通过 XPC |
 | `home-remove` | 停止并删除这台 Mac 上的[家庭服务器](devices.md#在这台-mac-上设置)（#1064） | NetworkMonitor，通过 XPC |
+| `home-neighbors` | 读取你网络中每个地址背后的硬件地址，用于[设备的名称](devices.md#名称)（#1089） | NetworkMonitor，通过 XPC |
 
 守护进程还会回答一个不属于指令、也不改变任何东西的问题：`udpUsage`，即每个 UDP 套接字在你自己的网络中传输了多少字节（#753）。它同样不带参数。在应用询问期间，它运行 `/usr/sbin/tcpdump`，使用编译在程序中的过滤条件，只匹配两个私有地址之间的 UDP，并按套接字累加大小；地址和内容不会离开它，互联网流量不会到达它。它在最后一次询问的两分钟后停止，并且会在守护进程退出之前停止。
 

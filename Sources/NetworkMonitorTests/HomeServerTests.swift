@@ -472,13 +472,14 @@ private func controllerTests() {
     Check.test("connecting keeps the address and the name, and the password in the keychain only") {
         let server = StandIn(), passwords = MemoryPasswords()
         let (home, defaults) = make("home-connect", passwords)
+        home.network = { "gw:home" }
         Check.expectEqual(home.state, .notConnected)
         home.connect(to: "localhost:\(server.port)", user: user, password: password)
         settle { home.isSetUp }
         Check.expectTrue(home.isSetUp)
         Check.expectEqual(passwords.kept, ["http://localhost:\(server.port)": password])
         let saved = defaults.dictionaryRepresentation().filter { $0.key.hasPrefix("homeServer") }
-        Check.expectEqual(Set(saved.keys), ["homeServerAddress", "homeServerUser"])
+        Check.expectEqual(Set(saved.keys), ["homeServerAddress", "homeServerUser", "homeServerNetwork"])
         Check.expectFalse("\(defaults.dictionaryRepresentation())".contains(password), "the password is in the preferences")
 
         // Opened again: it reads with what was kept, and only while shown.
@@ -843,6 +844,14 @@ func homePreviews() -> [(name: String, show: (HomeServerController) -> Void)] {
         }, named: [:])
     }
     let report = day.report
+    // Named here (#1089): two of a kind, by a guess, and this Mac's virtual machines (#1085).
+    var guessed = report.with(report.devices.map { device in
+        var device = device
+        (device.name, device.origin) = (L("%@ device", "Xiaomi"), .guess)
+        return device
+    })
+    let inside = report.gathering(["192.168.1.42"], as: L("Virtual machines on this Mac"))
+    guessed = guessed.gathering([guessed.devices.last?.address ?? ""], as: L("Virtual machines on this Mac"))
     guard case .success(let address) = HomeAddress.read("192.168.1.20:3000") else { return [] }
     guard case .success(let own) = HomeAddress.read("http://127.0.0.1:47053") else { return [] }
     guard case .success(let paired) = HomeAddress.read("https://192.168.1.20:47053") else { return [] }
@@ -852,6 +861,8 @@ func homePreviews() -> [(name: String, show: (HomeServerController) -> Void)] {
                                 everywhere: ["games"], own: [:])
     return [
         ("connected", { $0.showForPictures(.connected, report: report, address: address, rules: rules) }),
+        ("names found", { $0.showForPictures(.connected, report: guessed, address: address, rules: rules) }),
+        ("virtual machines", { $0.showForPictures(.connected, report: inside, address: address, rules: rules); $0.chosen = HomeReport.machines }),
         ("read only", { $0.showForPictures(.connected, report: report, address: address) }),
         ("naming", { $0.showForPictures(.connected, report: report, address: address, rules: rules, panel: .naming) }),
         ("services", { $0.showForPictures(.connected, report: report, address: address, rules: rules, services: services, panel: .services) }),

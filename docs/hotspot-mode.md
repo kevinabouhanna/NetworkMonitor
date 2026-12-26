@@ -326,6 +326,7 @@ ask for anything else; adding a capability means shipping a new helper.
 | `self-heal` | if `/Applications/NetworkMonitor.app` is gone, undoes everything and removes itself | launchd, as root |
 | `uninstall` | undoes everything and removes itself | NetworkMonitor's Uninstall, over XPC |
 | `home-remove` | stops and deletes the [home server](devices.md#set-up-on-this-mac) on this Mac (#1064) | NetworkMonitor, over XPC |
+| `home-neighbors` | reads which hardware address is behind each address on your network, for the [names of your devices](devices.md#names) (#1089) | NetworkMonitor, over XPC |
 
 The daemon also answers one question that isn't a verb and changes nothing: `udpUsage`,
 how many bytes each UDP socket moved on your own network (#753). It has no arguments either.

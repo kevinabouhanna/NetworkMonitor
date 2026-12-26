@@ -95,7 +95,7 @@ If AdGuard Home already runs at home, choose **Connect…** in **Devices** and t
 - **User name** and **Password**: the ones you sign in to that page with.
 
 Then **Connect**. macOS may ask whether NetworkMonitor may find devices on your local network: allow
-it, or the server can't be reached. Nothing else in the app needs that.
+it, or the server can't be reached. Only Devices needs that.
 
 - **The password is kept in this Mac's keychain**, and nowhere else.
 - **Without https, the password crosses your home network unencrypted**, as it does from your
@@ -107,15 +107,34 @@ it, or the server can't be reached. Nothing else in the app needs that.
 ## Read the window
 
 - **At the top**, how many lookups were blocked today, of how many, and from how many devices.
-- **On the left**, every device that asked today, the most blocked first. The name is the one
-  AdGuard Home has for it; a device it can't name goes by its address. **Name…** gives it one, in
-  AdGuard Home too.
+- **On the left**, every device that asked today, the most blocked first, each with [a name](#names).
+  When the server is this Mac, the virtual machines on it are one row, **Virtual machines on this Mac** (#1085).
 - **On the right**, the chosen device's day: a bar for each hour, then every site it looked up,
   with how many times, whether the last one **Opened** or was **Blocked**, and a button to
   change that.
 - **The keyboard**: Tab to the list, which is one stop, then ↑ and ↓.
 
 It reads the server every 10 seconds while the page is on screen, and not at all otherwise.
+
+## Names
+
+Every device gets a name by itself (#1089), the first of these there is:
+
+1. The name you gave it, with **Rename…**.
+2. The one AdGuard Home has for it, often from the router.
+3. What it calls itself. NetworkMonitor asks each device in the list, as Macs ask each other over Bonjour. Phones, computers,
+   speakers and many TVs answer.
+4. A guess, from what only one kind of device looks up (*PlayStation*), or from its maker (*Xiaomi device*). The page says
+   when a name is a guess.
+
+A device nothing is known about goes by its address, until you choose **Name…**.
+
+- **macOS may ask** whether NetworkMonitor may find devices on your local network. Without it, devices can't be asked
+  their names.
+- **It asks only at home**, on the network the server is on, while the page is on screen.
+- **Makers** are known where NetworkMonitor's helper is on, as when this Mac is the server. A phone that hides
+  its hardware address, as most do, has none to show.
+- **A device that's asleep keeps its name.** The names found are kept on this Mac, and forgotten when you disconnect the server.
 
 ## Block and allow
 
@@ -136,7 +155,7 @@ that you chose it, and where.
   the whole home in AdGuard Home itself; what you choose here for every device still reaches it.
 - **Pause for 10 Minutes** stops all blocking at home. The server counts the time itself, so blocking comes
   back even if this Mac is off. **Resume Blocking** ends it early.
-- **Name…** gives a device a name, kept on the server. The name goes with the device's address,
+- **Rename…** gives a device another name, kept on the server. The name goes with the device's address,
   so it can end up on another device if your router gives that address away; in AdGuard Home, under
   *Settings › Client settings*, you can put the device's MAC address instead.
 

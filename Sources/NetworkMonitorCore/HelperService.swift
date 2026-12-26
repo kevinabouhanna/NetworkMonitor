@@ -1,4 +1,5 @@
 import Foundation
+import HomeServer
 import LowDataMode
 import PacketUsage
 import ServiceManagement
@@ -104,6 +105,15 @@ public enum HelperService {
         let limit = timeout ?? (Thread.isMainThread ? mainThreadTimeout : 20)
         guard let reply = call(verb, timeout: limit), reply.status == 0 else { return nil }
         return reply.text
+    }
+
+    /// What's known of devices at home (#1089), with what the daemon can see of
+    /// them. Off the main thread: it takes seconds.
+    static func lookAround(_ addresses: [String]) -> HomeLook.Found {
+        HomeLook.around(addresses) {
+            guard status == .enabled, let text = invoke("home-neighbors", timeout: 5) else { return nil }
+            return try? JSONDecoder().decode(HomeTables.self, from: Data(text.utf8))
+        }
     }
 
     /// What UDP sockets moved on your own network, as the daemon counted it

@@ -135,7 +135,30 @@ enum DevicesText {
         date.formatted(Date.FormatStyle(date: .omitted, time: .shortened, locale: Localization.shared.locale))
     }
 
-    static func name(_ device: HomeDevice) -> String { device.name }
+    /// A name found for a device that nobody named (#1089).
+    static func name(_ name: HomeFacts.Name) -> String {
+        switch name {
+        case .own(let name):    return name
+        case .maker(let maker): return L("%@ device", maker)
+        case .kind(let kind):
+            switch kind {
+            case .playStation: return "PlayStation"
+            case .nintendo:    return L("%@ device", "Nintendo")
+            case .samsungTV:   return L("%@ TV", "Samsung")
+            case .lgTV:        return L("%@ TV", "LG")
+            case .roku:        return L("%@ device", "Roku")
+            case .amazon:      return L("%@ device", "Amazon")
+            case .smartHome:   return L("Smart home device")
+            case .windows:     return L("Windows PC")
+            case .android:     return L("%@ device", "Android")
+            case .apple:       return L("%@ device", "Apple")
+            }
+        }
+    }
+
+    static func symbol(_ device: HomeDevice) -> String {
+        device.origin == .machines ? "square.on.square" : symbol(device.name)
+    }
 
     /// A guess from its name, for the eye only; the name says which it is.
     static func symbol(_ name: String) -> String {
@@ -164,11 +187,13 @@ private struct DeviceList: View {
     @FocusState private var isFocused: Bool
 
     var body: some View {
+        // Two of a kind are told apart by their addresses.
+        let shared = Dictionary(grouping: devices, by: \.name).filter { $0.value.count > 1 }
         ScrollViewReader { proxy in
             ScrollView(.vertical) {
                 LazyVStack(spacing: 2) {
                     ForEach(devices) { device in
-                        DeviceRow(device: device, most: most, isChosen: device.id == home.chosen,
+                        DeviceRow(device: device, most: most, showsAddress: shared[device.name] != nil, isChosen: device.id == home.chosen,
                                   isMarked: isFocused && device.id == home.chosen) { home.chosen = device.id }
                     }
                 }
@@ -195,6 +220,7 @@ private struct DeviceList: View {
 private struct DeviceRow: View {
     let device: HomeDevice
     let most: Int
+    let showsAddress: Bool
     let isChosen: Bool
     /// The keyboard is on the list, and this is its row.
     let isMarked: Bool
@@ -203,7 +229,7 @@ private struct DeviceRow: View {
     var body: some View {
         Button(action: onChoose) {
             HStack(spacing: 10) {
-                Image(systemName: DevicesText.symbol(device.name))
+                Image(systemName: DevicesText.symbol(device))
                     .font(.system(size: 15))
                     .foregroundStyle(AppPalette.devices)
                     .frame(width: 24)
@@ -212,6 +238,13 @@ private struct DeviceRow: View {
                         .font(.system(size: 13, weight: .medium))
                         .lineLimit(1)
                         .truncationMode(.middle)
+                    if showsAddress {
+                        Text(verbatim: device.address)
+                            .font(.system(size: 11))
+                            .foregroundStyle(.secondary)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                    }
                     GeometryReader { space in
                         Capsule().fill(Color.primary.opacity(0.08))
                         Capsule().fill(AppPalette.blocked)
@@ -235,7 +268,7 @@ private struct DeviceRow: View {
         .buttonStyle(.plain)
         .focusable(false)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(device.name)
+        .accessibilityLabel(showsAddress ? "\(device.name), \(device.address)" : device.name)
         .accessibilityValue(L("%@ blocked of %@ lookups", device.blocked.formatted(), device.lookups.formatted()))
         .accessibilityAddTraits(isChosen ? [.isButton, .isSelected] : .isButton)
         .accessibilityAction { onChoose() }
@@ -251,7 +284,7 @@ private struct DeviceDay: View {
         ScrollView(.vertical) {
             VStack(alignment: .leading, spacing: 12) {
                 HStack(spacing: 10) {
-                    Image(systemName: DevicesText.symbol(device.name))
+                    Image(systemName: DevicesText.symbol(device))
                         .font(.system(size: 20))
                         .foregroundStyle(AppPalette.devices)
                         .frame(width: 30)
@@ -262,18 +295,25 @@ private struct DeviceDay: View {
                             .lineLimit(1)
                             .truncationMode(.middle)
                             .accessibilityAddTraits(.isHeader)
-                        Text(verbatim: (device.name == device.address ? [] : [device.address])
+                        Text(verbatim: ([device.name, ""].contains(device.address) ? [] : [device.address])
                             .appending(L("%@ blocked of %@ lookups", device.blocked.formatted(), device.lookups.formatted()))
                             .joined(separator: " · "))
                             .font(.system(size: 12))
                             .foregroundStyle(.secondary)
                     }
                 }
-                if home.rules != nil {
+                if device.origin == .guess {
+                    Text(home.rules == nil ? L("This name is a guess, from its maker or what it looks up.")
+                         : L("This name is a guess, from its maker or what it looks up. If it's wrong, rename it."))
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if home.rules != nil, device.origin != .machines {
                     if home.panel == .naming { naming } else {
                         HStack(spacing: 8) {
-                            Button(L("Name…")) { home.beginNaming(device) }
-                                .accessibilityLabel(L("Name “%@”…", device.name))
+                            Button(device.origin == .none ? L("Name…") : L("Rename…")) { home.beginNaming(device) }
+                                .accessibilityLabel(device.origin == .none ? L("Name “%@”…", device.name) : L("Rename “%@”…", device.name))
                             Button(L("Block Services…")) { home.panel = .services }
                                 .help(L("Block YouTube, Roblox and others whole"))
                         }
@@ -422,7 +462,8 @@ private struct SiteRow: View {
     var body: some View {
         HStack(spacing: 10) {
             words
-            if home.rules != nil, HomeRules.isSite(site.name) {
+            // The virtual machines' row isn't a device the server knows.
+            if home.rules != nil, device.origin != .machines, HomeRules.isSite(site.name) {
                 WhereMenu(isBlocked: isBlocked, subject: site.name, device: device, isBusy: home.changing == .site(site.name),
                           isEnabled: home.canChange) { choice, who in
                     home.choose(choice, site.name, for: who, on: device)

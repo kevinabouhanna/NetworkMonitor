@@ -952,7 +952,7 @@ if CommandLine.arguments.count > 1, CommandLine.arguments[1] == "serve" {
 }
 
 let verbs = ["status", "suppress", "restore", "constrain", "unconstrain",
-             "self-heal", "uninstall", "home-install", "home-remove"]
+             "self-heal", "uninstall", "home-install", "home-remove", "home-neighbors"]
 let verb = CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "status"
 
 do {
@@ -973,6 +973,9 @@ do {
     case "home-remove":
         try HomeProgram(system: .real(run: feed)).remove()
         try? FileManager.default.removeItem(atPath: homeLockPath)
+    case "home-neighbors":
+        // Read, and handed over as macOS prints it: root makes nothing of it.
+        FileHandle.standardOutput.write(try JSONEncoder().encode(HomeTables.read()))
     default:            fail("unknown verb '\(verb)' — expected \(verbs.joined(separator: "|"))")
     }
 } catch let problem as HomeProgram.Problem {

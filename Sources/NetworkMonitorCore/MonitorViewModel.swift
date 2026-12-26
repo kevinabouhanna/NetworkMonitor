@@ -111,7 +111,7 @@ public final class MonitorViewModel: ObservableObject {
     /// What the filter blocks or always allows (#114), made in Connections.
     public let firewall = FirewallRules()
     /// The home's own blocker, for Devices (#1062).
-    public let homeServer = HomeServerController()
+    public let homeServer = HomeServerController(look: HelperService.lookAround)
     /// The monthly refresh of the country and owner data (#121).
     public let geoData = GeoDataUpdater()
     /// The ad, tracker and malware lists (#176), and what they blocked today.
