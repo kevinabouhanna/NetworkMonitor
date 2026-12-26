@@ -31,8 +31,8 @@ private func answerTests() {
         Check.expectTrue(HomeNameQuery.packet(for: "somewhere") == nil)
     }
     Check.test("the name its owner gave comes before its host's, and a cast device's is in its text") {
-        let plain = answer([(host, 12, label("Kevins-iPhone", "local"))])
-        Check.expectEqual(HomeNameQuery.name(in: [plain]), "Kevins iPhone")
+        let plain = answer([(host, 12, label("Mias-iPhone", "local"))])
+        Check.expectEqual(HomeNameQuery.name(in: [plain]), "Mias iPhone")
         let airplay = answer([(label("_airplay", "_tcp", "local"), 12, label("Kitchen Speaker", "_airplay", "_tcp", "local"))])
         Check.expectEqual(HomeNameQuery.name(in: [plain, airplay]), "Kitchen Speaker")
         let raop = answer([(label("_raop", "_tcp", "local"), 12, label("CABF4CF7B352@Hall", "_raop", "_tcp", "local"))])
@@ -52,7 +52,7 @@ private func answerTests() {
         Check.expectEqual(HomeNameQuery.clean("Ada"), "Ada", "short, and all letters a number can have")
     }
     Check.test("a broken answer is nothing, wherever it's cut, and one that points at itself ends") {
-        let whole = answer([(host, 12, label("Kevins-iPhone", "local")), (label("_hap", "_tcp", "local"), 16, [200, 1])])
+        let whole = answer([(host, 12, label("Mias-iPhone", "local")), (label("_hap", "_tcp", "local"), 16, [200, 1])])
         for end in 0..<whole.count { _ = HomeNameQuery.name(in: [Data(whole.prefix(end))]) }
         var random = SystemRandomNumberGenerator()
         for _ in 0..<2000 {
@@ -206,11 +206,11 @@ private func pageTests() {
         var asked: [String] = []
         let home = make(defaults, server) { addresses in
             asked += addresses
-            return (["192.168.1.30": HomeFacts(own: "Kevins iPhone"), "192.168.1.31": HomeFacts(maker: "Xiaomi")], true)
+            return (["192.168.1.30": HomeFacts(own: "Mias iPhone"), "192.168.1.31": HomeFacts(maker: "Xiaomi")], true)
         }
         home.setShown(true)
-        settle { names(home)["192.168.1.30"] == "Kevins iPhone" }
-        Check.expectEqual(names(home), ["192.168.1.30": "Kevins iPhone", "192.168.1.31": "Xiaomi device", "192.168.1.32": "PlayStation",
+        settle { names(home)["192.168.1.30"] == "Mias iPhone" }
+        Check.expectEqual(names(home), ["192.168.1.30": "Mias iPhone", "192.168.1.31": "Xiaomi device", "192.168.1.32": "PlayStation",
                                         "192.168.1.33": "192.168.1.33", "192.168.1.5": "This Mac"])
         let origins = Dictionary((home.report?.devices ?? []).map { ($0.address, $0.origin) }, uniquingKeysWith: { a, _ in a })
         Check.expectEqual(origins["192.168.1.30"], .itself)
@@ -220,11 +220,11 @@ private func pageTests() {
         guard let phone = home.report?.devices.first(where: { $0.address == "192.168.1.30" }) else { return }
         settle { home.canChange }
         home.beginNaming(phone)
-        Check.expectEqual(home.typedName, "Kevins iPhone", "what it's called now is there to change")
-        home.typedName = "Kevin's phone"
+        Check.expectEqual(home.typedName, "Mias iPhone", "what it's called now is there to change")
+        home.typedName = "Mia's phone"
         home.setName(of: phone)
-        settle { names(home)["192.168.1.30"] == "Kevin's phone" }
-        Check.expectEqual(names(home)["192.168.1.30"], "Kevin's phone")
+        settle { names(home)["192.168.1.30"] == "Mia's phone" }
+        Check.expectEqual(names(home)["192.168.1.30"], "Mia's phone")
         Check.expectEqual(home.report?.devices.first { $0.address == "192.168.1.30" }?.origin, .hand)
         home.setShown(false)
 
@@ -233,7 +233,7 @@ private func pageTests() {
         let again = make(defaults, server) { _ in ([:], true) }
         again.setShown(true)
         settle { again.report != nil }
-        Check.expectEqual(names(again)["192.168.1.30"], "Kevins iPhone")
+        Check.expectEqual(names(again)["192.168.1.30"], "Mias iPhone")
         again.disconnect()
         Check.expectTrue(defaults.data(forKey: HomeServerController.namesKey) == nil, "forgotten with the server")
     }
@@ -258,7 +258,7 @@ private func pageTests() {
         let home = make(Check.defaults("home-machines"), server) { _ in (facts, true) }
         home.setShown(true)
         settle { home.report?.devices.count == 3 }
-        Check.expectEqual(home.report?.devices.map(\.name).sorted(), ["192.168.1.30", "Phone", "Virtual machines on this Mac"])
+        Check.expectEqual(home.report?.devices.map(\.name).sorted(), ["192.168.1.30", "Phone", "Virtual machines"])
         guard let row = home.report?.devices.first(where: { $0.origin == .machines }) else { return Check.expectTrue(false, "no row") }
         Check.expectEqual([row.lookups, row.blocked], [4, 1])
         Check.expectEqual(row.sites.map(\.name), ["a.example", "b.example"])

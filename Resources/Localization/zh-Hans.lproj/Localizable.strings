@@ -1635,7 +1635,6 @@
 "%@ TV" = "%@ 电视";
 "Smart home device" = "智能家居设备";
 "Windows PC" = "Windows 电脑";
-"Virtual machines on this Mac" = "这台 Mac 上的虚拟机";
 "Rename “%@”…" = "重新命名“%@”…";
 "This name is a guess, from its maker or what it looks up." = "这个名称是根据制造商或它查询的内容推测的。";
 "This name is a guess, from its maker or what it looks up. If it's wrong, rename it." = "这个名称是根据制造商或它查询的内容推测的。如果不对，请重新命名。";

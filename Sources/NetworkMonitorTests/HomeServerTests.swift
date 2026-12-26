@@ -850,8 +850,8 @@ func homePreviews() -> [(name: String, show: (HomeServerController) -> Void)] {
         (device.name, device.origin) = (L("%@ device", "Xiaomi"), .guess)
         return device
     })
-    let inside = report.gathering(["192.168.1.42"], as: L("Virtual machines on this Mac"))
-    guessed = guessed.gathering([guessed.devices.last?.address ?? ""], as: L("Virtual machines on this Mac"))
+    let inside = report.gathering(["192.168.1.42"], as: L("Virtual machines"))
+    guessed = guessed.gathering([guessed.devices.last?.address ?? ""], as: L("Virtual machines"))
     guard case .success(let address) = HomeAddress.read("192.168.1.20:3000") else { return [] }
     guard case .success(let own) = HomeAddress.read("http://127.0.0.1:47053") else { return [] }
     guard case .success(let paired) = HomeAddress.read("https://192.168.1.20:47053") else { return [] }

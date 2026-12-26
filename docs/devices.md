@@ -108,7 +108,7 @@ it, or the server can't be reached. Only Devices needs that.
 
 - **At the top**, how many lookups were blocked today, of how many, and from how many devices.
 - **On the left**, every device that asked today, the most blocked first, each with [a name](#names).
-  When the server is this Mac, the virtual machines on it are one row, **Virtual machines on this Mac** (#1085).
+  When the server is this Mac, the virtual machines on it are one row, **Virtual machines** (#1085).
 - **On the right**, the chosen device's day: a bar for each hour, then every site it looked up,
   with how many times, whether the last one **Opened** or was **Blocked**, and a button to
   change that.

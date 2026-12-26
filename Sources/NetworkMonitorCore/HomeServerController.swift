@@ -630,7 +630,7 @@ public final class HomeServerController: ObservableObject {
             if case .own = name { shown.origin = .itself } else { shown.origin = .guess }
             return shown
         }
-        return report.with(devices).gathering(inside, as: L("Virtual machines on this Mac"))
+        return report.with(devices).gathering(inside, as: L("Virtual machines"))
     }
 
     private func isMine(_ address: String) -> Bool {
