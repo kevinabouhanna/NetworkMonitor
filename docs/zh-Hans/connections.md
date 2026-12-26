@@ -150,7 +150,7 @@ NetworkMonitor 为 Chrome 及基于它的浏览器（Edge、Brave、Arc、Vivald
 - <strong>设置 › 广告与跟踪器</strong> 列出 Mac 上每个基于 Chrome 的浏览器，显示 <strong>已添加</strong> 或 <strong>添加到 …</strong>。扩展的菜单中有 <strong>打开广告与跟踪器</strong>；NetworkMonitor 未打开时会提示，并提供 <strong>打开 NetworkMonitor</strong>，你的更改会等应用打开后同步。
 - <strong>没有 NetworkMonitor 时</strong>，扩展会独立工作，使用它自己的规则。
 - <strong>它如何与应用通信。</strong> 应用把一个小助手程序的位置写入每个浏览器的 `NativeMessagingHosts` 文件夹，只允许该扩展使用；浏览器启动它，它通过应用文件夹中一个只有你能打开的套接字把消息传给应用。没有任何内容离开你的 Mac。技术上：一个使用 `declarativeNetRequest` 的 Manifest V3 扩展，加上原生消息传递。
-- <strong>获取方式。</strong> 它即将上架 Chrome 网上应用店。在此之前，可以在 `chrome://extensions` 中打开 <strong>开发者模式</strong>，从源代码的 `Extension/Chrome` 载入。
+- <strong>获取方式。</strong> 从 [Chrome 网上应用店](https://chromewebstore.google.com/detail/fnecfkmdgjnhklbdkilkmokbfeffndad) 获取：<strong>设置 › 广告与跟踪器</strong> 中的 <strong>添加到 …</strong> 会在该浏览器中打开它的页面。Edge 会询问一次是否允许来自其他应用商店的扩展。
 
 ### 广告与跟踪器部分
 

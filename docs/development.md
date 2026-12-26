@@ -342,8 +342,8 @@ The Chrome Web Store's listing (#299), in Kevin's developer account, is made fro
 
 The first version, 0.2.0, was submitted on 26 Dec 2026, to be published by itself once it passes
 the review. Its ID is `fnecfkmdgjnhklbdkilkmokbfeffndad`, from the store's own key (the
-dashboard's **Package** tab, **View public key**), which is `manifest.json`'s `key` here. Once
-it's published, the **Add to …** buttons in Settings open its store page instead of the docs.
+dashboard's **Package** tab, **View public key**), which is `manifest.json`'s `key` here. The
+**Add to …** buttons in Settings open its store page (`BrowserBridge.storePage`), in that browser.
 
 Each version after: raise `version` in `manifest.json`, `make extension-zip`, upload it in
 the dashboard, and submit it; each version is reviewed.

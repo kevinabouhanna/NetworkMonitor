@@ -394,8 +394,10 @@ itself (#257).
   messages to the app over a socket in the app's folder that only you can open. Nothing leaves
   your Mac. Technically: a Manifest V3 extension with `declarativeNetRequest`, and native
   messaging.
-- **Getting it.** It's coming to the Chrome Web Store. Until then, it can be loaded from
-  `Extension/Chrome` in the source, in `chrome://extensions` with **Developer mode** on.
+- **Getting it.** From the
+  [Chrome Web Store](https://chromewebstore.google.com/detail/fnecfkmdgjnhklbdkilkmokbfeffndad):
+  **Add to …** in **Settings › Ads and Trackers** opens its page in that browser. Edge asks
+  once to allow extensions from other stores.
 
 ### The Ads and Trackers section
 

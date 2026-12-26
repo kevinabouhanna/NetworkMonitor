@@ -106,6 +106,11 @@ func runBrowserExtensionTests() {
                                                                       applicationSupport: support), [])
         }
 
+        Check.test("Add to… opens the store's page of the extension the app talks to") {
+            Check.expectEqual(BrowserBridge.storePage.absoluteString,
+                              "https://chromewebstore.google.com/detail/fnecfkmdgjnhklbdkilkmokbfeffndad")
+        }
+
         Check.test("the app's socket: hello brings your rules, a change is kept, a browser is remembered") {
             let folder = URL(fileURLWithPath: "/tmp/nm-\(getpid())-\(Int.random(in: 0..<10_000))")
             defer { try? FileManager.default.removeItem(at: folder) }

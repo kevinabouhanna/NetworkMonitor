@@ -198,6 +198,8 @@ public enum BrowserBridge {
     /// The extension's IDs: the Chrome Web Store's (#299), which a copy loaded from
     /// `Extension/Chrome` has too (its manifest's `key`), then the one such a copy had before the store.
     public static let extensionIDs = ["fnecfkmdgjnhklbdkilkmokbfeffndad", "eehpffelcmeeaoghjlmodcpmgpbmoile"]
+    /// The extension's page in the Chrome Web Store (#299).
+    public static let storePage = URL(string: "https://chromewebstore.google.com/detail/\(extensionIDs[0])")!
     /// Where it sits in the app's bundle.
     public static let hostInBundle = "Contents/Helpers/NetworkMonitorBrowserHost"
     /// Tests point the host and the app somewhere else.
