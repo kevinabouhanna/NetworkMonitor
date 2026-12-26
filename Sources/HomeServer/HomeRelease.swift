@@ -10,6 +10,12 @@ import Foundation
 public enum HomeRelease {
     public static let version = "1.0.3"
 
+    /// Whether a server's version is before this one. A PC's can be after it: its
+    /// command always installs the newest (#1065).
+    public static func isNewer(than version: String) -> Bool {
+        String(version.drop { $0 == "v" }).compare(Self.version, options: .numeric) == .orderedAscending
+    }
+
     static let checksums = [
         "arm64": "50f5f09d8779ec8330ccd5a2070e398ef848fe35fe25b975d4873d1e977ccbe7",
         "amd64": "48d33be494af730cd79f774ab45c8e77a77c10f91bc7a81cc5fad186253e890a",

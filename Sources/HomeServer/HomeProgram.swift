@@ -273,7 +273,7 @@ public struct HomeProgram {
     /// answered, and what its defaults get wrong for a home: 20 lookups a
     /// second for all devices together, and safe search on. It answers private
     /// addresses only: a Mac with a public one would answer the whole internet.
-    static func settings(port: Int, hash: String) -> String {
+    public static func settings(port: Int, hash: String) -> String {
         """
         http:
           address: 127.0.0.1:\(port)

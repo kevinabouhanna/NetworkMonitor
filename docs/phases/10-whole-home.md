@@ -29,7 +29,8 @@ Kevin approved this plan on 24 Dec 2026. The research and the decision are on #8
    helper run it. The app's own filter and AdGuard Home work on one Mac, once the filter lets
    AdGuard Home's own lookups through (checked in a VM). Steps 1 to 4 are ready for the first beta,
    when Kevin says so.
-5. **Set up on a Linux PC** (#1065), with one command and a code.
+5. **Set up on a Linux PC** (#1065), done on 26 Dec 2026: one command on Ubuntu or Debian, and a code that pairs the Mac app
+   with it, encrypted. It answers at the PC's own address, so the PC's own lookups are left alone.
 6. **Kevin's whole home on it** (#1066), once his server is ready and he says yes.
 7. **Pi-hole** (#1067) in the same section.
 8. **Routers with OpenWrt** (#1068): no other computer needed, and data for each device.

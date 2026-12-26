@@ -12,6 +12,7 @@ struct DevicesFirstPage: View {
         case .choice:  choice
         case .connect: DevicesConnectPage(home: home)
         case .setUp:   HomeSetupPage(home: home, setup: home.setup)
+        case .linux:   HomePCPage(home: home)
         }
     }
 
@@ -28,6 +29,10 @@ struct DevicesFirstPage: View {
             HomeCard(symbol: "desktopcomputer", title: L("Use this Mac"), text: L("For a Mac that stays home and awake. NetworkMonitor installs AdGuard Home and can remove it.")) {
                 Button(L("Set Up…")) { home.first = .setUp }
                     .accessibilityLabel(L("Set up on this Mac…"))
+            }
+            HomeCard(symbol: "pc", title: L("Use a Linux PC"), text: L("For a small PC that stays on, with Ubuntu or Debian. You run one command on it, and type the code it shows.")) {
+                Button(L("Set Up…")) { home.first = .linux }
+                    .accessibilityLabel(L("Set up on a Linux PC…"))
             }
             HomeCard(symbol: "powerplug", title: L("I already have AdGuard Home"), text: L("Type its address and sign in.")) {
                 Button(L("Connect…")) { home.first = .connect }
@@ -95,7 +100,6 @@ struct HomeSetupPage: View {
     @ObservedObject var setup: HomeSetup
 
     private var isInstalled: Bool { home.isSetUp }
-    private var address: String { home.toldAddress ?? "" }
 
     var body: some View {
         DevicesPage {
@@ -120,11 +124,7 @@ struct HomeSetupPage: View {
                 if !isInstalled { install }
             }
             if !isInstalled { HomeSetupProgress(setup: setup).padding(.leading, 54) }
-            HomeCard(symbol: "iphone", title: L("2. Try it with one device"),
-                     text: isInstalled ? L("On a phone, open its Wi-Fi settings, then your network's. Set DNS to manual and leave only the address below, then open a few websites.")
-                         : L("Nothing else at home changes yet."),
-                     isDone: isInstalled && !home.others.isEmpty) { EmptyView() }
-            if isInstalled { trying }
+            HomeTrying(home: home, isReady: isInstalled)
             if isInstalled, let here = home.elsewhere {
                 HStack(alignment: .firstTextBaseline, spacing: 10) {
                     Text(L("This Mac is on another network than the one it was set up on. Its address here is %@.", here.address))
@@ -136,13 +136,7 @@ struct HomeSetupPage: View {
                 .font(.system(size: 12))
                 .padding(.leading, 54)
             }
-            HomeCard(symbol: "wifi.router", title: L("3. Tell your router"),
-                     text: isInstalled ? L("Once that works, every device at home can use it.") : L("One setting, and how to put it back.")) { EmptyView() }
-            if isInstalled {
-                steps(HomeCopy.routerSteps(address))
-                Text(L("To put it back")).font(.system(size: 13, weight: .semibold)).accessibilityAddTraits(.isHeader)
-                steps(HomeCopy.wayBack)
-            }
+            HomeRouter(steps: isInstalled ? HomeCopy.routerSteps(home.toldAddress ?? "") : nil)
             HStack {
                 if isInstalled {
                     Spacer(minLength: 0)
@@ -162,20 +156,37 @@ struct HomeSetupPage: View {
                 .accessibilityLabel(L("Install AdGuard Home"))
         }
     }
+}
+
+private func copy(_ text: String) {
+    NSPasteboard.general.clearContents()
+    NSPasteboard.general.setString(text, forType: .string)
+}
+
+/// The second step, wherever the server is.
+private struct HomeTrying: View {
+    @ObservedObject var home: HomeServerController
+    let isReady: Bool
+
+    var body: some View {
+        HomeCard(symbol: "iphone", title: L("2. Try it with one device"),
+                 text: isReady ? L("On a phone, open its Wi-Fi settings, then your network's. Set DNS to manual and leave only the address below, then open a few websites.")
+                     : L("Nothing else at home changes yet."),
+                 isDone: isReady && !home.others.isEmpty) { EmptyView() }
+        if isReady { trying }
+    }
 
     private var trying: some View {
-        VStack(alignment: .leading, spacing: 8) {
+        let address = home.toldAddress ?? ""
+        return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 10) {
                 Text(verbatim: address)
                     .font(.system(size: 15, weight: .semibold))
                     .monospacedDigit()
                     .textSelection(.enabled)
-                Button(L("Copy")) {
-                    NSPasteboard.general.clearContents()
-                    NSPasteboard.general.setString(address, forType: .string)
-                }
-                .controlSize(.small)
-                .accessibilityLabel(L("Copy the address"))
+                Button(L("Copy")) { copy(address) }
+                    .controlSize(.small)
+                    .accessibilityLabel(L("Copy the address"))
             }
             if let device = home.others.first {
                 Label(L("“%@” is using it: %@ lookups today", device.name, device.lookups.formatted()), systemImage: "checkmark.circle.fill")
@@ -186,14 +197,166 @@ struct HomeSetupPage: View {
         .font(.system(size: 12))
         .padding(.leading, 54)
     }
+}
 
-    private func steps(_ steps: [String]) -> some View {
+/// The third: what to change on the router, and how to put it back.
+private struct HomeRouter: View {
+    /// Nil until there's a server to tell it of.
+    let steps: [String]?
+
+    var body: some View {
+        HomeCard(symbol: "wifi.router", title: L("3. Tell your router"),
+                 text: steps != nil ? L("Once that works, every device at home can use it.") : L("One setting, and how to put it back.")) { EmptyView() }
+        if let steps {
+            list(steps)
+            Text(L("To put it back")).font(.system(size: 13, weight: .semibold)).accessibilityAddTraits(.isHeader)
+            list(HomeCopy.wayBack)
+        }
+    }
+
+    private func list(_ steps: [String]) -> some View {
         Text(verbatim: steps.enumerated().map { "\($0.offset + 1). \($0.element)" }.joined(separator: "\n"))
             .font(.system(size: 12))
             .lineSpacing(3)
             .fixedSize(horizontal: false, vertical: true)
             .textSelection(.enabled)
             .padding(.leading, 54)
+    }
+}
+
+/// The command for a Linux PC (#1065): the script in this repository's
+/// `Linux` folder, on its main branch. wget, since Ubuntu comes without curl.
+public enum HomePCCommand {
+    public static let install = "wget -qO- https://raw.githubusercontent.com/kevinabouhanna/NetworkMonitor/main/Linux/home-server.sh | sudo bash"
+    public static let remove = install + " -s remove"
+}
+
+/// A command to run on the PC, and to take there.
+private struct CommandBox: View {
+    let command: String
+    let name: String
+
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Text(verbatim: command)
+                .font(.system(size: 12, design: .monospaced))
+                .textSelection(.enabled)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button(L("Copy")) { copy(command) }
+                .controlSize(.small)
+                .accessibilityLabel(name)
+        }
+        .padding(10)
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.primary.opacity(0.05)))
+    }
+}
+
+/// What's typed, before it's paired. Not `@State`; see `SettingsPaneState`.
+private final class CodeForm: ObservableObject { @Published var code = "" }
+
+/// The same three steps on a Linux PC: run the command and type its code, try
+/// one device, tell the router.
+struct HomePCPage: View {
+    @ObservedObject var home: HomeServerController
+    @StateObject private var form = CodeForm()
+
+    private var isPaired: Bool { home.isPaired && home.first != .linux }
+    private var isConnecting: Bool { home.state == .connecting }
+
+    var body: some View {
+        DevicesPage {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(L("Set up on a Linux PC"))
+                    .font(.system(size: 20, weight: .semibold))
+                    .accessibilityAddTraits(.isHeader)
+                Text(L("The PC will answer for your home, so it has to stay on and at home. When it's off or asleep, websites stop opening on the devices that use it."))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            HomeCard(symbol: "terminal", title: L("1. Install it on the PC"),
+                     text: isPaired ? L("AdGuard Home runs on the PC and starts with it.")
+                         : L("Open Terminal on the PC, paste this command and type the PC's password. It downloads AdGuard Home from its makers and checks it. Everything else on the PC stays as it is."),
+                     isDone: isPaired) { EmptyView() }
+            if !isPaired { pairing }
+            HomeTrying(home: home, isReady: isPaired)
+            HomeRouter(steps: isPaired ? HomeCopy.routerSteps(home.toldAddress ?? "", isPC: true) : nil)
+            HStack {
+                if isPaired {
+                    Spacer(minLength: 0)
+                    Button(L("Done")) { home.showGuide(false) }.buttonStyle(.borderedProminent)
+                } else {
+                    Button(L("Back")) { home.stopPairing() }
+                        .accessibilityLabel(home.isSetUp ? L("Back to your devices") : L("Back to the choices"))
+                }
+            }
+        }
+    }
+
+    private var pairing: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            CommandBox(command: HomePCCommand.install, name: L("Copy the command"))
+            Text(L("Then type the code it shows:"))
+            HStack(spacing: 10) {
+                TextField(L("Code"), text: $form.code, prompt: Text(verbatim: "XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"))
+                    .textFieldStyle(.roundedBorder)
+                    .font(.system(size: 13, design: .monospaced))
+                    .accessibilityLabel(L("The code the PC shows"))
+                    .disabled(isConnecting)
+                    .onSubmit(pair)
+                if isConnecting {
+                    ProgressView().controlSize(.small).accessibilityLabel(L("Connecting"))
+                    Button(L("Cancel")) { home.cancelConnecting() }
+                } else {
+                    Button(L("Pair"), action: pair)
+                        .buttonStyle(.borderedProminent)
+                        .disabled(form.code.isEmpty)
+                        .accessibilityLabel(L("Pair with the PC"))
+                }
+            }
+            if let refusal = home.refusal {
+                Label(HomeCopy.pairing(refusal), systemImage: "exclamationmark.triangle.fill")
+                    .foregroundStyle(AppPalette.hotspot)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .font(.system(size: 12))
+        .padding(.leading, 54)
+    }
+
+    private func pair() {
+        guard !isConnecting, !form.code.isEmpty else { return }
+        home.pair(with: form.code)
+    }
+}
+
+/// The home server on a PC, in Devices' settings.
+struct PairedServerSection: View {
+    @ObservedObject var home: HomeServerController
+    let onOpen: () -> Void
+
+    private var isOld: Bool { home.status.map { HomeRelease.isNewer(than: $0.version) } ?? false }
+
+    var body: some View {
+        Section {
+            LabeledContent(L("Address for your devices")) { Text(verbatim: home.toldAddress ?? "").textSelection(.enabled) }
+            LabeledContent(L("Try a device, or tell your router")) {
+                Button(L("Show the Steps")) { home.showGuide(true); onOpen() }
+            }
+            if isOld {
+                command(L("To update AdGuard Home to %@, run this on the PC:", HomeRelease.version), HomePCCommand.install, L("Copy the command that updates it"))
+            }
+            command(L("To remove it, set your router back first. Then run this on the PC, and disconnect below:"), HomePCCommand.remove, L("Copy the command that removes it"))
+        } header: {
+            Text(L("Home server on a Linux PC"))
+        }
+    }
+
+    private func command(_ text: String, _ command: String, _ name: String) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text(text).fixedSize(horizontal: false, vertical: true)
+            CommandBox(command: command, name: name)
+        }
     }
 }
 

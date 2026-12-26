@@ -989,6 +989,18 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
         main.showSettings()
         shoot("devices-own-settings")
         main.show(.devices)
+        // On a Linux PC (#1065).
+        world.model.homeServer.showForPictures(.notConnected, refusal: .code, first: .linux)
+        shoot("devices-linux")
+        if case .success(let pc) = HomeAddress.read("https://192.168.1.20:47053") {
+            world.model.homeServer.showForPictures(.connected, report: homeDay(), address: pc, status: server, told: "192.168.1.20", guide: true)
+            shoot("devices-linux-steps")
+            main.showSettings()
+            shoot("devices-linux-settings")
+            main.show(.devices)
+            world.model.homeServer.showForPictures(.away, address: pc, told: "192.168.1.20")
+            shoot("devices-linux-away")
+        }
         world.model.homeServer.showForPictures(.notConnected)
     }
     for (name, state) in [("connected", HomeServerController.State.connected),

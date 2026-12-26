@@ -60,6 +60,8 @@ public final class HomeServerController: ObservableObject {
         case address(HomeAddress.Problem)
         case server(HomeError)
         case keychain
+        /// Not a code, or one with a wrong letter.
+        case code
         /// Which network this is can't be told, so a password over http
         /// couldn't be kept to it.
         case unknownNetwork
@@ -104,7 +106,7 @@ public final class HomeServerController: ObservableObject {
     @Published public var typedName = ""
     @Published public var serviceSearch = ""
     /// What's shown before there's a server: which kind, then its own page.
-    public enum First: Equatable { case choice, connect, setUp }
+    public enum First: Equatable { case choice, connect, setUp, linux }
     @Published public var first = First.choice {
         didSet { if first != oldValue { refusal = nil; setup.dismissFailure() } }
     }
@@ -153,7 +155,7 @@ public final class HomeServerController: ObservableObject {
     private var isOn = true
 
     public init(defaults: UserDefaults = .standard, passwords: HomePasswordStore = HomeKeychain(), interval: TimeInterval = 10,
-                setup: HomeSetup = HomeSetup(), make: @escaping MakeBlocker = { AdGuardHome(address: $0, user: $1, password: $2) }) {
+                setup: HomeSetup = HomeSetup(), make: @escaping MakeBlocker = HomeServerController.blocker) {
         self.defaults = defaults
         self.passwords = passwords
         self.interval = interval
@@ -177,7 +179,71 @@ public final class HomeServerController: ObservableObject {
         }
     }
 
+    /// What's kept for a PC that was paired is its code: the password and the
+    /// certificate to expect are both in it.
+    public static func blocker(_ address: HomeAddress, user: String, password: String) -> HomeBlocker {
+        if user == HomeCode.user, let code = HomeCode(password), code.address == address { return AdGuardHome(code: code) }
+        return AdGuardHome(address: address, user: user, password: password)
+    }
+
     public var isSetUp: Bool { address != nil }
+
+    // MARK: On a Linux PC (#1065)
+
+    /// Whether the server is a PC paired with its code.
+    public var isPaired: Bool { address?.isThisMac == false && toldAddress != nil }
+
+    public func pair(with typed: String) {
+        refusal = nil
+        guard let code = HomeCode(typed) else { return refusal = .code }
+        let before = address
+        work?.cancel()
+        state = .connecting
+        let blocker = make(code.address, HomeCode.user, code.text), network = self.network
+        work = Task { @MainActor [weak self] in
+            do {
+                let status = try await blocker.status()
+                let here = await Task.detached { network() }.value
+                try Task.checkCancellation()
+                guard let self else { return }
+                self.connected(to: code.address, user: HomeCode.user, password: code.text, on: here, blocker: blocker, status: status)
+                guard self.refusal == nil else { return self.goOn() }
+                if let before, before != code.address { self.passwords.remove(before.url.absoluteString) }
+                self.first = .choice
+                self.tell(code.host, on: here)
+                self.showGuide(true)
+            } catch let error as HomeError {
+                guard let self, !Task.isCancelled else { return }
+                Self.log.notice("home server: not paired, \(String(describing: error), privacy: .public)")
+                self.refusal = .server(error)
+                self.goOn()
+            } catch {}
+        }
+    }
+
+    /// The PC has a new code: another address, or it was set up again. Until
+    /// that one works, the one before is kept.
+    public func pairAgain() { first = .linux }
+
+    public func stopPairing() {
+        cancelConnecting()
+        refusal = nil
+        first = .choice
+    }
+
+    /// After a try that came to nothing: with the server there was, if any.
+    private func goOn() {
+        work = nil
+        state = isSetUp ? .reading : .notConnected
+        follow()
+    }
+
+    /// Whether a paired PC is out of reach because the Mac is elsewhere.
+    @MainActor private func isElsewhere() async -> Bool {
+        guard isPaired, let home = defaults.string(forKey: Self.networkKey) else { return false }
+        let network = self.network
+        return await Task.detached { network() }.value != home
+    }
 
     // MARK: On this Mac (#1064)
 
@@ -195,15 +261,15 @@ public final class HomeServerController: ObservableObject {
         return !isSetUp && isInstalledHere
     }
 
-    /// Another version than this NetworkMonitor comes with is on this Mac.
+    /// An older version than this NetworkMonitor comes with is on this Mac.
     public var canUpdate: Bool {
         guard isOwn, let version = status?.version else { return false }
-        return version.drop { $0 == "v" } != HomeRelease.version
+        return HomeRelease.isNewer(than: version)
     }
 
-    /// The devices that asked it today, but for this Mac.
+    /// The devices that asked it today, but for the server itself.
     public var others: [HomeDevice] {
-        let own = Set(lan() + ["::1", toldAddress ?? ""])
+        let own = Set((isPaired ? [] : lan()) + ["::1", toldAddress ?? ""])
         return (report?.devices ?? []).filter { !own.contains($0.address) && !$0.address.hasPrefix("127.") }
     }
 
@@ -326,8 +392,7 @@ public final class HomeServerController: ObservableObject {
     public func cancelConnecting() {
         guard state == .connecting else { return }
         work?.cancel()
-        work = nil
-        state = .notConnected
+        goOn()
     }
 
     private func connected(to address: HomeAddress, user: String, password: String, on network: String?,
@@ -459,7 +524,8 @@ public final class HomeServerController: ObservableObject {
             if state != .away { state = .away }
             return
         }
-        if state == .away { state = .reading }
+        // A paired PC may still be out of reach.
+        if state == .away, !isPaired { state = .reading }
         await checkAddress()
         guard !Task.isCancelled else { return }
         if connection == nil {
@@ -484,7 +550,15 @@ public final class HomeServerController: ObservableObject {
                 // One whose rules can't be read still has its day to show.
                 do { rules = HomeRules(try await control.rules()) } catch HomeError.unreadable {}
             }
+            // Where a paired PC answers is home, also after a new router. Its
+            // certificate says it's that PC, so this is no other network's.
+            var here: String?
+            if isPaired {
+                let network = self.network
+                here = await Task.detached { network() }.value
+            }
             try Task.checkCancellation()
+            if let here, defaults.string(forKey: Self.networkKey) != here { defaults.set(here, forKey: Self.networkKey) }
             misses = 0
             if rules != self.rules { self.rules = rules }
             if status != self.status { self.status = status }
@@ -503,6 +577,11 @@ public final class HomeServerController: ObservableObject {
             guard !Task.isCancelled else { return }
             misses += 1
             if error == .noAnswer, misses < 2 { return }
+            if error == .noAnswer || error == .untrustedCertificate, await isElsewhere() {
+                if !Task.isCancelled, state != .away { state = .away }
+                return
+            }
+            guard !Task.isCancelled else { return }
             fail(error)
         } catch {}
     }
