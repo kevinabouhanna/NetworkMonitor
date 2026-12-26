@@ -348,25 +348,35 @@ public enum HomeLook {
         return parts[0] == 10 || parts[0] == 172 && (16..<32).contains(parts[1]) || parts[0] == 192 && parts[1] == 168
     }
 
+    /// A socket to one device: only that device's answer is taken.
+    static func line(to address: String, port: UInt16) -> Int32? {
+        var to = sockaddr_in(), yes: Int32 = 1
+        to.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+        to.sin_family = sa_family_t(AF_INET)
+        to.sin_port = port.bigEndian
+        inet_pton(AF_INET, address, &to.sin_addr)
+        let socket = Darwin.socket(AF_INET, SOCK_DGRAM, 0)
+        guard socket >= 0 else { return nil }
+        _ = fcntl(socket, F_SETFL, O_NONBLOCK)
+        // macOS closes it for sending until it's told the app may use the local
+        // network, and a write then would end the app (#1091).
+        guard setsockopt(socket, SOL_SOCKET, SO_NOSIGPIPE, &yes, socklen_t(MemoryLayout<Int32>.size)) == 0,
+              withUnsafePointer(to: &to, {
+                  $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { connect(socket, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }
+              }) == 0 else {
+            close(socket)
+            return nil
+        }
+        return socket
+    }
+
     /// One small question to each, twice, in case one is lost.
     static func ask(_ addresses: [String], port: UInt16 = 5353, for seconds: TimeInterval = 2) -> [String: String] {
         var sockets: [Int32: (address: String, packet: Data)] = [:]
         defer { sockets.keys.forEach { close($0) } }
         for address in addresses.filter(canAsk).prefix(most) {
             guard let packet = HomeNameQuery.packet(for: address) else { continue }
-            var to = sockaddr_in()
-            to.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
-            to.sin_family = sa_family_t(AF_INET)
-            to.sin_port = port.bigEndian
-            inet_pton(AF_INET, address, &to.sin_addr)
-            let socket = Darwin.socket(AF_INET, SOCK_DGRAM, 0)
-            guard socket >= 0 else { continue }
-            _ = fcntl(socket, F_SETFL, O_NONBLOCK)
-            // Connected: only that device's answer is taken.
-            let isConnected = withUnsafePointer(to: &to) {
-                $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { connect(socket, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }
-            } == 0
-            if isConnected { sockets[socket] = (address, packet) } else { close(socket) }
+            if let socket = line(to: address, port: port) { sockets[socket] = (address, packet) }
         }
         guard !sockets.isEmpty else { return [:] }
         var answers: [String: [Data]] = [:], sent = 0
