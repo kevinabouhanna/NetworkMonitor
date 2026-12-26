@@ -472,14 +472,13 @@ private func controllerTests() {
     Check.test("connecting keeps the address and the name, and the password in the keychain only") {
         let server = StandIn(), passwords = MemoryPasswords()
         let (home, defaults) = make("home-connect", passwords)
-        home.network = { "gw:home" }
         Check.expectEqual(home.state, .notConnected)
         home.connect(to: "localhost:\(server.port)", user: user, password: password)
         settle { home.isSetUp }
         Check.expectTrue(home.isSetUp)
         Check.expectEqual(passwords.kept, ["http://localhost:\(server.port)": password])
         let saved = defaults.dictionaryRepresentation().filter { $0.key.hasPrefix("homeServer") }
-        Check.expectEqual(Set(saved.keys), ["homeServerAddress", "homeServerUser", "homeServerNetwork"])
+        Check.expectEqual(Set(saved.keys), ["homeServerAddress", "homeServerUser"])
         Check.expectFalse("\(defaults.dictionaryRepresentation())".contains(password), "the password is in the preferences")
 
         // Opened again: it reads with what was kept, and only while shown.

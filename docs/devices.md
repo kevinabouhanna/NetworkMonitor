@@ -131,7 +131,8 @@ A device nothing is known about goes by its address, until you choose **Name…*
 
 - **macOS may ask** whether NetworkMonitor may find devices on your local network. Without it, devices can't be asked
   their names.
-- **It asks only at home**, on the network the server is on, while the page is on screen.
+- **It asks only at home**, on the network the server is on, while the page is on screen. A server you connected over https can
+  be anywhere, so its devices aren't asked: they're named by what they look up.
 - **Makers** are known where NetworkMonitor's helper is on, as when this Mac is the server. A phone that hides
   its hardware address, as most do, has none to show.
 - **A device that's asleep keeps its name.** The names found are kept on this Mac, and forgotten when you disconnect the server.
@@ -151,7 +152,7 @@ that you chose it, and where.
   choices made for that site on each one.
 - **Block Services…** blocks YouTube, Roblox or any of the services AdGuard Home knows, whole, in
   the same way. The server keeps a device's services with its name, so a device without one is
-  given the name it goes by. A device with services of its own no longer follows what you change for
+  listed there by the name AdGuard Home has for it, or its address. A device with services of its own no longer follows what you change for
   the whole home in AdGuard Home itself; what you choose here for every device still reaches it.
 - **Pause for 10 Minutes** stops all blocking at home. The server counts the time itself, so blocking comes
   back even if this Mac is off. **Resume Blocking** ends it early.

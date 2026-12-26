@@ -111,8 +111,13 @@ public enum HelperService {
     /// them. Off the main thread: it takes seconds.
     static func lookAround(_ addresses: [String]) -> HomeLook.Found {
         HomeLook.around(addresses) {
-            guard status == .enabled, let text = invoke("home-neighbors", timeout: 5) else { return nil }
-            return try? JSONDecoder().decode(HomeTables.self, from: Data(text.utf8))
+            lock.lock()
+            let allowed = breaker.allows()
+            lock.unlock()
+            // It may have to wait behind the home server's install: no answer to
+            // this one says nothing about the others, and holds none of them back.
+            guard allowed, status == .enabled, let answer = ask(timeout: 5, { $0.run("home-neighbors", reply: $1) }), answer.status == 0 else { return nil }
+            return try? JSONDecoder().decode(HomeTables.self, from: Data(answer.text.utf8))
         }
     }
 

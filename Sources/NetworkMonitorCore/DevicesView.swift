@@ -110,7 +110,7 @@ struct DevicesView: View {
             Divider()
             if let device = report.devices.first(where: { $0.id == home.chosen }) ?? report.devices.first {
                 Group {
-                    if home.panel == .services { DeviceServices(home: home, device: device) } else { DeviceDay(home: home, device: device) }
+                    if home.panel == .services, device.origin != .machines { DeviceServices(home: home, device: device) } else { DeviceDay(home: home, device: device) }
                 }
                     .id(device.id)
                     .frame(maxWidth: .infinity)

@@ -5,11 +5,12 @@ import Foundation
 /// Names for the devices nobody named (#1089), and this Mac's virtual
 /// machines in one row (#1085).
 func runHomeNamesTests() {
-    print("• What the home's devices are called")
-    answerTests()
-    guessTests()
-    neighborTests()
-    pageTests()
+    Check.suite("What the home's devices are called (#1089)") {
+        answerTests()
+        guessTests()
+        neighborTests()
+        pageTests()
+    }
 }
 
 private func label(_ name: String...) -> [UInt8] { name.flatMap { [UInt8($0.utf8.count)] + Array($0.utf8) } + [0] }
@@ -40,6 +41,9 @@ private func answerTests() {
         let cast = answer([(label("_googlecast", "_tcp", "local"), 12, label("Chromecast-0123456789abcdef", "_googlecast", "_tcp", "local")),
                            (label("Chromecast-0123456789abcdef", "_googlecast", "_tcp", "local"), 16, label("id=0", "fn=Bedroom TV").dropLast())])
         Check.expectEqual(HomeNameQuery.name(in: [cast]), "Bedroom TV")
+        let group = answer([(label("x", "_googlecast", "_tcp", "local"), 16, label("md=Google Cast Group", "fn=Whole house").dropLast()),
+                            (label("y", "_googlecast", "_tcp", "local"), 16, label("md=Nest", "fn=Kitchen").dropLast())])
+        Check.expectEqual(HomeNameQuery.name(in: [group]), "Kitchen", "not the group it leads")
         let shared = answer([(label("_ipp", "_tcp", "local"), 12, label("Printer @ Office", "_ipp", "_tcp", "local"))])
         Check.expectTrue(HomeNameQuery.name(in: [shared]) == nil, "a printer it shares isn't its name")
     }
@@ -70,6 +74,10 @@ private func guessTests() {
         Check.expectTrue(HomeKind.of(["playstation.com", "notplaystation.net"]) == nil)
         Check.expectEqual(HomeKind.of(["captive.apple.com", "a.np.playstation.net"]), .apple, "a phone with the console's app")
         Check.expectTrue(HomeKind.of(["captive.apple.com", "www.msftconnecttest.com"]) == nil, "two answers are none")
+    }
+    Check.test("only a number that's at home is ever asked") {
+        for home in ["10.0.0.4", "172.16.0.4", "192.168.1.4"] { Check.expectTrue(HomeLook.canAsk(home), home) }
+        for other in ["203.0.113.7", "172.32.0.1", "127.0.0.1", "fe80::1", "192.168.1", ""] { Check.expectFalse(HomeLook.canAsk(other), other) }
     }
     Check.test("a maker by the name people know; one of parts, or one made up for privacy, says nothing") {
         Check.expectEqual(HomeMakers.read("Beijing Xiaomi Mobile Software Co., Ltd").maker, "Xiaomi")
@@ -103,6 +111,9 @@ private func guessTests() {
         let later = Date().addingTimeInterval(20 * 86400)
         Check.expectEqual(phone.updated(with: HomeFacts(hardware: "aa"), now: later).own, "Phone")
         Check.expectTrue(phone.updated(with: HomeFacts(), now: later).own == nil, "it can't be told to be the same")
+        let console = HomeFacts(kind: .playStation, maker: "Sony", hardware: "cc")
+        Check.expectEqual(console.updated(with: HomeFacts()).name, .kind(.playStation))
+        Check.expectTrue(console.updated(with: HomeFacts(), now: later).name == nil, "nor a guess")
     }
 }
 
@@ -160,14 +171,16 @@ private final class Home: HomeControl {
                        site: device.1, outcome: index == 0 ? .blocked : .opened)
         }.reversed(), older: nil)
     }
-    func rules() async throws -> [String] { [] }
+    var written: [String] = []
+    func rules() async throws -> [String] { written }
     func setRules(_ rules: [String]) async throws {}
     func isFiltering(_ device: String) async throws -> Bool { true }
     func isBlocked(_ site: String, for address: String) async throws -> Bool { false }
     func pause(for seconds: TimeInterval) async throws {}
     func resume() async throws {}
     func services() async throws -> HomeServices { HomeServices(all: [], everywhere: [], own: [:]) }
-    func setService(_ id: String, blocked: Bool, for who: HomeWho) async throws {}
+    var told: [HomeWho] = []
+    func setService(_ id: String, blocked: Bool, for who: HomeWho) async throws { told.append(who) }
     func setName(_ name: String, of device: String, at address: String) async throws { names[name] = [address] }
 }
 
@@ -234,6 +247,17 @@ private func pageTests() {
         again.setShown(true)
         settle { again.report != nil }
         Check.expectEqual(names(again)["192.168.1.30"], "Mias iPhone")
+
+        // A guess never becomes the name on the server.
+        settle { again.canChange }
+        if let guess = again.report?.devices.first(where: { $0.address == "192.168.1.31" }) {
+            again.setService(HomeService(id: "video", name: "Video"), blocked: true, for: .device(guess.id), on: guess)
+            settle { !server.told.isEmpty }
+            Check.expectEqual(server.told, [.device("192.168.1.31")])
+            Check.expectEqual(Array(server.names.keys), ["192.168.1.31"])
+            settle(0.3) { false }
+            Check.expectEqual(names(again)["192.168.1.31"], "Xiaomi device")
+        }
         again.disconnect()
         Check.expectTrue(defaults.data(forKey: HomeServerController.namesKey) == nil, "forgotten with the server")
     }
@@ -264,7 +288,26 @@ private func pageTests() {
         Check.expectEqual(row.sites.map(\.name), ["a.example", "b.example"])
         Check.expectEqual(home.report?.lookups, 6)
         Check.expectFalse(home.others.contains { $0.origin == .machines }, "they aren't a device that tried it")
+        home.chosen = "192.168.1.30"
+        home.panel = .services
+        home.chosen = HomeReport.machines
+        Check.expectEqual(home.panel, .day, "they have no services of their own")
+        // One with a choice of its own keeps its row, where it can be undone.
+        var rules = HomeRules()
+        rules.set(.block, "a.example", for: .device("192.168.64.9"))
+        server.written = rules.lines
+        settle { home.report?.devices.contains { $0.address == "192.168.64.9" } == true }
+        Check.expectEqual(home.report?.devices.count, 4)
+        server.written = []
         home.disconnect()
+
+        // At home with numbers like theirs, a device is a device.
+        let near = make(Check.defaults("home-machines-near"), server) { _ in ([:], false) }
+        near.lan = { ["192.168.68.10"] }
+        near.setShown(true)
+        settle { near.report?.devices.contains { $0.address == "192.168.64.3" } == true }
+        Check.expectTrue(near.report?.devices.contains { $0.address == "192.168.64.3" } == true)
+        near.disconnect()
 
         // With a server elsewhere they're devices like any other; where the
         // Mac can't see who's there, one on IPv6 isn't taken for one.

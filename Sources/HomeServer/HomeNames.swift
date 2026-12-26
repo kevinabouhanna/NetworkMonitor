@@ -22,7 +22,7 @@ public enum HomeKind: String, Codable, CaseIterable {
         (.amazon, ["fireoscaptiveportal.com"]),
         (.smartHome, ["tuyaeu.com", "tuyaus.com", "tuyacn.com", "iotbing.com", "io.mi.com"]),
         (.windows, ["msftconnecttest.com", "msftncsi.com", "windowsupdate.com"]),
-        (.android, ["connectivitycheck.gstatic.com", "connectivitycheck.android.com", "android.clients.google.com", "android.apis.google.com"]),
+        (.android, ["connectivitycheck.gstatic.com", "connectivitycheck.android.com", "android.apis.google.com"]),
         (.apple, ["captive.apple.com", "gdmf.apple.com", "push.apple.com", "mask.icloud.com"]),
     ]
 
@@ -38,19 +38,18 @@ public enum HomeKind: String, Codable, CaseIterable {
 /// readings, so that a phone that's asleep keeps its name.
 public struct HomeFacts: Codable, Equatable {
     /// What the device calls itself.
-    public var own: String? { didSet { ownAt = own == nil ? nil : Date() } }
-    /// When it last said so.
-    var ownAt: Date?
-    public var kind: HomeKind?
-    public var maker: String?
+    public private(set) var own: String?
+    public var kind: HomeKind? { didSet { if kind != nil { kindAt = Date() } } }
+    public private(set) var maker: String?
     /// Its hardware address: when it's another one, so is the device.
-    public var hardware: String?
+    public private(set) var hardware: String?
+    /// When each was last found out.
+    private var ownAt = Date(), kindAt = Date(), hardwareAt = Date()
     /// Whether it was seen on the home's network, or on one inside this Mac.
-    public var isOutside: Bool?
+    public private(set) var isOutside: Bool?
 
     public init(own: String? = nil, kind: HomeKind? = nil, maker: String? = nil, hardware: String? = nil, isOutside: Bool? = nil) {
         self.own = own
-        ownAt = own == nil ? nil : Date()
         self.kind = kind
         self.maker = maker
         self.hardware = hardware
@@ -62,12 +61,12 @@ public struct HomeFacts: Codable, Equatable {
     /// that can't be told, as its address can be given to another.
     public func updated(with new: HomeFacts, now: Date = Date()) -> HomeFacts {
         if let was = hardware, let other = new.hardware, was != other { return new }
-        var facts = self
-        if new.own != nil { (facts.own, facts.ownAt) = (new.own, new.ownAt) }
-        else if new.hardware == nil, let ownAt, now.timeIntervalSince(ownAt) > 14 * 86400 { facts.own = nil }
-        facts.kind = new.kind ?? kind
-        facts.maker = new.maker ?? maker
-        facts.hardware = new.hardware ?? hardware
+        let isSame = new.hardware != nil && new.hardware == hardware
+        func stays(_ found: Date) -> Bool { isSame || now.timeIntervalSince(found) < 14 * 86400 }
+        var facts = new
+        if new.own == nil, stays(ownAt) { (facts.own, facts.ownAt) = (own, ownAt) }
+        if new.kind == nil, stays(kindAt) { (facts.kind, facts.kindAt) = (kind, kindAt) }
+        if new.hardware == nil, stays(hardwareAt) { (facts.hardware, facts.maker, facts.hardwareAt) = (hardware, maker, hardwareAt) }
         facts.isOutside = new.isOutside ?? isOutside
         return facts
     }
@@ -127,6 +126,8 @@ public enum HomeNameQuery {
                     found.append((rank, service == "_raop" ? first.split(separator: "@", maxSplits: 1).last.map(String.init) ?? "" : first))
                 }
             case (text, .texts(let texts)) where owner.dropFirst().first == "_googlecast":
+                // The speaker that leads a group answers for the group too.
+                guard !texts.contains("md=Google Cast Group") else { continue }
                 if let name = texts.first(where: { $0.hasPrefix("fn=") }) { found.append((0, String(name.dropFirst(3)))) }
             default: continue
             }
@@ -338,11 +339,20 @@ public enum HomeLook {
         return (facts, around.canSee)
     }
 
+    public static let most = 100
+
+    /// Whether it's a number only a network at home has, never one out on the internet.
+    public static func canAsk(_ address: String) -> Bool {
+        let parts = address.split(separator: ".").compactMap { UInt8($0) }
+        guard parts.count == 4 else { return false }
+        return parts[0] == 10 || parts[0] == 172 && (16..<32).contains(parts[1]) || parts[0] == 192 && parts[1] == 168
+    }
+
     /// One small question to each, twice, in case one is lost.
     static func ask(_ addresses: [String], port: UInt16 = 5353, for seconds: TimeInterval = 2) -> [String: String] {
         var sockets: [Int32: (address: String, packet: Data)] = [:]
         defer { sockets.keys.forEach { close($0) } }
-        for address in addresses.prefix(100) {
+        for address in addresses.filter(canAsk).prefix(most) {
             guard let packet = HomeNameQuery.packet(for: address) else { continue }
             var to = sockaddr_in()
             to.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
