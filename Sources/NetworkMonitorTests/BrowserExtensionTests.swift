@@ -98,9 +98,17 @@ func runBrowserExtensionTests() {
             ])
             let manifest = try? JSONSerialization.jsonObject(with: Data(contentsOf: written[0])) as? [String: Any]
             Check.expectEqual(manifest?["type"] as? String, "stdio")
-            Check.expectEqual(manifest?["allowed_origins"] as? [String], ["chrome-extension://eehpffelcmeeaoghjlmodcpmgpbmoile/"])
+            Check.expectEqual(manifest?["allowed_origins"] as? [String], [
+                "chrome-extension://fnecfkmdgjnhklbdkilkmokbfeffndad/",
+                "chrome-extension://eehpffelcmeeaoghjlmodcpmgpbmoile/",
+            ])
             Check.expectEqual(BrowserExtensionBridge.installManifests(hostPath: "/Applications/NetworkMonitor.app/Contents/Helpers/NetworkMonitorBrowserHost",
                                                                       applicationSupport: support), [])
+        }
+
+        Check.test("Add to… opens the store's page of the extension the app talks to") {
+            Check.expectEqual(BrowserBridge.storePage.absoluteString,
+                              "https://chromewebstore.google.com/detail/fnecfkmdgjnhklbdkilkmokbfeffndad")
         }
 
         Check.test("the app's socket: hello brings your rules, a change is kept, a browser is remembered") {

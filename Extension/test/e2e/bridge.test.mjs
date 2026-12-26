@@ -18,7 +18,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const extension = join(here, "../../Chrome");
 const repo = join(here, "../../..");
 const SITE = "news.example", BLOCKED = "blocked.example";
-const EXTENSION_ID = "eehpffelcmeeaoghjlmodcpmgpbmoile";
+const EXTENSION_ID = "fnecfkmdgjnhklbdkilkmokbfeffndad";
 
 let web, port, context, worker, profile, folder, host;
 let app = null;

@@ -20,8 +20,8 @@ struct BrowserExtensionSection: View {
                             .labelStyle(.titleAndIcon)
                             .foregroundStyle(.secondary)
                     } else {
-                        Button(L("Add to %@…", browser.name)) { NSWorkspace.shared.open(DocsTopic.browserExtension.url()) }
-                            .help(L("How to add the extension to %@", browser.name))
+                        Button(L("Add to %@…", browser.name)) { Self.openStorePage(in: browser) }
+                            .help(L("Open the extension's page in the Chrome Web Store, in %@", browser.name))
                     }
                 } label: {
                     HStack(spacing: 8) {
@@ -50,6 +50,15 @@ struct BrowserExtensionSection: View {
         ChromiumBrowser.all.filter {
             bridge.hasExtension($0.id) || NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0.id) != nil
         }
+    }
+
+    /// The store's page, in the browser it's to be added to: the default one may be another (#299).
+    static func openStorePage(in browser: ChromiumBrowser) {
+        guard let app = NSWorkspace.shared.urlForApplication(withBundleIdentifier: browser.id) else {
+            NSWorkspace.shared.open(BrowserBridge.storePage)
+            return
+        }
+        NSWorkspace.shared.open([BrowserBridge.storePage], withApplicationAt: app, configuration: NSWorkspace.OpenConfiguration())
     }
 
     static func icon(of browser: ChromiumBrowser) -> NSImage {
