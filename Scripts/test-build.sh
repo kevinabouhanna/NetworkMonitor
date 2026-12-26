@@ -8,6 +8,9 @@
 # installed copy is offered it.
 #
 #   Scripts/test-build.sh <branch>     (pushed first: GitHub builds what it has)
+#   Scripts/test-build.sh --to-install <branch>
+#       numbered below the next release, for `install-release.sh --test-build`:
+#       the copy it goes on is offered that release as usual (#1080)
 #
 # Prints the disk image's path last. Waits up to 30 minutes for a runner, then
 # up to 95 for the build.
@@ -15,7 +18,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-ref="${1:?usage: Scripts/test-build.sh <branch>}"
+to_install=false
+[ "${1:-}" = "--to-install" ] && { to_install=true; shift; }
+ref="${1:?usage: Scripts/test-build.sh [--to-install] <branch>}"
 repo=kevinabouhanna/NetworkMonitor
 
 # CLAUDE.md: GitHub's runners only once they can run.
@@ -28,7 +33,7 @@ gh-actions can-run >/dev/null || { echo "error: GitHub Actions can't run now (gh
 # The run is found by an id of its own, never by time: another session may
 # start one at the same moment.
 id="$(hostname -s)-$$-$(date +%s)"
-gh workflow run test-build.yml -R "$repo" -f ref="$ref" -f id="$id" >/dev/null
+gh workflow run test-build.yml -R "$repo" -f ref="$ref" -f id="$id" -f for_kevins_mac="$to_install" >/dev/null
 echo "==> Test build of $ref started on GitHub ($id)"
 
 run=""

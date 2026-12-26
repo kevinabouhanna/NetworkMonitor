@@ -4,6 +4,10 @@
 # next checks (once a day) (#826):
 #
 #   Scripts/install-release.sh [--force] [tag]
+#   Scripts/install-release.sh [--force] --test-build <NetworkMonitor.dmg>
+#
+# --test-build takes a signed test build that nobody else gets, made with
+# `Scripts/test-build.sh --to-install <branch>`, for Kevin to try first (#1080).
 #
 # With no tag, the newest release or beta (vX.Y.Z or vX.Y.Z-beta.N). An older
 # build than the installed one is refused unless --force.
@@ -23,7 +27,14 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
 force=""
 [ "${1:-}" = "--force" ] && { force=1; shift; }
-tag="${1:-}"
+dmg=""
+if [ "${1:-}" = "--test-build" ]; then
+  dmg="${2:?usage: Scripts/install-release.sh --test-build <NetworkMonitor.dmg>}"
+  [ -f "$dmg" ] || { echo "install-release: no $dmg" >&2; exit 1; }
+  tag="the test build"
+else
+  tag="${1:-}"
+fi
 if [ -z "$tag" ]; then
   tag=$(gh -R "$REPO" release list --limit 20 --exclude-drafts --json tagName \
     --jq '[.[] | select(.tagName | test("^v[0-9]+\\.[0-9]+\\.[0-9]+(-beta\\.[0-9]+)?$"))][0].tagName')
@@ -50,8 +61,12 @@ if [ -e "$APP" ] && [ -n "$(find "$APP" ! -user "$(id -u)" -print -quit)" ]; the
   exit 1
 fi
 
-echo "==> $tag: downloading NetworkMonitor.dmg"
-timeout 600 gh -R "$REPO" release download "$tag" -p NetworkMonitor.dmg -D "$work"
+if [ -n "$dmg" ]; then
+  cp "$dmg" "$work/NetworkMonitor.dmg"
+else
+  echo "==> $tag: downloading NetworkMonitor.dmg"
+  timeout 600 gh -R "$REPO" release download "$tag" -p NetworkMonitor.dmg -D "$work"
+fi
 hdiutil attach -nobrowse -readonly -mountpoint "$work/mnt" "$work/NetworkMonitor.dmg" -quiet
 mounted=1
 new="$work/mnt/NetworkMonitor.app"
@@ -61,6 +76,12 @@ team=$(codesign -dv "$new" 2>&1 | sed -n 's/^TeamIdentifier=//p' || true)
 spctl -a -t exec "$new" 2>/dev/null || { echo "install-release: Gatekeeper doesn't accept $tag's app as notarized: not installed" >&2; exit 1; }
 version=$(plist "$new" CFBundleShortVersionString)
 build=$(plist "$new" CFBundleVersion)
+if [ -n "$dmg" ]; then
+  id=$(plist "$new" CFBundleIdentifier)
+  [ "$id" = com.kevinabouhanna.NetworkMonitor ] || { echo "install-release: that's ${id:-no app}, not NetworkMonitor: not installed" >&2; exit 1; }
+  # Above every release: this Mac would never be offered one again.
+  [ "$build" != 999999 ] || [ -n "$force" ] || { echo "install-release: a test build for a VM: make one with test-build.sh --to-install" >&2; exit 1; }
+fi
 
 # Same or newer than what's installed, by build number (Sparkle's order).
 check_installed() {

@@ -1,6 +1,6 @@
 # Phase 10: The whole home
 
-**Milestone:** Phase 10: The whole home · **Status:** Now
+**Milestone:** Phase 10: The whole home · **Status:** Later
 
 **Goal:** see what every device at home looks up, and block ads and sites for all of them, from
 the Mac app. Phones, TVs and consoles included, with no change to the router's firmware.
@@ -31,8 +31,10 @@ Kevin approved this plan on 24 Dec 2026. The research and the decision are on #8
    when Kevin says so.
 5. **Set up on a Linux PC** (#1065), done on 26 Dec 2026: one command on Ubuntu or Debian, and a code that pairs the Mac app
    with it, encrypted. It answers at the PC's own address, so the PC's own lookups are left alone.
-6. **Kevin's whole home on it** (#1066), once his server is ready and he says yes.
-7. **Pi-hole** (#1067) in the same section.
+6. **Kevin's home on it** (#1066). His MacBook is the home's server today, beside Home Control, so it starts there: first one
+   phone, then the whole home once he says yes, then the Linux PC when that replaces the Mac.
+7. **Pi-hole** (#1067) in the same section, once the Linux PC is the server: it doesn't run on a Mac, where AdGuard Home does
+   the same job.
 8. **Routers with OpenWrt** (#1068): no other computer needed, and data for each device.
 9. **Our own blocker** (#1069): the app's lists and rules on the server, with a plan of its own.
    It replaces AdGuard Home only once it does better in tests.
