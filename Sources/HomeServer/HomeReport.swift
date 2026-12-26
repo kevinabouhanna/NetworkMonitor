@@ -22,10 +22,26 @@ public struct HomeSite: Equatable, Identifiable {
 
 /// A device at home, and its day.
 public struct HomeDevice: Equatable, Identifiable {
+    /// Where its name comes from (#1089).
+    public enum Origin: Equatable {
+        /// Given by hand, on the server.
+        case hand
+        case server
+        case itself
+        /// Its maker, or what it looks up.
+        case guess
+        case thisMac
+        /// Not a device: the virtual machines on this Mac, in one row (#1085).
+        case machines
+        /// It goes by its address.
+        case none
+    }
+
     /// The name given to it on the server, or its address: what stays the
     /// same between two readings.
     public let id: String
-    public let name: String
+    public var name: String
+    public var origin: Origin
     /// The address it was last seen at.
     public let address: String
     public let hours: [HomeHour]
@@ -34,6 +50,34 @@ public struct HomeDevice: Equatable, Identifiable {
     public let opened: Int
     public let blocked: Int
     public var lookups: Int { opened + blocked }
+}
+
+extension HomeDevice {
+    /// Several in one, with all their lookups.
+    static func together(_ devices: [HomeDevice], id: String, name: String, origin: Origin) -> HomeDevice {
+        var hours = [HomeHour](repeating: HomeHour(), count: 24), sites: [String: HomeSite] = [:]
+        for device in devices {
+            for (hour, count) in device.hours.enumerated() {
+                hours[hour].opened += count.opened
+                hours[hour].blocked += count.blocked
+            }
+            for site in device.sites {
+                guard var sum = sites[site.name] else { sites[site.name] = site; continue }
+                sum.opened += site.opened
+                sum.blocked += site.blocked
+                if site.lastAt > sum.lastAt { (sum.lastAt, sum.isBlockedNow) = (site.lastAt, site.isBlockedNow) }
+                sites[site.name] = sum
+            }
+        }
+        return HomeDevice(id: id, name: name, origin: origin, address: "", hours: hours, sites: sites.values.sorted(by: HomeSite.order),
+                          opened: devices.reduce(0) { $0 + $1.opened }, blocked: devices.reduce(0) { $0 + $1.blocked })
+    }
+
+    static func order(_ a: HomeDevice, _ b: HomeDevice) -> Bool { (b.blocked, b.lookups, a.id) < (a.blocked, a.lookups, b.id) }
+}
+
+extension HomeSite {
+    static func order(_ a: HomeSite, _ b: HomeSite) -> Bool { (b.lookups, a.name) < (a.lookups, b.name) }
 }
 
 /// The home's day so far.
@@ -48,6 +92,21 @@ public struct HomeReport: Equatable {
     /// whole: since when it counts.
     public let since: Date?
     public var lookups: Int { opened + blocked }
+
+    public static let machines = "\n"
+
+    /// The same day, with these addresses in one row.
+    public func gathering(_ addresses: Set<String>, as name: String) -> HomeReport {
+        let inside = devices.filter { $0.id == $0.address && addresses.contains($0.address) }
+        guard !inside.isEmpty else { return self }
+        let row = HomeDevice.together(inside, id: Self.machines, name: name, origin: .machines)
+        let ids = Set(inside.map(\.id))
+        return with((devices.filter { !ids.contains($0.id) } + [row]).sorted(by: HomeDevice.order))
+    }
+
+    public func with(_ devices: [HomeDevice]) -> HomeReport {
+        HomeReport(day: day, devices: devices, opened: opened, blocked: blocked, since: since)
+    }
 
     public static let empty = HomeReport(day: Calendar.current.startOfDay(for: Date()), devices: [], opened: 0, blocked: 0, since: nil)
 }
@@ -124,11 +183,13 @@ public struct HomeDay {
     public var report: HomeReport {
         let devices = tallies.map { id, tally -> HomeDevice in
             let opened = tally.hours.reduce(0) { $0 + $1.opened }, blocked = tally.hours.reduce(0) { $0 + $1.blocked }
-            return HomeDevice(id: id, name: tally.name.isEmpty ? tally.address : tally.name, address: tally.address,
+            let name = tally.name.isEmpty ? tally.address : tally.name
+            return HomeDevice(id: id, name: name, origin: name == tally.address ? .none : id == tally.address ? .server : .hand,
+                              address: tally.address,
                               hours: tally.hours,
-                              sites: tally.sites.values.map(\.site).sorted { ($1.lookups, $0.name) < ($0.lookups, $1.name) },
+                              sites: tally.sites.values.map(\.site).sorted(by: HomeSite.order),
                               opened: opened, blocked: blocked)
-        }.sorted { ($1.blocked, $1.lookups, $0.id) < ($0.blocked, $0.lookups, $1.id) }
+        }.sorted(by: HomeDevice.order)
         return HomeReport(day: start, devices: devices, opened: devices.reduce(0) { $0 + $1.opened },
                           blocked: devices.reduce(0) { $0 + $1.blocked }, since: since)
     }

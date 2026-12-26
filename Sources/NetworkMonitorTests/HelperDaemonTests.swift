@@ -33,7 +33,7 @@ func runHelperDaemonTests() {
 
         Check.test("over XPC, the verbs the sudoers rule granted, and uninstall; never self-heal or serve") {
             Check.expectEqual(HelperDaemon.verbs,
-                              ["status", "suppress", "restore", "constrain", "unconstrain", "uninstall", "home-remove"])
+                              ["status", "suppress", "restore", "constrain", "unconstrain", "uninstall", "home-remove", "home-neighbors"])
             Check.expectFalse(HelperDaemon.verbs.contains("self-heal"))
             Check.expectFalse(HelperDaemon.verbs.contains("serve"))
         }

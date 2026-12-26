@@ -46,7 +46,7 @@
 	     this Mac (#1062), and never otherwise. Its own page is often plain
 	     http; HomeAddress takes that only for an address at home. -->
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>NetworkMonitor uses your local network to read your home server, for Devices, once you connect one.</string>
+	<string>NetworkMonitor uses your local network for Devices, once you have a home server: to read it, and to ask your devices their names.</string>
 	<key>NSAppTransportSecurity</key>
 	<dict>
 		<key>NSAllowsLocalNetworking</key>

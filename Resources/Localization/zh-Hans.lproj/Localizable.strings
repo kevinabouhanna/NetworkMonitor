@@ -1631,6 +1631,13 @@
 "Name" = "名称";
 "Name “%@”…" = "为“%@”命名…";
 "Name…" = "命名…";
+"%@ device" = "%@ 设备";
+"%@ TV" = "%@ 电视";
+"Smart home device" = "智能家居设备";
+"Windows PC" = "Windows 电脑";
+"Rename “%@”…" = "重新命名“%@”…";
+"This name is a guess, from its maker or what it looks up." = "这个名称是根据制造商或它查询的内容推测的。";
+"This name is a guess, from its maker or what it looks up. If it's wrong, rename it." = "这个名称是根据制造商或它查询的内容推测的。如果不对，请重新命名。";
 "No service of that name" = "没有这个名称的服务";
 "The change didn't finish. %@" = "更改未完成。%@";
 "OK" = "好";

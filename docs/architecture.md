@@ -739,6 +739,11 @@ which is pure Foundation and knows nothing of the app:
    `HomeError` of its own. `HomeBlocker` is what any other blocker has to answer.
 3. **`HomeReader`** pages back through the query log to midnight once, then reads only what's
    new, and `HomeDay` adds it up per device. In memory only.
+4. **`HomeLook`** finds names for devices the server has none for (#1089): one Bonjour question sent straight to
+   each (`HomeNameQuery`), then its maker, from the prefix of its hardware address in the list
+   AudioVideoBridging.framework carries. macOS 27 shows an app no neighbors, whatever it's allowed, so the
+   helper reads them (`home-neighbors`). `HomeFacts` is what's kept per address: another hardware address there is another device.
+   Virtual machines on the Mac that is the server are told by the bridge they're on (#1085).
 
 `HomeServerController`, in the app, keeps the address in the preferences and the password in the
 login keychain. It reads every 10 seconds while Devices is on screen, and over http only on the

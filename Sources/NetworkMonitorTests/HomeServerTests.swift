@@ -843,6 +843,14 @@ func homePreviews() -> [(name: String, show: (HomeServerController) -> Void)] {
         }, named: [:])
     }
     let report = day.report
+    // Named here (#1089): two of a kind, by a guess, and this Mac's virtual machines (#1085).
+    var guessed = report.with(report.devices.map { device in
+        var device = device
+        (device.name, device.origin) = (L("%@ device", "Xiaomi"), .guess)
+        return device
+    })
+    let inside = report.gathering(["192.168.1.42"], as: L("Virtual machines"))
+    guessed = guessed.gathering([guessed.devices.last?.address ?? ""], as: L("Virtual machines"))
     guard case .success(let address) = HomeAddress.read("192.168.1.20:3000") else { return [] }
     guard case .success(let own) = HomeAddress.read("http://127.0.0.1:47053") else { return [] }
     guard case .success(let paired) = HomeAddress.read("https://192.168.1.20:47053") else { return [] }
@@ -852,6 +860,8 @@ func homePreviews() -> [(name: String, show: (HomeServerController) -> Void)] {
                                 everywhere: ["games"], own: [:])
     return [
         ("connected", { $0.showForPictures(.connected, report: report, address: address, rules: rules) }),
+        ("names found", { $0.showForPictures(.connected, report: guessed, address: address, rules: rules) }),
+        ("virtual machines", { $0.showForPictures(.connected, report: inside, address: address, rules: rules); $0.chosen = HomeReport.machines }),
         ("read only", { $0.showForPictures(.connected, report: report, address: address) }),
         ("naming", { $0.showForPictures(.connected, report: report, address: address, rules: rules, panel: .naming) }),
         ("services", { $0.showForPictures(.connected, report: report, address: address, rules: rules, services: services, panel: .services) }),

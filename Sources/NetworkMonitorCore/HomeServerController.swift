@@ -89,7 +89,8 @@ public final class HomeServerController: ObservableObject {
     /// The device whose details are beside the list.
     @Published public var chosen: String? {
         // A name being typed is for the device it was begun on.
-        didSet { if chosen != oldValue, panel == .naming { panel = .day } }
+        // The virtual machines have no services of their own.
+        didSet { if chosen != oldValue, panel == .naming || chosen == HomeReport.machines { panel = .day } }
     }
     /// What was blocked and allowed from here (#1063); nil until it's read, or
     /// when this server can't be told anything.
@@ -128,6 +129,7 @@ public final class HomeServerController: ObservableObject {
 
     static let addressKey = "homeServerAddress", userKey = "homeServerUser", networkKey = "homeServerNetwork"
     static let toldKey = "homeServerToldAddress", toldNetworkKey = "homeServerToldNetwork", guideKey = "homeServerGuide"
+    static let namesKey = "homeServerDevices"
     static let log = Logger(subsystem: "com.kevinabouhanna.NetworkMonitor", category: "home")
 
     public typealias MakeBlocker = (HomeAddress, _ user: String, _ password: String) -> HomeBlocker
@@ -143,6 +145,17 @@ public final class HomeServerController: ObservableObject {
     public var network: () -> String? = { GatewayProbe.macAddress().map { "gw:\($0)" } }
     /// This Mac's addresses at home, the likeliest first.
     public var lan: () -> [String] = { HomeLAN.addresses() }
+    /// Finds out what devices are called (#1089). Without it, as in tests,
+    /// nothing is sent to any of them.
+    public typealias Look = ([String]) -> HomeLook.Found
+    private let look: Look?
+    /// The day as the server tells it, before the names found here.
+    private var raw: HomeReport?
+    private var known: [String: HomeFacts] = [:]
+    private var asked: [String: Date] = [:]
+    private var mine: [String] = []
+    /// Whether macOS lets the app see the local network, once it has looked.
+    private var canSee = false
     private var connection: (blocker: HomeBlocker, reader: HomeReader)?
     private var work: Task<Void, Never>?
     /// Readings with no answer in a row. One alone is a moment's trouble, on
@@ -155,12 +168,14 @@ public final class HomeServerController: ObservableObject {
     private var isOn = true
 
     public init(defaults: UserDefaults = .standard, passwords: HomePasswordStore = HomeKeychain(), interval: TimeInterval = 10,
-                setup: HomeSetup = HomeSetup(), make: @escaping MakeBlocker = HomeServerController.blocker) {
+                setup: HomeSetup = HomeSetup(), look: Look? = nil, make: @escaping MakeBlocker = HomeServerController.blocker) {
         self.defaults = defaults
         self.passwords = passwords
         self.interval = interval
         self.setup = setup
+        self.look = look
         self.make = make
+        if let kept = defaults.data(forKey: Self.namesKey) { known = (try? JSONDecoder().decode([String: HomeFacts].self, from: kept)) ?? [:] }
         toldAddress = defaults.string(forKey: Self.toldKey)
         showsGuide = defaults.bool(forKey: Self.guideKey)
         if let saved = defaults.string(forKey: Self.addressKey), case .success(let address) = HomeAddress.read(saved) {
@@ -270,7 +285,7 @@ public final class HomeServerController: ObservableObject {
     /// The devices that asked it today, but for the server itself.
     public var others: [HomeDevice] {
         let own = Set((isPaired ? [] : lan()) + ["::1", toldAddress ?? ""])
-        return (report?.devices ?? []).filter { !own.contains($0.address) && !$0.address.hasPrefix("127.") }
+        return (report?.devices ?? []).filter { $0.origin != .machines && !own.contains($0.address) && !$0.address.hasPrefix("127.") }
     }
 
     /// Signs in to the server just installed, once it answers.
@@ -314,6 +329,8 @@ public final class HomeServerController: ObservableObject {
 
     /// The address the home's devices are told, and the network it's on.
     private func tell(_ address: String?, on network: String?) {
+        // The same numbers are other devices there.
+        if let was = defaults.string(forKey: Self.toldNetworkKey), was != network { forgetNames() }
         toldAddress = address ?? ""
         movedTo = nil
         elsewhere = nil
@@ -433,6 +450,8 @@ public final class HomeServerController: ObservableObject {
         elsewhere = nil
         asksToRemove = false
         connection = nil
+        forgetNames()
+        raw = nil
         report = nil
         status = nil
         logIsOff = false
@@ -558,21 +577,28 @@ public final class HomeServerController: ObservableObject {
                 here = await Task.detached { network() }.value
             }
             try Task.checkCancellation()
-            if let here, defaults.string(forKey: Self.networkKey) != here { defaults.set(here, forKey: Self.networkKey) }
+            if let here, defaults.string(forKey: Self.networkKey) != here {
+                // A new router gives the same numbers to other devices.
+                forgetNames()
+                defaults.set(here, forKey: Self.networkKey)
+            }
             misses = 0
             if rules != self.rules { self.rules = rules }
             if status != self.status { self.status = status }
             if logIsOff == keepsLog { logIsOff = !keepsLog }
-            if report != self.report { self.report = report }
+            raw = report
+            let shown = named(report)
+            if shown != self.report { self.report = shown }
             if let expected, report.devices.contains(where: { $0.id == expected.new }) {
                 if chosen == expected.old { chosen = expected.new }
                 self.expected = nil
             }
-            if chosen == nil || !report.devices.contains(where: { $0.id == chosen }) { chosen = report.devices.first?.id }
+            keepChosen()
             if state != .connected {
                 state = .connected
                 showsWayBack = false
             }
+            await lookAround()
         } catch let error as HomeError {
             guard !Task.isCancelled else { return }
             misses += 1
@@ -584,6 +610,99 @@ public final class HomeServerController: ObservableObject {
             guard !Task.isCancelled else { return }
             fail(error)
         } catch {}
+    }
+
+    private func keepChosen() {
+        let devices = report?.devices ?? []
+        if chosen == nil || !devices.contains(where: { $0.id == chosen }) { chosen = devices.first?.id }
+    }
+
+    // MARK: Names (#1089)
+
+    /// The day with a name for every device that has none by hand.
+    private func named(_ report: HomeReport) -> HomeReport {
+        var inside: Set<String> = []
+        let devices = report.devices.map { device -> HomeDevice in
+            guard device.id == device.address else { return device }
+            // One with a choice of its own keeps its row, where it can be undone.
+            let hasChoice = device.sites.contains { site in rules?.choice(site.name, on: device.id).map { $0.who != .everyDevice } ?? false }
+            if !hasChoice, isInside(device.address) { inside.insert(device.address) }
+            guard device.origin == .none else { return device }
+            var shown = device
+            if isMine(device.address) {
+                (shown.name, shown.origin) = (L("This Mac"), .thisMac)
+                return shown
+            }
+            var facts = known[device.address] ?? HomeFacts()
+            facts.kind = HomeKind.of(device.sites.map(\.name)) ?? facts.kind
+            guard let name = facts.name else { return device }
+            shown.name = DevicesText.name(name)
+            if case .own = name { shown.origin = .itself } else { shown.origin = .guess }
+            return shown
+        }
+        return report.with(devices).gathering(inside, as: L("Virtual machines"))
+    }
+
+    private func isMine(_ address: String) -> Bool {
+        mine.contains(address) || isOwn && (address == toldAddress || address == "::1" || address.hasPrefix("127."))
+    }
+
+    /// Whether it's a virtual machine's (#1085). They ask the Mac they run on,
+    /// so only when that's the server.
+    private func isInside(_ address: String) -> Bool {
+        guard isOwn, !isMine(address) else { return false }
+        if let isOutside = known[address]?.isOutside { return !isOutside }
+        // Home's devices are only ever told an IPv4 address. One that asks at
+        // another, and was never seen on the home's network, is inside: a
+        // machine that has gone isn't on any.
+        if address.hasPrefix("fe80:") { return canSee }
+        // The numbers macOS gives them, for one that has gone since.
+        // Never where the home itself has such numbers.
+        func isLikely(_ address: String) -> Bool {
+            let parts = address.split(separator: ".")
+            return parts.count == 4 && address.hasPrefix("192.168.") && (64..<80).contains(Int(parts[2]) ?? 0)
+        }
+        return isLikely(address) && !([toldAddress ?? ""] + mine).contains(where: isLikely)
+    }
+
+    /// Asks the devices the server has no name for: at home only, as another
+    /// network has strangers' devices at the same numbers. Where home is isn't
+    /// known for a server over https, which can be anywhere: none is asked.
+    @MainActor private func lookAround() async {
+        guard let look, let raw, let home = defaults.string(forKey: isOwn ? Self.toldNetworkKey : Self.networkKey) else { return }
+        let now = Date()
+        let all = raw.devices.filter { $0.id == $0.address && !isMine($0.address) && known[$0.address]?.isOutside != false }.filter { device in
+            guard let last = asked[device.address] else { return true }
+            return now.timeIntervalSince(last) > (known[device.address]?.own == nil ? 120 : 1800)
+        }
+        // As many as can be asked at once; the others next time.
+        let canAnswer = all.filter { HomeLook.canAsk($0.address) }.prefix(HomeLook.most)
+        let due = Array(canAnswer) + all.filter { !HomeLook.canAsk($0.address) }
+        guard !due.isEmpty else { return }
+        let network = self.network, lan = self.lan, addresses = due.map(\.address)
+        let found = await Task.detached { network() == home ? (look(addresses), lan()) : nil }.value
+        guard !Task.isCancelled, let found else { return }
+        mine = found.1
+        canSee = found.0.canSee
+        for device in due {
+            asked[device.address] = now
+            var facts = found.0.facts[device.address] ?? HomeFacts()
+            facts.kind = HomeKind.of(device.sites.map(\.name)) ?? facts.kind
+            known[device.address] = known[device.address]?.updated(with: facts) ?? facts
+        }
+        if known.count > 300 {
+            let here = Set(raw.devices.map(\.address))
+            known = known.filter { here.contains($0.key) }
+        }
+        defaults.set(try? JSONEncoder().encode(known), forKey: Self.namesKey)
+        let shown = named(raw)
+        if shown != report { report = shown }
+        keepChosen()
+    }
+
+    private func forgetNames() {
+        (known, asked, mine, canSee) = ([:], [:], [], false)
+        defaults.removeObject(forKey: Self.namesKey)
     }
 
     // MARK: Changing (#1063)
@@ -628,7 +747,9 @@ public final class HomeServerController: ObservableObject {
             var who = who
             // The server keeps a device's services with its name.
             if who != .everyDevice, !isNamed {
-                let name = try await Self.name(device, as: device.name, with: editor)
+                // A name found here isn't one the person gave: its address stands
+                // for it there, and it goes on being found.
+                let name = try await Self.name(device, as: device.origin == .server ? device.name : device.address, with: editor)
                 who = .device(name)
                 try await home.show { home.follow(device, to: name) }
             }
@@ -651,7 +772,7 @@ public final class HomeServerController: ObservableObject {
     }
 
     public func beginNaming(_ device: HomeDevice) {
-        typedName = device.name == device.address ? "" : device.name
+        typedName = device.origin == .none ? "" : device.name
         panel = .naming
     }
 

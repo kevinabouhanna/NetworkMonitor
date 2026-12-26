@@ -173,6 +173,7 @@ Newest last. Links go to the commit or pull request.
 | Importing usage from before History existed | it has no hours; spreading it out would invent data |
 | Four pop-up menus to filter History | the lists themselves are the filters |
 | `@testable import` | compiled in debug but broke release builds |
+| Downloading the public list of hardware makers, to name devices | macOS already carries it, in AudioVideoBridging.framework (#1089) |
 | Reverse DNS to name servers | Sends a query for every address, so the monitor would make traffic, and the answers are often meaningless (`1e100.net`) |
 | A geolocation service online | Tells a third party every server the Mac talks to |
 | Reading DNS replies in the content filter to name servers | With the Mac's DNS at 1.1.1.1 or 8.8.8.8, Chrome, Figma and Teams look names up over HTTPS, so the replies never show them; and a filter doing it has been reported to deadlock `mDNSResponder` in the kernel (#196) |

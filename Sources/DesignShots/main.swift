@@ -1011,6 +1011,20 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
         shoot("devices-\(name)")
         if name == "connected" {
             shootAtMinimum("devices-min")
+            // Names found for devices nobody named (#1089), and this Mac's virtual machines (#1085).
+            let found: [(String, HomeDevice.Origin)] = [("Mias iPhone", .itself), ("Xiaomi device", .guess), ("PlayStation", .guess), ("Xiaomi device", .guess)]
+            let day = homeDay()
+            let named = day.with(zip(day.devices, found + [("", .none)]).map { device, name in
+                var device = device
+                if name.1 != .none { (device.name, device.origin) = name }
+                return device
+            }).gathering([day.devices.last?.address ?? ""], as: "Virtual machines")
+            world.model.homeServer.showForPictures(state, report: named, address: address, rules: homeRules)
+            shoot("devices-names")
+            world.model.homeServer.chosen = named.devices.first { $0.origin == .guess }?.id
+            shoot("devices-names-guess")
+            world.model.homeServer.chosen = HomeReport.machines
+            shoot("devices-names-machines")
             world.model.homeServer.showForPictures(state, report: homeDay(), address: address, rules: homeRules,
                                                   services: homeServices, panel: .services)
             shoot("devices-services")

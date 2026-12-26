@@ -103,6 +103,9 @@ Six things, and nothing else:
   and today's lookups, with your user name and password. Only that address, and without https only
   at home, on the network you connected it on. The answers are kept in memory only. When you
   block, allow, name or pause something there (#1063), it sends the server that change.
+- **The devices in that list, for their names** (#1089): while Devices is on screen, and only at home, it asks
+  each one what it calls itself, with one small packet that goes to that device and nowhere else. With the helper on, it also reads which hardware
+  address is behind each, for the maker's name, from a list macOS comes with. What it learns stays on this Mac.
 
 - **A home server on this Mac, only if you set one up** (#1064): **Install** and **Update** download
   [AdGuard Home](devices.md#set-up-on-this-mac) from GitHub, and the app asks it for the state of your home as above.
@@ -133,7 +136,7 @@ Everything stays on your Mac:
 | Today's figures for the Data Today widget, and the icons of today's top apps, while a widget is out (#108) | `~/Library/Application Support/NetworkMonitor/Widgets/` |
 | The content filter's copy of your rules and of that data | its own container, which macOS removes with it |
 | The helper's own undo records (only with the helper) | `/Library/Application Support/NetworkMonitor/` |
-| Your settings, with your home server's address and user name | the app's preferences (`com.kevinabouhanna.NetworkMonitor`) |
+| Your settings, with your home server's address and user name, and the names found for your devices (#1089) | the app's preferences (`com.kevinabouhanna.NetworkMonitor`) |
 | Your home server's password, or its code (#1062, #1065) | your login keychain, as *NetworkMonitor home server* |
 | AdGuard Home, its settings and seven days of your devices' lookups, only if you set it up on this Mac (#1064) | `/Library/Application Support/NetworkMonitor/Home/` |
 | The same on a Linux PC, only if you set it up there (#1065) | on that PC: `/var/lib/private/networkmonitor-home` and `/usr/local/lib/networkmonitor-home` |
@@ -185,8 +188,8 @@ it every server your Mac talks to. The data is
 - **Notifications**, to tell you when a new device reaches this Mac (#955), and when a network's [data limit](hotspot-mode.md#a-data-limit) is
   at 80% and used up (#1012). macOS asks the first time one is due, or when you set a limit. Say no, or switch it off in Connections' settings, and a line in
   Connections and the popover still says it; what's left of a limit stays on the Network page.
-- **Local Network, only if you connect a [home server](devices.md)** (#1062) that isn't this Mac:
-  macOS may ask the first time the app reaches it.
+- **Local Network, only if you have a [home server](devices.md)** (#1062): macOS may ask the first time the
+  app reaches one on another computer, or asks your devices their names (#1089).
 - **Nothing else, normally.** no Accessibility, no Full Disk Access.
 - **A helper, once, if you choose it.** Switching on Hotspot mode offers a small helper, and
   so does **Allow Helper…** on the Network page with Hotspot mode off (#848),
