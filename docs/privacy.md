@@ -110,6 +110,11 @@ Six things, and nothing else:
   (encrypted; unencrypted to 1.1.1.1 when that doesn't answer), and gets its list from AdGuard. It
   asks nobody about updates, and removing it stops all of it.
 
+- **A home server on a [Linux PC](devices.md#set-up-on-a-linux-pc), only if you set one up** (#1065): the command you
+  run there fetches its script and AdGuard Home from GitHub, and `curl` or `openssl` from the PC's own software source if they're
+  missing. The app sends that PC the same questions as above, encrypted, and no password until it has recognized it by its code.
+  AdGuard Home does there what it does on a Mac.
+
 There is no analytics, no telemetry, no crash reporting and no account.
 
 Other speed test services were considered and turned down. One of them publishes
@@ -129,8 +134,9 @@ Everything stays on your Mac:
 | The content filter's copy of your rules and of that data | its own container, which macOS removes with it |
 | The helper's own undo records (only with the helper) | `/Library/Application Support/NetworkMonitor/` |
 | Your settings, with your home server's address and user name | the app's preferences (`com.kevinabouhanna.NetworkMonitor`) |
-| Your home server's password (#1062) | your login keychain, as *NetworkMonitor home server* |
+| Your home server's password, or its code (#1062, #1065) | your login keychain, as *NetworkMonitor home server* |
 | AdGuard Home, its settings and seven days of your devices' lookups, only if you set it up on this Mac (#1064) | `/Library/Application Support/NetworkMonitor/Home/` |
+| The same on a Linux PC, only if you set it up there (#1065) | on that PC: `/var/lib/private/networkmonitor-home` and `/usr/local/lib/networkmonitor-home` |
 
 The speed test works in a temporary folder that is deleted as soon as the result is
 read. The last result is kept in memory only, and dropped when you change network.

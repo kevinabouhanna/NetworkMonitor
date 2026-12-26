@@ -10,7 +10,7 @@ It needs a **home server**: a computer at home that stays on and runs
 every device to ask it where each website is, and it refuses the ones on its lists. Your
 router keeps its own software. NetworkMonitor reads what AdGuard Home saw and shows it.
 
-**Devices** starts with a choice: **Use this Mac**, or **I already have AdGuard Home**.
+**Devices** starts with a choice: **Use this Mac**, **Use a Linux PC**, or **I already have AdGuard Home**.
 
 ## Set up on this Mac
 
@@ -52,6 +52,39 @@ that your home doesn't lose its websites without a word. If an update can't star
 before goes on. **Set Up Again** appears if NetworkMonitor ever loses its password: it makes a new one and
 keeps everything else.
 
+## Set up on a Linux PC
+
+For a small PC that stays on, with Ubuntu or Debian (#1065). **Set Up…** has three steps:
+
+1. **Install it on the PC.** Open Terminal on the PC, paste the command the page shows, and type the PC's
+   password. It ends with a **code** of 24 letters and digits. Type it in NetworkMonitor, in capitals
+   or not, with or without the dashes, and choose **Pair**.
+2. **Try it with one device**, as on a Mac, with the PC's address.
+3. **Tell your router**, reserving that address for the PC.
+
+The command runs [a script you can read](https://github.com/kevinabouhanna/NetworkMonitor/blob/main/Linux/home-server.sh).
+It downloads AdGuard Home from its makers and installs it only if it's exactly the file they published.
+
+- **Everything else on the PC stays as it is.** AdGuard Home answers at the PC's address at home, and
+  the PC's own lookups go on as before. It runs under an account of its own that can't
+  read anyone's files, and starts with the PC. If the PC's firewall (ufw) is on, the script lets your home network in,
+  and nothing else.
+- **The code is a key.** Whoever has it, and is on your network, can change what's blocked at home. NetworkMonitor
+  keeps it in this Mac's keychain.
+- **What the Mac and the PC say to each other is encrypted.** NetworkMonitor recognizes the PC by the code, so
+  nothing else on the network can pass for it.
+- **To see the code again, or to update AdGuard Home**, run the command again. Its settings and its record stay. If an
+  update can't start, the version before goes on.
+- **If the PC's address changes**, it stops answering. Run the command again, choose
+  **Type a New Code…** in **Devices**, and reserve the address in your router so that it doesn't happen again.
+- **If something on the PC does this job already**, such as Pi-hole, the script says so and
+  changes nothing.
+- **Its first settings are the same as on a Mac**: AdGuard's own list, lookups sent on to Cloudflare, and seven
+  days of lookups kept, on the PC.
+
+To remove it, set your router back first. The gear has the command that removes AdGuard Home from the PC, with its settings and its
+record; then choose **Disconnect**.
+
 ## Connect
 
 If AdGuard Home already runs at home, choose **Connect…** in **Devices** and type:
@@ -67,7 +100,7 @@ it, or the server can't be reached. Nothing else in the app needs that.
   browser to that page. So NetworkMonitor takes an address without `https://` only when it's at
   home (a private number such as 192.168.1.20, or a name ending in `.local`), and asks it only on
   the network you connected it on. In a café, it asks nothing.
-- **A certificate macOS doesn't trust is refused**, and so is being sent on to another address.
+- **A certificate macOS doesn't trust is refused** (a PC paired with its code is known by that instead), and so is being sent on to another address.
 
 ## Read the window
 

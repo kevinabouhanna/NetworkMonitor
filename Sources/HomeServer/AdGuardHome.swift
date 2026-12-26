@@ -7,10 +7,20 @@ public final class AdGuardHome: HomeControl {
     private let address: HomeAddress
     private let authorization: String
     private let session: URLSession
+    private let certificates: Guard
     /// More than a page of a thousand lookups ever is.
     static let largestAnswer = 32 << 20
 
-    public init(address: HomeAddress, user: String, password: String, timeout: TimeInterval = 8) {
+    /// One set up with a code, known by its certificate.
+    public convenience init(code: HomeCode, timeout: TimeInterval = 8) {
+        self.init(address: code.address, user: HomeCode.user, password: code.password, code: code, timeout: timeout)
+    }
+
+    public convenience init(address: HomeAddress, user: String, password: String, timeout: TimeInterval = 8) {
+        self.init(address: address, user: user, password: password, code: nil, timeout: timeout)
+    }
+
+    private init(address: HomeAddress, user: String, password: String, code: HomeCode?, timeout: TimeInterval) {
         self.address = address
         authorization = "Basic " + Data("\(user):\(password)".utf8).base64EncodedString()
         // Nothing of it is written to disk, and no proxy sees it.
@@ -21,13 +31,50 @@ public final class AdGuardHome: HomeControl {
         configuration.urlCredentialStorage = nil
         configuration.urlCache = nil
         configuration.connectionProxyDictionary = [:]
-        session = URLSession(configuration: configuration, delegate: Redirects(), delegateQueue: nil)
+        certificates = Guard(code: code)
+        session = URLSession(configuration: configuration, delegate: certificates, delegateQueue: nil)
     }
 
     deinit { session.invalidateAndCancel() }
 
-    /// Never followed: the password is for this address only.
-    private final class Redirects: NSObject, URLSessionTaskDelegate {
+    /// The password is for one server only.
+    private final class Guard: NSObject, URLSessionTaskDelegate {
+        private let code: HomeCode?
+        private let lock = NSLock()
+        private var refused = false
+        init(code: HomeCode?) { self.code = code }
+
+        /// Whether a failed connection says something about the certificate. A PC
+        /// that's shutting down hangs up halfway, and macOS calls that the same.
+        var isAboutCertificate: Bool {
+            lock.lock()
+            defer { lock.unlock() }
+            return code == nil || refused
+        }
+
+        private func note(_ refused: Bool) {
+            lock.lock()
+            defer { lock.unlock() }
+            self.refused = refused
+        }
+
+        /// With a code, the certificate has to be that PC's own, whatever macOS
+        /// thinks of it. Without one, macOS decides.
+        func urlSession(_ session: URLSession, didReceive challenge: URLAuthenticationChallenge,
+                        completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
+            guard let code, challenge.protectionSpace.authenticationMethod == NSURLAuthenticationMethodServerTrust else {
+                return completionHandler(.performDefaultHandling, nil)
+            }
+            guard let trust = challenge.protectionSpace.serverTrust,
+                  let own = (SecTrustCopyCertificateChain(trust) as? [SecCertificate])?.first, code.made(own) else {
+                note(true)
+                return completionHandler(.rejectProtectionSpace, nil)
+            }
+            note(false)
+            completionHandler(.useCredential, URLCredential(trust: trust))
+        }
+
+        /// Never followed.
         func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                         newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) {
             completionHandler(nil)
@@ -265,7 +312,7 @@ public final class AdGuardHome: HomeControl {
             case .cancelled: throw CancellationError()
             case .serverCertificateUntrusted, .serverCertificateHasBadDate, .serverCertificateNotYetValid,
                  .serverCertificateHasUnknownRoot, .secureConnectionFailed:
-                throw HomeError.untrustedCertificate
+                throw certificates.isAboutCertificate ? HomeError.untrustedCertificate : HomeError.noAnswer
             case .badServerResponse, .cannotParseResponse: throw HomeError.notABlocker
             default: throw HomeError.noAnswer
             }

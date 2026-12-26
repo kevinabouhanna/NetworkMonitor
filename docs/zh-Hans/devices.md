@@ -6,7 +6,7 @@
 
 它需要一台<strong>家庭服务器</strong>：家中一台一直开着的电脑，运行免费的拦截程序 [AdGuard Home](https://github.com/AdguardTeam/AdGuardHome)。你的路由器让每台设备向它询问每个网站的地址，而它会拒绝列表中的网站。路由器保留自己的软件。NetworkMonitor 读取 AdGuard Home 看到的内容并显示出来。
 
-<strong>设备</strong> 一开始有两个选择：<strong>使用这台 Mac</strong>，或 <strong>我已经有 AdGuard Home</strong>。
+<strong>设备</strong> 一开始有三个选择：<strong>使用这台 Mac</strong>、<strong>使用 Linux 电脑</strong>，或 <strong>我已经有 AdGuard Home</strong>。
 
 ## 在这台 Mac 上设置
 
@@ -30,6 +30,26 @@
 
 齿轮图标中有它的版本、<strong>更新</strong>（当 NetworkMonitor 附带更新的版本时）、<strong>显示步骤</strong>，以及 <strong>从这台 Mac 移除…</strong>，它会移除 AdGuard Home、它的设置和记录。请先将路由器改回原样。卸载 NetworkMonitor 也会移除它；把应用拖到废纸篓则不会，以免你家在毫无提示的情况下无法打开网站。如果更新后的版本无法启动，之前的版本会继续运行。如果 NetworkMonitor 丢失了它的密码，会出现 <strong>重新设置</strong>：它会生成新密码，并保留其他所有内容。
 
+## 在 Linux 电脑上设置
+
+适合一台一直开着的小型电脑，系统为 Ubuntu 或 Debian（#1065）。<strong>开始设置…</strong> 有三个步骤：
+
+1. <strong>在电脑上安装。</strong>在那台电脑上打开终端，粘贴页面显示的命令，并输入电脑的密码。最后它会显示一个由 24 个字母和数字组成的<strong>配对码</strong>。在 NetworkMonitor 中输入它（大小写均可，有没有连字符都行），然后选择 <strong>配对</strong>。
+2. <strong>先用一台设备试试</strong>，与在 Mac 上一样，使用那台电脑的地址。
+3. <strong>告诉路由器</strong>，并为那台电脑保留这个地址。
+
+这条命令运行的是[一个你可以阅读的脚本](https://github.com/kevinabouhanna/NetworkMonitor/blob/main/Linux/home-server.sh)。它从 AdGuard Home 的开发者处下载，只有与他们发布的文件完全一致时才会安装。
+
+- <strong>电脑上的其他内容保持不变。</strong>AdGuard Home 在电脑的家庭网络地址上应答，电脑自己的查询照旧进行。它使用一个自己的账户运行，无法读取任何人的文件，并随电脑一起启动。如果电脑的防火墙（ufw）已打开，脚本只允许你的家庭网络访问它。
+- <strong>配对码就是钥匙。</strong>在你的网络上，任何拥有它的人都可以更改家中拦截的内容。NetworkMonitor 把它保存在这台 Mac 的钥匙串中。
+- <strong>Mac 与电脑之间的通信是加密的。</strong>NetworkMonitor 通过配对码识别那台电脑，所以网络上的其他设备无法冒充它。
+- <strong>要再次查看配对码，或更新 AdGuard Home</strong>，请再运行一次命令。它的设置和记录都会保留。如果更新后的版本无法启动，之前的版本会继续运行。
+- <strong>如果电脑的地址变了</strong>，它会停止应答。请再运行一次命令，在 <strong>设备</strong> 中选择 <strong>输入新的配对码…</strong>，并在路由器中保留这个地址，以免再次发生。
+- <strong>如果电脑上已有程序在做这项工作</strong>，例如 Pi-hole，脚本会说明，并且不做任何更改。
+- <strong>它最初的设置与在 Mac 上相同</strong>：使用 AdGuard 自己的列表，将查询发送给 Cloudflare，并在电脑上保留七天的查询记录。
+
+要移除它，请先将路由器改回原样。齿轮图标中有从电脑上移除 AdGuard Home 及其设置和记录的命令；然后选择 <strong>断开连接</strong>。
+
 ## 连接到服务器
 
 如果家中已经在运行 AdGuard Home，请在 <strong>设备</strong> 中选择 <strong>连接…</strong> 并输入：
@@ -41,7 +61,7 @@
 
 - <strong>密码保存在这台 Mac 的钥匙串中</strong>，不保存在其他任何地方。
 - <strong>没有 https 时，密码会不加密地经过你的家庭网络</strong>，就像浏览器访问该页面时一样。所以，只有当地址在家中时（例如 192.168.1.20 这样的私有地址，或以 `.local` 结尾的名称），NetworkMonitor 才接受不带 `https://` 的地址，并且只在你连接它时所在的网络上询问它。在咖啡馆里，它什么都不会询问。
-- <strong>macOS 不信任的证书会被拒绝</strong>，被转到另一个地址时也一样。
+- <strong>macOS 不信任的证书会被拒绝</strong>（用配对码配对的电脑则通过配对码识别），被转到另一个地址时也一样。
 
 ## 读懂窗口
 

@@ -772,6 +772,20 @@ On a Mac that stays on (#1064), the app installs AdGuard Home itself:
   held back, it can't answer the home, whatever this Mac's own settings are.
 - **`self-heal` leaves it in place** when the app is trashed: taking it away would stop every device that uses it.
 
+On a Linux PC (#1065), `Linux/home-server.sh` does the helper's part, and a code pairs the two:
+
+- **The command fetches the script from `main`**, so every published version of the app runs the newest one. Its version of
+  AdGuard Home and its first settings are the Mac's; `HomeCodeTests` fails when they part. The checksums for Linux are in the script.
+- **The code** is the PC's address, a secret of 10 bytes, and a check byte, in base32. `HomeCode` reads it. The password is a hash
+  of the secret. So is the name in the PC's own certificate, together with its public key: `AdGuardHome` takes that
+  certificate and no other, and sends nothing before. What the code means can't change without a new number in the
+  hashed texts, as older apps read it.
+- **It answers on the PC's own address**, never on 0.0.0.0, so systemd-resolved keeps 127.0.0.53 and nothing of the PC's own
+  lookups is touched. The price is that a new address stops it until the command is run again, which also makes a new code.
+- **It runs as a systemd service** under a `DynamicUser`, with one right: ports under 1024. An update that doesn't
+  start is replaced by the version before.
+- **Try it in an Ubuntu VM**: [development.md](development.md#a-linux-pc-in-a-vm).
+
 ## The Data Today widget
 
 The widget (#108) is a WidgetKit extension, `Contents/PlugIns/NetworkMonitorWidgets.appex`,

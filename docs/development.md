@@ -361,6 +361,24 @@ the app and its widget are an Xcode project that `Scripts/iphone-test.sh` makes 
   reading has to come at least once every 2 GB; the app counts the drops it can't be sure of.
 - On the phone, **Send the readings** shares the file of everything it read, to look at on the Mac.
 
+## A Linux PC in a VM
+
+`Linux/home-server.sh` (#1065) changes a whole PC, so it's tried in a VM, never on a PC someone uses. `make test` holds
+what can be held without one (`HomeCodeTests`: the code, the certificate, the first settings, the version). After a change to the script:
+
+1. Take Ubuntu's *minimal cloud image* for arm64 (200–400 MB: ask first on a slow connection), check it against Ubuntu's `SHA256SUMS`, and
+   turn it from qcow2 into a raw disk.
+2. Start it with a few lines of Swift on Apple's Virtualization framework (`VZEFIBootLoader`, NAT, a `cidata` ISO with
+   an SSH key), signed with `com.apple.security.virtualization`. **Attach the disk with `cachingMode: .cached`**: with
+   the default, Linux's files and memory go bad within two minutes, and it looks like the script's fault.
+3. Run the script over SSH: `ssh … 'sudo bash' < Linux/home-server.sh`, and with `bash -s remove`.
+
+Check: a fresh install; again, which keeps the code; a restart; port 53 taken; ufw on, and as before after removal; an update that can't
+start; and that `/etc/resolv.conf`, `resolvectl` and the ports in use are the same before and after.
+
+macOS keeps two of its VMs from reaching each other. To pair the app in `mac-vm` with the Linux one, relay port
+47053 on this Mac's side of the VMs' network (192.168.64.1), with a code whose address is that one.
+
 ## CI
 
 Pull requests run on this Mac, not on GitHub Actions (Kevin, 10 Nov 2026: local first, GitHub

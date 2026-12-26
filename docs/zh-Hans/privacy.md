@@ -40,6 +40,8 @@ NetworkMonitor 只测量传输了多少数据，从不查看数据的内容。�
 
 - <strong>这台 Mac 上的家庭服务器，只在你设置之后</strong>（#1064）：<strong>安装</strong> 和 <strong>更新</strong> 会从 GitHub 下载 [AdGuard Home](devices.md#在这台-mac-上设置)，应用会像上面那样向它询问你家的状态。AdGuard Home 是一个独立的程序。它将你的设备查询的内容发送给 Cloudflare（以加密方式；如果没有应答，则以不加密方式发送到 1.1.1.1），并从 AdGuard 获取列表。它不会向任何人询问更新，移除它后这一切都会停止。
 
+- <strong>[Linux 电脑](devices.md#在-linux-电脑上设置)上的家庭服务器，只在你设置之后</strong>（#1065）：你在那里运行的命令会从 GitHub 获取它的脚本和 AdGuard Home；如果缺少 `curl` 或 `openssl`，会从那台电脑自己的软件源获取。应用以加密方式向那台电脑询问与上面相同的内容，在通过配对码识别它之前不会发送密码。AdGuard Home 在那里所做的事与在 Mac 上相同。
+
 没有分析，没有遥测，没有崩溃报告，也不需要账户。
 
 我们也考虑过其他网速测试服务，但都没有采用。其中一个会把每次测试结果连同测试者的 IP 地址作为开放数据公开发布。
@@ -58,8 +60,9 @@ NetworkMonitor 只测量传输了多少数据，从不查看数据的内容。�
 | 内容过滤器保存的你的规则和上述数据的副本 | 它自己的容器，macOS 移除内容过滤器时会一并移除 |
 | 辅助程序自己的撤销记录（仅在使用辅助程序时） | `/Library/Application Support/NetworkMonitor/` |
 | 你的设置，以及家庭服务器的地址和用户名 | 应用的偏好设置（`com.kevinabouhanna.NetworkMonitor`） |
-| 家庭服务器的密码（#1062） | 你的登录钥匙串，名称为 *NetworkMonitor home server* |
+| 家庭服务器的密码或配对码（#1062、#1065） | 你的登录钥匙串，名称为 *NetworkMonitor home server* |
 | AdGuard Home、它的设置，以及你的设备七天的查询记录，仅在你在这台 Mac 上设置它时（#1064） | `/Library/Application Support/NetworkMonitor/Home/` |
+| Linux 电脑上的同样内容，仅在你在那里设置它时（#1065） | 在那台电脑上：`/var/lib/private/networkmonitor-home` 和 `/usr/local/lib/networkmonitor-home` |
 
 网速测试在一个临时文件夹中进行，读取结果后会立即删除该文件夹。上一次的结果只保存在内存中，切换网络后就会丢弃。
 

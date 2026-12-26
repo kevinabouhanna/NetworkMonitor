@@ -845,6 +845,7 @@ func homePreviews() -> [(name: String, show: (HomeServerController) -> Void)] {
     let report = day.report
     guard case .success(let address) = HomeAddress.read("192.168.1.20:3000") else { return [] }
     guard case .success(let own) = HomeAddress.read("http://127.0.0.1:47053") else { return [] }
+    guard case .success(let paired) = HomeAddress.read("https://192.168.1.20:47053") else { return [] }
     var rules = HomeRules()
     rules.set(.block, "site1.example", for: .device("192.168.1.40"))
     let services = HomeServices(all: [HomeService(id: "games", name: "Games"), HomeService(id: "video", name: "Video")],
@@ -869,6 +870,12 @@ func homePreviews() -> [(name: String, show: (HomeServerController) -> Void)] {
         ("its steps", { $0.showForPictures(.connected, report: report, address: own, told: "192.168.1.5", guide: true) }),
         ("another network", { $0.showForPictures(.connected, report: report, address: own, told: "192.168.1.5", guide: true, elsewhere: "192.168.0.12") }),
         ("its password lost", { $0.showForPictures(.failing(.wrongPassword, since: Date()), report: report, address: own, told: "192.168.1.5") }),
+        // On a Linux PC (#1065).
+        ("pairing", { $0.showForPictures(.notConnected, first: .linux) }),
+        ("pairing refused", { $0.showForPictures(.notConnected, refusal: .code, first: .linux) }),
+        ("pairing under way", { $0.showForPictures(.connecting, first: .linux) }),
+        ("the PC's steps", { $0.showForPictures(.connected, report: report, address: paired, told: "192.168.1.20", guide: true) }),
+        ("the PC stopped", { $0.showForPictures(.failing(.noAnswer, since: Date()), report: report, address: paired, told: "192.168.1.20") }),
         ("moved", { $0.showForPictures(.connected, report: report, address: own, rules: rules, told: "192.168.1.5", movedTo: "192.168.1.77") }),
     ]
 }

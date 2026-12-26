@@ -10,7 +10,7 @@ struct DevicesView: View {
 
     var body: some View {
         Group {
-            if home.isSetUp { day } else { DevicesFirstPage(home: home) }
+            if home.isSetUp, home.first != .linux { day } else { DevicesFirstPage(home: home) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -22,7 +22,7 @@ struct DevicesView: View {
             }
             if let now = home.movedTo { HomeMoved(home: home, now: now) }
             if home.showsGuide {
-                HomeSetupPage(home: home, setup: home.setup)
+                if home.isPaired { HomePCPage(home: home) } else { HomeSetupPage(home: home, setup: home.setup) }
             } else if home.state == .away, home.report == nil {
                 DevicesMessage(symbol: "house", title: L("Your home server is on another network"),
                                text: L("Its devices show here when this Mac is back on the network you connected it on."))
@@ -36,7 +36,7 @@ struct DevicesView: View {
                     DevicesMessage(symbol: "house", title: L("No device has asked it yet today"),
                                    text: L("Devices show here once your router, or the device itself, uses the home server for DNS."))
                         .overlay(alignment: .bottom) {
-                            if home.isOwn { Button(L("Show the Steps")) { home.showGuide(true) }.padding(.bottom, 40) }
+                            if home.isOwn || home.isPaired { Button(L("Show the Steps")) { home.showGuide(true) }.padding(.bottom, 40) }
                         }
                 } else {
                     split(report)
@@ -545,8 +545,12 @@ private struct DevicesTrouble: View {
                 .foregroundStyle(AppPalette.hotspot)
             if home.canSetUpAgain { SetUpAgain(setup: home.setup) } else { Text(error == .noAnswer
                  ? L("Since %@. Devices that use it may not open websites.", DevicesText.time(since))
-                 : HomeCopy.explanation(error))
+                 : home.isPaired ? HomeCopy.paired(error) : HomeCopy.explanation(error))
                 .fixedSize(horizontal: false, vertical: true) }
+            if home.isPaired, error == .noAnswer {
+                Text(L("If the PC is on, its address may have changed: run the command there again, and type the code it shows."))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             if home.showsWayBack {
                 Text(verbatim: HomeCopy.wayBack.enumerated().map { "\($0.offset + 1). \($0.element)" }.joined(separator: "\n"))
                     .fixedSize(horizontal: false, vertical: true)
@@ -554,6 +558,9 @@ private struct DevicesTrouble: View {
             }
             HStack(spacing: 8) {
                 Button(L("Try Again")) { home.tryAgain() }
+                if home.isPaired, [.noAnswer, .untrustedCertificate, .wrongPassword, .passwordNotRead].contains(error) {
+                    Button(L("Type a New Code…")) { home.pairAgain() }
+                }
                 if error == .noAnswer {
                     Button(home.showsWayBack ? L("Hide the Steps") : L("Do Without It…")) { home.showsWayBack.toggle() }
                         .help(L("How to set your router back, so websites open again"))
@@ -665,12 +672,24 @@ struct DevicesConnectPage: View {
 /// What went wrong, in plain words.
 enum HomeCopy {
     /// What to change on the router, for this Mac's address.
-    static func routerSteps(_ address: String) -> [String] {
+    static func routerSteps(_ address: String, isPC: Bool = false) -> [String] {
         [L("Open your router's page and sign in."),
-         L("In its network or DHCP settings, reserve %@ for this Mac, so it always has it.", address),
+         isPC ? L("In its network or DHCP settings, reserve %@ for the PC, so it always has it.", address)
+             : L("In its network or DHCP settings, reserve %@ for this Mac, so it always has it.", address),
          L("Find DNS there, and write down what it says now."),
          L("Put only %@. A second address lets devices go around it.", address),
          L("Turn Wi-Fi off and on again on each device.")]
+    }
+
+    /// What's different for a PC that was paired with its code.
+    static func paired(_ error: HomeError) -> String {
+        switch error {
+        case .noAnswer:
+            return L("The PC didn't answer. Check that it's on, on the same network as this Mac, and that this is the last code it showed. If macOS asks, allow NetworkMonitor on your local network.")
+        case .untrustedCertificate, .wrongPassword:
+            return L("What answers there isn't the PC that showed this code, so nothing was changed. Run the command on the PC again, and type the code it shows.")
+        default: return explanation(error)
+        }
     }
 
     static func setup(_ failure: HomeSetup.Failure) -> String {
@@ -743,8 +762,15 @@ enum HomeCopy {
         }
     }
 
+    /// Why pairing with a PC came to nothing.
+    static func pairing(_ refusal: HomeServerController.Refusal) -> String {
+        if case .server(let error) = refusal { return paired(error) }
+        return Self.refusal(refusal)
+    }
+
     static func refusal(_ refusal: HomeServerController.Refusal) -> String {
         switch refusal {
+        case .code:                      return L("That isn't the code. It's 24 letters and digits, as the PC shows it.")
         case .address(.notAnAddress):    return L("That isn't an address. Try one like 192.168.1.20:3000.")
         case .address(.needsEncryption): return L("That address is outside your home, so it needs https:// before it.")
         case .address(.useNumber):       return L("Type the server's number instead of its name, like 192.168.1.20.")
@@ -764,10 +790,11 @@ struct DevicesSettingsPane: View {
     var body: some View {
         Form {
             if home.isOwn || home.isInstalledHere { OwnServerSection(home: home, setup: home.setup, onOpen: onOpen) }
+            if home.isPaired { PairedServerSection(home: home, onOpen: onOpen) }
             if !home.isOwn { Section {
                 if let address = home.address {
-                    LabeledContent(L("Address")) { Text(verbatim: address.shown).textSelection(.enabled) }
-                    LabeledContent(L("User name")) { Text(verbatim: home.user) }
+                    if !home.isPaired { LabeledContent(L("Address")) { Text(verbatim: address.shown).textSelection(.enabled) } }
+                    if !home.isPaired { LabeledContent(L("User name")) { Text(verbatim: home.user) } }
                     if let status = home.status {
                         LabeledContent(L("Version")) { Text(verbatim: "AdGuard Home \(status.version)") }
                     }
