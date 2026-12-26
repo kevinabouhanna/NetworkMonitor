@@ -14,8 +14,9 @@ router keeps its own software. NetworkMonitor reads what AdGuard Home saw and sh
 
 ## Set up on this Mac
 
-For a Mac that stays home and awake (#1064). When it's off or asleep, websites stop opening on the
-devices that use it, so a laptop only suits trying it with one device. **Set Up…** has three steps:
+Any Mac can be the home server, a laptop too, while it's home and awake (#1064, #1082). When it's off, asleep
+or taken out, websites stop opening on the devices that use it, so keep a laptop open and plugged in.
+**Set Up…** says so on a laptop, and has three steps:
 
 1. **Install AdGuard Home.** NetworkMonitor downloads it from its makers (12 MB) and installs it only if it's
    exactly the file they published. NetworkMonitor's helper puts it in place, so macOS may ask you to
@@ -42,7 +43,7 @@ What to know about it:
 - **If this Mac's address changes**, the page says so, with the old and the new one.
 
 - **It answers only addresses inside a network**, never the internet. On another network, such as a
-  café's, someone there could ask it too: one more reason to use a Mac that stays home.
+  café's, someone there could ask it too: something to know before you take a laptop out.
 - **With a new router**, choose **Show the Steps** at home, then **Use This Network**.
 
 The gear has its version, **Update** when NetworkMonitor comes with a newer one, **Show the Steps**, and

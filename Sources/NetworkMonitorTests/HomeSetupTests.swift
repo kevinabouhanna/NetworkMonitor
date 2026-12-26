@@ -201,13 +201,14 @@ private final class Steps {
     var installs = 0
     var isInstalled = false
     var removes = true
+    var isLaptop = false
 
     var tools: HomeSetup.Tools {
         .init(helper: { self.helper }, allowHelper: { self.outcome },
               download: { guard let archive = self.archive else { throw URLError(.notConnectedToInternet) }; return archive },
               isPublished: { $0 == Data("good".utf8) },
               install: { _ in self.installs += 1; return self.answer },
-              remove: { self.removes }, isInstalled: { self.isInstalled }, isLaptop: { false })
+              remove: { self.removes }, isInstalled: { self.isInstalled }, isLaptop: { self.isLaptop })
     }
 }
 
@@ -255,6 +256,16 @@ private func setupTests() {
             Check.expectEqual(setup.state, .failed(failure))
             Check.expectEqual(steps.installs, installs, "\(failure)")
         }
+    }
+    Check.test("a laptop is warned about, never held back (#1082)") {
+        let steps = Steps()
+        steps.isLaptop = true
+        let setup = HomeSetup(tools: steps.tools, pause: 0.02)
+        Check.expectTrue(setup.isLaptop)
+        setup.install()
+        settle { steps.installs == 1 && !setup.isBusy }
+        Check.expectEqual(steps.installs, 1)
+        Check.expectEqual(setup.state, .ready)
     }
     Check.test("it waits for the helper to be switched on, then goes on by itself; Cancel stops it") {
         let steps = Steps()

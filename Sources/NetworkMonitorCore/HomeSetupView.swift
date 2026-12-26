@@ -26,7 +26,7 @@ struct DevicesFirstPage: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            HomeCard(symbol: "desktopcomputer", title: L("Use this Mac"), text: L("For a Mac that stays home and awake. NetworkMonitor installs AdGuard Home and can remove it.")) {
+            HomeCard(symbol: "desktopcomputer", title: L("Use this Mac"), text: L("NetworkMonitor installs AdGuard Home and can remove it. It answers your home while this Mac is there and awake.")) {
                 Button(L("Set Up…")) { home.first = .setUp }
                     .accessibilityLabel(L("Set up on this Mac…"))
             }
@@ -112,7 +112,7 @@ struct HomeSetupPage: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if setup.isLaptop {
-                Label(L("This is a laptop. Closed or taken out, it leaves those devices without websites. Use one that always stays home, or only try it with one device."),
+                Label(L("This is a laptop. You can use it while it stays home, open and plugged in. Closed or taken out, it leaves the devices that use it without websites."),
                       systemImage: "exclamationmark.triangle.fill")
                     .font(.system(size: 12))
                     .foregroundStyle(AppPalette.hotspot)
