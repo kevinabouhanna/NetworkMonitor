@@ -113,6 +113,11 @@ async function waitFor(check, timeout = 15_000) {
   throw new Error("timed out");
 }
 
+/** Chrome's own rules, which the extension changes just after it saves what the app sent. */
+async function waitForRule(matches) {
+  await waitFor(async () => (await worker.evaluate(() => chrome.declarativeNetRequest.getDynamicRules())).some(matches));
+}
+
 test("the extension says hello through the host, and takes the app's rules", async () => {
   await waitFor(() => messages("hello").length > 0);
   const [hello] = messages("hello");
@@ -122,8 +127,7 @@ test("the extension says hello through the host, and takes the app's rules", asy
 
   await waitFor(async () => (await stored("linked")) === true);
   assert.deepEqual((await stored("rules")).block, [BLOCKED]);
-  const engine = await worker.evaluate(() => chrome.declarativeNetRequest.getDynamicRules());
-  assert.ok(engine.some((r) => r.action.type === "block" && r.condition.requestDomains.includes(BLOCKED)));
+  await waitForRule((r) => r.action.type === "block" && r.condition.requestDomains.includes(BLOCKED));
   assert.equal(await worker.evaluate(() => globalThis.nm.appState()), "open");
 });
 
@@ -143,8 +147,7 @@ test("a change in the browser goes to the app, and what's blocked is reported", 
 test("paused in the app, Chrome lets everything through, and the menu says so", async () => {
   send({ type: "sync", rules: await stored("rules"), paused: true });
   await waitFor(async () => (await stored("paused")) === true);
-  const engine = await worker.evaluate(() => chrome.declarativeNetRequest.getDynamicRules());
-  assert.ok(engine.some((r) => r.priority === 200 && r.action.type === "allowAllRequests"));
+  await waitForRule((r) => r.priority === 200 && r.action.type === "allowAllRequests");
 
   const page = await context.newPage();
   await page.goto(`http://${SITE}:${port}/page.html`);
