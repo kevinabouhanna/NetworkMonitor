@@ -1659,7 +1659,7 @@
 "Copy the address" = "拷贝地址";
 "Downloading AdGuard Home…" = "正在下载 AdGuard Home…";
 "Find DNS there, and write down what it says now." = "在那里找到 DNS，并记下现在的内容。";
-"For a Mac that stays home and awake. NetworkMonitor installs AdGuard Home and can remove it." = "适合一直在家且不睡眠的 Mac。NetworkMonitor 会安装 AdGuard Home，也可以将它移除。";
+"NetworkMonitor installs AdGuard Home and can remove it. It answers your home while this Mac is there and awake." = "NetworkMonitor 会安装 AdGuard Home，也可以将它移除。只要这台 Mac 在家且未睡眠，它就为全家服务。";
 "Free, and a program of its own. Downloaded from its makers (12 MB) and checked. While it runs, this Mac doesn't go to sleep by itself when plugged in." = "免费，是一个独立的程序。从其开发者处下载（12 MB）并经过校验。它运行期间，这台 Mac 接通电源时不会自动睡眠。";
 "Home server on this Mac" = "这台 Mac 上的家庭服务器";
 "I already have AdGuard Home" = "我已经有 AdGuard Home";
@@ -1691,7 +1691,7 @@
 "The one already running on a computer at home." = "已经在家里某台电脑上运行的那一个。";
 "This Mac will answer for your home, so it has to stay on and awake. When it's off or asleep, websites stop opening on the devices that use it." = "这台 Mac 将为你家应答查询，所以必须一直开机且不睡眠。它关机或睡眠时，使用它的设备将无法打开网站。";
 "This Mac's address changed from %@ to %@. Devices that ask the old one may not open websites. Change it in your router, and reserve it for this Mac." = "这台 Mac 的地址已从 %@ 变为 %@。仍使用旧地址的设备可能无法打开网站。请在路由器中更改，并为这台 Mac 保留该地址。";
-"This is a laptop. Closed or taken out, it leaves those devices without websites. Use one that always stays home, or only try it with one device." = "这是一台笔记本电脑。合上或带出门后，这些设备就无法打开网站。请使用一台始终在家的 Mac，或只用一台设备试试。";
+"This is a laptop. You can use it while it stays home, open and plugged in. Closed or taken out, it leaves the devices that use it without websites." = "这是一台笔记本电脑。只要它留在家中、保持打开并接通电源，就可以使用。合上或带出门后，使用它的设备将无法打开网站。";
 "To put it back" = "如何改回来";
 "Try a device, or tell your router" = "试用一台设备，或告诉路由器";
 "Type its address and sign in." = "输入它的地址并登录。";
