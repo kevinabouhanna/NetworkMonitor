@@ -294,8 +294,10 @@ inside pages, where the app's filter sees only a site's name (#295).
   `www.youtube.com` over HTTPS with a certificate made for the run.
 - **Words** are Chrome's own `_locales/<code>/messages.json`, in every language the app has,
   with the glossary's words.
-- **The ID** is fixed by `key` in `manifest.json` (`eehpffelcmeeaoghjlmodcpmgpbmoile`), so a
-  copy loaded from this folder is the one the app's native messaging host allows (#298).
+- **The ID** is fixed by `key` in `manifest.json` (`fnecfkmdgjnhklbdkilkmokbfeffndad`), the
+  Chrome Web Store's own, so a copy loaded from this folder is the same extension as the store's
+  (#299). The app's native messaging host allows it, and the ID such a copy had before the store
+  (`eehpffelcmeeaoghjlmodcpmgpbmoile`), in `BrowserBridge.extensionIDs`.
 - **The app** (#298): `Sources/NetworkMonitorBrowserHost` is the native messaging host, in the
   bundle's `Contents/Helpers`, Foundation only. At launch the app writes its manifest into the
   `NativeMessagingHosts` folder of each browser built on Chrome that this Mac has run
@@ -326,8 +328,8 @@ app's build and suite.
 
 ### Publishing the extension
 
-The Chrome Web Store (#299) needs Kevin's developer account (a one-time fee); everything else
-is ready in `Extension/store/`:
+The Chrome Web Store's listing (#299), in Kevin's developer account, is made from
+`Extension/store/`:
 
 - `listing.md`: the Store listing tab's text, in English and Chinese, its category and links.
 - `privacy.md`: the Privacy tab's answers, with the reason for each permission. A new
@@ -338,12 +340,10 @@ is ready in `Extension/store/`:
 - `make extension-zip` makes the upload, `build/NetworkMonitor-Chrome-<version>.zip`, without
   `key`; the same folder makes the same zip.
 
-The first time: upload the zip without publishing, then in the dashboard's **Package** tab,
-**View public key**, and put it on one line in `manifest.json`'s `key`, in place of the one
-there now. A copy loaded from `Extension/Chrome` is then the store's extension, with its ID:
-that ID replaces the one in `BrowserBridge.extensionIDs`, so the app's host allows it, and the
-**Add to …** buttons in Settings open its store page instead of the docs. Then fill in the
-listing and privacy tabs and submit it for review.
+The first version, 0.2.0, was submitted on 26 Dec 2026, to be published by itself once it passes
+the review. Its ID is `fnecfkmdgjnhklbdkilkmokbfeffndad`, from the store's own key (the
+dashboard's **Package** tab, **View public key**), which is `manifest.json`'s `key` here. Once
+it's published, the **Add to …** buttons in Settings open its store page instead of the docs.
 
 Each version after: raise `version` in `manifest.json`, `make extension-zip`, upload it in
 the dashboard, and submit it; each version is reviewed.
