@@ -335,7 +335,7 @@ struct PairedServerSection: View {
     @ObservedObject var home: HomeServerController
     let onOpen: () -> Void
 
-    private var isOld: Bool { home.status.map { $0.version.drop { $0 == "v" } != HomeRelease.version } ?? false }
+    private var isOld: Bool { home.status.map { HomeRelease.isNewer(than: $0.version) } ?? false }
 
     var body: some View {
         Section {

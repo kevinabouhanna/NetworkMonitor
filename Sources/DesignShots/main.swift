@@ -998,6 +998,8 @@ func capture(_ world: World, prefix: String, appearance: NSAppearance.Name) {
             main.showSettings()
             shoot("devices-linux-settings")
             main.show(.devices)
+            world.model.homeServer.showForPictures(.away, address: pc, told: "192.168.1.20")
+            shoot("devices-linux-away")
         }
         world.model.homeServer.showForPictures(.notConnected)
     }

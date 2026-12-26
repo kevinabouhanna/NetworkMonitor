@@ -875,6 +875,7 @@ func homePreviews() -> [(name: String, show: (HomeServerController) -> Void)] {
         ("pairing refused", { $0.showForPictures(.notConnected, refusal: .code, first: .linux) }),
         ("pairing under way", { $0.showForPictures(.connecting, first: .linux) }),
         ("the PC's steps", { $0.showForPictures(.connected, report: report, address: paired, told: "192.168.1.20", guide: true) }),
+        ("the PC on another network", { $0.showForPictures(.away, address: paired, told: "192.168.1.20") }),
         ("the PC stopped", { $0.showForPictures(.failing(.noAnswer, since: Date()), report: report, address: paired, told: "192.168.1.20") }),
         ("moved", { $0.showForPictures(.connected, report: report, address: own, rules: rules, told: "192.168.1.5", movedTo: "192.168.1.77") }),
     ]

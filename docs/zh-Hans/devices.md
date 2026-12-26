@@ -45,6 +45,7 @@
 - <strong>Mac 与电脑之间的通信是加密的。</strong>NetworkMonitor 通过配对码识别那台电脑，所以网络上的其他设备无法冒充它。
 - <strong>要再次查看配对码，或更新 AdGuard Home</strong>，请再运行一次命令。它的设置和记录都会保留。如果更新后的版本无法启动，之前的版本会继续运行。
 - <strong>如果电脑的地址变了</strong>，它会停止应答。请再运行一次命令，在 <strong>设备</strong> 中选择 <strong>输入新的配对码…</strong>，并在路由器中保留这个地址，以免再次发生。
+- <strong>更换路由器后</strong>，“设备”可能会说你的家庭服务器在另一个网络上。做法相同：运行命令，然后输入新的配对码。
 - <strong>如果电脑上已有程序在做这项工作</strong>，例如 Pi-hole，脚本会说明，并且不做任何更改。
 - <strong>它最初的设置与在 Mac 上相同</strong>：使用 AdGuard 自己的列表，将查询发送给 Cloudflare，并在电脑上保留七天的查询记录。
 

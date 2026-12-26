@@ -1735,3 +1735,4 @@
 "Type a New Code…" = "输入新的配对码…";
 "Use a Linux PC" = "使用 Linux 电脑";
 "What answers there isn't the PC that showed this code, so nothing was changed. Run the command on the PC again, and type the code it shows." = "那里应答的不是显示此配对码的电脑，因此没有做任何更改。请在电脑上再运行一次命令，然后输入它显示的配对码。";
+"At home with a new router? Run the command on the PC again, and type the code it shows." = "已在家中，只是换了路由器？请在那台电脑上再运行一次命令，然后输入它显示的配对码。";

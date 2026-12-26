@@ -60,18 +60,20 @@ check_pc() {
   esac
 }
 
-# The address the PC uses, which its devices will ask, and its network.
+# The address the PC uses at home, which its devices will ask, and its network.
+# A VPN's often looks like one at home too, but its card is no Ethernet or Wi-Fi one (type 1).
 find_address() {
   local route
   route="$(ip -4 route get 1.1.1.1 2>/dev/null | head -1)" || true
   ADDRESS="$(sed -n 's/.* src \([0-9.]*\).*/\1/p' <<<"$route")"
   local card; card="$(sed -n 's/.* dev \([^ ]*\).*/\1/p' <<<"$route")"
-  case "$ADDRESS" in
-    10.*|192.168.*|172.1[6-9].*|172.2[0-9].*|172.3[01].*) ;;
-    "") stop "This PC isn't connected to a network." ;;
-    *) stop "This PC's address, $ADDRESS, isn't one inside a home network. If a VPN is on, turn it off and try again." ;;
+  [ -n "$ADDRESS" ] || stop "This PC isn't connected to a network."
+  case "$(cat "/sys/class/net/$card/type" 2>/dev/null || true) $ADDRESS" in
+    "1 10."*|"1 192.168."*|"1 172.1"[6-9].*|"1 172.2"[0-9].*|"1 172.3"[01].*) ;;
+    *) stop "This PC reaches the internet from $ADDRESS, which isn't an address inside a home network. If a VPN is on, turn it off and try again." ;;
   esac
-  NETWORK="$(ip -4 route show dev "$card" scope link proto kernel | awk '$1 ~ /\// {print $1; exit}')"
+  # Not only the kernel's own routes: dhcpcd writes them itself.
+  NETWORK="$(ip -4 route show dev "$card" scope link | awk '$1 ~ /\// && $1 !~ /^169\.254\./ {print $1; exit}')"
 }
 
 # Anything there but our own, which is about to be replaced.
@@ -261,11 +263,14 @@ answers() {
 open_firewall() {
   close_firewall
   command -v ufw >/dev/null && ufw status | grep -q '^Status: active' || return 0
-  [ -n "$NETWORK" ] || return 0
-  ufw allow from "$NETWORK" to "$ADDRESS" port 53 comment "$NAME" >/dev/null
-  ufw allow from "$NETWORK" to "$ADDRESS" port $PORT proto tcp comment "$NAME" >/dev/null
-  printf '%s %s\n' "$NETWORK" "$ADDRESS" > "$LIB/firewall"
-  say "The firewall (ufw) lets your home network reach it, and nothing else."
+  # Written down first, so that `remove` finds what was added.
+  if [ -n "$NETWORK" ] && printf '%s %s\n' "$NETWORK" "$ADDRESS" > "$LIB/firewall" \
+    && ufw allow from "$NETWORK" to "$ADDRESS" port 53 comment "$NAME" >/dev/null \
+    && ufw allow from "$NETWORK" to "$ADDRESS" port $PORT proto tcp comment "$NAME" >/dev/null; then
+    say "The firewall (ufw) lets your home network reach it, and nothing else."
+  else
+    say "The firewall (ufw) is on and couldn't be opened for it. Until it lets your home network reach ports 53 and $PORT, nothing at home can use it."
+  fi
 }
 close_firewall() {
   [ -f "$LIB/firewall" ] || return 0
@@ -281,20 +286,24 @@ finish() {
   [ $CHANGING = yes ] && put_back
   rm -rf "$WORK"
 }
+bring_back() {
+  [ -f "$1" ] || return 0
+  { cp -p "$1" "$2.new" && mv -f "$2.new" "$2"; } || say "$2 couldn't be put back." >&2
+}
 put_back() {
   CHANGING=no
   if [ -f "$WORK/old/AdGuardHome" ]; then
+    # Each beside, then moved over, and whatever happens it's started again.
     systemctl stop $NAME 2>/dev/null || true
-    cp -p "$WORK/old/AdGuardHome" "$LIB/AdGuardHome.new" && mv -f "$LIB/AdGuardHome.new" "$LIB/AdGuardHome"
-    cp -p "$WORK/old/address" "$LIB/address"
+    bring_back "$WORK/old/AdGuardHome" "$LIB/AdGuardHome"
+    bring_back "$WORK/old/address" "$LIB/address"
+    bring_back "$WORK/old/unit" "$UNIT"
     local file
-    for file in AdGuardHome.yaml tls.crt tls.key; do
-      rm -f "$STATE/$file"
-      cp -p "$WORK/old/state/$file" "$STATE/$file"
-    done
+    for file in AdGuardHome.yaml tls.crt tls.key; do bring_back "$WORK/old/state/$file" "$STATE/$file"; done
+    systemctl daemon-reload || true
     systemctl start $NAME || true
     say "" >&2
-    say "The new version didn't start, so the one before is back." >&2
+    say "The update didn't go through, so the version before is back." >&2
     rm -rf "$WORK"
     exit 1
   fi
@@ -330,10 +339,14 @@ install_it() {
   if [ $is_new = no ]; then
     say "Updating it, with its settings as they are…"
     mkdir -p "$WORK/old/state"
-    cp -p "$LIB/AdGuardHome" "$LIB/address" "$WORK/old/"
+    # All of it is kept before anything is touched.
+    local kept
+    { cp -p "$LIB/AdGuardHome" "$LIB/address" "$WORK/old/" && cp -pP "$SETTINGS" "$WORK/old/state/"; } \
+      || stop "What's there now couldn't be kept aside, so nothing was changed. Is the PC's disk full?"
+    for kept in "$STATE/tls.crt" "$STATE/tls.key"; do [ ! -f "$kept" ] || cp -pP "$kept" "$WORK/old/state/"; done
+    [ ! -f "$UNIT" ] || cp -p "$UNIT" "$WORK/old/unit"
     CHANGING=yes
-    systemctl stop $NAME
-    cp -pP "$SETTINGS" "$STATE/tls.crt" "$STATE/tls.key" "$WORK/old/state/"
+    systemctl stop $NAME || true
     sed -e "s/^  address: ${before//./\\.}:$PLAIN_PORT\$/  address: $ADDRESS:$PLAIN_PORT/" \
         -e "/^  bind_hosts:\$/,/^  port:/s/^    - ${before//./\\.}\$/    - $ADDRESS/" "$SETTINGS" > "$WORK/settings"
   else

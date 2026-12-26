@@ -68,6 +68,10 @@ private func scriptTests() {
         Check.expectEqual(Set(pc.subtracting(mac).filter { !$0.contains("$") }),
                           ["tls:", "  force_https: true", "  port_dns_over_tls: 0", "  port_dns_over_quic: 0"])
     }
+    Check.test("only an older AdGuard Home is to be updated: a PC's can be newer than the app's") {
+        Check.expectTrue(HomeRelease.isNewer(than: "v0.107.60") && HomeRelease.isNewer(than: "1.0.2"))
+        Check.expectFalse(HomeRelease.isNewer(than: "v" + HomeRelease.version) || HomeRelease.isNewer(than: "v1.0.10") || HomeRelease.isNewer(than: "v2.0.0"))
+    }
     Check.test("the command the app shows fetches this script, and a download cut short does nothing") {
         Check.expectTrue(HomePCCommand.install.contains("/NetworkMonitor/main/Linux/home-server.sh | sudo bash"))
         Check.expectTrue(HomePCCommand.remove.hasSuffix("sudo bash -s remove"))
@@ -146,6 +150,14 @@ private func pairingTests() {
         Check.expectEqual(home.state, .away)
         home.network = { "home" }
         settle { if case .failing(.noAnswer, _) = home.state { return true } else { return false } }
+        // A new router at home: where it answers is home from then on.
+        home.network = { "a new router" }
+        pc.error = nil
+        settle { home.state == .connected }
+        settle { defaults.string(forKey: "homeServerNetwork") == "a new router" }
+        pc.error = .noAnswer
+        settle { if case .failing(.noAnswer, _) = home.state { return true } else { return false } }
+        if case .failing = home.state {} else { Check.expectTrue(false, "an outage at home was taken for being away") }
         // A new code that doesn't work leaves the server there was.
         home.pairAgain()
         home.pair(with: code)

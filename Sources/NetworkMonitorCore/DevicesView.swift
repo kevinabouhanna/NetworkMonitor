@@ -20,6 +20,7 @@ struct DevicesView: View {
             if case .failing(let error, let since) = home.state {
                 DevicesTrouble(home: home, error: error, since: since)
             }
+            if home.state == .away, home.isPaired { PairedAway(home: home) }
             if let now = home.movedTo { HomeMoved(home: home, now: now) }
             if home.showsGuide {
                 if home.isPaired { HomePCPage(home: home) } else { HomeSetupPage(home: home, setup: home.setup) }
@@ -571,6 +572,26 @@ private struct DevicesTrouble: View {
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(AppPalette.hotspot.opacity(0.12)))
+        .padding(.horizontal, 20)
+        .padding(.top, 12)
+    }
+}
+
+/// A paired PC that doesn't answer while the Mac's network isn't the one it was
+/// paired on: a café, or home with a new router, which only a person can tell.
+private struct PairedAway: View {
+    @ObservedObject var home: HomeServerController
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Text(L("At home with a new router? Run the command on the PC again, and type the code it shows."))
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Button(L("Type a New Code…")) { home.pairAgain() }.fixedSize()
+        }
+        .font(.system(size: 12))
+        .padding(14)
+        .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(.quaternary.opacity(0.5)))
         .padding(.horizontal, 20)
         .padding(.top, 12)
     }

@@ -261,10 +261,10 @@ public final class HomeServerController: ObservableObject {
         return !isSetUp && isInstalledHere
     }
 
-    /// Another version than this NetworkMonitor comes with is on this Mac.
+    /// An older version than this NetworkMonitor comes with is on this Mac.
     public var canUpdate: Bool {
         guard isOwn, let version = status?.version else { return false }
-        return version.drop { $0 == "v" } != HomeRelease.version
+        return HomeRelease.isNewer(than: version)
     }
 
     /// The devices that asked it today, but for the server itself.
@@ -550,7 +550,15 @@ public final class HomeServerController: ObservableObject {
                 // One whose rules can't be read still has its day to show.
                 do { rules = HomeRules(try await control.rules()) } catch HomeError.unreadable {}
             }
+            // Where a paired PC answers is home, also after a new router. Its
+            // certificate says it's that PC, so this is no other network's.
+            var here: String?
+            if isPaired {
+                let network = self.network
+                here = await Task.detached { network() }.value
+            }
             try Task.checkCancellation()
+            if let here, defaults.string(forKey: Self.networkKey) != here { defaults.set(here, forKey: Self.networkKey) }
             misses = 0
             if rules != self.rules { self.rules = rules }
             if status != self.status { self.status = status }

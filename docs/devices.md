@@ -77,6 +77,7 @@ It downloads AdGuard Home from its makers and installs it only if it's exactly t
   update can't start, the version before goes on.
 - **If the PC's address changes**, it stops answering. Run the command again, choose
   **Type a New Code…** in **Devices**, and reserve the address in your router so that it doesn't happen again.
+- **With a new router**, Devices may say that your home server is on another network. Do the same: the command, then the new code.
 - **If something on the PC does this job already**, such as Pi-hole, the script says so and
   changes nothing.
 - **Its first settings are the same as on a Mac**: AdGuard's own list, lookups sent on to Cloudflare, and seven
