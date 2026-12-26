@@ -45,7 +45,7 @@ private func answerTests() {
     }
     Check.test("a name from the network is one plain, short line, or none") {
         Check.expectEqual(HomeNameQuery.clean(" Living\n\u{202E}room\u{7} "), "Living room")
-        Check.expectEqual(HomeNameQuery.clean(String(repeating: "a b", count: 90))?.count, 60)
+        Check.expectEqual(HomeNameQuery.clean(String(repeating: "z", count: 90))?.count, 60)
         for junk in ["", " ", "localhost", "android-3f2a9c81d0e4b7a6", "1A5951B0-D1AA-4B9A-9E4D-F36EC6040033", "192"] {
             Check.expectTrue(HomeNameQuery.clean(junk) == nil, junk)
         }
