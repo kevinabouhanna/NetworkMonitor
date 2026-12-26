@@ -79,6 +79,14 @@ private func guessTests() {
         for home in ["10.0.0.4", "172.16.0.4", "192.168.1.4"] { Check.expectTrue(HomeLook.canAsk(home), home) }
         for other in ["203.0.113.7", "172.32.0.1", "127.0.0.1", "fe80::1", "192.168.1", ""] { Check.expectFalse(HomeLook.canAsk(other), other) }
     }
+    Check.test("while macOS holds the local network back, asking ends nothing (#1091)") {
+        guard let socket = HomeLook.line(to: "127.0.0.1", port: 9) else { return Check.expectTrue(false, "no socket") }
+        defer { close(socket) }
+        // As macOS leaves it: writing raises SIGPIPE, which ends the suite too.
+        shutdown(socket, SHUT_WR)
+        Check.expectEqual(send(socket, "x", 1, 0), -1)
+        Check.expectEqual(errno, EPIPE)
+    }
     Check.test("a maker by the name people know; one of parts, or one made up for privacy, says nothing") {
         Check.expectEqual(HomeMakers.read("Beijing Xiaomi Mobile Software Co., Ltd").maker, "Xiaomi")
         Check.expectEqual(HomeMakers.read("Apple, Inc.").maker, "Apple")
