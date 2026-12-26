@@ -438,6 +438,10 @@ The script waits, downloads the disk image to
 (`mac-vm`), and deletes it from GitHub: the repository is public, so anyone signed in could
 fetch it there (it expires within a day anyway).
 
+**A test build for Kevin to try first** (#1080), which no beta user gets:
+`Scripts/test-build.sh --to-install main`, then `Scripts/install-release.sh --test-build <the path it prints>`.
+It's numbered below the next release, so his copy is offered that one as usual.
+
 ## Contributing
 
 Every change follows the same path:

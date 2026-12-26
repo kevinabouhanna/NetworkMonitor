@@ -21,6 +21,11 @@ on:
         description: "What the starting script finds its run by"
         required: false
         default: by hand
+      for_kevins_mac:
+        description: "Numbered below the next release, so the copy it goes on is offered that one"
+        type: boolean
+        required: false
+        default: false
 
 permissions:
   contents: read
@@ -54,12 +59,21 @@ jobs:
           latest=$(gh release view -R "$GITHUB_REPOSITORY" --json tagName -q .tagName)
           echo "value=${latest#v}" >> "$GITHUB_OUTPUT"
           echo "commit=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+          # For the installed copy: as beta 0 of this commit would be (#1080).
+          build=999999
+          # Only from main, where each commit has a number of its own: a branch
+          # counts higher than main does once it's squashed into it.
+          if [ "${{ inputs.for_kevins_mac }}" = true ]; then
+            git merge-base --is-ancestor HEAD origin/main || { echo "a build to install comes from main" >&2; exit 1; }
+            build=$(Scripts/build-number.sh "${latest#v}-beta.0" "$(git rev-list --count HEAD)")
+          fi
+          echo "build=$build" >> "$GITHUB_OUTPUT"
 
       # As the Release workflow does it: the same secrets, nothing new.
       - name: Build, sign, notarize and package
         env:
           MARKETING_VERSION: ${{ steps.version.outputs.value }}
-          BUILD_NUMBER: "999999"
+          BUILD_NUMBER: ${{ steps.version.outputs.build }}
           DEVID_P12_BASE64: ${{ secrets.DEVID_P12_BASE64 }}
           DEVID_P12_PASSWORD: ${{ secrets.DEVID_P12_PASSWORD }}
           NOTARY_KEY_BASE64: ${{ secrets.NOTARY_KEY_BASE64 }}

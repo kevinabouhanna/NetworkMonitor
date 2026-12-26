@@ -10,14 +10,14 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 | Order | Plan | Phase |
 |---|---|---|
 | 3 | #606 Keep the tooling and the plan in order | [Phase 5: Releases people check first](05-releases.md) |
-| 5.5 | #1067 Pi-hole in the Devices section | [Phase 10: The whole home](10-whole-home.md) |
 | 9 | #539 Short videos of features on their docs pages | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
 
 ## Later
 
 | Order | Plan | Phase |
 |---|---|---|
-| 5.45 | #1066 Kevin's whole home uses the server | [Phase 10: The whole home](10-whole-home.md) |
+| 5.45 | #1066 Kevin's home uses the server: his Mac first, then the Linux PC | [Phase 10: The whole home](10-whole-home.md) |
+| 5.5 | #1067 Pi-hole in the Devices section | [Phase 10: The whole home](10-whole-home.md) |
 | 5.6 | #1068 Routers with OpenWrt: home blocking, and data used by each device | [Phase 10: The whole home](10-whole-home.md) |
 | 5.65 | #1069 Our own blocker for the whole home | [Phase 10: The whole home](10-whole-home.md) |
 | 5.7 | #1013 At the data limit, only the apps you allow | [Phase 1: Everyday polish](01-everyday-polish.md) |
