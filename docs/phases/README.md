@@ -9,6 +9,7 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 
 | Order | Plan | Phase |
 |---|---|---|
+| 1 | #1093 macOS slows NetworkMonitor down while its windows aren't in use (App Nap) | [Phase 1: Everyday polish](01-everyday-polish.md) |
 | 3 | #606 Keep the tooling and the plan in order | [Phase 5: Releases people check first](05-releases.md) |
 | 9 | #539 Short videos of features on their docs pages | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
 

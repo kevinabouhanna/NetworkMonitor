@@ -1,11 +1,15 @@
 # Phase 1: Everyday polish
 
-**Milestone:** Phase 1: Everyday polish · **Status:** Later
+**Milestone:** Phase 1: Everyday polish · **Status:** Now
 
 **Goal:** what people touch every day feels finished: the popover never jumps, the main
 window's three lists behave the same, and the VoiceOver and keyboard work of 1.29 is checked.
 
 ## The plans
+
+Now: **macOS slows the app down while its windows aren't in use** (#1093), found on 27 Dec 2026
+beside Home Control's: on a busy Mac the menu bar's speed, a data limit's pause and the alerts
+could come late. The app now asks macOS not to; it goes out with the next release.
 
 Later: **on macOS 13 and 14, a settings row answers a click anywhere on it**, not only on its
 words (#1035), found while fixing #1031.
