@@ -1,15 +1,11 @@
 # Phase 1: Everyday polish
 
-**Milestone:** Phase 1: Everyday polish · **Status:** Now
+**Milestone:** Phase 1: Everyday polish · **Status:** Later
 
 **Goal:** what people touch every day feels finished: the popover never jumps, the main
 window's three lists behave the same, and the VoiceOver and keyboard work of 1.29 is checked.
 
 ## The plans
-
-Now: **macOS slows the app down while its windows aren't in use** (#1093), found on 27 Dec 2026
-beside Home Control's: on a busy Mac the menu bar's speed, a data limit's pause and the alerts
-could come late. The app now asks macOS not to; it goes out with the next release.
 
 Later: **on macOS 13 and 14, a settings row answers a click anywhere on it**, not only on its
 words (#1035), found while fixing #1031.
@@ -18,6 +14,11 @@ Later, after the data limit (#1012), from Kevin's choice in the iPhone research 
 
 - **At the data limit, only the apps you allow** (#1013): the step after it, once the limit has
   been used for a while. Its design comes first.
+
+Done on 27 Dec 2026, on `main` for the next release:
+
+- **macOS no longer slows the app down while its windows aren't in use** (#1093), found beside Home
+  Control's: on a busy Mac the menu bar's speed, a data limit's pause and the alerts could come late.
 
 Done on 24 Dec 2026, in 1.42.0, for everyone, which takes in 1.41.1's points (Kevin: one dense release
 instead of several small ones):
