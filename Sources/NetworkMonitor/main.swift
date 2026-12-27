@@ -1,6 +1,9 @@
 import AppKit
 import NetworkMonitorCore
 
+// Before anything else: macOS mustn't slow the app down with its windows closed (#1093).
+AppNap.keepOff()
+
 // Built as a plain executable rather than via @NSApplicationMain so the whole
 // app can live in a SwiftPM package with no Xcode project. `LSUIElement` in
 // Info.plist is what keeps it out of the Dock and the app switcher; setting

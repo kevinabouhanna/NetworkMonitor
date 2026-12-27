@@ -2,6 +2,17 @@ import AppKit
 import Foundation
 import NetworkMonitorCore
 
+func runAppNapTests() {
+    Check.suite("AppNap") {
+        Check.test("macOS is told not to slow the app down, for this run only (#1093)") {
+            AppNap.keepOff()
+            Check.expectEqual(AppNap.isOff(), true)
+            // Registered, so nothing is stored in the settings.
+            Check.expectEqual(UserDefaults.standard.volatileDomain(forName: UserDefaults.registrationDomain)["NSAppSleepDisabled"] as? Bool, true)
+        }
+    }
+}
+
 func runPowerProfileTests() {
     Check.suite("PowerProfile") {
 
