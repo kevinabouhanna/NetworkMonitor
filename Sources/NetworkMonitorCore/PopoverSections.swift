@@ -383,7 +383,7 @@ public struct AdBlockingSwitch: View {
         HStack(spacing: 18) {
             // A tick only while it blocks (#1038).
             Image(systemName: !isOn ? "shield.slash"
-                  : filter.state == .on ? "checkmark.shield.fill" : "exclamationmark.shield.fill")
+                  : filter.isFiltering ? "checkmark.shield.fill" : "exclamationmark.shield.fill")
                 .font(.system(size: 44, weight: .regular))
                 .foregroundStyle(shieldColor)
                 // The two shields aren't the same height.
@@ -400,7 +400,7 @@ public struct AdBlockingSwitch: View {
             .frame(width: 66, height: 40)
             .disabled(!canBlock)
             .accessibilityValue(spokenState)
-            .help(isOn && filter.state != .on ? line
+            .help(isOn && !filter.isFiltering ? line
                        : isOn ? L("Ads, trackers and malware sites are blocked in every app. Click to turn it off.")
                        : L("Click to block ads, trackers and malware sites in every app."))
         }
@@ -456,7 +456,7 @@ public struct AdBlockingSwitch: View {
     }
 
     private var shieldColor: Color {
-        if isOn { return filter.state == .on ? PopoverPalette.on : .orange }
+        if isOn { return filter.isFiltering ? PopoverPalette.on : .orange }
         switch state {
         case .paused, .offHere: return firewall.lists.isEmpty ? .secondary : PopoverPalette.hotspot
         case .blocking: return .secondary
@@ -472,13 +472,14 @@ public struct AdBlockingSwitch: View {
             return L("Paused until %@", until.formatted(date: .omitted, time: .shortened))
         case .offHere(let name): return L("Off on %@", name)
         case .blocking:
-            if filter.state == .on { return L("In every app") }
+            if filter.isFiltering { return L("In every app") }
+            if filter.isSilent { return PermissionNotice.silentFilter.title }
             return filter.state == .waitingForApproval ? L("Not blocking yet: waiting for you in System Settings.")
                                                        : L("The content filter isn't on")
         }
     }
 
-    private var lineIsWarning: Bool { isOn && filter.state != .on }
+    private var lineIsWarning: Bool { isOn && !filter.isFiltering }
 
     private var spokenState: String {
         if isOn { return L("On") }

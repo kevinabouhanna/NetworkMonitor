@@ -296,8 +296,24 @@ func runAccessibilityTests() {
                         }
                     }
                 }
-                model.filter.showForPictures(.unavailable)
+                // On but silent (#1096): the same notice, in both.
+                model.filter.showForPictures(.on, silent: true)
+                // Said with no rules too: names stop as well.
                 model.firewall.remove(rule)
+                for section in [MainSection.ads, .connections] {
+                    main.show(section)
+                    if section == .ads { main.ads.select(.overview) }
+                    checkMain("\(section.title) with a silent filter")
+                    Check.test("\(section.title) says the filter isn't responding\(language) (#1096)") {
+                        RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                        let notice = PermissionNotice.silentFilter
+                        let order = AccessibilityAudit.readingOrderOwnWindow(titled: window.title)
+                        Check.expectTrue(order.contains { $0.contains(notice.title) && $0.contains(notice.detail) },
+                                         "no “\(notice.title)” with its detail in \(order.prefix(30))")
+                        Check.expectTrue(order.contains("AXButton: " + L("Open System Settings")), "no button in \(order.prefix(30))")
+                    }
+                }
+                model.filter.showForPictures(.unavailable)
                 model.firewall.lists = lists
                 RunLoop.main.run(until: Date().addingTimeInterval(0.4))
             }

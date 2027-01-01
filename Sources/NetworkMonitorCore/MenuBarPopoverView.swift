@@ -82,6 +82,7 @@ public struct MenuBarPopoverView: View {
     private var notBlockingText: String? {
         if filter.state == .waitingForApproval { return L("Not blocking yet: waiting for you in System Settings.") }
         if filter.state.isOffered { return L("Not blocking now: the content filter isn't running.") }
+        if filter.isSilent { return PermissionNotice.silentFilter.title }
         return nil
     }
 
@@ -644,7 +645,8 @@ public struct MenuBarPopoverView: View {
                             Image(systemName: "hand.raised.fill")
                                 .accessibilityHidden(true)
                             // Never claimed while the filter doesn't run (#868).
-                            Text(BlockEverythingCopy.line(filter: filter.state, resolved: filter.hasResolved))
+                            Text(BlockEverythingCopy.line(filter: filter.state, resolved: filter.hasResolved,
+                                                          silent: filter.isSilent))
                                 .lineLimit(1)
                                 .truncationMode(.tail)
                             // Turn On… or Try Again: short enough for the
@@ -662,6 +664,23 @@ public struct MenuBarPopoverView: View {
                         .font(.system(size: 10, weight: .medium))
                         .foregroundStyle(.red)
                         .help(notice?.detail ?? L("Block Everything is on: every app's new connections stop, apart from looking up names, the clock and your own network"))
+                    }
+                    if filter.isSilent {
+                        let notice = PermissionNotice.silentFilter
+                        HStack(spacing: 6) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .accessibilityHidden(true)
+                            Text(notice.title)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                            Button(L("Open System Settings")) { PermissionNotice.perform(notice.action, filter: filter) }
+                                .buttonStyle(.link)
+                                .help(notice.detail)
+                                .accessibilityHint(notice.detail)
+                        }
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(.orange)
+                        .help(notice.detail)
                     }
                     // About Usage History's total; the helper is Network's.
                     if let notice = model.helperNotice, layout.isAvailable(.today), layout.isAvailable(.connection) {
@@ -683,7 +702,8 @@ public struct MenuBarPopoverView: View {
                         .foregroundStyle(.orange)
                         .help(Self.helperNoticeHelp(notice))
                     }
-                    if let paused = adsPausedText {
+                    // A silent filter has its own line above.
+                    if let paused = adsPausedText, paused != PermissionNotice.silentFilter.title {
                         // To Ads blocked, whose bar has Resume (#600).
                         Button { show(.blocked) } label: {
                             HStack(spacing: 4) {
