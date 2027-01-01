@@ -151,6 +151,8 @@ document.addEventListener('click', function (e) {
 <li>
 <strong>出错时放行：</strong> 如果过滤器停止运行，不会切断任何连接。</li>
 <li>
+<strong>如果它没有响应，</strong> 弹出窗口、“连接”和“广告与跟踪器”会提示（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/1096">#1096</a>）。请在“系统设置 › 网络 › 过滤器”中关闭 NetworkMonitor，等待 10 秒，然后重新打开。如果 Mac 完全没有网络，请让它保持关闭。</li>
+<li>
 <strong>打开后，设置中不再提及它</strong>（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/181">#181</a>）。可以在“系统设置 › 网络 › 过滤器”中关闭它，之后“连接”的设置会再次提供 <strong>打开…</strong>。卸载会移除它。</li>
 <li>
 <strong>通过地址连接的应用，从握手中获取名称</strong>（<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues/196">#196</a>）。Chrome、Figma 以及其他基于 Chromium 的应用会自行查询地址，通常通过加密 DNS，因此过滤器从它们那里得不到名称。对于这些连接到 443 端口的连接，它会从开头的握手（TLS 或 QUIC 的握手）中读取网站名称，这个名称本来就是发送给网络读取的。只读取这个名称：不读取之后的任何内容，也不读取已经有名称的连接的任何内容。</li>
@@ -452,7 +454,7 @@ document.addEventListener('click', function (e) {
 <div class="markdown-heading"><h2 id="占用多少资源" class="heading-element">占用多少资源</h2><a id="占用多少资源" class="anchor" aria-label="Permalink: 占用多少资源" href="#占用多少资源"><span aria-hidden="true" class="octicon octicon-link"></span></a></div>
 <p>几乎察觉不到。记录使用的是 <code>nettop</code> 本来就会报告的行，测得没有额外的 CPU 占用。记录的保留时长与流量历史相同（“流量历史”的设置中的 <strong>历史记录保留</strong>），并会随它一起清除。为服务器命名的数据让下载大小增加约 5.5 MB。</p>
 
-    <p class="page-source">本页来自 <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/zh-Hans/connections.md">GitHub 上的文档</a>，版本 <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/4c9643b0c3365c3ec26b30908ba133857bc83bdc"><code>4c9643b</code></a>。想提出修改，请<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">提交问题</a>。</p>
+    <p class="page-source">本页来自 <a href="https://github.com/kevinabouhanna/NetworkMonitor/blob/main/docs/zh-Hans/connections.md">GitHub 上的文档</a>，版本 <a href="https://github.com/kevinabouhanna/NetworkMonitor/commit/8da0d35e6ff5bb1b1c9047d003c16f28956cf020"><code>8da0d35</code></a>。想提出修改，请<a href="https://github.com/kevinabouhanna/NetworkMonitor/issues">提交问题</a>。</p>
   </main>
 </div>
 <script>
