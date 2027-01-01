@@ -9,20 +9,15 @@ order is the **Order** field on the [project board](https://github.com/users/kev
 
 | Order | Plan | Phase |
 |---|---|---|
-| 1 | #1096 Mac loses network access after the filter watchdog reports success while macOS is still stopping the session | [Phase 1: Everyday polish](01-everyday-polish.md) |
+| 1 | #1097 The app checks that the filter really stopped and started, and leaves it off if it can't | [Phase 1: Everyday polish](01-everyday-polish.md) |
 | 3 | #606 Keep the tooling and the plan in order | [Phase 5: Releases people check first](05-releases.md) |
 | 9 | #539 Short videos of features on their docs pages | [Phase 4: Pictures, videos and docs](04-pictures-and-docs.md) |
-
-## Next
-
-| Order | Plan | Phase |
-|---|---|---|
-| 4 | #1097 The app checks that the filter really stopped and started, and leaves it off if it can't | [Phase 1: Everyday polish](01-everyday-polish.md) |
 
 ## Later
 
 | Order | Plan | Phase |
 |---|---|---|
+| 1 | #1096 Mac loses network access after the filter watchdog reports success while macOS is still stopping the session | [Phase 1: Everyday polish](01-everyday-polish.md) |
 | 5.45 | #1066 Kevin's home uses the server: his Mac first, then the Linux PC | [Phase 10: The whole home](10-whole-home.md) |
 | 5.5 | #1067 Pi-hole in the Devices section | [Phase 10: The whole home](10-whole-home.md) |
 | 5.6 | #1068 Routers with OpenWrt: home blocking, and data used by each device | [Phase 10: The whole home](10-whole-home.md) |
