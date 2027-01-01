@@ -663,6 +663,23 @@ public struct MenuBarPopoverView: View {
                         .foregroundStyle(.red)
                         .help(notice?.detail ?? L("Block Everything is on: every app's new connections stop, apart from looking up names, the clock and your own network"))
                     }
+                    if filter.isSilent {
+                        let notice = PermissionNotice.silentFilter
+                        HStack(spacing: 6) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .accessibilityHidden(true)
+                            Text(notice.title)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                            Button(L("Open System Settings")) { PermissionNotice.perform(notice.action, filter: filter) }
+                                .buttonStyle(.link)
+                                .help(notice.detail)
+                                .accessibilityHint(notice.detail)
+                        }
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(.orange)
+                        .help(notice.detail)
+                    }
                     // About Usage History's total; the helper is Network's.
                     if let notice = model.helperNotice, layout.isAvailable(.today), layout.isAvailable(.connection) {
                         // UDP traffic with no known peer the helper wasn't

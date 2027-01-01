@@ -1,11 +1,21 @@
 # Phase 1: Everyday polish
 
-**Milestone:** Phase 1: Everyday polish · **Status:** Later
+**Milestone:** Phase 1: Everyday polish · **Status:** Now
 
 **Goal:** what people touch every day feels finished: the popover never jumps, the main
 window's three lists behave the same, and the VoiceOver and keyboard work of 1.29 is checked.
 
 ## The plans
+
+Now: **a quiet filter never costs the Mac its network** (#1096), reported on 1 Jan 2027: the app
+switched the filter off and straight on again, and macOS cut a home server off for 82 minutes.
+
+- The app no longer switches a quiet filter by itself, and says it isn't responding (#1098).
+- **Release 1.42.1** (#1099): this fix alone on 1.42.0, a beta, then everyone when Kevin says. `main` has
+  the home server's work, which isn't ready for everyone.
+
+Next: **the app checks that the filter really stopped and started** (#1097), and leaves it off, and
+says so, if it can't; and finds out why it went quiet.
 
 Later: **on macOS 13 and 14, a settings row answers a click anywhere on it**, not only on its
 words (#1035), found while fixing #1031.

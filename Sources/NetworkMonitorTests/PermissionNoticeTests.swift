@@ -40,6 +40,24 @@ func runPermissionNoticeTests() {
             }
         }
 
+        #if DEBUG
+        Check.test("on but silent, it says how to switch it off and on, until it isn't (#1096)") {
+            let filter = FilterController()
+            filter.showForPictures(.on, silent: true)
+            for feature: PermissionNotice.FilterFeature in [.adBlocking, .blockEverything, .rules] {
+                let notice = PermissionNotice.filter(filter, for: feature)
+                Check.expectEqual(notice, PermissionNotice.silentFilter, "\(feature)")
+                Check.expectEqual(notice?.action, .openNetworkSettings)
+            }
+            filter.showForPictures(.on)
+            Check.expectNil(PermissionNotice.filter(filter, for: .adBlocking))
+            filter.showForPictures(.on, silent: true)
+            filter.flowsSeen(Data())
+            RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+            Check.expectFalse(filter.isSilent, "heard from again")
+        }
+        #endif
+
         Check.test("each feature says what isn't happening, whatever the state") {
             let titles = [PermissionNotice.FilterFeature.adBlocking, .blockEverything, .rules].map {
                 PermissionNotice.filter(.off, for: $0)?.title ?? ""

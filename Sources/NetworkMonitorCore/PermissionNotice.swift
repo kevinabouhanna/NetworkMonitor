@@ -13,6 +13,8 @@ public struct PermissionNotice: Equatable {
         case turnOnFilter
         /// System Settings › Login Items & Extensions, where the filter waits.
         case openExtensionSettings
+        /// System Settings › Network, where a filter is switched off and on (#1096).
+        case openNetworkSettings
         /// Registers the background helper.
         case allowHelper
         /// System Settings › Login Items, where the helper waits.
@@ -48,9 +50,23 @@ public struct PermissionNotice: Equatable {
         switch action {
         case .turnOnFilter:          filter.turnOn()
         case .openExtensionSettings: WebsiteNamesRow.openSystemSettings()
+        case .openNetworkSettings:   openNetworkSettings()
         case .cancelWaiting:         filter.cancelWaiting()
         default:                     break
         }
+    }
+
+    /// System Settings › Network, where Filters is.
+    static func openNetworkSettings() {
+        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.Network-Settings.extension")!)
+    }
+
+    /// The filter is on but reports nothing (#1096). The app never switches it
+    /// off and on by itself, so this says how, with the wait macOS needs.
+    public static var silentFilter: PermissionNotice {
+        PermissionNotice(title: L("The content filter isn't responding"),
+                         detail: L("Blocking and website names may not work. In System Settings › Network › Filters, turn NetworkMonitor off, wait 10 seconds, then turn it on again."),
+                         button: L("Open System Settings"), action: .openNetworkSettings)
     }
 
     /// What needs the content filter.
@@ -98,7 +114,7 @@ public struct PermissionNotice: Equatable {
     /// Turn On… for a moment at every launch.
     public static func filter(_ filter: FilterController, for feature: FilterFeature) -> PermissionNotice? {
         guard filter.hasResolved, !filter.featuresOff.contains(feature == .adBlocking ? .ads : .connections) else { return nil }
-        return Self.filter(filter.state, for: feature)
+        return filter.isSilent ? silentFilter : Self.filter(filter.state, for: feature)
     }
 
     /// Hotspot mode on without the background helper: the rest of it works,

@@ -15,8 +15,10 @@ public struct FilterWatchdog: Equatable {
         case probe
         /// Nothing came back: reconnect to the filter, and test again.
         case reconnect
-        /// Still nothing: switch the filter off and on.
-        case restart
+        /// Still nothing: say so. Never switched off and on (#1096): "on"
+        /// reached macOS while it was still stopping the filter, was skipped,
+        /// and macOS went on dropping every packet, on a network that worked.
+        case warn
     }
 
     private enum Step: Equatable {
@@ -28,12 +30,9 @@ public struct FilterWatchdog: Equatable {
     public static let quiet: TimeInterval = 120
     /// A working filter reports within a second; this allows for a busy one.
     public static let wait: TimeInterval = 10
-    /// A restart that didn't help isn't repeated sooner than this.
-    public static let restartGap: TimeInterval = 15 * 60
 
     private var lastHeard: Date
     private var step: Step?
-    private var lastRestart: Date?
 
     public init(now: Date = Date()) {
         lastHeard = now
@@ -63,11 +62,9 @@ public struct FilterWatchdog: Equatable {
             return .reconnect
         case .reconnected(let since)?:
             guard now.timeIntervalSince(since) >= Self.wait else { return .none }
-            // Start over either way: the next quiet spell tests again.
+            // Start over: the next quiet spell tests again.
             heard(at: now)
-            if let lastRestart, now.timeIntervalSince(lastRestart) < Self.restartGap { return .none }
-            lastRestart = now
-            return .restart
+            return .warn
         }
     }
 
