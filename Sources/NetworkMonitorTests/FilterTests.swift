@@ -127,30 +127,49 @@ func runFilterTests() {
             Check.expectEqual(watchdog.tick(at: start.addingTimeInterval(241)), .probe)
         }
 
-        Check.test("silence: reconnect, then restart, then not again for 15 minutes") {
+        Check.test("silence: reconnect, then a warning, and it goes on testing (#1096)") {
             let start = Date(timeIntervalSince1970: 1_800_000_000)
             var watchdog = FilterWatchdog(now: start)
-            var now = start.addingTimeInterval(120)
-            Check.expectEqual(watchdog.tick(at: now), .probe)
-            Check.expectEqual(watchdog.tick(at: now.addingTimeInterval(5)), .none)
-            now += 10
-            Check.expectEqual(watchdog.tick(at: now), .reconnect)
-            now += 10
-            Check.expectEqual(watchdog.tick(at: now), .restart)
-            // Still silent after the restart: tests and reconnects, but the
-            // next restart waits.
-            now += 120
-            Check.expectEqual(watchdog.tick(at: now), .probe)
-            now += 10
-            Check.expectEqual(watchdog.tick(at: now), .reconnect)
-            now += 10
-            Check.expectEqual(watchdog.tick(at: now), .none)
-            now += 15 * 60
-            Check.expectEqual(watchdog.tick(at: now), .probe)
-            now += 10
-            Check.expectEqual(watchdog.tick(at: now), .reconnect)
-            now += 10
-            Check.expectEqual(watchdog.tick(at: now), .restart)
+            var now = start
+            for _ in 0..<10 {
+                now += 120
+                Check.expectEqual(watchdog.tick(at: now), .probe)
+                Check.expectEqual(watchdog.tick(at: now.addingTimeInterval(5)), .none)
+                now += 10
+                Check.expectEqual(watchdog.tick(at: now), .reconnect)
+                now += 10
+                Check.expectEqual(watchdog.tick(at: now), .warn)
+            }
+        }
+
+        Check.test("switched off and on, it waits in between, and only once off is saved (#1096)") {
+            struct Refused: Error {}
+            var saved: [Bool] = []
+            var resume: (() -> Void)?
+            var ended: [(isOff: Bool, failed: Bool)] = []
+            func run(failing: Bool? = nil, wanted: Bool = true) {
+                saved = []; resume = nil; ended = []
+                FilterController.offThenOn(
+                    set: { on, done in saved.append(on); done(on == failing ? Refused() : nil) },
+                    pause: { resume = $0 }, isWanted: { wanted },
+                    done: { ended.append((isOff: $0, failed: $1 != nil)) })
+            }
+            run()
+            Check.expectEqual(saved, [false], "on waits for the pause")
+            Check.expectTrue(ended.isEmpty, "not over yet")
+            resume?()
+            Check.expectEqual(saved, [false, true])
+            Check.expectTrue(ended.count == 1 && !ended[0].isOff && !ended[0].failed)
+            run(failing: false)
+            Check.expectTrue(resume == nil, "off refused: nothing more is asked")
+            Check.expectTrue(ended.count == 1 && !ended[0].isOff && ended[0].failed)
+            run(failing: true)
+            resume?()
+            Check.expectTrue(ended.count == 1 && ended[0].isOff && ended[0].failed, "left off, and said")
+            run(wanted: false)
+            resume?()
+            Check.expectEqual(saved, [false], "being removed: it stays off")
+            Check.expectTrue(FilterController.restartPause >= 5)
         }
 
         Check.test("a test that can't start, with no network, counts for nothing") {
@@ -873,6 +892,8 @@ func runSetupTests() {
             Check.expectEqual(figures.adsState, .off)
             model.filter.showForPictures(.on)
             Check.expectEqual(figures.adsState, .blocking)
+            model.filter.showForPictures(.on, silent: true)
+            Check.expectEqual(figures.adsState, .notOn(waiting: false), "silent (#1096)")
             model.firewall.lists = []
             model.filter.showForPictures(.waitingForApproval)
             Check.expectEqual(figures.adsState, .off)

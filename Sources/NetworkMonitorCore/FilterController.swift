@@ -56,8 +56,14 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
             guard state != oldValue else { return }
             Self.log.notice("filter \(String(describing: oldValue), privacy: .public) → \(String(describing: self.state), privacy: .public)")
             state == .on ? startWatching() : stopWatching()
+            if isSilent { isSilent = false }
         }
     }
+    /// On, but it reports nothing, even the app's own test connections
+    /// (#1096): said, with how to put it right, until it's heard from again.
+    @Published public private(set) var isSilent = false
+    /// On and answering: only then is anything said to be blocked.
+    public var isFiltering: Bool { state == .on && !isSilent }
     /// False until `resume()` has found out whether the filter was left on,
     /// so the welcome window doesn't offer what's already there.
     @Published public private(set) var hasResolved: Bool
@@ -84,9 +90,12 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
     /// Set while the launch's request brings the running filter up to this
     /// build's (#136).
     private var updating = false
-    /// Set while the watchdog switches the filter off and on (#272), so that
+    /// Set while the app switches the filter off and on (#278), so that
     /// isn't taken for the person doing it in System Settings.
     private var restarting = false
+    /// Counts up when a switch back on, waiting for its pause, is no longer
+    /// wanted: the filter was removed meanwhile.
+    private var restartRound = 0
     private var watchdog = FilterWatchdog()
     private var watchTimer: Timer?
 
@@ -157,10 +166,11 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
     /// For DesignShots' pictures (#437): says the filter is in `state`
     /// without asking macOS anything, and watches nothing. Debug builds only;
     /// the app is always built for release.
-    public func showForPictures(_ state: State) {
+    public func showForPictures(_ state: State, silent: Bool = false) {
         self.state = state
         hasResolved = true
         stopWatching()
+        isSilent = silent
     }
     #endif
 
@@ -336,6 +346,7 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
                 guard let self, !self.restarting, self.state == .on || self.state.canTurnOn else { return }
                 if manager.isEnabled, self.state.canTurnOn {
                     UserDefaults.standard.removeObject(forKey: Self.restingKey)
+                    UserDefaults.standard.removeObject(forKey: Self.offForUpdateKey)
                     self.state = .on
                     self.connect()
                 } else if !manager.isEnabled, self.state == .on {
@@ -406,6 +417,7 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
     public func remove(completion: @escaping () -> Void) {
         guard Self.isBundled else { completion(); return }
         disconnect()
+        restartRound += 1
         removing = true
         updating = false
         Self.removeProxyConfigurations {
@@ -469,6 +481,8 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
                     if let error {
                         self.state = Self.state(after: error) ?? Self.offState
                     } else {
+                        // On by choice: a later switch-off is one too.
+                        UserDefaults.standard.removeObject(forKey: Self.offForUpdateKey)
                         self.state = .on
                         self.connect()
                         // Its feature may have been switched off meanwhile.
@@ -846,6 +860,10 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
         }
         DispatchQueue.main.async {
             self.watchdog.heard()
+            if self.isSilent {
+                Self.log.notice("the filter reports again")
+                self.isSilent = false
+            }
             if !flows.isEmpty { self.flows.send(flows) }
         }
     }
@@ -880,41 +898,65 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
             disconnect()
             connect()
             if !FilterWatchdog.startProbe() { watchdog.probeCouldNotStart() }
-        case .restart:
-            Self.log.error("the filter is still silent; switching it off and on")
-            restartFilter()
+        case .warn:
+            Self.log.error("the filter is still silent; left as it is, and said in the app")
+            if !isSilent { isSilent = true }
+        }
+    }
+
+    /// How long the filter stays off before it's switched on again (#1096).
+    /// macOS says the setting is saved before it has stopped the filter, which
+    /// took it 9 ms, and skips an "on" that comes meanwhile.
+    static let restartPause: TimeInterval = 5
+
+    /// Off, a pause, and on again, each step only once the one before it is
+    /// saved. `isWanted` false after the pause leaves it off.
+    static func offThenOn(set: @escaping (Bool, @escaping (Error?) -> Void) -> Void,
+                          pause: @escaping (@escaping () -> Void) -> Void,
+                          isWanted: @escaping () -> Bool,
+                          done: @escaping (_ isOff: Bool, Error?) -> Void) {
+        set(false) { error in
+            if let error { done(false, error); return }
+            pause {
+                guard isWanted() else { done(true, nil); return }
+                set(true) { error in done(error != nil, error) }
+            }
         }
     }
 
     /// Off and on again: macOS starts a new filter session, and with it
-    /// hands the filter connections again.
+    /// hands the filter connections again. Only when the internet stopped
+    /// answering right after an update (#278): on a network that works, it can
+    /// cut the Mac off (#1096).
     private func restartFilter() {
         restarting = true
+        let round = restartRound
         disconnect()
-        let manager = NEFilterManager.shared()
-        let finish: (Error?) -> Void = { [weak self] error in
-            DispatchQueue.main.async {
-                guard let self else { return }
-                self.restarting = false
-                if let error {
-                    Self.log.error("restarting the filter failed: \(error.localizedDescription, privacy: .public)")
-                } else {
-                    Self.log.notice("filter restarted")
-                }
-                self.watchdog.heard()
-                if self.state == .on { self.connect() }
-                self.settleNeed()
+        // Remembered, so a launch after a quit during the pause switches it on.
+        UserDefaults.standard.set(true, forKey: Self.offForUpdateKey)
+        Self.offThenOn(set: { on, done in
+            self.setFilterEnabled(on) { error in
+                if error == nil { Self.log.notice("filter switched \(on ? "on" : "off", privacy: .public)") }
+                done(error)
             }
-        }
-        manager.loadFromPreferences { error in
-            guard error == nil, manager.isEnabled else { finish(error); return }
-            manager.isEnabled = false
-            manager.saveToPreferences { error in
-                guard error == nil else { finish(error); return }
-                manager.isEnabled = true
-                manager.saveToPreferences { error in finish(error) }
+        }, pause: { next in
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.restartPause, execute: next)
+        }, isWanted: { self.restartRound == round }, done: { isOff, error in
+            self.restarting = false
+            if let error {
+                Self.log.error("restarting the filter failed: \(error.localizedDescription, privacy: .public)")
             }
-        }
+            if isOff {
+                // Left set after a failure, so the next launch tries again.
+                if let error { self.state = .failed(error.localizedDescription) }
+                else { UserDefaults.standard.removeObject(forKey: Self.offForUpdateKey) }
+                return
+            }
+            UserDefaults.standard.removeObject(forKey: Self.offForUpdateKey)
+            self.watchdog.heard()
+            if self.state == .on { self.connect() }
+            self.settleNeed()
+        })
     }
 
     public func ask(_ question: Data) {
