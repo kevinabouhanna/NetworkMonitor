@@ -10,14 +10,12 @@ window's three lists behave the same, and the VoiceOver and keyboard work of 1.2
 Now: **the app checks that the filter really stopped and started** (#1097), and leaves it off, and
 says so, if it can't; and finds out why it went quiet. The second half of #1096.
 
-Later, until Kevin says so: **a quiet filter never costs the Mac its network** (#1096), reported on
-1 Jan 2027: the app switched the filter off and straight on again, and macOS cut a home server off
-for 82 minutes.
+Done on 1 Jan 2027: **a quiet filter never costs the Mac its network** (#1096). The app had switched
+the filter off and straight on again, and macOS cut a home server off for 82 minutes.
 
-- Done the same day: the app no longer switches a quiet filter by itself, and says it isn't
-  responding (#1098).
-- **Release 1.42.1** (#1099): this fix alone on 1.42.0, as `main` has the home server's work, which
-  isn't ready for everyone. Its beta is out; everyone gets it when Kevin says.
+- The app no longer switches a quiet filter by itself, and says it isn't responding (#1098).
+- **1.42.1** is out for everyone (#1099): this fix alone on 1.42.0, as `main` has the home server's
+  work, which isn't ready for everyone.
 
 Later: **on macOS 13 and 14, a settings row answers a click anywhere on it**, not only on its
 words (#1035), found while fixing #1031.
