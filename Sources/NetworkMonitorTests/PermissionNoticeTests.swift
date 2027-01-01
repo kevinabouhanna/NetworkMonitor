@@ -115,6 +115,7 @@ func runPermissionNoticeTests() {
 
         Check.test("Block Everything says it isn't blocking while the filter doesn't run") {
             Check.expectEqual(BlockEverythingCopy.line(filter: .on), L("Everything is blocked"))
+            Check.expectEqual(BlockEverythingCopy.line(filter: .on, silent: true), BlockEverythingCopy.notBlocking, "silent (#1096)")
             Check.expectEqual(BlockEverythingCopy.line(filter: .off), BlockEverythingCopy.notBlocking)
             Check.expectEqual(BlockEverythingCopy.line(filter: .waitingForApproval), BlockEverythingCopy.notBlocking)
             Check.expectEqual(BlockEverythingCopy.line(filter: .unavailable), BlockEverythingCopy.notBlocking,

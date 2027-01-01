@@ -272,7 +272,7 @@ public enum BlockEverythingCopy {
 
     /// The popover's red line: blocked only while the filter runs, or before
     /// it has said whether it does.
-    public static func line(filter: FilterController.State, resolved: Bool = true) -> String {
-        filter == .on || !resolved ? L("Everything is blocked") : notBlocking
+    public static func line(filter: FilterController.State, resolved: Bool = true, silent: Bool = false) -> String {
+        (filter == .on && !silent) || !resolved ? L("Everything is blocked") : notBlocking
     }
 }

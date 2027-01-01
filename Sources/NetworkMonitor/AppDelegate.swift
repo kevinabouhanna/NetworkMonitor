@@ -480,9 +480,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSPopoverDelegate, NSW
                 .merge(with: model.$connection.map { _ in "" }.dropFirst())
                 .debounce(for: .seconds(1), scheduler: DispatchQueue.main)
                 .sink { _ in figures.refresh() },
-            // The filter allowed, or stopped (#1038).
+            // The filter allowed, or stopped (#1038), or not responding (#1096).
             model.filter.$state.removeDuplicates().map { _ in () }
-                .merge(with: model.filter.$hasResolved.removeDuplicates().map { _ in () })
+                .merge(with: model.filter.$hasResolved.removeDuplicates().map { _ in () },
+                       model.filter.$isSilent.removeDuplicates().map { _ in () })
                 .debounce(for: .milliseconds(300), scheduler: DispatchQueue.main)
                 .sink { _ in figures.refresh() },
             // Paused, resumed, turned on or off.

@@ -62,6 +62,8 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
     /// On, but it reports nothing, even the app's own test connections
     /// (#1096): said, with how to put it right, until it's heard from again.
     @Published public private(set) var isSilent = false
+    /// On and answering: only then is anything said to be blocked.
+    public var isFiltering: Bool { state == .on && !isSilent }
     /// False until `resume()` has found out whether the filter was left on,
     /// so the welcome window doesn't offer what's already there.
     @Published public private(set) var hasResolved: Bool
@@ -91,6 +93,9 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
     /// Set while the app switches the filter off and on (#278), so that
     /// isn't taken for the person doing it in System Settings.
     private var restarting = false
+    /// Counts up when a switch back on, waiting for its pause, is no longer
+    /// wanted: the filter was removed meanwhile.
+    private var restartRound = 0
     private var watchdog = FilterWatchdog()
     private var watchTimer: Timer?
 
@@ -341,6 +346,7 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
                 guard let self, !self.restarting, self.state == .on || self.state.canTurnOn else { return }
                 if manager.isEnabled, self.state.canTurnOn {
                     UserDefaults.standard.removeObject(forKey: Self.restingKey)
+                    UserDefaults.standard.removeObject(forKey: Self.offForUpdateKey)
                     self.state = .on
                     self.connect()
                 } else if !manager.isEnabled, self.state == .on {
@@ -411,6 +417,7 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
     public func remove(completion: @escaping () -> Void) {
         guard Self.isBundled else { completion(); return }
         disconnect()
+        restartRound += 1
         removing = true
         updating = false
         Self.removeProxyConfigurations {
@@ -474,6 +481,8 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
                     if let error {
                         self.state = Self.state(after: error) ?? Self.offState
                     } else {
+                        // On by choice: a later switch-off is one too.
+                        UserDefaults.standard.removeObject(forKey: Self.offForUpdateKey)
                         self.state = .on
                         self.connect()
                         // Its feature may have been switched off meanwhile.
@@ -921,6 +930,7 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
     /// cut the Mac off (#1096).
     private func restartFilter() {
         restarting = true
+        let round = restartRound
         disconnect()
         // Remembered, so a launch after a quit during the pause switches it on.
         UserDefaults.standard.set(true, forKey: Self.offForUpdateKey)
@@ -931,7 +941,7 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
             }
         }, pause: { next in
             DispatchQueue.main.asyncAfter(deadline: .now() + Self.restartPause, execute: next)
-        }, isWanted: { !self.removing }, done: { isOff, error in
+        }, isWanted: { self.restartRound == round }, done: { isOff, error in
             self.restarting = false
             if let error {
                 Self.log.error("restarting the filter failed: \(error.localizedDescription, privacy: .public)")

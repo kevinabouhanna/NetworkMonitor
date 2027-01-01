@@ -892,6 +892,8 @@ func runSetupTests() {
             Check.expectEqual(figures.adsState, .off)
             model.filter.showForPictures(.on)
             Check.expectEqual(figures.adsState, .blocking)
+            model.filter.showForPictures(.on, silent: true)
+            Check.expectEqual(figures.adsState, .notOn(waiting: false), "silent (#1096)")
             model.firewall.lists = []
             model.filter.showForPictures(.waitingForApproval)
             Check.expectEqual(figures.adsState, .off)

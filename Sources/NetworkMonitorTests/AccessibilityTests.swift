@@ -298,6 +298,8 @@ func runAccessibilityTests() {
                 }
                 // On but silent (#1096): the same notice, in both.
                 model.filter.showForPictures(.on, silent: true)
+                // Said with no rules too: names stop as well.
+                model.firewall.remove(rule)
                 for section in [MainSection.ads, .connections] {
                     main.show(section)
                     if section == .ads { main.ads.select(.overview) }
@@ -312,7 +314,6 @@ func runAccessibilityTests() {
                     }
                 }
                 model.filter.showForPictures(.unavailable)
-                model.firewall.remove(rule)
                 model.firewall.lists = lists
                 RunLoop.main.run(until: Date().addingTimeInterval(0.4))
             }
