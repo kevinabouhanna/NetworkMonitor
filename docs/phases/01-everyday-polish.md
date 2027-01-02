@@ -1,14 +1,16 @@
 # Phase 1: Everyday polish
 
-**Milestone:** Phase 1: Everyday polish · **Status:** Now
+**Milestone:** Phase 1: Everyday polish · **Status:** Later
 
 **Goal:** what people touch every day feels finished: the popover never jumps, the main
 window's three lists behave the same, and the VoiceOver and keyboard work of 1.29 is checked.
 
 ## The plans
 
-Now: **the app checks that the filter really stopped and started** (#1097), and leaves it off, and
-says so, if it can't; and finds out why it went quiet. The second half of #1096.
+Done on 2 Jan 2027, in the next release: **the app checks that the filter really stopped and started**
+(#1097), and leaves it off, and says so, if it can't. The second half of #1096. In a VM, a frozen filter
+cut the network off as it did there, and the app had it back after 21 s. Why it went quiet in the first
+place still isn't known; the log now says where the silence starts.
 
 Done on 1 Jan 2027: **a quiet filter never costs the Mac its network** (#1096). The app had switched
 the filter off and straight on again, and macOS cut a home server off for 82 minutes.
