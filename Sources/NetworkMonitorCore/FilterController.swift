@@ -57,11 +57,15 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
             Self.log.notice("filter \(String(describing: oldValue), privacy: .public) → \(String(describing: self.state), privacy: .public)")
             state == .on ? startWatching() : stopWatching()
             if isSilent { isSilent = false }
+            if isRefused { isRefused = false }
         }
     }
     /// On, but it reports nothing, even the app's own test connections
     /// (#1096): said, with how to put it right, until it's heard from again.
     @Published public private(set) var isSilent = false
+    /// On and answering, but macOS keeps refusing the app's test connections
+    /// (#1106): the filter's doing or the router's, so the filter isn't blamed.
+    @Published public private(set) var isRefused = false
     /// On and answering: only then is anything said to be blocked.
     public var isFiltering: Bool { state == .on && !isSilent }
     /// False until `resume()` has found out whether the filter was left on,
@@ -186,11 +190,12 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
     /// For DesignShots' pictures (#437): says the filter is in `state`
     /// without asking macOS anything, and watches nothing. Debug builds only;
     /// the app is always built for release.
-    public func showForPictures(_ state: State, silent: Bool = false) {
+    public func showForPictures(_ state: State, silent: Bool = false, refused: Bool = false) {
         self.state = state
         hasResolved = true
         stopWatching()
         isSilent = silent
+        isRefused = refused
     }
     #endif
 
@@ -979,6 +984,7 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
         }
         DispatchQueue.main.async {
             self.watchdog.heard()
+            self.followRefusals()
             if self.isSilent {
                 Self.log.notice("the filter reports again")
                 self.isSilent = false
@@ -1018,28 +1024,46 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
             Self.log.error("the filter is still silent; left as it is, and said in the app")
             logStatus("silent")
             if !isSilent { isSilent = true }
+            followRefusals()
         }
+    }
+
+    /// Says it, or stops saying it, once the watchdog's count changes that.
+    private func followRefusals() {
+        let refused = watchdog.isRefused
+        guard refused != isRefused else { return }
+        if refused {
+            // It answers, so "isn't responding" makes way for this.
+            if isSilent { isSilent = false }
+            Self.log.error("macOS keeps refusing connections while the filter says it runs; left as it is, and said in the app")
+        } else {
+            Self.log.notice("macOS no longer refuses every connection, or there's no network to try")
+        }
+        isRefused = refused
     }
 
     /// A test connection, unless there's no network to make it on. Refused on a
     /// Mac that has an address (#1097), it may be the filter's doing: in #1096
     /// macOS dropped every packet, and it read as "no network" for 82 minutes.
-    /// So the filter is asked: not running, the watchdog goes on to say so.
+    /// So the filter is asked: not running, the watchdog goes on to say so;
+    /// running, it's counted, and said once it goes on (#1106).
     private func startProbe() {
         switch FilterWatchdog.startProbe() {
         case .started:
-            break
+            watchdog.probeStarted()
         case .noNetwork:
             Self.log.notice("the test connection couldn't start; no network to test on")
             watchdog.probeCouldNotStart()
         case .refused:
             Self.log.error("macOS refused the test connection, though the Mac has an address")
+            let test = watchdog.test
             askStatus { [weak self] status in
                 guard let self, self.state == .on, !self.restarting else { return }
-                // It runs: a router that's down refuses it too.
-                if status?.phase == .running { self.watchdog.probeCouldNotStart() }
+                self.watchdog.refused(test, status: status)
+                self.followRefusals()
             }
         }
+        followRefusals()
         logStatus("quiet")
     }
 

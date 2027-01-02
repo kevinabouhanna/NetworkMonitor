@@ -199,6 +199,10 @@ Servers list shows names, with the address underneath.
 - **If it stops responding,** the popover, Connections and Ads and Trackers say so (#1096). In System
   Settings › Network › Filters, turn NetworkMonitor off, wait 10 seconds, then turn it on
   again. If the Mac has no network at all, leave it off.
+- **If this Mac's connections keep failing** for about six minutes while the filter still answers,
+  the same places say so (#1106). Your router may be down, or the filter stuck: if your other
+  devices are online, turn NetworkMonitor off in System Settings › Network › Filters, and on
+  again once the network is back. NetworkMonitor never switches it off for this by itself.
 - **If it doesn't start,** NetworkMonitor switches it off again within about 20 seconds, so your
   network keeps working, and says so (#1097). Nothing is blocked until you choose **Try Again**.
 - **Once it's on, the settings say nothing about it** (#181). It's switched off in System

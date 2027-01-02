@@ -665,8 +665,7 @@ public struct MenuBarPopoverView: View {
                         .foregroundStyle(.red)
                         .help(notice?.detail ?? L("Block Everything is on: every app's new connections stop, apart from looking up names, the clock and your own network"))
                     }
-                    if filter.isSilent {
-                        let notice = PermissionNotice.silentFilter
+                    if let notice = PermissionNotice.trouble(filter) {
                         HStack(spacing: 6) {
                             Image(systemName: "exclamationmark.triangle.fill")
                                 .accessibilityHidden(true)

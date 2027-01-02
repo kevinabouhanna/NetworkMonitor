@@ -564,8 +564,9 @@ private struct RulesNoticeOrOffer: View {
     let onClose: () -> Void
 
     var body: some View {
-        // Not responding, it's said without rules too: names stop as well (#1096).
-        if firewall.hasRulesToEnforce || filter.isSilent, PermissionNotice.filter(filter, for: .rules) != nil {
+        // Not responding, or every connection refused, it's said without rules
+        // too (#1096, #1106).
+        if firewall.hasRulesToEnforce || PermissionNotice.trouble(filter) != nil, PermissionNotice.filter(filter, for: .rules) != nil {
             FilterNotice(filter: filter, feature: .rules)
         } else if offers {
             WebsiteNamesOffer(filter: filter, onClose: onClose)

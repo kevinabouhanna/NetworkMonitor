@@ -36,4 +36,6 @@ final class FilterRun {
     }
 
     func flow() { runs.withLock { $0.flow() } }
+
+    func reported() { runs.withLock { $0.reported() } }
 }

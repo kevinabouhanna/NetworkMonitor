@@ -1,4 +1,5 @@
 import Darwin
+import FilterProtocol
 import Foundation
 
 /// Notices a filter that's on but has gone quiet (#272). After an update
@@ -31,23 +32,94 @@ public struct FilterWatchdog: Equatable {
     /// A working filter reports within a second; this allows for a busy one.
     public static let wait: TimeInterval = 10
 
+    /// Refused this many times in a row, it's said (#1106): about six minutes.
+    public static let refusalsToSay = 3
+
+    /// When the wait for the next test began.
     private var lastHeard: Date
+    /// When the filter last reported something; only a report moves it (#1106).
+    private var lastReport: Date
     private var step: Step?
+    /// A test connection of this round got out, and no report came of it.
+    private var gotOut = false
+    private var refusals = 0
+    private var lastRefusal: (run: String, at: Date)?
 
     public init(now: Date = Date()) {
         lastHeard = now
+        lastReport = now
+    }
+
+    public static func == (a: FilterWatchdog, b: FilterWatchdog) -> Bool {
+        a.lastHeard == b.lastHeard && a.lastReport == b.lastReport && a.step == b.step && a.gotOut == b.gotOut && a.refusals == b.refusals
+            && a.lastRefusal?.run == b.lastRefusal?.run && a.lastRefusal?.at == b.lastRefusal?.at
     }
 
     /// The filter reported something.
     public mutating func heard(at now: Date = Date()) {
+        lastReport = now
+        startOver(at: now)
+        forgetRefusals()
+    }
+
+    private mutating func startOver(at now: Date) {
         lastHeard = now
         step = nil
+        gotOut = false
+    }
+
+    private mutating func forgetRefusals() {
+        refusals = 0
+        lastRefusal = nil
     }
 
     /// A test connection that couldn't start, with no network to make it on,
     /// proves nothing either way: wait another quiet spell.
     public mutating func probeCouldNotStart(at now: Date = Date()) {
-        heard(at: now)
+        startOver(at: now)
+        forgetRefusals()
+    }
+
+    /// The test connection could start. Only the filter's report of it says it
+    /// got anywhere: with none, a retry macOS refuses doesn't put off the warning.
+    public mutating func probeStarted() {
+        gotOut = true
+    }
+
+    // MARK: Refused, though the filter runs (#1106)
+
+    /// The test under way, for an answer about it to say which one it's for.
+    public var test: Date? {
+        switch step {
+        case nil:                     return nil
+        case .probing(let since)?:    return since
+        case .reconnected(let since)?: return since
+        }
+    }
+
+    /// Refused again and again while the filter says it runs. In #1096 macOS
+    /// dropped every packet; a router that's down looks the same from here.
+    public var isRefused: Bool { refusals >= Self.refusalsToSay }
+
+    /// macOS refused the connection of `test`, and this is what the filter
+    /// says of itself. Running, it isn't silent, so the wait starts over and
+    /// the refusal is counted. Anything else leaves the test to go on to
+    /// reconnecting and a warning, as do reports the filter sent that the app
+    /// never got.
+    public mutating func refused(_ test: Date?, status: FilterStatus?, at now: Date = Date()) {
+        // About an earlier test: it says nothing of this one.
+        guard let test, test == self.test else { return }
+        guard let status, status.phase == .running else { return }
+        if gotOut { return }
+        if let sent = status.lastReport, sent.timeIntervalSince(lastReport) > Self.wait { return }
+        // In a row: the same start of the filter, with no sleep in between.
+        if let last = lastRefusal, last.run == status.run, now.timeIntervalSince(last.at) < 2 * Self.quiet {
+            refusals += 1
+        } else {
+            refusals = 1
+        }
+        lastRefusal = (status.run, now)
+        startOver(at: now)
     }
 
     public mutating func tick(at now: Date = Date()) -> Action {
@@ -63,7 +135,8 @@ public struct FilterWatchdog: Equatable {
         case .reconnected(let since)?:
             guard now.timeIntervalSince(since) >= Self.wait else { return .none }
             // Start over: the next quiet spell tests again.
-            heard(at: now)
+            startOver(at: now)
+            forgetRefusals()
             return .warn
         }
     }
