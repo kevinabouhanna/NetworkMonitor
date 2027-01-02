@@ -23,12 +23,16 @@ public struct FilterStatus: Codable, Equatable, Sendable {
     /// with these, a silence is macOS's, or the way to the app's.
     public let lastFlow: Date?
     public let flows: Int
+    /// When it last sent the app a report (#1106): later than any the app got,
+    /// they're lost on the way. Not every connection is reported.
+    public let lastReport: Date?
 
-    public init(run: String, phase: Phase, lastFlow: Date? = nil, flows: Int = 0) {
+    public init(run: String, phase: Phase, lastFlow: Date? = nil, flows: Int = 0, lastReport: Date? = nil) {
         self.run = run
         self.phase = phase
         self.lastFlow = lastFlow
         self.flows = flows
+        self.lastReport = lastReport
     }
 
     public func encoded() -> Data { (try? JSONEncoder().encode(self)) ?? Data() }
@@ -51,11 +55,13 @@ public struct FilterRuns {
     private var phase = FilterStatus.Phase.stopped
     private var lastFlow: Date?
     private var flows = 0
+    private var lastReport: Date?
 
     public init(process: Int32) { self.process = process }
 
     public var status: FilterStatus {
-        FilterStatus(run: "\(process).\(count)", phase: phase, lastFlow: lastFlow, flows: flows)
+        FilterStatus(run: "\(process).\(count)", phase: phase, lastFlow: lastFlow, flows: flows,
+                     lastReport: lastReport)
     }
 
     /// The number of the start, for `settled` to say which one it's about.
@@ -64,6 +70,7 @@ public struct FilterRuns {
         phase = .starting
         lastFlow = nil
         flows = 0
+        lastReport = nil
         return count
     }
 
@@ -83,5 +90,9 @@ public struct FilterRuns {
     public mutating func flow(at now: Date = Date()) {
         lastFlow = now
         flows += 1
+    }
+
+    public mutating func reported(at now: Date = Date()) {
+        lastReport = now
     }
 }

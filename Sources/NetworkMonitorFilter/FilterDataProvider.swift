@@ -43,6 +43,7 @@ final class FilterDataProvider: NEFilterDataProvider {
     /// here, the answer is allow: a filter that fails must never cut the Mac
     /// off.
     override func handleNewFlow(_ flow: NEFilterFlow) -> NEFilterNewFlowVerdict {
+        FilterRun.shared.flow()
         let verdict = decide(flow)
         // Off unless switched on by hand: the probe's log (#786), or the
         // download trial (#799). Either asks for statistics.
@@ -65,9 +66,6 @@ final class FilterDataProvider: NEFilterDataProvider {
         let pid = FlowReport.pid(fromAuditToken: flow.sourceAppAuditToken)
         // Its own encrypted lookups (#291), which nothing may stand in the way of.
         if pid == getpid() { return .allow() }
-        // Counted after those: the app is told of every one counted, so it can
-        // tell when its reports are what's missing (#1106).
-        FilterRun.shared.flow()
         // The system resolver's flows carry the name being looked up, not the
         // server's: 1.1.1.1 read as whatever was last resolved (#196).
         let fromResolver = Self.isResolver(pid)

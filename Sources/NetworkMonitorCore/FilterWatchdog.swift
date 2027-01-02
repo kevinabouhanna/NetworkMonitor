@@ -40,6 +40,8 @@ public struct FilterWatchdog: Equatable {
     /// When the filter last reported something; only a report moves it (#1106).
     private var lastReport: Date
     private var step: Step?
+    /// A test connection of this round got out, and no report came of it.
+    private var gotOut = false
     private var refusals = 0
     private var lastRefusal: (run: String, at: Date)?
 
@@ -49,7 +51,7 @@ public struct FilterWatchdog: Equatable {
     }
 
     public static func == (a: FilterWatchdog, b: FilterWatchdog) -> Bool {
-        a.lastHeard == b.lastHeard && a.lastReport == b.lastReport && a.step == b.step && a.refusals == b.refusals
+        a.lastHeard == b.lastHeard && a.lastReport == b.lastReport && a.step == b.step && a.gotOut == b.gotOut && a.refusals == b.refusals
             && a.lastRefusal?.run == b.lastRefusal?.run && a.lastRefusal?.at == b.lastRefusal?.at
     }
 
@@ -63,6 +65,7 @@ public struct FilterWatchdog: Equatable {
     private mutating func startOver(at now: Date) {
         lastHeard = now
         step = nil
+        gotOut = false
     }
 
     private mutating func forgetRefusals() {
@@ -77,9 +80,10 @@ public struct FilterWatchdog: Equatable {
         forgetRefusals()
     }
 
-    /// The test connection got out, so macOS isn't refusing them.
+    /// The test connection could start. Only the filter's report of it says it
+    /// got anywhere: with none, a retry macOS refuses doesn't put off the warning.
     public mutating func probeStarted() {
-        forgetRefusals()
+        gotOut = true
     }
 
     // MARK: Refused, though the filter runs (#1106)
@@ -100,13 +104,14 @@ public struct FilterWatchdog: Equatable {
     /// macOS refused the connection of `test`, and this is what the filter
     /// says of itself. Running, it isn't silent, so the wait starts over and
     /// the refusal is counted. Anything else leaves the test to go on to
-    /// reconnecting and a warning, as does a filter handed connections it
-    /// never told the app of: its reports are what's broken.
+    /// reconnecting and a warning, as do reports the filter sent that the app
+    /// never got.
     public mutating func refused(_ test: Date?, status: FilterStatus?, at now: Date = Date()) {
         // About an earlier test: it says nothing of this one.
         guard let test, test == self.test else { return }
         guard let status, status.phase == .running else { return }
-        if let flow = status.lastFlow, flow.timeIntervalSince(lastReport) > Self.wait { return }
+        if gotOut { return }
+        if let sent = status.lastReport, sent.timeIntervalSince(lastReport) > Self.wait { return }
         // In a row: the same start of the filter, with no sleep in between.
         if let last = lastRefusal, last.run == status.run, now.timeIntervalSince(last.at) < 2 * Self.quiet {
             refusals += 1

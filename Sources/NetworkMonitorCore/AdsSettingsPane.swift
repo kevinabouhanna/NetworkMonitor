@@ -137,7 +137,8 @@ struct AdsSettingsPane: View {
 
     private var statusDetail: String {
         guard !firewall.lists.isEmpty else { return L("Switch it on below to stop ads, trackers and malware sites in every app.") }
-        if PermissionNotice.filter(filter, for: .adBlocking) != nil { return L("Not blocking now: the content filter isn't running.") }
+        // Every connection refused, the filter still runs (#1106).
+        if let notice = PermissionNotice.filter(filter, for: .adBlocking), notice != .refusedConnections { return L("Not blocking now: the content filter isn't running.") }
         return L("Ads, trackers and malware sites stopped in every app")
     }
 

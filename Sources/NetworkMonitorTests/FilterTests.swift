@@ -160,9 +160,9 @@ func runFilterTests() {
 
         // Refused every time, as in #1096, with the filter's answer to each.
         func refuse(_ watchdog: inout FilterWatchdog, at now: Date, run: String = "7.1",
-                    phase: FilterStatus.Phase = .running, lastFlow: Date? = nil) {
+                    phase: FilterStatus.Phase = .running, lastReport: Date? = nil) {
             Check.expectEqual(watchdog.tick(at: now), .probe)
-            watchdog.refused(watchdog.test, status: FilterStatus(run: run, phase: phase, lastFlow: lastFlow), at: now)
+            watchdog.refused(watchdog.test, status: FilterStatus(run: run, phase: phase, lastReport: lastReport), at: now)
         }
 
         Check.test("refused three times in a row while the filter runs, it's said, until a report (#1106)") {
@@ -180,7 +180,7 @@ func runFilterTests() {
             Check.expectFalse(watchdog.isRefused, "a report ends it")
         }
 
-        Check.test("no network, a test that gets out, another start or a long sleep: the count starts again (#1106)") {
+        Check.test("no network, another start or a long sleep: the count starts again (#1106)") {
             let start = Date(timeIntervalSince1970: 1_800_000_000)
             func afterTwo(_ change: (inout FilterWatchdog) -> Void, run: String = "7.1", third: Double = 360) -> Bool {
                 var watchdog = FilterWatchdog(now: start)
@@ -192,7 +192,6 @@ func runFilterTests() {
             }
             Check.expectTrue(afterTwo { _ in })
             Check.expectFalse(afterTwo { $0.probeCouldNotStart(at: start.addingTimeInterval(240)) }, "no network")
-            Check.expectFalse(afterTwo { $0.probeStarted() }, "one got out")
             Check.expectFalse(afterTwo({ _ in }, run: "7.2"), "another start")
             Check.expectFalse(afterTwo({ _ in }, third: 4000), "asleep in between")
         }
@@ -212,21 +211,34 @@ func runFilterTests() {
             Check.expectEqual(watchdog, before, "with no test under way")
         }
 
-        Check.test("not running, or connections it never reported: reconnect, then a warning (#1106)") {
+        Check.test("not running, or its reports lost: reconnect, then a warning (#1106)") {
             let start = Date(timeIntervalSince1970: 1_800_000_000)
             for (phase, flow) in [(FilterStatus.Phase.stopped, nil), (.running, start.addingTimeInterval(100))] as [(FilterStatus.Phase, Date?)] {
                 var watchdog = FilterWatchdog(now: start)
-                refuse(&watchdog, at: start.addingTimeInterval(120), phase: phase, lastFlow: flow)
+                refuse(&watchdog, at: start.addingTimeInterval(120), phase: phase, lastReport: flow)
                 Check.expectEqual(watchdog.tick(at: start.addingTimeInterval(130)), .reconnect, "\(phase)")
-                watchdog.refused(watchdog.test, status: FilterStatus(run: "7.1", phase: phase, lastFlow: flow),
+                watchdog.refused(watchdog.test, status: FilterStatus(run: "7.1", phase: phase, lastReport: flow),
                                  at: start.addingTimeInterval(130))
                 Check.expectEqual(watchdog.tick(at: start.addingTimeInterval(140)), .warn, "\(phase)")
                 Check.expectFalse(watchdog.isRefused, "\(phase)")
             }
             // One the app did hear of isn't missing.
             var watchdog = FilterWatchdog(now: start)
-            refuse(&watchdog, at: start.addingTimeInterval(120), lastFlow: start.addingTimeInterval(-1))
+            refuse(&watchdog, at: start.addingTimeInterval(120), lastReport: start.addingTimeInterval(-1))
             Check.expectEqual(watchdog.tick(at: start.addingTimeInterval(130)), .none)
+        }
+
+        Check.test("one test starts unreported and its retry is refused: still a warning, every time (#1106)") {
+            let start = Date(timeIntervalSince1970: 1_800_000_000)
+            var watchdog = FilterWatchdog(now: start)
+            for round in 0..<3 {
+                let now = start.addingTimeInterval(Double(round) * 140 + 120)
+                Check.expectEqual(watchdog.tick(at: now), .probe)
+                watchdog.probeStarted()
+                Check.expectEqual(watchdog.tick(at: now.addingTimeInterval(10)), .reconnect)
+                watchdog.refused(watchdog.test, status: FilterStatus(run: "7.1", phase: .running), at: now.addingTimeInterval(10))
+                Check.expectEqual(watchdog.tick(at: now.addingTimeInterval(20)), .warn, "round \(round)")
+            }
         }
 
         Check.test("the test connection is the app's own, never the person's") {

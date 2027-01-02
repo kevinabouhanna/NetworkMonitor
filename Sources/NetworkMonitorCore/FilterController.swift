@@ -1033,6 +1033,8 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
         let refused = watchdog.isRefused
         guard refused != isRefused else { return }
         if refused {
+            // It answers, so "isn't responding" makes way for this.
+            if isSilent { isSilent = false }
             Self.log.error("macOS keeps refusing connections while the filter says it runs; left as it is, and said in the app")
         } else {
             Self.log.notice("macOS no longer refuses every connection, or there's no network to try")

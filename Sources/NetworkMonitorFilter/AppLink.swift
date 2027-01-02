@@ -159,7 +159,10 @@ final class AppLink: NSObject, NSXPCListenerDelegate, FilterExtensionInterface {
             }
             return
         }
-        if !flows.isEmpty { remote.flowsSeen(FlowReport.encode(flows)) }
+        if !flows.isEmpty {
+            remote.flowsSeen(FlowReport.encode(flows))
+            FilterRun.shared.reported()
+        }
         guard !downloads.isEmpty else { return }
         if let data = try? JSONEncoder().encode(downloads) {
             if Firewall.shared.measuresFlowBytes {

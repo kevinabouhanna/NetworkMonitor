@@ -287,6 +287,9 @@ func runFilterSwitchTests() {
             runs.flow(at: now.addingTimeInterval(-130))
             Check.expectEqual(runs.status.summary(now: now),
                               "start 7.1, running, 1 connections from macOS, the last 130 s ago")
+            Check.expectNil(runs.status.lastReport, "handed over, not yet reported (#1106)")
+            runs.reported(at: now)
+            Check.expectEqual(runs.status.lastReport, now)
             Check.expectEqual(FilterStatus.decode(runs.status.encoded()), runs.status)
             Check.expectNil(FilterStatus.decode(Data()))
         }
