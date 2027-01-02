@@ -56,6 +56,21 @@ func runPermissionNoticeTests() {
             RunLoop.main.run(until: Date().addingTimeInterval(0.1))
             Check.expectFalse(filter.isSilent, "heard from again")
         }
+
+        Check.test("every connection refused, it says how to tell the router from the filter (#1106)") {
+            let filter = FilterController()
+            filter.showForPictures(.on, refused: true)
+            for feature: PermissionNotice.FilterFeature in [.adBlocking, .blockEverything, .rules] {
+                Check.expectEqual(PermissionNotice.filter(filter, for: feature), PermissionNotice.refusedConnections, "\(feature)")
+            }
+            Check.expectTrue(filter.isFiltering, "the filter isn't blamed")
+            filter.showForPictures(.on, silent: true, refused: true)
+            Check.expectEqual(PermissionNotice.trouble(filter), PermissionNotice.silentFilter, "one notice at a time")
+            filter.showForPictures(.on, refused: true)
+            filter.flowsSeen(Data())
+            RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+            Check.expectNil(PermissionNotice.trouble(filter), "a connection got through")
+        }
         #endif
 
         Check.test("each feature says what isn't happening, whatever the state") {

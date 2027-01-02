@@ -69,6 +69,19 @@ public struct PermissionNotice: Equatable {
                          button: L("Open System Settings"), action: .openNetworkSettings)
     }
 
+    /// The filter answers, but macOS refuses every connection (#1106). A
+    /// router that's down looks the same, so this says how to tell.
+    public static var refusedConnections: PermissionNotice {
+        PermissionNotice(title: L("This Mac's connections keep failing"),
+                         detail: L("If your other devices are offline too, check your router. If they're online, the content filter may be stuck: in System Settings › Network › Filters, turn NetworkMonitor off. Once the network is back, turn it on again."),
+                         button: L("Open System Settings"), action: .openNetworkSettings)
+    }
+
+    /// What's wrong with a filter that's on, whatever needs it; nil if nothing.
+    public static func trouble(_ filter: FilterController) -> PermissionNotice? {
+        filter.isSilent ? silentFilter : filter.isRefused ? refusedConnections : nil
+    }
+
     /// What needs the content filter.
     public enum FilterFeature: Equatable {
         case adBlocking
@@ -114,7 +127,7 @@ public struct PermissionNotice: Equatable {
     /// Turn On… for a moment at every launch.
     public static func filter(_ filter: FilterController, for feature: FilterFeature) -> PermissionNotice? {
         guard filter.hasResolved, !filter.featuresOff.contains(feature == .adBlocking ? .ads : .connections) else { return nil }
-        return filter.isSilent ? silentFilter : Self.filter(filter.state, for: feature)
+        return trouble(filter) ?? Self.filter(filter.state, for: feature)
     }
 
     /// Hotspot mode on without the background helper: the rest of it works,

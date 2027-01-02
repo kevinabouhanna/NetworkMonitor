@@ -296,21 +296,22 @@ func runAccessibilityTests() {
                         }
                     }
                 }
-                // On but silent (#1096): the same notice, in both.
-                model.filter.showForPictures(.on, silent: true)
-                // Said with no rules too: names stop as well.
+                // On but silent (#1096), or every connection refused (#1106):
+                // the same notice, in both. Said with no rules too.
                 model.firewall.remove(rule)
-                for section in [MainSection.ads, .connections] {
-                    main.show(section)
-                    if section == .ads { main.ads.select(.overview) }
-                    checkMain("\(section.title) with a silent filter")
-                    Check.test("\(section.title) says the filter isn't responding\(language) (#1096)") {
-                        RunLoop.main.run(until: Date().addingTimeInterval(0.4))
-                        let notice = PermissionNotice.silentFilter
-                        let order = AccessibilityAudit.readingOrderOwnWindow(titled: window.title)
-                        Check.expectTrue(order.contains { $0.contains(notice.title) && $0.contains(notice.detail) },
-                                         "no “\(notice.title)” with its detail in \(order.prefix(30))")
-                        Check.expectTrue(order.contains("AXButton: " + L("Open System Settings")), "no button in \(order.prefix(30))")
+                for (silent, notice) in [(true, PermissionNotice.silentFilter), (false, PermissionNotice.refusedConnections)] {
+                    model.filter.showForPictures(.on, silent: silent, refused: !silent)
+                    for section in [MainSection.ads, .connections] {
+                        main.show(section)
+                        if section == .ads { main.ads.select(.overview) }
+                        checkMain("\(section.title) with “\(notice.title)”")
+                        Check.test("\(section.title) says “\(notice.title)”\(language) (#1096, #1106)") {
+                            RunLoop.main.run(until: Date().addingTimeInterval(0.4))
+                            let order = AccessibilityAudit.readingOrderOwnWindow(titled: window.title)
+                            Check.expectTrue(order.contains { $0.contains(notice.title) && $0.contains(notice.detail) },
+                                             "no “\(notice.title)” with its detail in \(order.prefix(30))")
+                            Check.expectTrue(order.contains("AXButton: " + L("Open System Settings")), "no button in \(order.prefix(30))")
+                        }
                     }
                 }
                 model.filter.showForPictures(.unavailable)

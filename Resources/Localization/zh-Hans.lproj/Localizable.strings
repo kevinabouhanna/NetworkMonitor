@@ -1744,5 +1744,7 @@
 "What answers there isn't the PC that showed this code, so nothing was changed. Run the command on the PC again, and type the code it shows." = "那里应答的不是显示此配对码的电脑，因此没有做任何更改。请在电脑上再运行一次命令，然后输入它显示的配对码。";
 "At home with a new router? Run the command on the PC again, and type the code it shows." = "已在家中，只是换了路由器？请在那台电脑上再运行一次命令，然后输入它显示的配对码。";
 "The content filter isn't responding" = "内容过滤器没有响应";
+"This Mac's connections keep failing" = "这台 Mac 的连接一直失败";
+"If your other devices are offline too, check your router. If they're online, the content filter may be stuck: in System Settings › Network › Filters, turn NetworkMonitor off. Once the network is back, turn it on again." = "如果其他设备也无法上网，请检查路由器。如果其他设备可以上网，内容过滤器可能卡住了：请在“系统设置 › 网络 › 过滤器”中关闭 NetworkMonitor。网络恢复后再重新打开。";
 "Blocking and website names may not work. In System Settings › Network › Filters, turn NetworkMonitor off, wait 10 seconds, then turn it on again." = "拦截和网站名称可能无法正常工作。请在“系统设置 › 网络 › 过滤器”中关闭 NetworkMonitor，等待 10 秒，然后重新打开。";
 "It didn't start, so it was switched off again to keep your network working." = "它没有启动，因此已重新关闭，以保证网络正常工作。";
