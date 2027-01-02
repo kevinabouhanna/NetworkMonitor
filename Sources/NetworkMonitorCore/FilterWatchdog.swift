@@ -81,12 +81,44 @@ public struct FilterWatchdog: Equatable {
         address == probeAddress && port == Int(probePort) && pid == getpid()
     }
 
+    public enum Probe: Equatable {
+        case started
+        case noNetwork
+        /// macOS refused it on a Mac that has an address (#1097).
+        case refused
+    }
+
+    /// What a connection that couldn't start says. Only "no route to host"
+    /// (65) is what dropping every packet looks like.
+    static func failed(_ code: Int32, hasAddress: Bool) -> Probe {
+        code == EHOSTUNREACH && hasAddress ? .refused : .noNetwork
+    }
+
+    /// Whether the Mac has an address on a network, other than its own and
+    /// the ones it gives itself when nobody does (169.254).
+    static var hasAddress: Bool {
+        var list: UnsafeMutablePointer<ifaddrs>?
+        guard getifaddrs(&list) == 0 else { return false }
+        defer { freeifaddrs(list) }
+        var next = list
+        while let item = next {
+            next = item.pointee.ifa_next
+            let flags = Int32(bitPattern: item.pointee.ifa_flags)
+            guard let address = item.pointee.ifa_addr, address.pointee.sa_family == UInt8(AF_INET),
+                  flags & IFF_UP != 0, flags & IFF_RUNNING != 0, flags & IFF_LOOPBACK == 0 else { continue }
+            let number = address.withMemoryRebound(to: sockaddr_in.self, capacity: 1) {
+                UInt32(bigEndian: $0.pointee.sin_addr.s_addr)
+            }
+            if number >> 16 != 0xA9FE { return true }
+        }
+        return false
+    }
+
     /// Starts a connection to the probe address and closes it a few seconds
-    /// later. False when it couldn't start (no route, no network).
-    @discardableResult
-    public static func startProbe() -> Bool {
+    /// later.
+    public static func startProbe() -> Probe {
         let fd = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP)
-        guard fd >= 0 else { return false }
+        guard fd >= 0 else { return .noNetwork }
         _ = fcntl(fd, F_SETFL, fcntl(fd, F_GETFL) | O_NONBLOCK)
         var address = sockaddr_in()
         address.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
@@ -98,11 +130,12 @@ public struct FilterWatchdog: Equatable {
                 connect(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size))
             }
         }
-        guard result == 0 || errno == EINPROGRESS else {
+        let code = errno
+        guard result == 0 || code == EINPROGRESS else {
             close(fd)
-            return false
+            return failed(code, hasAddress: hasAddress)
         }
         DispatchQueue.global(qos: .utility).asyncAfter(deadline: .now() + wait) { close(fd) }
-        return true
+        return .started
     }
 }

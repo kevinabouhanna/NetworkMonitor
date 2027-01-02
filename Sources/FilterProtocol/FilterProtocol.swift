@@ -182,6 +182,9 @@ public enum FlowAnswer: String, Codable {
 /// filter then reports over.
 @objc public protocol FilterExtensionInterface {
     func register(_ reply: @escaping (String) -> Void)
+    /// Which start of the filter runs, as a `FilterStatus` in JSON (#1097).
+    /// A filter from before it doesn't answer.
+    func filterStatus(_ reply: @escaping (Data) -> Void)
     /// The rules, the mode and whether the Mac is on a hotspot (#114), as a
     /// `FirewallPolicy` in JSON. Sent on connecting and after every change.
     func applyPolicy(_ policy: Data)

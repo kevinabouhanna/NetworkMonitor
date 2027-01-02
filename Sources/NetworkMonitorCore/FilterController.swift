@@ -92,10 +92,24 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
     private var updating = false
     /// Set while the app switches the filter off and on (#278), so that
     /// isn't taken for the person doing it in System Settings.
-    private var restarting = false
-    /// Counts up when a switch back on, waiting for its pause, is no longer
-    /// wanted: the filter was removed meanwhile.
-    private var restartRound = 0
+    private var restarting = false {
+        didSet {
+            // A switch in System Settings as this ended was taken for its own.
+            guard oldValue, !restarting else { return }
+            DispatchQueue.main.async { self.followConfiguration() }
+        }
+    }
+    /// What switches it off and on, and checks that it really did (#1097).
+    private lazy var filterSwitch = FilterSwitch(.init(
+        isOn: { Self.readFilterEnabled($0) },
+        save: { Self.saveFilterEnabled($0, completion: $1) },
+        ask: { [weak self] in self?.askFilter($0) ?? $0(.none) },
+        after: { DispatchQueue.main.asyncAfter(deadline: .now() + $0, execute: $1) },
+        now: { ProcessInfo.processInfo.systemUptime },
+        log: { Self.log.notice("switch: \($0, privacy: .public)") }))
+    /// The service of the filter macOS still runs while an update replaces it:
+    /// each build's is its own (#142).
+    private var replacedService: String?
     private var watchdog = FilterWatchdog()
     private var watchTimer: Timer?
 
@@ -103,7 +117,7 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
     /// filter is switched off, replaced, then switched on again, so the new
     /// one starts a session of its own instead of taking over a live one.
     /// Being switched on, replaced or removed: no time to restart (#710).
-    public var isBusy: Bool { removing || swap != nil || state == .starting || state == .confirming }
+    public var isBusy: Bool { removing || restarting || swap != nil || state == .starting || state == .confirming }
 
     private enum Swap { case switchingOff, replacing, switchingOn }
     private var swap: Swap?
@@ -191,19 +205,11 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
                    manager.providerConfiguration != nil {
                     Self.log.notice("the filter was left off partway through an update; switching it back on")
                     self.state = .on
+                    // From where it was cut short: replaced while it's off,
+                    // then switched on.
                     self.restarting = true
-                    self.setFilterEnabled(true) { error in
-                        self.restarting = false
-                        if let error {
-                            Self.log.error("switching the filter back on failed: \(error.localizedDescription, privacy: .public)")
-                            self.state = .failed(error.localizedDescription)
-                        } else {
-                            UserDefaults.standard.removeObject(forKey: Self.offForUpdateKey)
-                            Self.setLookupsEnabled(true)
-                            self.update()
-                            self.settleNeed()
-                        }
-                    }
+                    self.swap = .replacing
+                    self.update()
                 } else if manager.isEnabled, !self.isNeeded {
                     // On its way off: brought up to this build's when it's
                     // next needed, not swapped while it's being switched off.
@@ -304,13 +310,19 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
             activeRequest = nil
             stopGuard()
             disconnect()
-            setFilterEnabled(false) { error in
+            filterSwitch.off { outcome in
                 self.restarting = false
-                if let error {
+                switch outcome {
+                case .refused(let error, _):
                     Self.log.error("switching the filter off failed: \(error.localizedDescription, privacy: .public)")
                     defaults.removeObject(forKey: Self.restingKey)
                     self.connect()
                     return
+                case .offByHand:
+                    // The person's own doing: not switched on again for them.
+                    defaults.removeObject(forKey: Self.restingKey)
+                case .on, .off, .leftOff:
+                    break
                 }
                 self.state = Self.offState
                 self.settleNeed()
@@ -319,13 +331,12 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
             Self.log.notice("the filter is needed again; switching it on")
             restarting = true
             state = .starting
-            setFilterEnabled(true) { error in
+            filterSwitch.on { outcome in
                 self.restarting = false
                 // Left set when it fails, so the next launch, or the next
                 // change to what's needed, tries again.
-                if let error {
-                    Self.log.error("switching the filter on again failed: \(error.localizedDescription, privacy: .public)")
-                    self.state = Self.state(after: error) ?? Self.offState
+                guard self.isOn(after: outcome) else {
+                    if case .offByHand = outcome { defaults.removeObject(forKey: Self.restingKey) }
                     return
                 }
                 defaults.removeObject(forKey: Self.restingKey)
@@ -375,14 +386,88 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
         OSSystemExtensionManager.shared.submitRequest(request)
     }
 
-    /// Switches the filter's configuration on or off; `completion` runs on
-    /// the main queue.
-    private func setFilterEnabled(_ enabled: Bool, completion: @escaping (Error?) -> Void) {
+    /// Whether macOS's setting for the filter is on; nil when it can't say.
+    /// On the main queue.
+    private static func readFilterEnabled(_ completion: @escaping (Bool?) -> Void) {
+        let manager = NEFilterManager.shared()
+        manager.loadFromPreferences { error in
+            DispatchQueue.main.async { completion(error == nil ? manager.isEnabled : nil) }
+        }
+    }
+
+    /// Saves macOS's setting for the filter, and nothing more: only
+    /// `FilterSwitch` calls it, which finds out what came of it. macOS asks the
+    /// person about a filter it hasn't been told about. On the main queue.
+    private static func saveFilterEnabled(_ enabled: Bool, completion: @escaping (Error?) -> Void) {
         let manager = NEFilterManager.shared()
         manager.loadFromPreferences { error in
             guard error == nil else { DispatchQueue.main.async { completion(error) }; return }
+            if enabled {
+                if manager.providerConfiguration == nil {
+                    let configuration = NEFilterProviderConfiguration()
+                    configuration.filterSockets = true
+                    configuration.filterPackets = false
+                    manager.providerConfiguration = configuration
+                }
+                manager.localizedDescription = "NetworkMonitor"
+            }
             manager.isEnabled = enabled
             manager.saveToPreferences { error in DispatchQueue.main.async { completion(error) } }
+        }
+    }
+
+    /// Whether the filter runs after being switched on, and if not, says why.
+    private func isOn(after outcome: FilterSwitch.Outcome) -> Bool {
+        switch outcome {
+        case .on:
+            return true
+        case .off, .offByHand:
+            state = Self.offState
+        case .refused(let error, let isOn):
+            Self.log.error("switching the filter failed, left \(isOn ? "on" : "off", privacy: .public): \(error.localizedDescription, privacy: .public)")
+            state = Self.state(after: error) ?? Self.offState
+        case .leftOff:
+            Self.log.error("the filter didn't start; left off")
+            state = .failed(SetupCopy.filterLeftOff)
+        }
+        return false
+    }
+
+    /// Asks the filter which start of it runs, over a connection of its own:
+    /// the app's is closed while the filter is switched.
+    private func askFilter(_ answer: @escaping (FilterSwitch.Answer) -> Void) {
+        let connection = NSXPCConnection(machServiceName: replacedService ?? Self.machServiceName, options: [])
+        connection.setCodeSigningRequirement(FilterIdentity.extensionRequirement)
+        connection.remoteObjectInterface = NSXPCInterface(with: FilterExtensionInterface.self)
+        connection.exportedInterface = NSXPCInterface(with: FilterAppInterface.self)
+        connection.exportedObject = self
+        connection.resume()
+        // On the main queue from here. A filter of this build that doesn't
+        // answer isn't one too old to.
+        var isOlder = false
+        var isOpen = true
+        func end(_ result: FilterSwitch.Answer) {
+            guard isOpen else { return }
+            isOpen = false
+            connection.invalidate()
+            answer(result)
+        }
+        func proxy() -> FilterExtensionInterface? {
+            connection.remoteObjectProxyWithErrorHandler { _ in
+                DispatchQueue.main.async { end(isOlder ? .older : .none) }
+            } as? FilterExtensionInterface
+        }
+        proxy()?.register { build in
+            DispatchQueue.main.async {
+                guard isOpen else { return }
+                isOlder = build != Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
+                proxy()?.filterStatus { data in
+                    DispatchQueue.main.async { end(FilterStatus.decode(data).map { .status($0) } ?? .none) }
+                }
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + FilterSwitch.answerWait * 0.75) {
+            end(isOlder ? .older : .none)
         }
     }
 
@@ -417,7 +502,9 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
     public func remove(completion: @escaping () -> Void) {
         guard Self.isBundled else { completion(); return }
         disconnect()
-        restartRound += 1
+        filterSwitch.cancel()
+        restarting = false
+        swap = nil
         removing = true
         updating = false
         Self.removeProxyConfigurations {
@@ -463,31 +550,22 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
     /// what makes macOS ask to allow it.
     private func enableFilter() {
         let manager = NEFilterManager.shared()
+        restarting = true
         manager.loadFromPreferences { [weak self] _ in
             // macOS asks only about a filter it hasn't been told about.
             let asks = manager.providerConfiguration == nil
-            DispatchQueue.main.async { self?.state = asks ? .confirming : .starting }
-            if asks {
-                let configuration = NEFilterProviderConfiguration()
-                configuration.filterSockets = true
-                configuration.filterPackets = false
-                manager.providerConfiguration = configuration
-            }
-            manager.localizedDescription = "NetworkMonitor"
-            manager.isEnabled = true
-            manager.saveToPreferences { error in
-                DispatchQueue.main.async {
-                    guard let self else { return }
-                    if let error {
-                        self.state = Self.state(after: error) ?? Self.offState
-                    } else {
-                        // On by choice: a later switch-off is one too.
-                        UserDefaults.standard.removeObject(forKey: Self.offForUpdateKey)
-                        self.state = .on
-                        self.connect()
-                        // Its feature may have been switched off meanwhile.
-                        self.settleNeed()
-                    }
+            DispatchQueue.main.async {
+                guard let self, !self.removing else { return }
+                self.state = asks ? .confirming : .starting
+                self.filterSwitch.on { outcome in
+                    self.restarting = false
+                    guard self.isOn(after: outcome) else { return }
+                    // On by choice: a later switch-off is one too.
+                    UserDefaults.standard.removeObject(forKey: Self.offForUpdateKey)
+                    self.state = .on
+                    self.connect()
+                    // Its feature may have been switched off meanwhile.
+                    self.settleNeed()
                 }
             }
         }
@@ -511,6 +589,7 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
         }
         Self.log.notice("replacing filter \(versions, privacy: .public); switching it off first")
         activeRequest = nil
+        replacedService = FilterIdentity.machServiceName(build: existing.bundleVersion)
         switchOffForSwap()
         return .cancel
     }
@@ -540,6 +619,7 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
             state = Self.offState
         } else if updating {
             updating = false
+            replacedService = nil
             // Replaced while off: switch the new one on.
             if swap != nil { switchOnAfterSwap(); return }
             // Still on. A replaced filter dropped its connection, which
@@ -610,11 +690,16 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
             DispatchQueue.main.async {
                 self.networkAnsweredBefore = answered
                 Self.setLookupsEnabled(false)
-                self.setFilterEnabled(false) { error in
-                    if let error {
+                self.filterSwitch.off { outcome in
+                    switch outcome {
+                    case .refused(let error, _):
                         // Replaced while it runs, as before #278.
                         Self.log.error("switching the filter off failed: \(error.localizedDescription, privacy: .public)")
-                    } else {
+                    case .offByHand:
+                        // Replaced, and not switched on again.
+                        Self.log.notice("the filter was switched off by hand before the update")
+                        UserDefaults.standard.removeObject(forKey: Self.offForUpdateKey)
+                    case .on, .off, .leftOff:
                         Self.log.notice("filter off for the update")
                     }
                     self.swap = .replacing
@@ -636,13 +721,13 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
         swap = .switchingOn
         logDropAll("with the new filter installed")
         Self.setLookupsEnabled(true)
-        setFilterEnabled(true) { error in
+        let ended: (FilterSwitch.Outcome) -> Void = { outcome in
             self.swap = nil
             self.restarting = false
-            if let error {
-                // Left set, so the next launch tries again.
-                Self.log.error("switching the filter back on failed: \(error.localizedDescription, privacy: .public)")
-                self.state = .failed(error.localizedDescription)
+            guard self.isOn(after: outcome) else {
+                // Left set after a failure, so the next launch tries again.
+                if case .offByHand = outcome { UserDefaults.standard.removeObject(forKey: Self.offForUpdateKey) }
+                self.onReplaced?()
                 return
             }
             UserDefaults.standard.removeObject(forKey: Self.offForUpdateKey)
@@ -654,6 +739,9 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
             self.startGuard()
             self.settleNeed()
         }
+        // Gone when the person switched the filter off before the update.
+        guard UserDefaults.standard.bool(forKey: Self.offForUpdateKey) else { return ended(.offByHand) }
+        filterSwitch.on(ended)
     }
 
     /// Two minutes of asking the router, if it answered before the swap.
@@ -889,38 +977,55 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
             break
         case .probe:
             Self.log.notice("nothing heard from the filter for \(Int(FilterWatchdog.quiet))s; testing it")
-            if !FilterWatchdog.startProbe() {
-                Self.log.notice("the test connection couldn't start; no network to test on")
-                watchdog.probeCouldNotStart()
-            }
+            startProbe()
         case .reconnect:
             Self.log.error("the filter didn't report the test connection; reconnecting")
             disconnect()
             connect()
-            if !FilterWatchdog.startProbe() { watchdog.probeCouldNotStart() }
+            startProbe()
         case .warn:
             Self.log.error("the filter is still silent; left as it is, and said in the app")
+            logStatus("silent")
             if !isSilent { isSilent = true }
         }
     }
 
-    /// How long the filter stays off before it's switched on again (#1096).
-    /// macOS says the setting is saved before it has stopped the filter, which
-    /// took it 9 ms, and skips an "on" that comes meanwhile.
-    static let restartPause: TimeInterval = 5
-
-    /// Off, a pause, and on again, each step only once the one before it is
-    /// saved. `isWanted` false after the pause leaves it off.
-    static func offThenOn(set: @escaping (Bool, @escaping (Error?) -> Void) -> Void,
-                          pause: @escaping (@escaping () -> Void) -> Void,
-                          isWanted: @escaping () -> Bool,
-                          done: @escaping (_ isOff: Bool, Error?) -> Void) {
-        set(false) { error in
-            if let error { done(false, error); return }
-            pause {
-                guard isWanted() else { done(true, nil); return }
-                set(true) { error in done(error != nil, error) }
+    /// A test connection, unless there's no network to make it on. Refused on a
+    /// Mac that has an address (#1097), it may be the filter's doing: in #1096
+    /// macOS dropped every packet, and it read as "no network" for 82 minutes.
+    /// So the filter is asked: not running, the watchdog goes on to say so.
+    private func startProbe() {
+        switch FilterWatchdog.startProbe() {
+        case .started:
+            break
+        case .noNetwork:
+            Self.log.notice("the test connection couldn't start; no network to test on")
+            watchdog.probeCouldNotStart()
+        case .refused:
+            Self.log.error("macOS refused the test connection, though the Mac has an address")
+            askStatus { [weak self] status in
+                guard let self, self.state == .on, !self.restarting else { return }
+                // It runs: a router that's down refuses it too.
+                if status?.phase == .running { self.watchdog.probeCouldNotStart() }
             }
+        }
+        logStatus("quiet")
+    }
+
+    /// The filter's own word, over the app's connection; nil when it gives none.
+    private func askStatus(_ answer: @escaping (FilterStatus?) -> Void) {
+        let proxy = connection?.remoteObjectProxyWithErrorHandler { _ in
+            DispatchQueue.main.async { answer(nil) }
+        } as? FilterExtensionInterface
+        guard let proxy else { return answer(nil) }
+        proxy.filterStatus { data in DispatchQueue.main.async { answer(FilterStatus.decode(data)) } }
+    }
+
+    /// Where a silence started (#1097): with connections handed to the filter,
+    /// it's between it and the app; with none, it's macOS's.
+    private func logStatus(_ when: String) {
+        askStatus { status in
+            Self.log.notice("\(when, privacy: .public): \(status?.summary() ?? "the filter doesn't say how it is", privacy: .public)")
         }
     }
 
@@ -930,33 +1035,31 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
     /// cut the Mac off (#1096).
     private func restartFilter() {
         restarting = true
-        let round = restartRound
         disconnect()
-        // Remembered, so a launch after a quit during the pause switches it on.
+        // Remembered, so a launch after a quit meanwhile switches it on.
         UserDefaults.standard.set(true, forKey: Self.offForUpdateKey)
-        Self.offThenOn(set: { on, done in
-            self.setFilterEnabled(on) { error in
-                if error == nil { Self.log.notice("filter switched \(on ? "on" : "off", privacy: .public)") }
-                done(error)
-            }
-        }, pause: { next in
-            DispatchQueue.main.asyncAfter(deadline: .now() + Self.restartPause, execute: next)
-        }, isWanted: { self.restartRound == round }, done: { isOff, error in
+        filterSwitch.offThenOn { outcome in
             self.restarting = false
-            if let error {
+            switch outcome {
+            case .refused(let error, isOn: true):
+                // It never went off, so it's as it was.
                 Self.log.error("restarting the filter failed: \(error.localizedDescription, privacy: .public)")
-            }
-            if isOff {
-                // Left set after a failure, so the next launch tries again.
-                if let error { self.state = .failed(error.localizedDescription) }
-                else { UserDefaults.standard.removeObject(forKey: Self.offForUpdateKey) }
+            case .refused, .leftOff:
+                // Left set, so the next launch tries again.
+                _ = self.isOn(after: outcome)
                 return
+            case .offByHand, .off:
+                UserDefaults.standard.removeObject(forKey: Self.offForUpdateKey)
+                self.state = Self.offState
+                return
+            case .on:
+                break
             }
             UserDefaults.standard.removeObject(forKey: Self.offForUpdateKey)
             self.watchdog.heard()
             if self.state == .on { self.connect() }
             self.settleNeed()
-        })
+        }
     }
 
     public func ask(_ question: Data) {

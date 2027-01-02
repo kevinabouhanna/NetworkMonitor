@@ -67,6 +67,8 @@ public enum SetupCopy {
     public static var wifiStep: String { L("In System Settings, switch on Location Services for NetworkMonitor.") }
     public static var needsApplications: String { L("Move NetworkMonitor to your Applications folder, open it from there, and try again.") }
     public static var failed: String { L("It didn't turn on. Try again, or restart your Mac if it keeps happening.") }
+    /// Switched on, but it never said it runs (#1097).
+    public static var filterLeftOff: String { L("It didn't start, so it was switched off again to keep your network working.") }
     /// Don't Allow (#869), for website names and Encrypt lookups.
     public static var refused: String { L("macOS wasn't allowed to turn it on. Try again, and choose Allow.") }
     /// While macOS waits for the switch in System Settings (#869).

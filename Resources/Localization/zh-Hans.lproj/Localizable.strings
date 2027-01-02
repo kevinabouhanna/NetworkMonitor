@@ -1745,3 +1745,4 @@
 "At home with a new router? Run the command on the PC again, and type the code it shows." = "已在家中，只是换了路由器？请在那台电脑上再运行一次命令，然后输入它显示的配对码。";
 "The content filter isn't responding" = "内容过滤器没有响应";
 "Blocking and website names may not work. In System Settings › Network › Filters, turn NetworkMonitor off, wait 10 seconds, then turn it on again." = "拦截和网站名称可能无法正常工作。请在“系统设置 › 网络 › 过滤器”中关闭 NetworkMonitor，等待 10 秒，然后重新打开。";
+"It didn't start, so it was switched off again to keep your network working." = "它没有启动，因此已重新关闭，以保证网络正常工作。";
