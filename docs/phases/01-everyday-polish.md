@@ -1,13 +1,14 @@
 # Phase 1: Everyday polish
 
-**Milestone:** Phase 1: Everyday polish · **Status:** Now
+**Milestone:** Phase 1: Everyday polish · **Status:** Later
 
 **Goal:** what people touch every day feels finished: the popover never jumps, the main
 window's three lists behave the same, and the VoiceOver and keyboard work of 1.29 is checked.
 
 ## The plans
 
-Now: **said when macOS keeps refusing connections while the filter says it runs** (#1106), left from
+Done on 2 Jan 2027, in the next release: **said when macOS keeps refusing connections while the filter
+says it runs** (#1106), left from
 #1097: the app tested every two minutes for ever and said nothing. It's said after about six minutes.
 The app still never switches the filter off for this by itself, not even as an option: it can't tell a
 stuck filter from a router that's down.
