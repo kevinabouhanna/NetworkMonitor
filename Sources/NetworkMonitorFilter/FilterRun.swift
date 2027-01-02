@@ -30,9 +30,9 @@ final class FilterRun {
         }
     }
 
-    func stopped(_ reason: NEProviderStopReason) {
-        Self.log.notice("stopped, reason \(reason.rawValue, privacy: .public): \(self.status.summary(), privacy: .public)")
-        runs.withLock { $0.stopped() }
+    func stopped(_ number: Int, _ reason: NEProviderStopReason) {
+        Self.log.notice("stopped: \(getpid(), privacy: .public).\(number, privacy: .public), reason \(reason.rawValue, privacy: .public): \(self.status.summary(), privacy: .public)")
+        runs.withLock { $0.stopped(number) }
     }
 
     func flow() { runs.withLock { $0.flow() } }

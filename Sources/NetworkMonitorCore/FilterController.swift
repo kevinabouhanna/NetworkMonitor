@@ -107,9 +107,15 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
         after: { DispatchQueue.main.asyncAfter(deadline: .now() + $0, execute: $1) },
         now: { ProcessInfo.processInfo.systemUptime },
         log: { Self.log.notice("switch: \($0, privacy: .public)") }))
-    /// The service of the filter macOS still runs while an update replaces it:
-    /// each build's is its own (#142).
+    /// The service of the filter an update replaces, which macOS may still
+    /// run: each build's is its own (#142).
     private var replacedService: String?
+    /// The person switched the filter off before the swap under way, so it
+    /// isn't switched on after it.
+    private var staysOffAfterSwap = false
+    /// It's on in macOS's settings, never said it runs, and couldn't be
+    /// switched off: not to be read as on.
+    private var isStuck = false
     private var watchdog = FilterWatchdog()
     private var watchTimer: Timer?
 
@@ -208,6 +214,7 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
                     // From where it was cut short: replaced while it's off,
                     // then switched on.
                     self.restarting = true
+                    self.staysOffAfterSwap = false
                     self.swap = .replacing
                     self.update()
                 } else if manager.isEnabled, !self.isNeeded {
@@ -321,7 +328,7 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
                 case .offByHand:
                     // The person's own doing: not switched on again for them.
                     defaults.removeObject(forKey: Self.restingKey)
-                case .on, .off, .leftOff:
+                case .on, .off, .leftOff, .stuck:
                     break
                 }
                 self.state = Self.offState
@@ -329,21 +336,13 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
             }
         case .switchOn:
             Self.log.notice("the filter is needed again; switching it on")
+            // Brought up to this build's first, while it's off: the app may
+            // have been updated meanwhile.
             restarting = true
             state = .starting
-            filterSwitch.on { outcome in
-                self.restarting = false
-                // Left set when it fails, so the next launch, or the next
-                // change to what's needed, tries again.
-                guard self.isOn(after: outcome) else {
-                    if case .offByHand = outcome { defaults.removeObject(forKey: Self.restingKey) }
-                    return
-                }
-                defaults.removeObject(forKey: Self.restingKey)
-                self.state = .on
-                self.update()
-                self.settleNeed()
-            }
+            staysOffAfterSwap = false
+            swap = .replacing
+            update()
         }
     }
 
@@ -355,7 +354,8 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
         manager.loadFromPreferences { [weak self] _ in
             DispatchQueue.main.async {
                 guard let self, !self.restarting, self.state == .on || self.state.canTurnOn else { return }
-                if manager.isEnabled, self.state.canTurnOn {
+                if !manager.isEnabled { self.isStuck = false }
+                if manager.isEnabled, self.state.canTurnOn, !self.isStuck {
                     UserDefaults.standard.removeObject(forKey: Self.restingKey)
                     UserDefaults.standard.removeObject(forKey: Self.offForUpdateKey)
                     self.state = .on
@@ -418,6 +418,7 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
 
     /// Whether the filter runs after being switched on, and if not, says why.
     private func isOn(after outcome: FilterSwitch.Outcome) -> Bool {
+        isStuck = false
         switch outcome {
         case .on:
             return true
@@ -429,14 +430,28 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
         case .leftOff:
             Self.log.error("the filter didn't start; left off")
             state = .failed(SetupCopy.filterLeftOff)
+        case .stuck(let error):
+            Self.log.error("the filter didn't start, and couldn't be switched off: \(error.localizedDescription, privacy: .public)")
+            isStuck = true
+            state = .failed(PermissionNotice.silentFilter.detail)
         }
         return false
     }
 
     /// Asks the filter which start of it runs, over a connection of its own:
     /// the app's is closed while the filter is switched.
+    /// This build's filter, or else the one an update was to replace, which
+    /// macOS still runs when it couldn't, or can only after a restart.
     private func askFilter(_ answer: @escaping (FilterSwitch.Answer) -> Void) {
-        let connection = NSXPCConnection(machServiceName: replacedService ?? Self.machServiceName, options: [])
+        let replaced = replacedService
+        askFilter(at: Self.machServiceName) { [weak self] own in
+            guard own == .none, let self, let replaced, replaced != Self.machServiceName else { return answer(own) }
+            self.askFilter(at: replaced, answer)
+        }
+    }
+
+    private func askFilter(at service: String, _ answer: @escaping (FilterSwitch.Answer) -> Void) {
+        let connection = NSXPCConnection(machServiceName: service, options: [])
         connection.setCodeSigningRequirement(FilterIdentity.extensionRequirement)
         connection.remoteObjectInterface = NSXPCInterface(with: FilterExtensionInterface.self)
         connection.exportedInterface = NSXPCInterface(with: FilterAppInterface.self)
@@ -466,7 +481,7 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
                 }
             }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + FilterSwitch.answerWait * 0.75) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + FilterSwitch.answerWait * 0.4) {
             end(isOlder ? .older : .none)
         }
     }
@@ -483,7 +498,14 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
         activeRequest = nil
         // Asked in the middle of an update's swap, that ends here too.
         updating = false
-        swap = nil
+        if swap != nil {
+            filterSwitch.cancel()
+            swap = nil
+            let defaults = UserDefaults.standard
+            defaults.removeObject(forKey: Self.offForUpdateKey)
+            defaults.removeObject(forKey: Self.restingKey)
+            Self.setLookupsEnabled(true)
+        }
         restarting = false
         state = Self.offState
     }
@@ -583,6 +605,7 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
         -> OSSystemExtensionRequest.ReplacementAction {
         let versions = "\(existing.bundleShortVersion) (\(existing.bundleVersion)) with "
             + "\(replacement.bundleShortVersion) (\(replacement.bundleVersion))"
+        replacedService = FilterIdentity.machServiceName(build: existing.bundleVersion)
         // A new version of the app brings a new filter. While one is running,
         // switch it off first (#278): taking over a live filter's session
         // twice left macOS dropping every packet for minutes. Cancelled here,
@@ -593,7 +616,6 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
         }
         Self.log.notice("replacing filter \(versions, privacy: .public); switching it off first")
         activeRequest = nil
-        replacedService = FilterIdentity.machServiceName(build: existing.bundleVersion)
         switchOffForSwap()
         return .cancel
     }
@@ -623,7 +645,6 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
             state = Self.offState
         } else if updating {
             updating = false
-            replacedService = nil
             // Replaced while off: switch the new one on.
             if swap != nil { switchOnAfterSwap(); return }
             // Still on. A replaced filter dropped its connection, which
@@ -685,6 +706,7 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
 
     private func switchOffForSwap() {
         swap = .switchingOff
+        staysOffAfterSwap = false
         restarting = true
         stopGuard()
         disconnect()
@@ -702,8 +724,8 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
                     case .offByHand:
                         // Replaced, and not switched on again.
                         Self.log.notice("the filter was switched off by hand before the update")
-                        UserDefaults.standard.removeObject(forKey: Self.offForUpdateKey)
-                    case .on, .off, .leftOff:
+                        self.staysOffAfterSwap = true
+                    case .on, .off, .leftOff, .stuck:
                         Self.log.notice("filter off for the update")
                     }
                     self.swap = .replacing
@@ -723,6 +745,8 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
 
     private func switchOnAfterSwap() {
         swap = .switchingOn
+        // Allowed: no longer waiting for it.
+        if state == .waitingForApproval { state = .starting }
         logDropAll("with the new filter installed")
         Self.setLookupsEnabled(true)
         let ended: (FilterSwitch.Outcome) -> Void = { outcome in
@@ -730,12 +754,16 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
             self.restarting = false
             guard self.isOn(after: outcome) else {
                 // Left set after a failure, so the next launch tries again.
-                if case .offByHand = outcome { UserDefaults.standard.removeObject(forKey: Self.offForUpdateKey) }
+                if case .offByHand = outcome {
+                    UserDefaults.standard.removeObject(forKey: Self.offForUpdateKey)
+                    UserDefaults.standard.removeObject(forKey: Self.restingKey)
+                }
                 self.onReplaced?()
                 return
             }
             UserDefaults.standard.removeObject(forKey: Self.offForUpdateKey)
-            Self.log.notice("filter back on after the update")
+            UserDefaults.standard.removeObject(forKey: Self.restingKey)
+            Self.log.notice("filter back on")
             self.state = .on
             self.onReplaced?()
             self.watchdog.heard()
@@ -743,8 +771,7 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
             self.startGuard()
             self.settleNeed()
         }
-        // Gone when the person switched the filter off before the update.
-        guard UserDefaults.standard.bool(forKey: Self.offForUpdateKey) else { return ended(.offByHand) }
+        guard !staysOffAfterSwap else { return ended(.offByHand) }
         filterSwitch.on(ended)
     }
 
@@ -1048,7 +1075,7 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
             case .refused(let error, isOn: true):
                 // It never went off, so it's as it was.
                 Self.log.error("restarting the filter failed: \(error.localizedDescription, privacy: .public)")
-            case .refused, .leftOff:
+            case .refused, .leftOff, .stuck:
                 // Left set, so the next launch tries again.
                 _ = self.isOn(after: outcome)
                 return

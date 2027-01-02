@@ -44,6 +44,8 @@ final class FilterSwitch {
         case refused(Error, isOn: Bool)
         /// It never said it runs, and was switched off again.
         case leftOff
+        /// It never said it runs, and macOS refused to switch it off.
+        case stuck(Error)
     }
 
     /// Between two questions to the filter.
@@ -143,12 +145,14 @@ final class FilterSwitch {
                 switch answer {
                 case .status(let status) where status.phase == .stopped:
                     system.log("the filter has stopped (\(status.run))")
-                    guard let offSavedAt, now - offSavedAt < Self.blindPause else { return then() }
+                    guard let saved = offSavedAt, now - saved < Self.blindPause else { return then() }
+                    // Waited for once: an "on" that follows needn't again.
+                    offSavedAt = nil
                     return wait(Self.settle, then)
                 case .status(let status):
                     oldRuns.insert(status.run)
                 case .older, .none:
-                    guard let offSavedAt, now - offSavedAt < Self.blindPause else {
+                    guard let saved = offSavedAt, now - saved < Self.blindPause else {
                         system.log("the filter doesn't say whether it stopped; going on")
                         return then()
                     }
@@ -165,15 +169,19 @@ final class FilterSwitch {
 
     // MARK: On
 
-    private func switchOn(_ finish: @escaping (Outcome) -> Void) {
+    private func switchOn(_ finish: @escaping (Outcome) -> Void) { switchOn(tries: 5, finish) }
+
+    private func switchOn(tries: Int, _ finish: @escaping (Outcome) -> Void) {
         system.isOn(live { [self] isOn in
-            // On already: the start that runs is the one that counts.
-            if isOn == true {
-                oldRuns = []
-                save(finish)
-            } else {
-                waitUntilStopped { self.save(finish) }
+            if isOn == false { return waitUntilStopped { self.save(finish) } }
+            // macOS can't say: asked again, as a filter that runs already
+            // would otherwise wait for a new start that never comes.
+            if isOn == nil, tries > 1 {
+                return wait(Self.interval) { self.switchOn(tries: tries - 1, finish) }
             }
+            // On already: the start that runs is the one that counts.
+            oldRuns = []
+            save(finish)
         })
     }
 
@@ -221,7 +229,7 @@ final class FilterSwitch {
     private func giveUp(_ finish: @escaping (Outcome) -> Void) {
         oldRuns = []
         system.save(false, live { [self] error in
-            if let error { return finish(.refused(error, isOn: true)) }
+            if let error { return finish(.stuck(error)) }
             offSavedAt = system.now()
             finish(.leftOff)
         })

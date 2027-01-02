@@ -12,8 +12,12 @@ import NetworkExtension
 @objc(FilterDataProvider)
 final class FilterDataProvider: NEFilterDataProvider {
 
+    /// Which start of the filter this provider is (#1097).
+    private var start = 0
+
     override func startFilter(completionHandler: @escaping (Error?) -> Void) {
         let number = FilterRun.shared.started()
+        start = number
         // Ask Me resumes held flows through the provider (#129), and a
         // handshake that never completes is let go through it (#196).
         Firewall.shared.provider = self
@@ -31,7 +35,7 @@ final class FilterDataProvider: NEFilterDataProvider {
 
     override func stopFilter(with reason: NEProviderStopReason, completionHandler: @escaping () -> Void) {
         FlowBytesProbe.reset()
-        FilterRun.shared.stopped(reason)
+        FilterRun.shared.stopped(start, reason)
         completionHandler()
     }
 

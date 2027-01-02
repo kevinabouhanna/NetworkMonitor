@@ -14,7 +14,12 @@ private final class StandInMac {
 
     var isOn = true
     private var runs = FilterRuns(process: 7)
+    private var count = 1
     private var isStopping = false
+    /// How many times macOS can't say whether it's on.
+    var unreadable = 0
+    /// From the save of this number on, "off" is refused.
+    var refusesOffFrom = Int.max
     private(set) var dropsEverything = false
     private(set) var saves: [Bool] = []
     private(set) var skipped = 0
@@ -56,21 +61,28 @@ private final class StandInMac {
             if isStopping { skipped += 1; dropsEverything = true; return }
             guard let startTime else { dropsEverything = true; return }
             let number = runs.started()
+            count = number
             after(startTime) { self.runs.settled(number, failed: false) }
         } else {
             dropsEverything = false
             guard runs.status.phase != .stopped, let stopTime else { return }
             isStopping = true
-            after(stopTime) { self.runs.stopped(); self.isStopping = false }
+            let number = count
+            after(stopTime) { self.runs.stopped(number); self.isStopping = false }
         }
     }
 
     lazy var filterSwitch = FilterSwitch(.init(
-        isOn: { done in self.after(0.001) { done(self.isOn) } },
+        isOn: { done in
+            self.after(0.001) {
+                self.unreadable -= 1
+                done(self.unreadable >= 0 ? nil : self.isOn)
+            }
+        },
         save: { on, done in
             self.after(0.01) {
                 self.saves.append(on)
-                if self.refuses == on { return done(Refused()) }
+                if self.refuses == on || (!on && self.saves.count >= self.refusesOffFrom) { return done(Refused()) }
                 self.save(on)
                 done(nil)
             }
@@ -91,6 +103,7 @@ private extension FilterSwitch.Outcome {
         case .offByHand: return "by hand"
         case .refused(_, let isOn): return "refused, \(isOn ? "on" : "off")"
         case .leftOff: return "left off"
+        case .stuck: return "stuck"
         }
     }
 }
@@ -202,6 +215,23 @@ func runFilterSwitchTests() {
             Check.expectEqual(outcome(on), ["refused, off"])
         }
 
+        Check.test("it never ran and can't be switched off: not the same as never switched off") {
+            let mac = StandInMac()
+            mac.startTime = nil
+            mac.refusesOffFrom = 3
+            Check.expectEqual(outcome(mac), ["stuck"])
+            Check.expectEqual(mac.saves, [false, true, false])
+        }
+
+        Check.test("macOS can't say whether it's on: a filter that runs isn't switched off for it") {
+            for times in [1, 3, 5, 9] {
+                let mac = StandInMac()
+                mac.unreadable = times
+                Check.expectEqual(outcome(mac, offThenOn: false), ["on"], "\(times) times")
+                Check.expectTrue(mac.runsNow, "\(times) times")
+            }
+        }
+
         Check.test("one change at a time, in order") {
             let mac = StandInMac()
             var ended: [String] = []
@@ -235,7 +265,7 @@ func runFilterSwitchTests() {
             Check.expectEqual(runs.status.phase, .stopped)
             let first = runs.started()
             let firstRun = runs.status.run
-            runs.stopped()
+            runs.stopped(first)
             runs.settled(first, failed: false)
             Check.expectEqual(runs.status.phase, .stopped, "stopped meanwhile")
             let second = runs.started()
@@ -243,7 +273,10 @@ func runFilterSwitchTests() {
             runs.settled(first, failed: false)
             Check.expectEqual(runs.status.phase, .starting)
             runs.settled(second, failed: false)
-            Check.expectEqual(runs.status.phase, .running)
+            runs.stopped(first)
+            Check.expectEqual(runs.status.phase, .running, "an earlier start's stop, late")
+            runs.stopped(second)
+            Check.expectEqual(runs.status.phase, .stopped)
         }
 
         Check.test("a silence says where it started: how many connections macOS handed over, and when") {

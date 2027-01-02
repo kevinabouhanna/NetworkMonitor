@@ -74,7 +74,11 @@ public struct FilterRuns {
         phase = failed ? .failed : .running
     }
 
-    public mutating func stopped() { phase = .stopped }
+    /// Start `number` was stopped. One that's over already changes nothing.
+    public mutating func stopped(_ number: Int) {
+        guard number == count else { return }
+        phase = .stopped
+    }
 
     public mutating func flow(at now: Date = Date()) {
         lastFlow = now
