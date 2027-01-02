@@ -12,7 +12,12 @@ import NetworkExtension
 @objc(FilterDataProvider)
 final class FilterDataProvider: NEFilterDataProvider {
 
+    /// Which start of the filter this provider is (#1097).
+    private var start = 0
+
     override func startFilter(completionHandler: @escaping (Error?) -> Void) {
+        let number = FilterRun.shared.started()
+        start = number
         // Ask Me resumes held flows through the provider (#129), and a
         // handshake that never completes is let go through it (#196).
         Firewall.shared.provider = self
@@ -23,12 +28,14 @@ final class FilterDataProvider: NEFilterDataProvider {
         let settings = NEFilterSettings(rules: [NEFilterRule(networkRule: everything, action: .filterData)],
                                         defaultAction: .allow)
         apply(settings) { error in
+            FilterRun.shared.settled(number, error: error)
             completionHandler(error)
         }
     }
 
     override func stopFilter(with reason: NEProviderStopReason, completionHandler: @escaping () -> Void) {
         FlowBytesProbe.reset()
+        FilterRun.shared.stopped(start, reason)
         completionHandler()
     }
 
@@ -36,6 +43,7 @@ final class FilterDataProvider: NEFilterDataProvider {
     /// here, the answer is allow: a filter that fails must never cut the Mac
     /// off.
     override func handleNewFlow(_ flow: NEFilterFlow) -> NEFilterNewFlowVerdict {
+        FilterRun.shared.flow()
         let verdict = decide(flow)
         // Off unless switched on by hand: the probe's log (#786), or the
         // download trial (#799). Either asks for statistics.

@@ -55,6 +55,10 @@ final class AppLink: NSObject, NSXPCListenerDelegate, FilterExtensionInterface {
         reply(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "")
     }
 
+    func filterStatus(_ reply: @escaping (Data) -> Void) {
+        reply(FilterRun.shared.status.encoded())
+    }
+
     func applyPolicy(_ policy: Data) {
         guard let policy = FirewallPolicy.decode(policy) else { return }
         let sender = NSXPCConnection.current()
