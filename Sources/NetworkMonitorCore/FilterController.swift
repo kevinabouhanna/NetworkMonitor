@@ -481,6 +481,10 @@ public final class FilterController: NSObject, ObservableObject, OSSystemExtensi
         Self.log.notice("waiting for approval cancelled")
         cancelledRequest = activeRequest
         activeRequest = nil
+        // Asked in the middle of an update's swap, that ends here too.
+        updating = false
+        swap = nil
+        restarting = false
         state = Self.offState
     }
 
